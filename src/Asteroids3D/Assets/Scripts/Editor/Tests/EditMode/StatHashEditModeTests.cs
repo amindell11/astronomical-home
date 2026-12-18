@@ -36,7 +36,7 @@ namespace Tests.EditMode
         private const float RivalKillHeal = 40f;
         private const float PhaseWaveEvery = 6f;
 
-        // Placement, teams, knockback weight, beacon timing, limp threshold, and references hashed where they fly.
+        // Placement, teams, knockback weight, beacon/effect pacing, limp threshold, and references hashed where they fly.
         private static readonly string[] Unhashed =
         {
             "AIFlight.limpBelowHull",
@@ -53,7 +53,7 @@ namespace Tests.EditMode
             "Railguns.impactMass", "Railguns.impactSpeed",
             "SectorHunt.clearanceRadius", "SectorHunt.placementAttempts", "SectorHunt.spawnDistanceMax",
             "SectorHunt.spawnDistanceMin", "SectorHunt.team",
-            "Ship.teamNumber",
+            "Ship.teamNumber", "Ship.wingtipScrapeEffectInterval",
             "WaveDirector.ambushSpawnAhead", "WaveDirector.backlineDepth", "WaveDirector.clearanceRadius",
             "WaveDirector.flankSpread", "WaveDirector.groupSpread", "WaveDirector.placementAttempts",
             "WaveDirector.spawnRadius", "WaveDirector.team",

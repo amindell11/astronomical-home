@@ -144,8 +144,8 @@ namespace Game.Player
 
         private void OnDestroy() => playerInput.Dispose();
 
-        // MovementController latches the last flight input and charge weapons fire on a
-        // trigger-up step — release everything this flight drives when it goes silent.
+        // MovementController latches the last flight input and a weapon keeps its hold —
+        // cut off everything this flight drives when it goes silent.
         private void OnDisable()
         {
             playerInput.Disable();
@@ -165,8 +165,8 @@ namespace Game.Player
             thrusters.Drive(default);
             if (weapons != null)
             {
-                FireSlot(WeaponSlot.Primary, false, ref prevPrimaryHeld, ref primaryReload);
-                FireSlot(WeaponSlot.Secondary, false, ref prevSecondaryHeld, ref secondaryReload);
+                FireSlot(WeaponSlot.Primary, false, ref prevPrimaryHeld, ref primaryReload, cutOff: true);
+                FireSlot(WeaponSlot.Secondary, false, ref prevSecondaryHeld, ref secondaryReload, cutOff: true);
             }
         }
 
@@ -208,9 +208,9 @@ namespace Game.Player
         }
 
         // Raw input facts every step; the weapon interprets its own firing semantics in HandleTrigger.
-        private void FireSlot(WeaponSlot slot, bool held, ref bool prevHeld, ref bool reload)
+        private void FireSlot(WeaponSlot slot, bool held, ref bool prevHeld, ref bool reload, bool cutOff = false)
         {
-            var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, reload = reload, targetPoint = TargetPoint() };
+            var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, cutOff = cutOff, reload = reload, targetPoint = TargetPoint() };
             prevHeld = held;
             reload = false;
             weapons.Fire(slot, cmd);

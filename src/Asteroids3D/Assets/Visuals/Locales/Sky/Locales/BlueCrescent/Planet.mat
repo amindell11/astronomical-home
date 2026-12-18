@@ -31,7 +31,7 @@ Material:
     m_Floats:
     - _AxialTilt: 13
     - _BandCount: 7
-    - _BandStreaming: 0.008
+    - _BandStreaming: 0.0043
     - _FlowCycle: 14
     - _HaloFalloff: 2
     - _HaloIntensity: 2.95
@@ -39,9 +39,9 @@ Material:
     - _PlanetRadius: 3562.5
     - _RimIntensity: 2.5
     - _RimPower: 5
-    - _RotationSpeed: 0.006
+    - _RotationSpeed: 0.0015
     - _StormCellScale: 9.5
-    - _StormChurn: 0.015
+    - _StormChurn: 0.0142
     - _SurfaceLongitude: 100
     m_Colors:
     - _AtmosphereColor: {r: 0.12, g: 0.34, b: 0.55, a: 1}

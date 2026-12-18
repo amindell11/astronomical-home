@@ -140,6 +140,12 @@ PrefabInstance:
         type: 2}
     - target: {fileID: 1116166669378757183, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
+      propertyPath: guardedRivalMod
+      value: 
+      objectReference: {fileID: 11400000, guid: 14402d58878949528c70107cc255371e,
+        type: 2}
+    - target: {fileID: 1116166669378757183, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
       propertyPath: phases.Array.data[2].mostMinions
       value: 3
       objectReference: {fileID: 0}
@@ -154,6 +160,11 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 5352182534769315356, guid: a6e864017ac4eb444b865a6068292d9f,
         type: 3}
+    - target: {fileID: 1227466035045939097, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: guardedSites
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2422736579073048381, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
       propertyPath: authoredOffsets.Array.size
@@ -237,6 +248,41 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: 460d45bca2cbc6b4990e9e0b5a6404ef,
         type: 2}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].kind
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].name
+      value: Jump arrival
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].radius
+      value: 20
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[1].x
+      value: 17
+      objectReference: {fileID: 0}
+    - target: {fileID: 7753410013603303191, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: geography.Array.data[0].points.Array.data[1].y
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 9041246990621863037, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
       propertyPath: authoredOffsets.Array.size

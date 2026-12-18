@@ -85,13 +85,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 0}
   displayName: Railgun
-  hangarDescription: Hold to charge, release for an instant beam. Engines cut while
-    it charges.
+  hangarDescription: Hold to charge a beam that fires itself at full. Your engines
+    stay off while you charge.
   hangarCatch: Engines cut while it charges.
   hangarTags:
   - Charge
   - Hitscan
   hudIcon: {fileID: 21300000, guid: 6032c7af754a15f459f554ae853d29ce, type: 3}
+  aimSettingsOverride: {fileID: 0}
   damage: 95
   range: 60
   beamRadius: 0.5

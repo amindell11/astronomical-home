@@ -170,6 +170,13 @@ namespace Combat.Weapons.Arsenal
             ChokeFocusProgress = 0f;
         }
 
+        public override void DropHold()
+        {
+            base.DropHold();
+            ChokeFocusing = false;
+            ChokeFocusProgress = 0f;
+        }
+
         protected override void Prime(Laser pellet)
         {
             if (Focused)
@@ -290,8 +297,8 @@ namespace Combat.Weapons.Arsenal
                     BurnMissile(missile, info, dt, team);
                     continue;
                 }
-                var rock = target as Asteroids.AsteroidDamage;
-                if (rock) rock.TakeDamage(info);
+                if (target is Asteroids.AsteroidDamage || collider.gameObject.layer == LayerIds.Ship)
+                    target.TakeDamage(info);
             }
         }
 

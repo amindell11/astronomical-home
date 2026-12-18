@@ -169,9 +169,20 @@ namespace Game
 
         [Header("Guided first sector")]
         [Tooltip("Teach sector 1 while the player's Tutorial prompts setting is on: one key chip at a time and " +
-                 "the companion's opening lines on the flight to the lead mod station. Presentation only.")]
+                 "the companion's opening lines on the flight to the lead mod station. A run that teaches opens in the " +
+                 "sector whose hunt waits for the mod pick. Headless runs ignore it.")]
         [SerializeField] internal bool teachFirstSector;
         [SerializeField] internal TutorialFeel tutorialFeel = new TutorialFeel();
+
+        [Header("Playtest")]
+        [Tooltip("Show the Developer Options section (unlock all ships, sector order toggle, mod offers) in " +
+                 "Settings during playtest builds. Off hides debug toggles while keeping Pause feedback and " +
+                 "run export.")]
+        [SerializeField] internal bool showDeveloperOptions = true;
+
+        [Tooltip("Start every session with all ships unlocked in the hangar without requiring elite kills or " +
+                 "the -unlock-all-ships flag. Off locks faction ships until their elite is defeated.")]
+        [SerializeField] internal bool startAllShipsUnlocked;
 
         internal EvidenceSetup evidenceSetup;
         internal string runRecordPath;
@@ -263,7 +274,7 @@ namespace Game
             foreach (var sector in sessionProfile.run.Sectors)
                 unlockedByElite.TryAdd(sector.Faction.EliteShip.name, sector.Faction.Unlocks.name);
             unlocks = new ShipUnlocks(runRecords.Path, unlockedByElite,
-                LaunchArgs.UnlockAllShips(System.Environment.GetCommandLineArgs()));
+                startAllShipsUnlocked || LaunchArgs.UnlockAllShips(System.Environment.GetCommandLineArgs()));
 
             DontDestroyOnLoad(gameObject);
             StartCoroutine(CatchingRoutine.Run(Run(), exception =>
@@ -438,7 +449,7 @@ namespace Game
                     ? (randomizeSectorOrder ? "sector-order:shuffled" : "sector-order:written")
                     : null;
                 deal = stagedDeal != null ? stagedDeal(random) : presentation
-                    ? sessionProfile.run.Deal(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()),
+                    ? DealPresented(random, LaunchArgs.FirstFaction(System.Environment.GetCommandLineArgs()),
                         randomizeSectorOrder)
                     : sessionProfile.run.InOrder();
                 for (var i = 0; i < deal.Count; i++)
@@ -466,7 +477,8 @@ namespace Game
                         yield return EnterAtEvidenceStation(modStations);
                     if (shutdownRequested) yield break;
                     var spine = session.ActiveSector.Module<PhaseSpineModule>();
-                    var guided = Teaches(index, presentation, spine);
+                    var guided = index == 0 && presentation && rigInstance && rigInstance.Overlay
+                        && Teaches(session.ActiveSector);
                     var openingLessons = evidence == null ? TutorialSetting.Learned : TutorialLessons.None;
                     if (index == 0)
                     {
@@ -553,7 +565,10 @@ namespace Game
                     while (!playerDied && !sectorEnded && !StoppingRun && !quitRun)
                     {
                         if (pauseRequested)
+                        {
                             yield return tutorial != null ? PauseOpening(rigInstance.Overlay.CommLine) : RunPause();
+                            if (!TutorialSetting.On) tutorial?.End();
+                        }
                         else
                         {
                             if (modStations && modStations.Claims > picksOpened)
@@ -1020,6 +1035,7 @@ namespace Game
         private List<SettingsRow> SettingsRows(Action editOffers)
         {
             var resolutions = DisplaySettings.Resolutions();
+            var shownResolution = DisplaySettings.IndexOf(resolutions, DisplaySettings.Resolution);
             var rows = new List<SettingsRow>();
             foreach (var channel in VolumeSettings.Channels)
                 rows.Add(SettingsRow.Slider(VolumeSettings.Label(channel), VolumeSettings.Get(channel),
@@ -1033,22 +1049,23 @@ namespace Game
             rows.Add(SettingsRow.Slider("SCREEN SHAKE", CameraSettings.ShakeScale, v => CameraSettings.ShakeScale = v));
             rows.Add(SettingsRow.Toggle("FULLSCREEN", DisplaySettings.Fullscreen, on =>
             {
-                DisplaySettings.Set(DisplaySettings.Resolution, on);
+                DisplaySettings.Set(resolutions[shownResolution], on);
                 screenAudio.PlayToggle();
-            }));
+            }, "On fills the screen. Off plays in a window the size set by RESOLUTION."));
             rows.Add(SettingsRow.Choice("RESOLUTION", resolutions.Select(DisplaySettings.Label).ToList(),
-                DisplaySettings.IndexOf(resolutions, DisplaySettings.Resolution), i =>
+                shownResolution, i =>
                 {
+                    shownResolution = i;
                     DisplaySettings.Set(resolutions[i], DisplaySettings.Fullscreen);
                     screenAudio.PlayToggle();
-                }));
+                }, "How sharp the picture is, and how big the window is. A lower one can run faster."));
 
             if (evidence != null) return rows;
 
             var identityRead = buildIdentity(out var identity, out var failure);
             if (!identityRead)
                 Debug.LogError($"Developer options unavailable, build identity unreadable: {failure}", this);
-            if (identityRead && identity.playtest)
+            if (showDeveloperOptions && identityRead && identity.playtest)
             {
                 rows.Add(SettingsRow.Section("DEVELOPER OPTIONS"));
                 rows.Add(SettingsRow.Button("UNLOCK ALL SHIPS", "UNLOCK", "UNLOCKED", unlocks.AllUnlocked, () =>
@@ -1341,7 +1358,7 @@ namespace Game
         private void NoteDevOverrides()
         {
             if (evidence != null) course.NoteDev("evidence:" + evidenceSetup.id);
-            else if (unlocks.AllUnlocked) course.NoteDev("unlock-all-ships");
+            else if (unlocks.AllUnlocked && !startAllShipsUnlocked) course.NoteDev("unlock-all-ships");
             if (dealtSectorOrderTag != null) course.NoteDev(dealtSectorOrderTag);
             foreach (var tag in modPins.Tags()) course.NoteDev(tag);
         }
@@ -1609,9 +1626,19 @@ namespace Game
             if (moment is RivalIntroduced introduced) closeUpRival = introduced.Rival;
         }
 
-        private bool Teaches(int sectorIndex, bool presentation, PhaseSpineModule spine) =>
-            evidence == null && sectorIndex == 0 && teachFirstSector && presentation && TutorialSetting.On && rigInstance &&
-            rigInstance.Overlay && spine && spine.Hunt;
+        // The lesson is written for the hunt that waits for the first mod pick.
+        internal bool Teaches(Sector sector)
+        {
+            var spine = sector.Module<PhaseSpineModule>();
+            return evidence == null && teachFirstSector && TutorialSetting.On && spine && spine.Hunt &&
+                spine.Hunt.WaitsForPick;
+        }
+
+        internal IReadOnlyList<DealtSector> DealPresented(System.Random random, string firstFaction, bool shuffle)
+        {
+            var lesson = string.IsNullOrEmpty(firstFaction) ? sessionProfile.run.Sectors.FirstOrDefault(Teaches) : null;
+            return sessionProfile.run.Deal(random, lesson ? lesson.Faction.id : firstFaction, shuffle);
+        }
 
         private IEnumerator RevealFlightHud()
         {

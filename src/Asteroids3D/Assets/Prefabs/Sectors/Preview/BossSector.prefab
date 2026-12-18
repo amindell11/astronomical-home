@@ -140,6 +140,11 @@ PrefabInstance:
       propertyPath: hunt
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 9134913868249792578, guid: 42258507a20c3c54ba922f425549ab6c,
+        type: 3}
+      propertyPath: guardedSites
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

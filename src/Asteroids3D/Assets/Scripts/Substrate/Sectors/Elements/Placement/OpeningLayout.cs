@@ -1,3 +1,4 @@
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Elements.Stations;
 using UnityEngine;
 
@@ -22,10 +23,14 @@ namespace Substrate.Sectors.Elements.Placement
         public Vector2 Station => Start + Heading * LeadDistance;
 
         /// <summary>The opening of a sector whose mod station leads ahead; null otherwise.</summary>
-        public static OpeningLayout? Of(in SectorBuildContext ctx)
+        public static OpeningLayout? Of(in SectorBuildContext ctx) => Of(ctx.Sector);
+
+        internal static OpeningLayout? Of(Sector sector)
         {
-            var mods = ctx.Sector.Module<ModStation>();
-            return mods && mods.LeadsOpening ? new OpeningLayout(ctx.Sector.StartPoint) : null;
+            var spine = sector.Module<PhaseSpineModule>();
+            if (spine && spine.GuardedSites) return null;
+            var mods = sector.Module<ModStation>();
+            return mods && mods.LeadsOpening ? new OpeningLayout(sector.StartPoint) : null;
         }
     }
 }

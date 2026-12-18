@@ -80,12 +80,12 @@ namespace Tests.PlayMode.Preview
             input.Set(mouse.position, new Vector2(Screen.width * .5f, Screen.height * .8f));
             input.Press(keyboard.wKey);
             input.Press(mouse.leftButton);
-            yield return new WaitForSecondsRealtime(.4f);
+            yield return AsyncAssert.WaitUntil(
+                () => shots > 0 && Vector3.Distance(start, player.transform.position) > .1f, 10f,
+                "holding W and the mouse button flies and fires the ship");
             input.Release(keyboard.wKey);
             input.Release(mouse.leftButton);
             yield return new WaitForFixedUpdate();
-            Assert.That(Vector3.Distance(start, player.transform.position), Is.GreaterThan(.1f));
-            Assert.That(shots, Is.GreaterThan(0));
             Assert.That(host.Subject, Is.Null, "inspection never drives the live game");
 
             var enemy = game.GetComponent<UnitService>().SpawnShip(TestAssets.LoadCrimsonPrefab(),

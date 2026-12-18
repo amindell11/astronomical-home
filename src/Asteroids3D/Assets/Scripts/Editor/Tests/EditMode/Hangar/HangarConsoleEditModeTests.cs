@@ -22,7 +22,7 @@ namespace Tests.EditMode.Hangar
             var parts = new[]
             {
                 console.MainScreenGlass.transform, console.WeaponScreenGlass.transform,
-                console.PrimaryButton, console.SecondaryButton, console.PreviousButton, console.NextButton,
+                Named(console, "PrimaryButton"), Named(console, "SecondaryButton"), console.PreviousButton, console.NextButton,
                 console.WeaponPreviousButton, console.WeaponNextButton, console.LaunchButton, console.ProjectorLens.transform
             };
             Assert.That(parts.Select(part => part.name), Is.EquivalentTo(new[]
@@ -51,7 +51,7 @@ namespace Tests.EditMode.Hangar
                 instance.Resize(new Vector2Int(width, height));
                 var camera = instance.HardwareCamera;
                 camera.aspect = (float)width / height;
-                foreach (var control in new[] { instance.PrimaryButton, instance.SecondaryButton, instance.PreviousButton,
+                foreach (var control in new[] { Named(instance, "PrimaryButton"), Named(instance, "SecondaryButton"), instance.PreviousButton,
                              instance.NextButton, instance.WeaponPreviousButton, instance.WeaponNextButton, instance.LaunchButton, instance.ProjectorLens.transform })
                 {
                     var point = camera.WorldToViewportPoint(control.position);
@@ -120,7 +120,11 @@ namespace Tests.EditMode.Hangar
                          "mainDisplay", "weaponDisplay",
                          "mainView", "weaponView", "rangeView", "displayProfile", "lightProfile",
                          "launchSurface",
-                         "primaryButton", "secondaryButton", "previousButton", "nextButton", "weaponPreviousButton", "weaponNextButton", "launchButton", "launchLegend"
+                         "previousButton", "nextButton", "weaponPreviousButton", "weaponNextButton", "launchButton", "launchLegend",
+                         "previousSurface", "nextSurface", "weaponPreviousSurface", "weaponNextSurface",
+                         "previousLegend", "nextLegend", "weaponPreviousLegend", "weaponNextLegend",
+                         "previousOutline", "nextOutline", "weaponPreviousOutline", "weaponNextOutline", "launchRim",
+                         "weaponProjectedLabel"
                      })
                 Assert.IsTrue(data.FindProperty(name).objectReferenceValue, name);
             Assert.IsTrue(console.GetComponent<HangarConsoleRaycaster>(), "the console raycasts its own pointers");
@@ -138,7 +142,14 @@ namespace Tests.EditMode.Hangar
                          ("commMessageEvent", "event:/HUD/CommMessage")
                      })
                 Assert.AreEqual(path, audioData.FindProperty(field).FindPropertyRelative("Path").stringValue, field);
-            Assert.That(console.GetComponentsInChildren<HangarControl>(true), Has.Length.EqualTo(7));
+            Assert.That(console.GetComponentsInChildren<HangarControl>(true), Has.Length.EqualTo(5));
+            foreach (var name in new[] { "PrimaryButton", "SecondaryButton" })
+            {
+                var mesh = Named(console, name);
+                Assert.IsNull(mesh.GetComponent<HangarControl>(), name);
+            }
+            foreach (var name in new[] { "PrimaryLegend", "SecondaryLegend" })
+                Assert.IsFalse(Named(console, name).gameObject.activeSelf, name);
             foreach (var control in new[] { console.WeaponPreviousButton, console.WeaponNextButton })
             {
                 Assert.IsTrue(control.gameObject.activeSelf, control.name);
@@ -156,7 +167,7 @@ namespace Tests.EditMode.Hangar
             var camera = console.HardwareCamera.transform;
             foreach (var part in new[]
                      {
-                         console.PrimaryButton, console.SecondaryButton, console.PreviousButton, console.NextButton,
+                         console.PreviousButton, console.NextButton,
                          console.WeaponPreviousButton, console.WeaponNextButton, console.LaunchButton
                      })
             {
@@ -166,15 +177,42 @@ namespace Tests.EditMode.Hangar
             }
             foreach (var (button, legend) in new[]
                      {
-                         (console.PrimaryButton, "PrimaryLegend"), (console.SecondaryButton, "SecondaryLegend"),
                          (console.PreviousButton, "PreviousLegend"), (console.NextButton, "NextLegend"),
                          (console.WeaponPreviousButton, "WeaponPreviousLegend"), (console.WeaponNextButton, "WeaponNextLegend")
                      })
                 Assert.IsNotNull(button.Find(legend), legend + " moves with its keycap");
+            var data = new SerializedObject(console);
+            var rim = (MeshRenderer)data.FindProperty("launchRim").objectReferenceValue;
+            Assert.AreNotSame(console.LaunchButton.GetComponent<MeshFilter>().sharedMesh,
+                rim.GetComponent<MeshFilter>().sharedMesh, "An enlarged key projects its engraving across LAUNCH.");
+            var launchLegend = Named(console, "LaunchLegend");
+            var legendMaterial = launchLegend.GetComponent<MeshRenderer>().sharedMaterial;
+            var nextMesh = Named(console, "NextLegend").GetComponent<MeshFilter>().sharedMesh;
+            var previousMesh = Named(console, "PreviousLegend").GetComponent<MeshFilter>().sharedMesh;
+            var chevrons = data.FindProperty("launchChevrons");
+            Assert.AreEqual(4, chevrons.arraySize);
+            var expected = new[]
+            {
+                (mesh: nextMesh, x: .68f),
+                (mesh: nextMesh, x: .80f),
+                (mesh: previousMesh, x: -.68f),
+                (mesh: previousMesh, x: -.80f)
+            };
+            for (var i = 0; i < expected.Length; i++)
+            {
+                var renderer = chevrons.GetArrayElementAtIndex(i).objectReferenceValue as MeshRenderer;
+                Assert.IsTrue(renderer, "launch chevron " + i);
+                Assert.AreSame(launchLegend, renderer.transform.parent, renderer.name);
+                Assert.AreSame(expected[i].mesh, renderer.GetComponent<MeshFilter>().sharedMesh, renderer.name);
+                Assert.AreSame(legendMaterial, renderer.sharedMaterial, renderer.name);
+                Assert.That(Vector3.Distance(renderer.transform.localPosition, new Vector3(expected[i].x, .005f, 0f)),
+                    Is.LessThan(.0001f), renderer.name);
+                Assert.IsNull(renderer.GetComponent<Collider>(), renderer.name);
+            }
         }
 
         [TestCase("Ship", "CHANGE SHIP")]
-        [TestCase("Weapon", "CHANGE WEAPON")]
+        [TestCase("Weapon", "CHANGE PRIMARY")]
         public void ProjectedLabelsFollowTheirOwnEmittersAndKeyPairs(string name, string value)
         {
             var console = AssetDatabase.LoadAssetAtPath<HangarConsole>(PrefabPath);
@@ -247,21 +285,39 @@ namespace Tests.EditMode.Hangar
             AssertBox(layout, "OrdnanceTab", 377f, 484f, 324f, 186f);
             AssertBox(layout, "Content/PrimaryFrame", 36f, 484f, 324f, 186f);
             AssertBox(layout, "Content/OrdnanceFrame", 377f, 484f, 324f, 186f);
-            var brackets = (RectTransform)layout.Find("Demo/Brackets");
-            Assert.AreEqual(36f, brackets.anchoredPosition.x, "the range brackets line up with the description");
-            Assert.AreEqual(665f, brackets.sizeDelta.x);
-            Assert.AreEqual(8, brackets.childCount, "four L-shaped corners, no full outline");
-            Assert.That(-brackets.anchoredPosition.y, Is.GreaterThanOrEqualTo(178f), "the range starts under the description");
-            Assert.That(-brackets.anchoredPosition.y + brackets.sizeDelta.y, Is.LessThanOrEqualTo(484f),
-                "the range ends above the tabs");
-            var readouts = (RectTransform)layout.Find("Demo/ReadoutBand");
-            Assert.AreEqual(-brackets.anchoredPosition.y + brackets.sizeDelta.y,
-                -readouts.anchoredPosition.y + readouts.sizeDelta.y, "the readouts close the bracketed range");
+            Assert.IsNull(layout.Find("Demo/Brackets"));
+            Assert.IsNull(layout.Find("Demo/ReadoutBand/CautionWord"));
+            Assert.AreEqual("SECONDARY", layout.Find("Content/OrdnanceSlot").GetComponent<Text>().text);
+            Assert.AreEqual("PRIMARY", layout.Find("Content/PrimarySlot").GetComponent<Text>().text);
+            var primaryTab = (RectTransform)layout.Find("PrimaryTab");
+            var primaryIcon = (RectTransform)layout.Find("Content/PrimaryIcon");
+            var primaryWeapon = (RectTransform)layout.Find("Content/PrimaryWeapon");
+            var primarySlot = (RectTransform)layout.Find("Content/PrimarySlot");
+            var iconMid = -primaryIcon.anchoredPosition.y + primaryIcon.sizeDelta.y * .5f;
+            var tabMid = -primaryTab.anchoredPosition.y + primaryTab.sizeDelta.y * .5f;
+            Assert.That(iconMid, Is.EqualTo(tabMid).Within(.01f), "the icon is centered in the tab");
+            Assert.That(primaryWeapon.anchoredPosition.x, Is.GreaterThan(primaryIcon.anchoredPosition.x),
+                "the weapon name sits to the right of the icon");
+            Assert.AreEqual(primarySlot.anchoredPosition.x, primaryWeapon.anchoredPosition.x,
+                "the slot label and weapon name align left");
+            Assert.That(-primarySlot.anchoredPosition.y + primarySlot.sizeDelta.y,
+                Is.LessThanOrEqualTo(-primaryWeapon.anchoredPosition.y),
+                "the slot label sits above the weapon name");
+            Assert.IsNotNull(layout.Find("Content/PrimaryPlate"));
+            Assert.IsNotNull(layout.Find("Content/OrdnancePlate"));
+            AssertBox(layout, "Content/PrimaryIcon", 52f, 537f, 80f, 80f);
+            AssertBox(layout, "Content/PrimaryWeapon", 140f, 559f, 206f, 80f);
+            AssertBox(layout, "Content/PrimarySlot", 140f, 515f, 206f, 44f);
+            AssertBox(layout, "Content/PrimaryPlate", 36f, 484f, 324f, 186f);
+            AssertBox(layout, "Content/OrdnancePlate", 377f, 484f, 324f, 186f);
             var primary = layout.Find("Content/PrimaryWeapon").GetComponent<Text>();
             var ordnance = layout.Find("Content/OrdnanceWeapon").GetComponent<Text>();
             Assert.AreEqual(primary.color, ordnance.color);
             Assert.AreEqual(primary.resizeTextMaxSize, ordnance.resizeTextMaxSize);
         }
+
+        private static Transform Named(Component root, string name) =>
+            root.GetComponentsInChildren<Transform>(true).Single(part => part.name == name);
 
         private static void AssertBox(RectTransform layout, string path, float x, float y, float width, float height)
         {

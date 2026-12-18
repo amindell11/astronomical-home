@@ -1,4 +1,4 @@
-<h1 align="center">Astronomical</h1>
+<h1 align="center">Andromeda</h1>
 
 <p align="center">
   <em>Bold, hand-drawn spacecraft against luminous, layered space.</em><br>

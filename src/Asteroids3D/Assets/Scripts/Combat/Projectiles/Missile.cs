@@ -1,5 +1,6 @@
 using Balance;
 using System;
+using System.Collections.Generic;
 using Combat.Targeting;
 using Damage;
 using Movement;
@@ -47,6 +48,7 @@ namespace Combat.Projectiles
         private Vector2 prevLosDir;
         private bool hasLos;
         private float aliveTime;
+        private readonly HashSet<IDamageable> splashed = new();
 
         public bool IsTracking => target;
         public bool IsWired => wire != null;
@@ -299,9 +301,11 @@ namespace Combat.Projectiles
             var hitCount = Physics.OverlapSphereNonAlloc(pos, radius, buffer, layerMask);
             var velocity = rb ? rb.linearVelocity : Vector3.zero;
             var attackerId = Shooter?.Id ?? Ships.Registry.ShipId.Invalid;
+            splashed.Clear();
             for (var i = 0; i < hitCount; i++)
             {
-                if (!DamageableColliders.TryGet(buffer[i], out var obj) || obj == directHitTarget || IsFriendly(obj)) continue;
+                if (!DamageableColliders.TryGet(buffer[i], out var obj) || obj == directHitTarget || IsFriendly(obj)
+                    || !splashed.Add(obj)) continue;
 
                 obj.TakeDamage(new DamageInfo(splashDamage * DamageScale, DamageKind.Missile, attackerId,
                     mass, velocity, buffer[i].ClosestPoint(transform.position), attacker: AttackerShip));

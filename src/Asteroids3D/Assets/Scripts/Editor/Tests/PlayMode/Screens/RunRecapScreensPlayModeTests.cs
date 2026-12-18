@@ -121,6 +121,25 @@ namespace Tests.PlayMode.Screens
         }
 
         [UnityTest]
+        public IEnumerator SectorRecap_EnterStillFliesOn_AfterAClickOffTheButton()
+        {
+            screen = RunRecapScreen.Create(null, RecapOutcomeContext.Extraction(Array.Empty<string>(), 1, 60f), null);
+            Press(keyboard.enterKey);
+            yield return null;
+            Assert.IsFalse(screen.Continued, "Enter waits for the card to open");
+            Release(keyboard.enterKey);
+            screen.Apply(BreakdownReady());
+            yield return null;
+
+            // A click on empty space leaves nothing selected.
+            if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+            Press(keyboard.enterKey);
+            yield return null;
+            Assert.IsTrue(screen.Continued, "the card's own key flies on to the next sector");
+            Release(keyboard.enterKey);
+        }
+
+        [UnityTest]
         public IEnumerator Victory_ShowsGreenOutcome_AndOpensTheScoreboardInFront()
         {
             yield return RunEnding(true);

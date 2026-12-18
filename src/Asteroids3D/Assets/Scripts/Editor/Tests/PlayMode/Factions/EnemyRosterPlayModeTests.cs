@@ -5,6 +5,7 @@ using System.Linq;
 using AI;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
+using Game.Player.Recorders;
 using Loot;
 using NUnit.Framework;
 using Ships;
@@ -15,8 +16,10 @@ using Ships.Weapons;
 using Substrate;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Services;
+using Substrate.Services.Projectiles;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
@@ -39,6 +42,7 @@ namespace Tests.PlayMode.Factions
         private const float StartDistance = 20f;
 
         private UnitService _unitService;
+        private ProjectileService _projectiles;
         private readonly List<Object> _tracked = new();
         private float _lastFightSeconds;
 
@@ -48,8 +52,75 @@ namespace Tests.PlayMode.Factions
             base.SetUp();
             var unitServiceGO = Track(new GameObject("UnitService"));
             _unitService = unitServiceGO.AddComponent<UnitService>();
-            ShipServices.Compose(_unitService, unitServiceGO.transform, presentationEnabled: false);
+            _projectiles = ShipServices.Compose(_unitService, unitServiceGO.transform, presentationEnabled: false);
         }
+
+        [UnityTest]
+        public IEnumerator WaveSetup_WarmsKits_WithoutPublishingOrLeakingEnemies()
+        {
+            SpawnHero();
+            var nextSeedWithoutWarmup = SpawnHero().DecisionSeed;
+            _unitService.Clear();
+            yield return null;
+
+            var hero = SpawnHero();
+            var log = new SpawnLog();
+            log.Bind(_unitService, () => hero.Id);
+            log.Begin(Time.time);
+            var registryChanges = 0;
+            var activeShips = _unitService.ActiveRegistry.ActiveShips;
+            activeShips.OnAdd += _ => registryChanges++;
+            activeShips.OnRemove += _ => registryChanges++;
+
+            var holder = Track(new GameObject("Wave setup"));
+            holder.SetActive(false);
+            var director = holder.AddComponent<WaveDirector>();
+            director.Configure(new[] { new SectorPhase { seconds = 1f, sendsWaves = true } });
+
+            foreach (var dealt in Deal())
+            {
+                var before = SceneObjects().ToHashSet();
+                var randomState = Random.state;
+                var context = new SectorBuildContext(_unitService, null, true, null, default, hero: hero, dealt: dealt);
+                Assert.That(director.Build(context).MoveNext(), Is.False, dealt.Name);
+
+                Assert.That(Random.state, Is.EqualTo(randomState), dealt.Name);
+                Assert.That(activeShips, Is.EquivalentTo(new[] { hero }), dealt.Name);
+                Assert.That(registryChanges, Is.Zero, dealt.Name);
+                Assert.That(log.Entries(), Is.Empty, dealt.Name);
+                Assert.That(_projectiles.ActiveCount, Is.Zero, dealt.Name);
+
+                var warmed = Object.FindObjectsByType<Ship>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .Where(ship => !before.Contains(ship.gameObject)).ToArray();
+                var expectedKits = dealt.Faction.Waves(false)
+                    .SelectMany(recipe => recipe.minions.Select(entry => entry.kit).Append(recipe.rival.kit))
+                    .Append(dealt.Faction.Rival.kit).Append(dealt.Faction.Minion.kit).ToHashSet();
+                var mountedKits = warmed.Select(ship => ship.Weapons.PrimaryMountPrefab
+                    ? ship.Weapons.PrimaryMountPrefab : ship.Weapons.SecondaryMountPrefab).ToHashSet();
+                Assert.That(mountedKits, Is.EquivalentTo(expectedKits), dealt.Name);
+                Assert.That(warmed.All(ship => !ship.gameObject.activeInHierarchy), Is.True, dealt.Name);
+
+                var solvers = warmed.Select(ship => ((AIFlight)ship.Flight).Navigator.solver).ToArray();
+                Assert.That(solvers.All(solver => solver.Obstacles.IsCreated), Is.True, dealt.Name);
+                var fitted = warmed.SelectMany(ship => ship.GetComponentsInChildren<MeshCollider>(true))
+                    .Select(collider => collider.sharedMesh).Where(mesh => mesh && !EditorUtility.IsPersistent(mesh))
+                    .Distinct().ToArray();
+                Assert.That(fitted, Is.Not.Empty, dealt.Name);
+
+                yield return null;
+                yield return null;
+
+                Assert.That(SceneObjects(), Is.EquivalentTo(before), dealt.Name);
+                Assert.That(fitted.All(mesh => !mesh), Is.True, dealt.Name);
+                Assert.That(solvers.All(solver => !solver.Obstacles.IsCreated), Is.True, dealt.Name);
+            }
+
+            Assert.That(SpawnHero().DecisionSeed, Is.EqualTo(nextSeedWithoutWarmup));
+            Assert.That(log.Entries(), Has.Count.EqualTo(1));
+        }
+
+        private static GameObject[] SceneObjects() =>
+            Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         [TearDown]
         public override void TearDown()

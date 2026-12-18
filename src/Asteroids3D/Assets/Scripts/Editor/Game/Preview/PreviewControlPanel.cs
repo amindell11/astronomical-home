@@ -18,6 +18,8 @@ namespace Game.Preview
     internal sealed class PreviewControlPanel : EditorWindow
     {
         private readonly Dictionary<ScriptableObject, SerializedObject> knobs = new();
+        // Finding a target's profiles searches the project, too slow for every GUI event.
+        private readonly Dictionary<TuningTarget, ScriptableObject[]> profiles = new();
         private PreviewHost host;
         [SerializeField] private int targetIndex;
         [SerializeField] private PreviewEntry selectedEntry;
@@ -26,6 +28,8 @@ namespace Game.Preview
         [SerializeField] private bool playerInvulnerable;
         private LocaleSky[] locales;
         private Vector2 scroll;
+        private bool drewReadyPlaytest;
+        private int drawnEditCount;
 
         private static readonly GUIContent PlayerInvulnerableLabel = new("Player invulnerable",
             "Blocks every hit on the player. Takes effect when a Playtest starts or restarts.");
@@ -37,41 +41,50 @@ namespace Game.Preview
 
         internal static bool CanFlyCombat()
         {
-            if (!EditorApplication.isPlaying) return true;
+            if (!EditorApplication.isPlaying) return !EditorApplication.isPlayingOrWillChangePlaymode;
             var live = UnityEngine.Object.FindFirstObjectByType<PreviewHost>();
             return live && live.Fault == null && live.IsReady;
         }
 
-        internal static void FlyCombat(int sectorIndex)
+        internal static void FlyCombat(int sectorIndex, int? asteroidLayoutSeed = null)
         {
             var open = Resources.FindObjectsOfTypeAll<PreviewControlPanel>();
-            var panel = open.Length > 0 ? open[0] : GetWindow<PreviewControlPanel>("Preview Host");
-            panel.Fly(sectorIndex);
+            var panel = open.Length > 0 ? open[0] : GetWindow<PreviewControlPanel>("Preview Host", false);
+            panel.Fly(sectorIndex, asteroidLayoutSeed);
         }
 
-        private void Fly(int sectorIndex)
+        private void Fly(int sectorIndex, int? asteroidLayoutSeed)
         {
             if (!CanFlyCombat()) return;
             combatSector = sectorIndex;
+            combatLocale = null;
             selectedEntry = PreviewEntry.Combat;
             if (!EditorApplication.isPlaying)
             {
-                PreviewHostBootstrap.EnterPlayMode(PreviewEntry.Combat, combatSector, combatLocale, playerInvulnerable);
+                PreviewHostBootstrap.EnterPlayMode(PreviewEntry.Combat, combatSector, combatLocale, playerInvulnerable, asteroidLayoutSeed);
                 return;
             }
             var live = UnityEngine.Object.FindFirstObjectByType<PreviewHost>();
             live.combatSector = combatSector;
             live.combatLocale = combatLocale;
+            live.CombatAsteroidLayoutSeed = asteroidLayoutSeed;
             live.playerInvulnerable = playerInvulnerable;
             if (live.Entry == PreviewEntry.Combat) live.RestartPlaytest();
             else live.Select(PreviewEntry.Combat);
             Repaint();
         }
 
+        private void OnEnable() => wantsMouseMove = true;
+
+        // One redraw costs several game frames; a ready Playtest redraws on input or edits.
         private void Update()
         {
-            if (EditorApplication.isPlaying) Repaint();
+            if (!EditorApplication.isPlaying) return;
+            if (drewReadyPlaytest && host && host.IsReady && EditCount() == drawnEditCount) return;
+            Repaint();
         }
+
+        private int EditCount() => ProfilesOf(Target).Sum(profile => EditorUtility.GetDirtyCount(profile));
 
         private void OnProjectChange() => locales = null;
 
@@ -82,7 +95,13 @@ namespace Game.Preview
                 DrawEntry();
                 return;
             }
-            if (!host) host = FindFirstObjectByType<PreviewHost>();
+            // Some targets draw live values, which no profile edit announces.
+            if (Event.current.type == EventType.MouseMove) Repaint();
+            if (!host)
+            {
+                host = FindFirstObjectByType<PreviewHost>();
+                profiles.Clear();
+            }
             if (!host)
             {
                 EditorGUILayout.HelpBox("Play mode without a preview host. Stop, then enter the preview from here.",
@@ -104,9 +123,11 @@ namespace Game.Preview
             // Not ready, not just replacing: a Replay-to-Replay switch refuses while a compose is in flight.
             using (new EditorGUI.DisabledScope(!host.IsReady))
             {
-                var game = host.gameHostPrefab;
-                var names = TuningTarget.All.Select(target => target.Name +
-                    (target.Profiles(game).Any(FeelSnapshot.instance.HasUnsavedEdits) ? " · unsaved" : "")).ToArray();
+                // The popup lists these names only on the press that opens it.
+                var opening = Event.current.type is EventType.MouseDown or EventType.KeyDown;
+                var names = TuningTarget.All.Select((target, index) => target.Name +
+                    ((opening || index == targetIndex) && ProfilesOf(target).Any(FeelSnapshot.instance.HasUnsavedEdits)
+                        ? " · unsaved" : "")).ToArray();
                 var picked = EditorGUILayout.Popup("Target", targetIndex, names);
                 if (picked != targetIndex)
                 {
@@ -115,7 +136,8 @@ namespace Game.Preview
                     if (next != host.Entry) host.Select(next);
                     return;
                 }
-                var chosen = DrawSections(host.Entry, game.sessionProfile.run);
+                var chosen = DrawSections(host.Entry, host.gameHostPrefab.sessionProfile.run);
+                if (host.combatSector != combatSector) host.CombatAsteroidLayoutSeed = null;
                 host.combatSector = combatSector;
                 host.combatLocale = combatLocale;
                 host.playerInvulnerable = playerInvulnerable;
@@ -124,6 +146,11 @@ namespace Game.Preview
                     host.Select(chosen);
                     return;
                 }
+            }
+            if (Event.current.type == EventType.Repaint)
+            {
+                drewReadyPlaytest = host.IsReady && PreviewHost.IsPlaytest(host.Entry);
+                drawnEditCount = EditCount();
             }
             if (!host.IsReady)
             {
@@ -145,8 +172,15 @@ namespace Game.Preview
                 DrawTransport(host);
             scroll = EditorGUILayout.BeginScrollView(scroll);
             Target.DrawControls(host);
-            foreach (var profile in Target.Profiles(host.gameHostPrefab)) DrawKnobs(profile);
+            foreach (var profile in ProfilesOf(Target)) DrawKnobs(profile);
             EditorGUILayout.EndScrollView();
+        }
+
+        private ScriptableObject[] ProfilesOf(TuningTarget target)
+        {
+            if (!profiles.TryGetValue(target, out var found))
+                profiles.Add(target, found = target.Profiles(host.gameHostPrefab).ToArray());
+            return found;
         }
 
         private void DrawEntry()

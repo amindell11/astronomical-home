@@ -43,7 +43,7 @@ namespace UI.Comms
                 ":</color> " + message.Text;
         }
 
-        public void Tick(float playbackTime) { }
+        public void Tick(float playbackTime, float elapsed) { }
 
         public void Clear()
         {

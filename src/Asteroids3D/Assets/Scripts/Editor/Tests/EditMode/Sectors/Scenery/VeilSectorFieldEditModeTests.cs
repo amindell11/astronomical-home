@@ -52,6 +52,21 @@ namespace Tests.EditMode.Sectors.Scenery
         }
 
         [Test]
+        public void StartPoint_HasAClearArrivalInTheFlyOverField()
+        {
+            const float arrivalRadius = 25f;
+            var start = sector.StartPoint;
+            var pieces = field.GetComponentsInChildren<Renderer>(true);
+            Assert.That(pieces, Is.Not.Empty);
+            foreach (var piece in pieces)
+            {
+                var closest = (Vector2)piece.bounds.ClosestPoint(start);
+                Assert.That(Vector2.Distance(start, closest), Is.GreaterThanOrEqualTo(arrivalRadius),
+                    $"{piece.transform.parent.name} ({piece.name}) overlaps the arrival clearing.");
+            }
+        }
+
+        [Test]
         public void TheWholeField_IsFlyOverBackground_WithNoColliderOrFixedCover()
         {
             Assert.That(field.GetComponentsInChildren<Collider>(true), Is.Empty);
@@ -85,7 +100,7 @@ namespace Tests.EditMode.Sectors.Scenery
         [Test]
         public void Field_HoldsAllAuthoredFormations()
         {
-            Assert.That(field.transform.childCount, Is.EqualTo(152));
+            Assert.That(field.transform.childCount, Is.EqualTo(200));
         }
 
         [TestCase("NE spine")]
@@ -124,9 +139,10 @@ namespace Tests.EditMode.Sectors.Scenery
                 Assert.That(span.GetComponentsInChildren<Collider>(true), Is.Empty, name);
             }
 
-            Assert.That(Clear(new Vector3(3f, 62f, 0f), new Vector3(35f, 48f, 0f)), Is.True,
-                "across the SW spider-to-refinery span");
-            var dive = new Vector3(-14.4f, 77.2f, 0f);
+            var spider = OnPlane(field.transform.Find("SW spider").position);
+            var refinery = OnPlane(field.transform.Find("SW refinery").position);
+            Assert.That(Clear(spider, refinery), Is.True, "across the SW spider-to-refinery span");
+            var dive = OnPlane(field.transform.Find("Western Depth Diving Spans").position);
             Assert.That(Clear(dive - Vector3.right * shipRadius, dive + Vector3.right * shipRadius), Is.True,
                 "across the western depth-dive span");
         }
@@ -137,16 +153,38 @@ namespace Tests.EditMode.Sectors.Scenery
             var scenery = AssetDatabase.LoadAssetAtPath<SectorScenery>(SceneryPath);
             Assert.That(scenery, Is.Not.Null);
             Assert.That(scenery.rocks, Has.Length.EqualTo(7));
-            foreach (var sprite in scenery.rocks)
-                Assert.That(sprite, Is.Not.Null);
-            Assert.That(scenery.clusters, Has.Length.EqualTo(96));
+            Assert.That(scenery.clusters, Has.Length.EqualTo(130));
+            Assert.That(scenery.wrecks, Has.Length.EqualTo(20));
+            Assert.That(scenery.wrecks.All(wreck => !wreck.useSpriteColours), Is.True);
+            Assert.That(scenery.clusters.Select(cluster => cluster.depth)
+                .Concat(scenery.wrecks.Select(wreck => wreck.depth)).Distinct(),
+                Is.EquivalentTo(new[] { 0.18f, 0.34f, 0.5f, 0.66f, 0.82f }));
             Assert.That(scenery.material, Is.Not.Null);
+            Assert.That(scenery.tint.a, Is.EqualTo(1f));
+            Assert.That(scenery.haze.a, Is.EqualTo(1f));
             Assert.That(scenery.localeTints, Has.Length.EqualTo(sector.Locales.Count));
+            foreach (var entry in scenery.localeTints)
+            {
+                Assert.That(entry.tint.a, Is.EqualTo(1f), entry.locale.name);
+                Assert.That(entry.haze.a, Is.EqualTo(1f), entry.locale.name);
+            }
             foreach (var locale in sector.Locales)
                 Assert.That(scenery.localeTints.Count(entry => entry.locale == locale), Is.EqualTo(1), locale.name);
             var cyan = scenery.localeTints.Single(entry => entry.locale.name == "CyanAurora").tint;
             var verdant = scenery.localeTints.Single(entry => entry.locale.name == "VerdantGiant").tint;
             Assert.That(cyan, Is.Not.EqualTo(verdant));
+        }
+
+        [Test, Category("RequiresLfsPng")]
+        public void Scenery_LoadsSlateAndSilhouetteSprites()
+        {
+            var scenery = AssetDatabase.LoadAssetAtPath<SectorScenery>(SceneryPath);
+            Assert.That(scenery, Is.Not.Null);
+            foreach (var sprite in scenery.rocks)
+                Assert.That(sprite, Is.Not.Null);
+            Assert.That(scenery.wrecks.All(wreck => wreck.sprite), Is.True);
+            Assert.That(scenery.wrecks.Select(wreck => wreck.sprite).Distinct().Count(), Is.EqualTo(6));
+            Assert.That(scenery.wrecks.Any(wreck => scenery.rocks.Contains(wreck.sprite)), Is.False);
         }
 
         [Test]

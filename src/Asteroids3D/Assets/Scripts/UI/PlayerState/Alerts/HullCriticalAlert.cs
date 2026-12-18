@@ -18,10 +18,9 @@ namespace UI.PlayerState.Alerts
     /// </summary>
     public sealed class HullCriticalAlert : MonoBehaviour
     {
-        // Canvas units on the HUD's 800-wide canvas. The band clears the bottom-centre readouts below
-        // and the top-right minimap, which reaches lower than the top-centre timer, above.
-        internal const float BottomReserve = 96f;
-        internal const float TopReserve = 182f;
+        // Keep the alert band clear of the comm slot and timer.
+        internal const float BottomReserve = 152f;
+        internal const float TopReserve = 72f;
         internal const float SideMargin = 12f;
         internal static readonly Vector2 BandSize = new(88f, 12f);
         private const float BandLift = 30f;

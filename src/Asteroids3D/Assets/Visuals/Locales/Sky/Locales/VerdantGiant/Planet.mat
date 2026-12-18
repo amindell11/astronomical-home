@@ -29,17 +29,17 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AxialTilt: 45
+    - _AxialTilt: 17.3
     - _BandCount: 7
-    - _BandStreaming: 0.008
-    - _FlowCycle: 14
+    - _BandStreaming: 0.0035
+    - _FlowCycle: 7
     - _HaloFalloff: 2
     - _HaloIntensity: 2.95
     - _HaloWidth: 0.03
     - _PlanetRadius: 3750
     - _RimIntensity: 2.5
     - _RimPower: 5
-    - _RotationSpeed: 0.009
+    - _RotationSpeed: 0.0048
     - _StormCellScale: 9.5
     - _StormChurn: 0.015
     - _SurfaceLongitude: -66

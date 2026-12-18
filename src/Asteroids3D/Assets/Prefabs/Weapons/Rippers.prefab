@@ -83,7 +83,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firePoint: {fileID: 0}
   displayName: 
-  hangarDescription: Fast slugs from a magazine. Empty it and you wait out the reload.
+  hangarDescription: Fast slugs with no heat to watch. Empty the magazine and you
+    wait for the reload.
   hangarCatch: Empty the magazine and you wait out the reload.
   hangarTags:
   - Magazine

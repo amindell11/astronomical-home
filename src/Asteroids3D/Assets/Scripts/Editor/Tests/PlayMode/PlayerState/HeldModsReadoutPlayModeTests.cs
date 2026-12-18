@@ -136,6 +136,28 @@ namespace Tests.PlayMode.PlayerState
 #endif
         }
 
+        [Test]
+        public void Badges_AnchorBottomRight_AndRightAlignInsideTheRow()
+        {
+            var rect = (RectTransform)readout.transform;
+            Assert.AreEqual(new Vector2(1f, 0f), rect.anchorMin);
+            Assert.AreEqual(rect.anchorMin, rect.anchorMax);
+            Assert.AreEqual(new Vector2(1f, 0f), rect.pivot);
+
+            var stack = new LullModStack();
+            stack.Add(Weapon("Hot rounds"));
+            stack.Add(Ship("Hull plating"));
+            readout.Initialize(stack);
+
+            var rowWidth = rect.sizeDelta.x;
+            var left = (RectTransform)Active(readout.transform, "Hot rounds").transform;
+            var right = (RectTransform)Active(readout.transform, "Hull plating").transform;
+            Assert.GreaterOrEqual(left.anchoredPosition.x, 0f);
+            Assert.Greater(right.anchoredPosition.x, left.anchoredPosition.x);
+            Assert.AreEqual(rowWidth, right.anchoredPosition.x + right.sizeDelta.x, .01f);
+            Assert.LessOrEqual(left.anchoredPosition.x + left.sizeDelta.x, rowWidth);
+        }
+
         [UnityTest]
         public IEnumerator Arrive_FliesAGhostToTheNewBadge_ThenShowsTheBadge()
         {

@@ -101,6 +101,8 @@ namespace AI
             context.Senses.LimitToSight(known);
         }
 
+        internal void DropTarget() => context.Senses.ClearTarget();
+
         /// <summary>What this ship senses: the registry it scans for ships and the obstacle field it scans for rocks (null for none). Set by the unit service at wiring, before the systems initialise.</summary>
         public void SetSensing(IShipRegistry shipRegistry, IObstacleField obstacleField)
         {
@@ -127,7 +129,9 @@ namespace AI
             var seed = control.DecisionSeed;
 
             // Dynamics is captured by value: an AI ship cannot live-re-equip.
-            Scout.Initialize(self.Transform, self.Id, PeakDynamics(self), registry, field, control.Weapons);
+            var mpcSettings = Navigator.mpcSettings;
+            Scout.Initialize(self.Transform, self.Id, PeakDynamics(self), registry, field, control.Weapons,
+                usesSquadRibbon: mpcSettings && mpcSettings.wSquadRibbon > 0f);
             Navigator.Initialize(limpingHull, limpingHull.Dynamics, Scout, seed.Derive(NavStream),
                 control.Weapons?.ProjectileSpeed(control.Weapons.AimSlot) ?? 0f);
             Gunner = control.IsArmed ? gunnerComponent : null;
@@ -140,6 +144,26 @@ namespace AI
             context = new AIContext(limpingShip, Scout, AimSlotHoldRange());
 
             systemsInitialized = true;
+        }
+
+        internal void WarmNavigation()
+        {
+            var pose = control.Ship.Kinematics;
+            var dynamics = limpingHull.Dynamics;
+            var range = dynamics.shipRadius * 4f;
+            var target = new EnemyTarget
+            {
+                kinematics = new Kinematics(pose.pos + pose.Forward * range, Vector2.zero, pose.yaw, 0f, 0f),
+                dynamics = dynamics,
+            };
+            NavObjective objective = NavObjective.Anchored(ShipId.Invalid).Facing(0f, 1f);
+            Navigator.ApplyObjective(in objective, in target);
+
+            var pack = ActuatorPackBuilder.Build(control.Weapons, control.Keystone, dynamics,
+                hasAnchor: true, engagePrimary: true, engageSecondary: true, keystoneUse: KeystoneUse.Hold,
+                canUseKeystone: false, targetRadius: dynamics.shipRadius, targetMass: dynamics.mass,
+                fireConfidence: 1f, out var baseDynamics);
+            Navigator.ComputeCommand(AimReference.None, in pack, ShipId.Invalid, baseDynamics);
         }
 
         /// <summary>Resets the parts this flight composed, mirroring the Initialize cascade; RNG streams re-derive from the spawn seed.</summary>

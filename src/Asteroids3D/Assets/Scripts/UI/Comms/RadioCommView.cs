@@ -9,6 +9,7 @@ namespace UI.Comms
         private readonly RectTransform audioOnly;
         private readonly Image[] waveform;
         private readonly Text caption;
+        private readonly Image[] chipBorder;
         private readonly Image hairline;
         private readonly Text header;
         private readonly RectTransform meter;
@@ -16,42 +17,61 @@ namespace UI.Comms
         private readonly Text body;
         private readonly Image inlineIcon;
         private string headerPlain = string.Empty;
+        private string bodyPlain = string.Empty;
         private Color accent;
+        private Color inlineIconBaseColor = Color.white;
+        private int inlineIconCharIndex = -1;
+        private int revealedChars = -1;
+        private float revealDuration;
 
         internal RadioCommView(Transform root, Font font, Material textMaterial, Material portraitMaterial)
         {
-            portrait = Quad(Nest(root, "Portrait", new Vector2(12.5f, -28.75f), new Vector2(110.6f, 200f),
-                Vector2.zero), portraitMaterial);
+            var slot = Nest(root, "CommSlot", new Vector2(-144f, 96f), new Vector2(288f, 46f), Vector2.zero);
+            slot.anchorMin = slot.anchorMax = new Vector2(.5f, 0f);
+            slot.anchoredPosition = new Vector2(-144f, 96f);
+
+            var portraitContainer = Nest(slot, "PortraitContainer", Vector2.zero, new Vector2(46f, 46f), Vector2.zero);
+            portraitContainer.gameObject.AddComponent<RectMask2D>();
+            portrait = Quad(Nest(portraitContainer, "Portrait", new Vector2(-23.42f, -96.18f),
+                new Vector2(83.84f, 151.38f), Vector2.zero), portraitMaterial);
             portrait.preserveAspect = true;
             portrait.enabled = false;
 
-            audioOnly = Nest(root, "AudioOnly", new Vector2(14f, 90f), new Vector2(106f, 44f), Vector2.zero);
+            audioOnly = Nest(slot, "AudioOnly", Vector2.zero, new Vector2(46f, 46f), Vector2.zero);
             waveform = new Image[13];
             for (var i = 0; i < waveform.Length; i++)
-                waveform[i] = Quad(Nest(audioOnly, "Bar", new Vector2(13.5f + i * 6.6f, 30f), new Vector2(2.4f, 0f),
+                waveform[i] = Quad(Nest(audioOnly, "Bar", new Vector2(4.9f + i * 2.9f, 27f), new Vector2(1.3f, 0f),
                     new Vector2(0f, .5f)));
-            caption = Label(Nest(audioOnly, "Caption", new Vector2(0f, 4f), new Vector2(106f, 8f), Vector2.zero),
-                font, textMaterial, 6, TextAnchor.MiddleCenter, false);
+            caption = Label(Nest(audioOnly, "Caption", new Vector2(0f, 3f), new Vector2(46f, 7f), Vector2.zero),
+                font, textMaterial, 5, TextAnchor.MiddleCenter, false);
             caption.text = "AUDIO ONLY";
             audioOnly.gameObject.SetActive(false);
 
-            hairline = Quad(Nest(root, "Hairline", new Vector2(127.5f, 122.5f), new Vector2(400f, .625f),
-                Vector2.zero));
-            header = Label(Nest(root, "Header", new Vector2(127.5f, 124.5f), new Vector2(300f, 10f), Vector2.zero),
-                font, textMaterial, 8, TextAnchor.LowerLeft, true);
+            var border = Nest(slot, "ChipBorder", Vector2.zero, new Vector2(46f, 46f), Vector2.zero);
+            chipBorder = new[]
+            {
+                Quad(Nest(border, "Top", new Vector2(0f, 45f), new Vector2(46f, 1f), Vector2.zero)),
+                Quad(Nest(border, "Bottom", new Vector2(0f, 0f), new Vector2(46f, 1f), Vector2.zero)),
+                Quad(Nest(border, "Left", new Vector2(0f, 1f), new Vector2(1f, 44f), Vector2.zero)),
+                Quad(Nest(border, "Right", new Vector2(45f, 1f), new Vector2(1f, 44f), Vector2.zero)),
+            };
+
+            hairline = Quad(Nest(slot, "Hairline", new Vector2(53f, 37.5f), new Vector2(235f, .625f), Vector2.zero));
+            header = Label(Nest(slot, "Header", new Vector2(53f, 39f), new Vector2(235f, 9f), Vector2.zero),
+                font, textMaterial, 7, TextAnchor.LowerLeft, true);
             header.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            meter = Nest(root, "Meter", new Vector2(127.5f, 125.5f), new Vector2(11.35f, 6f), Vector2.zero);
+            meter = Nest(slot, "Meter", new Vector2(53f, 41.25f), new Vector2(10f, 4.5f), Vector2.zero);
             meterBars = new Image[4];
             for (var i = 0; i < meterBars.Length; i++)
-                meterBars[i] = Quad(Nest(meter, "Bar", new Vector2(i * (1.9f + 1.25f), 0f), new Vector2(1.9f, 0f),
+                meterBars[i] = Quad(Nest(meter, "Bar", new Vector2(i * (1.6f + 1.1f), 0f), new Vector2(1.6f, 0f),
                     Vector2.zero));
 
-            body = Label(Nest(root, "Body", new Vector2(127.5f, 119.5f), new Vector2(400f, 30f), new Vector2(0f, 1f)),
-                font, textMaterial, 11, TextAnchor.UpperLeft, false);
+            body = Label(Nest(slot, "Body", new Vector2(53f, 35f), new Vector2(235f, 34f), new Vector2(0f, 1f)),
+                font, textMaterial, 10, TextAnchor.UpperLeft, true);
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
-            inlineIcon = Quad(Nest(root, "Inline icon", Vector2.zero, Vector2.one * 14f, Vector2.one * .5f));
+            inlineIcon = Quad(Nest(slot, "Inline icon", Vector2.zero, Vector2.one * 12f, Vector2.one * .5f));
             inlineIcon.preserveAspect = true;
             inlineIcon.enabled = false;
         }
@@ -60,16 +80,17 @@ namespace UI.Comms
         internal bool AudioOnly => audioOnly.gameObject.activeSelf;
         internal string Header => headerPlain;
         internal Color Accent => accent;
-        internal string Body => body.text;
+        internal string Body => bodyPlain;
+        internal float HairlineWidth => hairline.rectTransform.sizeDelta.x;
+        internal int RevealedChars => revealedChars;
+        internal string RenderedBody => body.text;
         internal Sprite InlineIcon => inlineIcon.enabled ? inlineIcon.sprite : null;
         internal float MeterHeight(int bar) => meterBars[bar].rectTransform.sizeDelta.y;
 
         public void Show(CommMessage message)
         {
             var hasPortrait = message.Portrait != null;
-            accent = hasPortrait
-                ? new Color(1f, 1f, 1f, .85f)
-                : new Color(message.SpeakerColor.r, message.SpeakerColor.g, message.SpeakerColor.b, 1f);
+            accent = new Color(message.SpeakerColor.r, message.SpeakerColor.g, message.SpeakerColor.b, 1f);
 
             portrait.sprite = message.Portrait;
             portrait.enabled = hasPortrait;
@@ -78,30 +99,35 @@ namespace UI.Comms
             var channel = hasPortrait ? "INT" : "EXT";
             var speaker = message.Speaker.ToUpperInvariant();
             headerPlain = channel + " // " + speaker;
-            var speakerHex = hasPortrait ? "FFFFFF9E" : ColorUtility.ToHtmlStringRGBA(accent);
-            header.text = "<color=#FFFFFFCC>" + channel + " // </color><color=#" + speakerHex + ">" + speaker +
-                "</color>";
+            header.text = "<color=#FFFFFFCC>" + channel + " // </color><color=#" +
+                ColorUtility.ToHtmlStringRGBA(accent) + ">" + speaker + "</color>";
 
-            hairline.color = accent;
             caption.color = new Color(accent.r, accent.g, accent.b, .75f);
             for (var i = 0; i < meterBars.Length; i++) meterBars[i].color = accent;
             for (var i = 0; i < waveform.Length; i++) waveform[i].color = accent;
 
-            meter.anchoredPosition = new Vector2(127.5f + header.preferredWidth + 4f, 125.5f);
+            meter.anchoredPosition = new Vector2(53f + header.preferredWidth + 3.5f, 41.25f);
 
-            body.text = message.Text;
-            inlineIcon.sprite = message.InlineIcon;
-            inlineIcon.enabled = message.InlineIcon != null;
-            if (!inlineIcon.enabled) return;
-
-            inlineIcon.color = message.InlineIconColor.a > 0f ? message.InlineIconColor : Color.white;
-            inlineIcon.rectTransform.anchoredPosition = new Vector2(meter.anchoredPosition.x + 16f, 125f);
+            bodyPlain = message.Text;
             const string token = "[mod icon]";
             const string space = "\u00A0\u00A0\u00A0\u00A0";
-            var index = body.text.IndexOf(token, System.StringComparison.Ordinal);
-            if (index < 0) return;
-            body.text = body.text.Replace(token, space);
-            PlaceInlineIcon(index, space.Length);
+            inlineIcon.sprite = message.InlineIcon;
+            inlineIcon.enabled = message.InlineIcon != null;
+            inlineIconCharIndex = inlineIcon.enabled ? bodyPlain.IndexOf(token, System.StringComparison.Ordinal) : -1;
+            if (inlineIconCharIndex >= 0)
+                bodyPlain = bodyPlain.Replace(token, space);
+
+            revealDuration = Mathf.Min(.9f, bodyPlain.Length / 90f);
+            revealedChars = -1;
+
+            if (!inlineIcon.enabled) return;
+            inlineIconBaseColor = message.InlineIconColor.a > 0f ? message.InlineIconColor : Color.white;
+            inlineIcon.color = inlineIconBaseColor;
+            inlineIcon.rectTransform.anchoredPosition = new Vector2(meter.anchoredPosition.x + 14f, 43.5f);
+            if (inlineIconCharIndex < 0) return;
+
+            body.text = bodyPlain;
+            PlaceInlineIcon(inlineIconCharIndex, space.Length);
         }
 
         private void PlaceInlineIcon(int index, int length)
@@ -126,22 +152,51 @@ namespace UI.Comms
             inlineIcon.rectTransform.anchoredPosition = rect.anchoredPosition + centre;
         }
 
-        public void Tick(float playbackTime)
+        public void Tick(float playbackTime, float elapsed)
         {
+            var flash = 1f - Mathf.Clamp01(elapsed / .12f);
+            var border = Color.Lerp(new Color(accent.r, accent.g, accent.b, .9f), Color.white, flash);
+            for (var i = 0; i < chipBorder.Length; i++) chipBorder[i].color = border;
+            hairline.color = Color.Lerp(accent, Color.white, flash);
+            var sweep = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .18f));
+            hairline.rectTransform.sizeDelta = new Vector2(235f * sweep, .625f);
+
+            var revealProgress = revealDuration > 0f ? Mathf.Clamp01((elapsed - .06f) / revealDuration) : 1f;
+            var count = Mathf.FloorToInt(revealProgress * bodyPlain.Length);
+            if (count != revealedChars)
+            {
+                revealedChars = count;
+                body.text = count >= bodyPlain.Length
+                    ? bodyPlain
+                    : bodyPlain.Substring(0, count) + "<color=#FFFFFF00>" + bodyPlain.Substring(count) + "</color>";
+
+                if (inlineIconCharIndex >= 0)
+                {
+                    var icon = inlineIconBaseColor;
+                    icon.a = count > inlineIconCharIndex ? inlineIconBaseColor.a : 0f;
+                    inlineIcon.color = icon;
+                }
+            }
+
+            var revealEnd = .06f + revealDuration;
+            var energy = Mathf.Lerp(1f, .35f, Mathf.Clamp01((elapsed - revealEnd) / .25f));
             for (var i = 0; i < meterBars.Length; i++)
             {
                 var size = meterBars[i].rectTransform.sizeDelta;
-                size.y = 6f * Mathf.Lerp(.3f, 1f,
+                var level = Mathf.Lerp(.3f, 1f,
                     .5f + .5f * Mathf.Sin(playbackTime * (9f + 2.3f * i) + i * 1.7f));
+                size.y = 4.5f * level * energy;
                 meterBars[i].rectTransform.sizeDelta = size;
             }
 
+            if (!audioOnly.gameObject.activeSelf) return;
             for (var i = 0; i < waveform.Length; i++)
             {
                 var env = 1f - Mathf.Abs(i - 6) / 7f;
                 var size = waveform[i].rectTransform.sizeDelta;
-                size.y = 24f * env * Mathf.Lerp(.35f, 1f,
+                var level = Mathf.Lerp(.35f, 1f,
                     .5f + .5f * Mathf.Sin(playbackTime * (7f + 1.9f * (i % 5)) + i * 1.3f));
+                size.y = 21f * env * level * energy;
                 waveform[i].rectTransform.sizeDelta = size;
             }
         }
@@ -151,6 +206,9 @@ namespace UI.Comms
             header.text = string.Empty;
             headerPlain = string.Empty;
             body.text = string.Empty;
+            bodyPlain = string.Empty;
+            revealedChars = -1;
+            inlineIconCharIndex = -1;
             inlineIcon.enabled = false;
             inlineIcon.sprite = null;
             portrait.sprite = null;
