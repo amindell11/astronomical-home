@@ -90,10 +90,7 @@ namespace UI.Weapons
             if (isActiveAndEnabled) Subscribe();
         }
 
-        private void OnEnable()
-        {
-            if (lockChannel != null) Subscribe();
-        }
+        private void OnEnable() => Subscribe();
 
         private void OnDisable()
         {
@@ -104,34 +101,19 @@ namespace UI.Weapons
         private void Subscribe()
         {
             if (subscribed || lockChannel == null) return;
-            lockChannel.Progress += HandleLockProgress;
-            lockChannel.Acquired += HandleLockAcquired;
-            lockChannel.Released += HandleLockReleased;
+            lockChannel.Progress += UpdateProgress;
+            lockChannel.Acquired += OnLockComplete;
+            lockChannel.Released += Hide;
             subscribed = true;
         }
 
         private void Unsubscribe()
         {
-            if (!subscribed || lockChannel == null) return;
-            lockChannel.Progress -= HandleLockProgress;
-            lockChannel.Acquired -= HandleLockAcquired;
-            lockChannel.Released -= HandleLockReleased;
+            if (!subscribed) return;
+            lockChannel.Progress -= UpdateProgress;
+            lockChannel.Acquired -= OnLockComplete;
+            lockChannel.Released -= Hide;
             subscribed = false;
-        }
-
-        private void HandleLockProgress(float progress)
-        {
-            UpdateProgress(progress);
-        }
-
-        private void HandleLockAcquired()
-        {
-            OnLockComplete();
-        }
-
-        private void HandleLockReleased()
-        {
-            Hide();
         }
 
         private void UpdateProgress(float progress)
