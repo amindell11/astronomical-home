@@ -63,62 +63,41 @@ namespace Ships.Keystones.Tells
         // Reads only serialized fields, so it also runs on a prefab asset.
         public void Validate()
         {
-            if (!keystone)
-                throw new InvalidOperationException($"KeystoneFlipbook on '{name}' needs its keystone.");
-            if (shipLength <= 0f)
-                throw new InvalidOperationException($"KeystoneFlipbook on '{name}' needs a positive shipLength.");
-            if (!feel)
-                throw new InvalidOperationException($"KeystoneFlipbook on '{name}' needs its feel profile.");
+            if (!keystone) throw Fault("needs its keystone");
+            if (shipLength <= 0f) throw Fault("needs a positive shipLength");
+            if (!feel) throw Fault("needs its feel profile");
             var layers = feel.Layers;
-            if (layers == null)
-                throw new InvalidOperationException($"KeystoneFlipbook on '{name}' needs its layers.");
+            if (layers == null) throw Fault("needs its layers");
 
             for (var i = 0; i < layers.Length; i++)
             {
                 var layer = layers[i];
-                if (!layer.material)
-                    throw new InvalidOperationException($"KeystoneFlipbook on '{name}' layer {i} needs a material.");
-                if (layer.columns < 1)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs columns of at least 1.");
-                if (layer.rows < 1)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs rows of at least 1.");
+                if (!layer.material) throw Fault($"layer {i} needs a material");
+                if (layer.columns < 1) throw Fault($"layer {i} needs columns of at least 1");
+                if (layer.rows < 1) throw Fault($"layer {i} needs rows of at least 1");
                 var cells = layer.columns * layer.rows;
-                if (layer.frames < 1 || layer.frames > cells)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs frames from 1 to {cells}.");
+                if (layer.frames < 1 || layer.frames > cells) throw Fault($"layer {i} needs frames from 1 to {cells}");
                 if (layer.startsBehind && !layer.staysAtLaunch)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} starts behind only when it stays at launch.");
-                if (layer.loops && !layer.endsWithLive)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} loops only when it ends with live.");
+                    throw Fault($"layer {i} starts behind only when it stays at launch");
+                if (layer.loops && !layer.endsWithLive) throw Fault($"layer {i} loops only when it ends with live");
                 if (layer.loopFrom < 0 || layer.loopFrom >= layer.frames)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs loopFrom from 0 to {layer.frames - 1}.");
-                if (layer.goneAtSpeed < 0f)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs goneAtSpeed of at least 0.");
+                    throw Fault($"layer {i} needs loopFrom from 0 to {layer.frames - 1}");
+                if (layer.goneAtSpeed < 0f) throw Fault($"layer {i} needs goneAtSpeed of at least 0");
                 if ((layer.goneAtSpeed != 0f || layer.fullAtSpeed != 0f)
                     && layer.fullAtSpeed <= layer.goneAtSpeed)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs fullAtSpeed above goneAtSpeed.");
+                    throw Fault($"layer {i} needs fullAtSpeed above goneAtSpeed");
                 if (layer.lengthAtRest < 0f || layer.lengthAtRest > 1f)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs lengthAtRest from 0 to 1.");
+                    throw Fault($"layer {i} needs lengthAtRest from 0 to 1");
                 if (layer.lengthAtRest > 0f && layer.lengthFullAtSpeed <= 0f)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs a positive lengthFullAtSpeed with lengthAtRest.");
-                if (layer.turnLag < 0f)
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} needs turnLag of at least 0.");
+                    throw Fault($"layer {i} needs a positive lengthFullAtSpeed with lengthAtRest");
+                if (layer.turnLag < 0f) throw Fault($"layer {i} needs turnLag of at least 0");
                 if (layer.staysAtLaunch
                     && (layer.followsTravel || layer.lengthAtRest > 0f || layer.turnLag > 0f))
-                    throw new InvalidOperationException(
-                        $"KeystoneFlipbook on '{name}' layer {i} follows travel, shortens or lags only when it follows the ship.");
+                    throw Fault($"layer {i} follows travel, shortens or lags only when it follows the ship");
             }
         }
+
+        private InvalidOperationException Fault(string what) => new($"KeystoneFlipbook on '{name}' {what}.");
 
         public void ApplyPresentation(bool visible) => enabled = visible;
 

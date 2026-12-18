@@ -134,14 +134,7 @@ namespace Combat.Projectiles.Visual
             streakTransform.localPosition = new Vector3(baseStreakPosition.x + offset.x, streakY + offset.y, baseStreakPosition.z);
             streakTransform.localScale = new Vector3(baseStreakScale.x * widthScale * flipX, scaledHeight, baseStreakScale.z);
 
-            laser.ReturnedToPool += HandleReturn;
             ApplyStreakFade();
-        }
-
-        private void OnDisable()
-        {
-            laser.ReturnedToPool -= HandleReturn;
-            ResetVisuals();
         }
 
         public void ApplyPresentation(bool visible) => enabled = visible;
@@ -154,28 +147,17 @@ namespace Combat.Projectiles.Visual
 
         private void ApplyStreakFade()
         {
-            var maxDistance = laser.MaxDistance;
-            if (maxDistance <= 0f) return;
-            var normalized = Mathf.Clamp01(laser.DistanceTraveled / maxDistance);
-            var alphaFactor = Mathf.Lerp(1f, LaserVisual.AlphaAtRangeEnd, fadeCurve.Evaluate(normalized));
             block.SetFloat(PhaseId, phase);
-            var tint = laser.Tint ?? Color.white;
-            var color = streakColor * tint;
+            var color = streakColor * (laser.Tint ?? Color.white);
             color.r *= streakBrightness;
             color.g *= streakBrightness;
             color.b *= streakBrightness;
-            color.a *= alphaFactor;
+            color.a *= LaserVisual.RangeAlpha(laser, fadeCurve);
             block.SetColor(BaseColorId, color);
             streakRenderer.SetPropertyBlock(block);
         }
 
-        private void HandleReturn()
-        {
-            laser.ReturnedToPool -= HandleReturn;
-            ResetVisuals();
-        }
-
-        private void ResetVisuals()
+        private void OnDisable()
         {
             chunkPivot.localPosition = baseChunkPosition;
             chunkPivot.localRotation = Quaternion.identity;

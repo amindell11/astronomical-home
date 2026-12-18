@@ -1,4 +1,5 @@
 using System;
+using Combat.Projectiles.Visual;
 using Ships.Keystones.Kits;
 using Substrate;
 using Substrate.Presentation;
@@ -29,15 +30,8 @@ namespace Ships.Keystones.Tells
                 throw new InvalidOperationException($"RecallMarker on '{name}' needs its keystone.");
             if (!ringMaterial)
                 throw new InvalidOperationException($"RecallMarker on '{name}' needs its ring material.");
-            var root = new GameObject("RecallMarker");
-            root.transform.SetParent(transform, false);
-            ring = root.AddComponent<LineRenderer>();
-            ring.sharedMaterial = ringMaterial;
-            ring.useWorldSpace = true;
-            ring.loop = true;
+            ring = WorldLine.Create(transform, "RecallMarker", ringMaterial, Segments, true);
             ring.widthMultiplier = lineWidth;
-            ring.positionCount = Segments;
-            ring.enabled = false;
         }
 
         public void ApplyPresentation(bool visible) => enabled = visible;
@@ -57,21 +51,12 @@ namespace Ships.Keystones.Tells
                 return;
             }
 
-            if (drawnAt != at) Place(at);
+            if (drawnAt != at) ring.DrawCircle(GamePlane.PlanePointToWorld(at), radius);
+            drawnAt = at;
             var faded = color;
             faded.a *= keystone.MarkerLeft;
             ring.startColor = ring.endColor = faded;
             ring.enabled = true;
-        }
-
-        private void Place(Vector2 at)
-        {
-            drawnAt = at;
-            for (var i = 0; i < Segments; i++)
-            {
-                var angle = i * Mathf.PI * 2f / Segments;
-                ring.SetPosition(i, GamePlane.PlanePointToWorld(at + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius));
-            }
         }
     }
 }
