@@ -16,7 +16,12 @@ namespace Substrate.Sectors.Elements.Placement
         /// <paramref name="clearance"/>. Reservations are mandatory; asteroid clearance is best-effort.
         /// </summary>
         public static Vector3 Around(Vector2 center, float minDistance, float maxDistance, float clearance,
-            IObstacleField field, int attempts, IReadOnlyList<ExclusionVolume> reservations = null)
+            IObstacleField field, int attempts, IReadOnlyList<ExclusionVolume> reservations = null) =>
+            Around(center, minDistance, maxDistance, attempts, reservations, point => IsClear(field, point, clearance));
+
+        /// <summary>The first unreserved ring point that is <paramref name="wanted"/>, else the last unreserved one.</summary>
+        internal static Vector3 Around(Vector2 center, float minDistance, float maxDistance, int attempts,
+            IReadOnlyList<ExclusionVolume> reservations, Predicate<Vector2> wanted)
         {
             Vector3? position = null;
             for (var attempt = 0; attempt < attempts; attempt++)
@@ -25,7 +30,7 @@ namespace Substrate.Sectors.Elements.Placement
                 var distance = UnityEngine.Random.Range(minDistance, maxDistance);
                 if (!TryOnRing(center, distance, angle, reservations, out var planePoint)) continue;
                 position = GamePlane.PlanePointToWorld(planePoint);
-                if (IsClear(field, planePoint, clearance)) break;
+                if (wanted(planePoint)) break;
             }
             return position ?? throw new InvalidOperationException($"No point on the placement ring around {center} clears its reserved locations.");
         }

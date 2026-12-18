@@ -48,6 +48,6 @@ namespace Substrate.Services.Locales
             }
         }
 
-        private void OnDestroy() => release?.Invoke();
+        private void OnDestroy() => release();
     }
 }

@@ -25,8 +25,6 @@ namespace Substrate.Presentation
             }
         }
 
-        public static Parts Capture(GameObject root) => new(root);
-
         public static void Apply(in Parts parts, bool visible)
         {
             foreach (var renderer in parts.Renderers)
@@ -50,6 +48,6 @@ namespace Substrate.Presentation
                 part.ApplyPresentation(visible);
         }
 
-        public static void Apply(GameObject root, bool visible) => Apply(Capture(root), visible);
+        public static void Apply(GameObject root, bool visible) => Apply(new Parts(root), visible);
     }
 }

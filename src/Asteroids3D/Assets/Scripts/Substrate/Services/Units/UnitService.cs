@@ -83,8 +83,6 @@ namespace Substrate.Services.Units
 
         public Ship AdoptShip(Ship ship, IObstacleField field)
         {
-            if (!ship)
-                return null;
             if (!ship.gameObject.activeSelf)
                 throw new InvalidOperationException(
                     $"Adopted ship '{ship.name}' is inactive: an adopted ship must be authored active " +
@@ -113,7 +111,7 @@ namespace Substrate.Services.Units
             ActiveRegistry.ActiveShips.Remove(ship);
             spawnedShips.Remove(ship);
             pendingRespawns.RemoveAll(p => p.ship == ship.Id);
-            UnityEngine.Object.Destroy(ship.gameObject);
+            Destroy(ship.gameObject);
         }
 
         public void Clear()
@@ -123,7 +121,7 @@ namespace Substrate.Services.Units
                 var ship = spawnedShips[i];
                 if (!ship) continue;
                 ActiveRegistry.ActiveShips.Remove(ship);
-                UnityEngine.Object.Destroy(ship.gameObject);
+                Destroy(ship.gameObject);
             }
 
             spawnedShips.Clear();
@@ -138,19 +136,13 @@ namespace Substrate.Services.Units
             ActiveRegistry.Dispose();
         }
 
-        private int NextDecisionSeed(int team) => DeriveDecisionSeed(team, nextAgentIndex++);
-
-        /// <summary>Per-agent decision seed derived from the deterministic spawn order (not <c>GetInstanceID</c>) so a reconstructed episode replays identically; distinct per ship, nonzero.</summary>
-        private static int DeriveDecisionSeed(int team, int agentIndex)
-        {
-            const int arenaBaseSeed = 0; // 0 until S1b supplies per-arena seeds
-            return new SeedScope(arenaBaseSeed).Derive((uint)team).Derive((uint)agentIndex).ToSeed();
-        }
+        // Seeded by spawn order, never GetInstanceID, so a reconstructed episode replays identically.
+        private int NextDecisionSeed(int team) =>
+            new SeedScope(0).Derive((uint)team).Derive((uint)nextAgentIndex++).ToSeed();
 
         /// <summary>Idempotent world-state wiring; see <see cref="IUnitService.WireShipDependencies"/>.</summary>
         public void WireShipDependencies(Ship ship, IObstacleField field)
         {
-            if (!ship) return;
             var targeting = ship.Targeting;
             if (targeting) targeting.SetRegistry(ActiveRegistry);
             if (ship.Broadside) ship.Broadside.SetRegistry(ActiveRegistry);

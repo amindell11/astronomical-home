@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 
 namespace Substrate
@@ -12,12 +11,11 @@ namespace Substrate
         public static readonly int MinimapEnemy = LayerMask.NameToLayer(TagNames.MinimapEnemy);
         public static readonly int Sky = LayerMask.NameToLayer("Sky");
 
-        /// <summary>
-        /// Combine multiple layer indices into a LayerMask.
-        /// </summary>
         public static int Mask(params int[] layers)
         {
-            return layers.Aggregate(0, (current, l) => current | 1 << l);
+            var mask = 0;
+            foreach (var layer in layers) mask |= 1 << layer;
+            return mask;
         }
     }
 } 

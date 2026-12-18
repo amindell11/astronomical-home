@@ -65,11 +65,6 @@ namespace Objectives
                 TransitionTo("failed");
         }
 
-        public void Restart()
-        {
-            TransitionTo(mission.InitialStep);
-        }
-
         private void TransitionTo(string nextStep)
         {
             var previous = current.StateType;

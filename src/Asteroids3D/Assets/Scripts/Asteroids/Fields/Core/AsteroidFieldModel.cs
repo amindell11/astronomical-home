@@ -11,15 +11,11 @@ namespace Asteroids.Fields.Core
     public class AsteroidFieldModel
     {
         public AsteroidFieldLayout Layout { get; }
-        public AsteroidFieldOverlay Overlay { get; }
+        public AsteroidFieldOverlay Overlay { get; } = new();
 
         private int nextAuthoredIndex;
 
-        public AsteroidFieldModel(AsteroidFieldLayout layout, AsteroidFieldOverlay overlay = null)
-        {
-            Layout = layout;
-            Overlay = overlay ?? new AsteroidFieldOverlay();
-        }
+        public AsteroidFieldModel(AsteroidFieldLayout layout) => Layout = layout;
 
         public AsteroidId NextAuthoredId() => AsteroidId.CreateAuthored(nextAuthoredIndex++);
 
@@ -33,7 +29,6 @@ namespace Asteroids.Fields.Core
             var start = results.Count;
             Layout.GenerateCell(chunk.x, chunk.y, results);
 
-            // Filter tombstones in place and apply damage overlay.
             var write = start;
             for (var read = start; read < results.Count; read++)
             {
@@ -45,7 +40,6 @@ namespace Asteroids.Fields.Core
             }
             results.RemoveRange(write, results.Count - write);
 
-            // Authored entries are sparse; a linear scan is fine.
             foreach (var entry in Overlay.Authored.Values)
             {
                 if (Layout.CellOf(entry.PlanePosition) != chunk) continue;

@@ -10,39 +10,21 @@ namespace Substrate.Sectors.Elements
     /// <summary>Edit-time bake: scoped crawl of a sector's child hierarchy + manifest reconcile; the runtime never crawls. Pure C# (no UnityEditor) so it is unit-testable in EditMode.</summary>
     public static class SectorManifestSync
     {
-        public readonly struct ReconcileResult
+        public struct ReconcileResult
         {
-            public readonly AdoptedShip[] Adopted;
-            public readonly SectorSpawner[] Spawners;
-            public readonly SectorModule[] Modules;
+            public AdoptedShip[] Adopted;
+            public SectorSpawner[] Spawners;
+            public SectorModule[] Modules;
             /// <summary>The single authored asteroid field, or null; a second one is an authoring error and throws at bake.</summary>
-            public readonly UpdatingAsteroidField ObstacleField;
+            public UpdatingAsteroidField ObstacleField;
             /// <summary>The single authored start point marker, or null (the sector begins at its root); a second one throws at bake.</summary>
-            public readonly StartPointMarker StartPointMarker;
-            public readonly int AppendedAdopt;
-            public readonly int AppendedSpawner;
-            public readonly int AppendedModule;
-            public readonly int OrphanedAdopt;
-            public readonly int OrphanedSpawner;
-            public readonly int OrphanedModule;
-
-            public ReconcileResult(AdoptedShip[] adopted, SectorSpawner[] spawners, SectorModule[] modules,
-                UpdatingAsteroidField obstacleField, StartPointMarker startPointMarker,
-                int appendedAdopt, int appendedSpawner, int appendedModule,
-                int orphanedAdopt, int orphanedSpawner, int orphanedModule)
-            {
-                Adopted = adopted;
-                Spawners = spawners;
-                Modules = modules;
-                ObstacleField = obstacleField;
-                StartPointMarker = startPointMarker;
-                AppendedAdopt = appendedAdopt;
-                AppendedSpawner = appendedSpawner;
-                AppendedModule = appendedModule;
-                OrphanedAdopt = orphanedAdopt;
-                OrphanedSpawner = orphanedSpawner;
-                OrphanedModule = orphanedModule;
-            }
+            public StartPointMarker StartPointMarker;
+            public int AppendedAdopt;
+            public int AppendedSpawner;
+            public int AppendedModule;
+            public int OrphanedAdopt;
+            public int OrphanedSpawner;
+            public int OrphanedModule;
         }
 
         public readonly struct DriftReport
@@ -58,30 +40,22 @@ namespace Substrate.Sectors.Elements
             }
         }
 
-        /// <summary>True if the component is a recognised content node that owns its subtree.</summary>
-        public static bool IsRecognized(Transform t) =>
-            t.GetComponent<SectorSpawner>() ||
-            t.GetComponent<UpdatingAsteroidField>() ||
-            t.GetComponent<Ship>();
-
-        private static bool IsSpawner(Component c) => c is SectorSpawner;
-
-        /// <summary>Returns the recognised content component on a node, preferring a spawner.</summary>
+        /// <summary>The content component on a node that owns its subtree, preferring a spawner; null on a plain container.</summary>
         private static Component Recognized(Transform t)
         {
-            if (t.TryGetComponent<SectorSpawner>(out var sp)) return sp;
-            if (t.TryGetComponent<UpdatingAsteroidField>(out var f)) return f;
-            if (t.TryGetComponent<Ship>(out var s)) return s;
-            return null;
+            if (t.TryGetComponent<SectorSpawner>(out var spawner)) return spawner;
+            if (t.TryGetComponent<UpdatingAsteroidField>(out var field)) return field;
+            return t.TryGetComponent<Ship>(out var ship) ? ship : null;
         }
 
         /// <summary>Collect recognised content components in hierarchy order, descending only through plain containers and stopping at each recognised node (it owns its subtree).</summary>
-        public static void Collect(Transform root, List<Component> result)
+        private static void Collect(Transform root, List<Component> result)
         {
             for (var i = 0; i < root.childCount; i++)
             {
                 var child = root.GetChild(i);
-                if (IsRecognized(child)) result.Add(Recognized(child));
+                var recognized = Recognized(child);
+                if (recognized) result.Add(recognized);
                 else Collect(child, result);
             }
         }
@@ -94,103 +68,37 @@ namespace Substrate.Sectors.Elements
             var collected = new List<Component>();
             Collect(root, collected);
 
-            var collectedSpawners = new HashSet<Component>();
-            var collectedShips = new HashSet<Ship>();
-            foreach (var c in collected)
-            {
-                if (IsSpawner(c)) { collectedSpawners.Add(c); continue; }
-                var ship = c as Ship;
-                if (ship) collectedShips.Add(ship);
-            }
+            var ships = Merge(existingAdopted, collected.OfType<Ship>(), entry => entry.target,
+                ship => new AdoptedShip { target = ship, team = ship.teamNumber, startActive = true });
+            var spawners = Merge(existingSpawners, collected.OfType<SectorSpawner>(), spawner => spawner, spawner => spawner);
+            var modules = Merge(existingModules, CollectModules(root), module => module, module => module);
 
-            var keptAdopt = new List<AdoptedShip>();
-            var referencedAdopt = new HashSet<Ship>();
-            var orphanedAdopt = 0;
-            if (existingAdopted != null)
+            return new ReconcileResult
             {
-                foreach (var e in existingAdopted)
-                {
-                    if (e.target && collectedShips.Contains(e.target))
-                    {
-                        keptAdopt.Add(e);
-                        referencedAdopt.Add(e.target);
-                    }
-                    else orphanedAdopt++;
-                }
-            }
+                Adopted = ships.entries,
+                Spawners = spawners.entries,
+                Modules = modules.entries,
+                ObstacleField = SingleObstacleField(collected),
+                StartPointMarker = SingleStartPointMarker(root),
+                AppendedAdopt = ships.appended,
+                AppendedSpawner = spawners.appended,
+                AppendedModule = modules.appended,
+                OrphanedAdopt = ships.orphaned,
+                OrphanedSpawner = spawners.orphaned,
+                OrphanedModule = modules.orphaned
+            };
+        }
 
-            var appendedAdopt = 0;
-            foreach (var c in collected)
-            {
-                var ship = c as Ship;
-                if (!ship || referencedAdopt.Contains(ship)) continue;
-                keptAdopt.Add(new AdoptedShip
-                {
-                    target = ship,
-                    team = ship.teamNumber,
-                    startActive = true,
-                });
-                referencedAdopt.Add(ship);
-                appendedAdopt++;
-            }
-
-            var keptSpawners = new List<SectorSpawner>();
-            var referencedSpawners = new HashSet<Component>();
-            var orphanedSpawner = 0;
-            if (existingSpawners != null)
-            {
-                foreach (var s in existingSpawners)
-                {
-                    if (s && collectedSpawners.Contains(s))
-                    {
-                        keptSpawners.Add(s);
-                        referencedSpawners.Add(s);
-                    }
-                    else orphanedSpawner++;
-                }
-            }
-
-            var appendedSpawner = 0;
-            foreach (var c in collected)
-            {
-                if (!IsSpawner(c) || referencedSpawners.Contains(c)) continue;
-                var s = (SectorSpawner)c;
-                keptSpawners.Add(s);
-                referencedSpawners.Add(s);
-                appendedSpawner++;
-            }
-
-            var liveModules = CollectModules(root);
-            var keptModules = new List<SectorModule>();
-            var referencedModules = new HashSet<SectorModule>();
-            var orphanedModule = 0;
-            if (existingModules != null)
-            {
-                foreach (var m in existingModules)
-                {
-                    if (m && liveModules.Contains(m))
-                    {
-                        keptModules.Add(m);
-                        referencedModules.Add(m);
-                    }
-                    else orphanedModule++;
-                }
-            }
-
-            var appendedModule = 0;
-            foreach (var m in liveModules)
-            {
-                if (referencedModules.Contains(m)) continue;
-                keptModules.Add(m);
-                referencedModules.Add(m);
-                appendedModule++;
-            }
-
-            return new ReconcileResult(
-                keptAdopt.ToArray(), keptSpawners.ToArray(), keptModules.ToArray(),
-                SingleObstacleField(collected), SingleStartPointMarker(root),
-                appendedAdopt, appendedSpawner, appendedModule,
-                orphanedAdopt, orphanedSpawner, orphanedModule);
+        /// <summary>The listed entries whose node is still live, in their order, then one entry per unlisted live node.</summary>
+        private static (T[] entries, int appended, int orphaned) Merge<T, TNode>(IReadOnlyList<T> listed,
+            IEnumerable<TNode> live, Func<T, TNode> nodeOf, Func<TNode, T> entryFor)
+        {
+            listed ??= Array.Empty<T>();
+            var nodes = live.ToList();
+            var kept = listed.Where(entry => nodes.Contains(nodeOf(entry))).ToList();
+            var keptNodes = kept.Select(nodeOf).ToList();
+            var added = nodes.Where(node => !keptNodes.Contains(node)).Select(entryFor).ToList();
+            return (kept.Concat(added).ToArray(), added.Count, listed.Count - kept.Count);
         }
 
         /// <summary>The field ON a recognised node: it usually rides a spawner node, which wins recognition; a bare field node yields the field itself.</summary>
@@ -234,7 +142,7 @@ namespace Substrate.Sectors.Elements
                 var child = parent.GetChild(i);
                 child.GetComponents(scratch);
                 acc.AddRange(scratch);
-                if (!IsRecognized(child)) CollectChildModules(child, acc);
+                if (!Recognized(child)) CollectChildModules(child, acc);
             }
         }
 
@@ -244,53 +152,19 @@ namespace Substrate.Sectors.Elements
             IReadOnlyList<SectorModule> modules = null, UpdatingAsteroidField obstacleField = null,
             StartPointMarker startPointMarker = null)
         {
-            var collected = new List<Component>();
-            Collect(root, collected);
-
-            var referenced = new HashSet<Component>();
-            var orphaned = 0;
-            if (adopted != null)
-                foreach (var e in adopted)
-                {
-                    if (e.target && collected.Contains(e.target)) referenced.Add(e.target);
-                    else orphaned++;
-                }
-            if (spawners != null)
-                foreach (var s in spawners)
-                {
-                    if (s && collected.Contains(s)) referenced.Add(s);
-                    else orphaned++;
-                }
-
-            // A bare field node is tracked by the obstacle-field slot below, not by a manifest list.
-            var unsynced = collected.Count(c => !(c as UpdatingAsteroidField) && !referenced.Contains(c));
-
-            // Modules drift (root components) folded into the same badge counts.
-            var liveModules = CollectModules(root);
-            var referencedModules = new HashSet<SectorModule>();
-            if (modules != null)
-                foreach (var m in modules)
-                {
-                    if (m && liveModules.Contains(m)) referencedModules.Add(m);
-                    else orphaned++;
-                }
-            foreach (var m in liveModules)
-                if (!referencedModules.Contains(m)) unsynced++;
-
-            var liveField = SingleObstacleField(collected);
-            if (liveField != obstacleField)
+            var live = Reconcile(root, adopted, spawners, modules);
+            var unsynced = live.AppendedAdopt + live.AppendedSpawner + live.AppendedModule;
+            var orphaned = live.OrphanedAdopt + live.OrphanedSpawner + live.OrphanedModule;
+            if (live.ObstacleField != obstacleField)
             {
-                if (liveField) unsynced++;
+                if (live.ObstacleField) unsynced++;
                 if (obstacleField) orphaned++;
             }
-
-            var liveMarker = SingleStartPointMarker(root);
-            if (liveMarker != startPointMarker)
+            if (live.StartPointMarker != startPointMarker)
             {
-                if (liveMarker) unsynced++;
+                if (live.StartPointMarker) unsynced++;
                 if (startPointMarker) orphaned++;
             }
-
             return new DriftReport(unsynced, orphaned);
         }
     }

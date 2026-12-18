@@ -8,12 +8,6 @@ namespace Utils
         public System.Action<T> OnAdd;
         public System.Action<T> OnRemove;
 
-        public SubscribedSet(System.Action<T> add = null, System.Action<T> remove = null)
-        {
-            OnAdd = add;
-            OnRemove = remove;
-        }
-
         public new bool Add(T item)
         {
             if (item is null || !base.Add(item)) return false;
@@ -25,7 +19,6 @@ namespace Utils
         // subscribers (ShipRegistry unregistration, observer-cam subjects) silently keep dead entries.
         public new bool Remove(T item)
         {
-            if (item == null) return false;
             if (!base.Remove(item)) return false;
             OnRemove?.Invoke(item);
             return true;
@@ -34,7 +27,7 @@ namespace Utils
         public new void Clear()
         {
             if (OnRemove != null)
-                foreach (var item in this.Where(item => item != null))
+                foreach (var item in this)
                     OnRemove(item);
             base.Clear();
         }
