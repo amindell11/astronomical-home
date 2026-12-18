@@ -26,7 +26,6 @@ namespace Ships.Visuals
         private System.Random random;
 
         public Color Colour { get; set; }
-        public float CurrentLength => current;
 
         private void Awake()
         {
@@ -58,7 +57,6 @@ namespace Ships.Visuals
 
             sheetTransform = quad.transform;
             sheetTransform.SetParent(transform, false);
-            sheetTransform.localRotation = Quaternion.identity;
 
             current = feel.PilotLength;
             random = new System.Random(GetInstanceID());
@@ -93,18 +91,12 @@ namespace Ships.Visuals
 
         public static Color ColourOf(Material flame)
         {
-            if (!flame)
-                throw new ArgumentNullException(nameof(flame));
-
             if (!flame.HasProperty(EmissionColorId))
                 throw new ArgumentException($"Flame material '{flame.name}' has no emission colour to take the flame's colour from.", nameof(flame));
 
             var emission = flame.GetColor(EmissionColorId);
-            var largest = Mathf.Max(emission.r, Mathf.Max(emission.g, emission.b));
-            if (largest > 1f)
-                return new Color(emission.r / largest, emission.g / largest, emission.b / largest, 1f);
-            emission.a = 1f;
-            return emission;
+            var largest = Mathf.Max(1f, emission.maxColorComponent);
+            return new Color(emission.r / largest, emission.g / largest, emission.b / largest);
         }
 
         private static Mesh CreateQuad()

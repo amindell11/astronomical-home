@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace Cameras
 {
-    /// <summary>
-    /// Pure math utilities for camera calculations. EditMode testable.
-    /// </summary>
     public static class CameraUtils
     {
         internal static bool InView(Camera camera, Vector3 world)
@@ -14,15 +11,8 @@ namespace Cameras
                 view.x is >= 0f and <= 1f && view.y is >= 0f and <= 1f;
         }
 
-        /// <summary>
-        /// Computes the center point of an axis-aligned bounding box.
-        /// </summary>
         public static Vector2 BoundsCenter(Vector2 min, Vector2 max) => (min + max) * 0.5f;
 
-        /// <summary>
-        /// Computes the orthographic size required to fit bounds around a center point.
-        /// Returns the size needed to show all content with padding, respecting aspect ratio.
-        /// </summary>
         public static float ZoomToFitBounds(
             Vector2 center, Vector2 boundsMin, Vector2 boundsMax, 
             float padding, float aspect)
@@ -32,10 +22,6 @@ namespace Cameras
             return Mathf.Max(maxDy + padding, (maxDx + padding) / aspect);
         }
 
-        /// <summary>
-        /// Shifts a camera center to keep a target point within view bounds.
-        /// Returns the adjusted center position.
-        /// </summary>
         public static Vector2 ShiftToKeepPointInView(
             Vector2 center, Vector2 targetOffset, 
             float zoomSize, float aspect, float padding)
@@ -84,33 +70,22 @@ namespace Cameras
 
         public static Vector2 CursorLead(Vector2 viewportPoint, float deadZone, float distance)
         {
-            if (viewportPoint.x < 0f || viewportPoint.x > 1f || viewportPoint.y < 0f || viewportPoint.y > 1f)
-                return Vector2.zero;
             var offset = Vector2.ClampMagnitude(viewportPoint * 2f - Vector2.one, 1f);
             return offset.normalized * (CursorReach(viewportPoint, deadZone) * distance);
         }
 
-        /// <summary>
-        /// Expands bounds to include a new point.
-        /// </summary>
         public static void ExpandBounds(ref Vector2 min, ref Vector2 max, Vector2 point)
         {
             min = Vector2.Min(min, point);
             max = Vector2.Max(max, point);
         }
 
-        /// <summary>
-        /// Initializes bounds to empty state (ready for expansion).
-        /// </summary>
         public static void InitEmptyBounds(out Vector2 min, out Vector2 max)
         {
             min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
             max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
         }
 
-        /// <summary>
-        /// Returns true if bounds are valid (have been expanded at least once).
-        /// </summary>
         public static bool AreBoundsValid(Vector2 min, Vector2 max) =>
             min.x <= max.x && min.y <= max.y;
 

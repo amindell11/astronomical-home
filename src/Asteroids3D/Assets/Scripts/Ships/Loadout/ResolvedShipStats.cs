@@ -5,22 +5,19 @@ using UnityEngine;
 namespace Ships.Loadout
 {
     /// <summary>
-    /// The flattened, runtime-facing view of a ship's stats, produced at spawn by copying each field
-    /// from its single owner (the ship's own chassis / engine / shield). This is a PLAIN C# type — not
-    /// a ScriptableObject — and is what all runtime consumers (movement, damage, forces, dynamics) read.
-    /// Disjoint ownership means the resolver just copies each field from the source that owns it; a
-    /// run's ship mods apply once on top of the copy.
+    /// A ship's stats as the runtime reads them: each field copied at spawn from the chassis, engine
+    /// or shield that owns it, with the run's ship mods applied once on top.
     /// </summary>
     public sealed class ResolvedShipStats
     {
-        // ── Chassis-owned (the Ship itself) ──
+        // Chassis
         public float mass = 800f;
         public float maxBankAngle = 35f;
-        // NOT chassis-owned: derived by Ship from the collider bounds at spawn. Default until then.
+        // Ship derives it from the collider bounds at spawn.
         public float shipRadius = 1f;
         public float maxHealth = 100f;
 
-        // ── Engine-owned ──
+        // Engine
         public float maxSpeed = 25f;
         public float maxYawRate = 180f;
         public float forwardForce = 7000f;
@@ -33,22 +30,20 @@ namespace Ships.Loadout
         public float maxStrafeForce = 5000f;
         public float linearDrag = .5f;
 
-        // ── Shield-owned ──
+        // Shield
         public float maxShield = 50f;
         public float shieldRegenDelay = 4f;
         public float shieldRegenRate = 10f;
 
-        /// <summary>Missing shield yields zero shield stats; missing chassis and engine leave defaults.</summary>
+        /// <summary>A missing shield yields zero shield stats; a missing engine leaves the defaults.</summary>
         public static ResolvedShipStats Resolve(Ship ship, EngineModule engine, ShieldModule shield)
         {
-            var r = new ResolvedShipStats();
-
-            if (ship)
+            var r = new ResolvedShipStats
             {
-                r.mass = ship.mass;
-                r.maxBankAngle = ship.maxBankAngle;
-                r.maxHealth = ship.maxHealth;
-            }
+                mass = ship.mass,
+                maxBankAngle = ship.maxBankAngle,
+                maxHealth = ship.maxHealth,
+            };
 
             if (engine)
             {
