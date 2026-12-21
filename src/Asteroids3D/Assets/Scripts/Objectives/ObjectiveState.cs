@@ -18,7 +18,7 @@ namespace Objectives
 
         public virtual void Enter() => onEnter?.Invoke();
 
-        public abstract void Tick(float deltaTime);
+        public virtual void Tick(float deltaTime) { }
 
         public virtual void Exit() { }
 

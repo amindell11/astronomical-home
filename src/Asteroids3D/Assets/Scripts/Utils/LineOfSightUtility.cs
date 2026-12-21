@@ -29,12 +29,7 @@ namespace Utils
             return targetRoot && hit.collider.transform.IsChildOf(targetRoot);
         }
 
-        public static bool IsClear(
-            Vector3 origin,
-            Vector3 targetPos,
-            LayerMask? occluderMask = null)
-        {
-            return IsClear(origin, targetPos, null, occluderMask);
-        }
+        public static bool IsClear(Vector3 origin, Vector3 targetPos, LayerMask occluderMask) =>
+            IsClear(origin, targetPos, null, occluderMask);
     }
 }

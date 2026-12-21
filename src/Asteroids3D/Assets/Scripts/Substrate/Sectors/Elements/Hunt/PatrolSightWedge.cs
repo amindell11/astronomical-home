@@ -32,13 +32,8 @@ namespace Substrate.Sectors.Elements.Hunt
         private const byte FillCenterAlpha = 64;
         private const byte FillFarAlpha = 22;
 
-        private MeshFilter meshFilter;
-        private MeshRenderer meshRenderer;
         private Mesh minimapMesh;
         private Material tint;
-
-        private MeshFilter worldFilter;
-        private MeshRenderer worldRenderer;
         private Mesh worldMesh;
         private Material worldTint;
 
@@ -48,50 +43,64 @@ namespace Substrate.Sectors.Elements.Hunt
         private float appliedOpacity;
 
         private LayerMask occluderMask;
-        private Vector3[] sampleDirs;
-        private float[] sampleAngles;
-        private float[] sampleMaxRadii;
+        private readonly List<Vector3> sampleDirs = new();
+        private readonly List<float> sampleRadii = new();
         private float maxExtent;
         private bool closedLoop;
 
         private Vector3[] worldVertices;
         private Color32[] worldColors;
-        private int[] worldTriangles;
-        private Vector3[] clippedPoints;
 
-        public void Build(HuntFeelProfile feel, Material source, ShipVisualRig rig, LayerMask occluderMask = default)
+        private int OuterEdges => closedLoop ? sampleDirs.Count : sampleDirs.Count - 1;
+
+        public void Build(HuntFeelProfile feel, Material source, ShipVisualRig rig, LayerMask occluderMask)
         {
             this.rig = rig;
             this.occluderMask = occluderMask;
-            CompensateParentScale();
+            var shipScale = transform.parent.lossyScale;
+            transform.localScale = new Vector3(1f / shipScale.x, 1f / shipScale.y, 1f / shipScale.z);
             BuildSamples(feel.coneDegrees, feel.sightRadius, feel.closeSightRadius);
 
-            meshFilter = gameObject.AddComponent<MeshFilter>();
-            meshRenderer = gameObject.AddComponent<MeshRenderer>();
-            minimapMesh = BuildMinimapMesh();
-            minimapMesh.hideFlags = HideFlags.HideAndDontSave;
-            meshFilter.sharedMesh = minimapMesh;
-            tint = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
-            meshRenderer.sharedMaterial = tint;
-            meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            meshRenderer.receiveShadows = false;
+            var count = sampleDirs.Count;
+            var outline = new Vector3[count + 1];
+            for (var i = 0; i < count; i++)
+                outline[i + 1] = sampleDirs[i] * sampleRadii[i];
+            var triangles = FanTriangles();
             gameObject.layer = LayerIds.MinimapEnemy;
+            minimapMesh = Show(gameObject, source, out tint);
+            minimapMesh.SetVertices(outline);
+            minimapMesh.SetTriangles(triangles, 0);
 
             var world = new GameObject("Patrol sight (world)");
             world.transform.SetParent(transform, false);
             world.transform.localPosition = new Vector3(0f, 0f, WorldPlaneDepth);
-            worldFilter = world.AddComponent<MeshFilter>();
-            worldMesh = new Mesh { name = "Patrol sight (world)", hideFlags = HideFlags.HideAndDontSave };
+            worldVertices = new Vector3[count + 1 + (closedLoop ? count : count + 1) * 4];
+            worldColors = new Color32[worldVertices.Length];
+            worldColors[0] = new Color32(255, 255, 255, FillCenterAlpha);
+            for (var v = count + 1; v < worldVertices.Length; v += 4)
+            {
+                triangles.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3 });
+                worldColors[v] = worldColors[v + 1] = new Color32(255, 255, 255, 255);
+                worldColors[v + 2] = worldColors[v + 3] = new Color32(255, 255, 255, 0);
+            }
+            worldMesh = Show(world, source, out worldTint);
             worldMesh.MarkDynamic();
-            AllocateWorldBuffers();
-            worldFilter.sharedMesh = worldMesh;
-            worldRenderer = world.AddComponent<MeshRenderer>();
-            worldTint = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
-            worldRenderer.sharedMaterial = worldTint;
-            worldRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            worldRenderer.receiveShadows = false;
+            worldMesh.SetVertices(worldVertices);
+            worldMesh.SetTriangles(triangles, 0, false);
             SetMode(PatrolMode.Route, false);
             UpdateWorldMesh();
+        }
+
+        private static Mesh Show(GameObject target, Material source, out Material tint)
+        {
+            var mesh = new Mesh { name = target.name, hideFlags = HideFlags.HideAndDontSave };
+            tint = new Material(source) { hideFlags = HideFlags.HideAndDontSave };
+            target.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var meshRenderer = target.AddComponent<MeshRenderer>();
+            meshRenderer.sharedMaterial = tint;
+            meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            meshRenderer.receiveShadows = false;
+            return mesh;
         }
 
         public void SetMode(PatrolMode mode, bool seeing)
@@ -104,8 +113,7 @@ namespace Substrate.Sectors.Elements.Hunt
 
         private void LateUpdate()
         {
-            if (sampleDirs != null && sampleDirs.Length > 0 && occluderMask != 0)
-                UpdateWorldMesh();
+            UpdateWorldMesh();
             var opacity = HudOpacity;
             if (opacity != appliedOpacity) ApplyTint(opacity);
         }
@@ -125,257 +133,96 @@ namespace Substrate.Sectors.Elements.Hunt
 
         private void OnDestroy()
         {
-            if (meshFilter) meshFilter.sharedMesh = null;
-            if (meshRenderer) meshRenderer.sharedMaterial = null;
-            if (worldFilter) worldFilter.sharedMesh = null;
-            if (worldRenderer) worldRenderer.sharedMaterial = null;
-            if (minimapMesh) DestroyImmediate(minimapMesh);
-            if (worldMesh) DestroyImmediate(worldMesh);
-            if (tint) DestroyImmediate(tint);
-            if (worldTint) DestroyImmediate(worldTint);
-            minimapMesh = null;
-            worldMesh = null;
-            tint = null;
-            worldTint = null;
+            DestroyImmediate(minimapMesh);
+            DestroyImmediate(worldMesh);
+            DestroyImmediate(tint);
+            DestroyImmediate(worldTint);
         }
-
-        private void CompensateParentScale()
-        {
-            if (!transform.parent) return;
-            var parentScale = transform.parent.lossyScale;
-            transform.localScale = new Vector3(
-                SafeInverse(parentScale.x),
-                SafeInverse(parentScale.y),
-                SafeInverse(parentScale.z));
-        }
-
-        private static float SafeInverse(float s) => Mathf.Abs(s) > 1e-4f ? 1f / s : 1f;
 
         private void BuildSamples(float coneDegrees, float sightRadius, float closeRadius)
         {
-            var dirs = new List<Vector3>();
-            var angles = new List<float>();
-            var radii = new List<float>();
-            var hasCone = sightRadius > 0f && coneDegrees > 0f;
-            var hasClose = closeRadius > 0f;
-            maxExtent = Mathf.Max(hasCone ? sightRadius : 0f, hasClose ? closeRadius : 0f);
-
-            if (!hasCone && !hasClose)
+            maxExtent = Mathf.Max(coneDegrees > 0f ? sightRadius : 0f, closeRadius);
+            closedLoop = true;
+            if (coneDegrees <= 0f || coneDegrees >= 360f || closeRadius >= sightRadius)
             {
-                sampleDirs = System.Array.Empty<Vector3>();
-                sampleAngles = System.Array.Empty<float>();
-                sampleMaxRadii = System.Array.Empty<float>();
-                closedLoop = false;
+                AddArc(0f, Mathf.PI * 2f, 36, maxExtent);
                 return;
             }
 
-            if ((hasCone && coneDegrees >= 360f) || (hasClose && (!hasCone || closeRadius >= sightRadius)))
-            {
-                const int segments = 36;
-                for (var i = 0; i < segments; i++)
-                {
-                    var a = i * Mathf.PI * 2f / segments;
-                    AddSample(dirs, angles, radii, a, maxExtent);
-                }
-                closedLoop = true;
-            }
-            else if (hasCone && hasClose)
-            {
-                var half = coneDegrees * .5f * Mathf.Deg2Rad;
-                var coneSteps = Mathf.Max(8, Mathf.CeilToInt(coneDegrees / ConeAngleStepDegrees));
-                for (var i = 0; i <= coneSteps; i++)
-                {
-                    var a = Mathf.Lerp(-half, half, i / (float)coneSteps);
-                    AddSample(dirs, angles, radii, a, sightRadius);
-                }
-                var backDegrees = 360f - coneDegrees;
-                var arcSteps = Mathf.Max(8, Mathf.CeilToInt(backDegrees / ArcAngleStepDegrees));
-                var startBack = half;
-                var endBack = Mathf.PI * 2f - half;
-                for (var i = 0; i <= arcSteps; i++)
-                {
-                    var a = Mathf.Lerp(startBack, endBack, i / (float)arcSteps);
-                    AddSample(dirs, angles, radii, a, closeRadius);
-                }
-                closedLoop = true;
-            }
-            else
-            {
-                var half = coneDegrees * .5f * Mathf.Deg2Rad;
-                var coneSteps = Mathf.Max(8, Mathf.CeilToInt(coneDegrees / ConeAngleStepDegrees));
-                for (var i = 0; i <= coneSteps; i++)
-                {
-                    var a = Mathf.Lerp(-half, half, i / (float)coneSteps);
-                    AddSample(dirs, angles, radii, a, sightRadius);
-                }
-                closedLoop = false;
-            }
-
-            sampleDirs = dirs.ToArray();
-            sampleAngles = angles.ToArray();
-            sampleMaxRadii = radii.ToArray();
+            var half = coneDegrees * .5f * Mathf.Deg2Rad;
+            AddArc(-half, half, Mathf.Max(8, Mathf.CeilToInt(coneDegrees / ConeAngleStepDegrees)), sightRadius);
+            closedLoop = closeRadius > 0f;
+            if (closedLoop)
+                AddArc(half, Mathf.PI * 2f - half,
+                    Mathf.Max(8, Mathf.CeilToInt((360f - coneDegrees) / ArcAngleStepDegrees)), closeRadius);
         }
 
-        // Bisector along local +Y, the ship nose; clockwise as angle increases.
-        private static void AddSample(List<Vector3> dirs, List<float> angles, List<float> radii, float angle, float radius)
+        // Angles run clockwise from local +Y, the ship nose.
+        private void AddArc(float from, float to, int steps, float radius)
         {
-            dirs.Add(new Vector3(Mathf.Sin(angle), Mathf.Cos(angle), 0f));
-            angles.Add(angle);
-            radii.Add(radius);
-        }
-
-        private Mesh BuildMinimapMesh()
-        {
-            var mesh = new Mesh { name = "Patrol sight" };
-            var count = sampleDirs.Length;
-            if (count < 2) return mesh;
-
-            var verts = new Vector3[count + 1];
-            verts[0] = Vector3.zero;
-            for (var i = 0; i < count; i++)
-                verts[i + 1] = sampleDirs[i] * sampleMaxRadii[i];
-
-            var tris = new List<int>(count * 3);
-            var pairCount = closedLoop ? count : count - 1;
-            for (var i = 0; i < pairCount; i++)
+            for (var i = 0; i <= steps; i++)
             {
-                var next = (i + 1) % count;
-                if (SameAngle(sampleAngles[i], sampleAngles[next])) continue;
-                tris.Add(0);
-                tris.Add(1 + i);
-                tris.Add(1 + next);
-            }
-
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateBounds();
-            return mesh;
-        }
-
-        private void AllocateWorldBuffers()
-        {
-            var count = sampleDirs.Length;
-            if (count < 2)
-            {
-                clippedPoints = System.Array.Empty<Vector3>();
-                worldVertices = System.Array.Empty<Vector3>();
-                worldColors = System.Array.Empty<Color32>();
-                worldTriangles = System.Array.Empty<int>();
-                return;
-            }
-
-            clippedPoints = new Vector3[count];
-            var rimSegments = closedLoop ? count : count + 1;
-            var fillVerts = count + 1;
-            worldVertices = new Vector3[fillVerts + rimSegments * 4];
-            worldColors = new Color32[worldVertices.Length];
-
-            var tris = new List<int>(count * 3 + rimSegments * 6);
-            var pairCount = closedLoop ? count : count - 1;
-            for (var i = 0; i < pairCount; i++)
-            {
-                var next = (i + 1) % count;
-                if (SameAngle(sampleAngles[i], sampleAngles[next])) continue;
-                tris.Add(0);
-                tris.Add(1 + i);
-                tris.Add(1 + next);
-            }
-
-            var rimBase = fillVerts;
-            for (var s = 0; s < rimSegments; s++)
-            {
-                var v = rimBase + s * 4;
-                tris.Add(v);
-                tris.Add(v + 1);
-                tris.Add(v + 2);
-                tris.Add(v);
-                tris.Add(v + 2);
-                tris.Add(v + 3);
-            }
-
-            worldTriangles = tris.ToArray();
-            worldColors[0] = new Color32(255, 255, 255, FillCenterAlpha);
-            for (var s = 0; s < rimSegments; s++)
-            {
-                var v = rimBase + s * 4;
-                worldColors[v] = new Color32(255, 255, 255, 255);
-                worldColors[v + 1] = new Color32(255, 255, 255, 255);
-                worldColors[v + 2] = new Color32(255, 255, 255, 0);
-                worldColors[v + 3] = new Color32(255, 255, 255, 0);
+                var angle = Mathf.Lerp(from, to, i / (float)steps);
+                sampleDirs.Add(new Vector3(Mathf.Sin(angle), Mathf.Cos(angle), 0f));
+                sampleRadii.Add(radius);
             }
         }
 
-        internal void UpdateWorldMesh()
+        private List<int> FanTriangles()
         {
-            var count = sampleDirs.Length;
-            if (count < 2) return;
+            var triangles = new List<int>();
+            for (var i = 0; i < OuterEdges; i++)
+            {
+                var next = (i + 1) % sampleDirs.Count;
+                if (sampleDirs[i] == sampleDirs[next]) continue;
+                triangles.Add(0);
+                triangles.Add(1 + i);
+                triangles.Add(1 + next);
+            }
+            return triangles;
+        }
 
+        private void UpdateWorldMesh()
+        {
+            var count = sampleDirs.Count;
             var origin = transform.position;
-            worldVertices[0] = Vector3.zero;
             var invMax = maxExtent > 1e-4f ? 1f / maxExtent : 0f;
 
             for (var i = 0; i < count; i++)
             {
-                var radius = sampleMaxRadii[i];
-                if (occluderMask != 0 && radius > 0f)
-                {
-                    var worldDir = transform.TransformDirection(sampleDirs[i]).normalized;
-                    if (Physics.Raycast(origin, worldDir, out var hit, radius, occluderMask,
-                        QueryTriggerInteraction.Ignore))
-                    {
-                        radius = hit.distance;
-                    }
-                }
-                var point = sampleDirs[i] * radius;
-                clippedPoints[i] = point;
-                worldVertices[1 + i] = point;
+                var radius = sampleRadii[i];
+                var worldDir = transform.TransformDirection(sampleDirs[i]).normalized;
+                if (Physics.Raycast(origin, worldDir, out var hit, radius, occluderMask, QueryTriggerInteraction.Ignore))
+                    radius = hit.distance;
+                worldVertices[1 + i] = sampleDirs[i] * radius;
                 var alpha = (byte)Mathf.RoundToInt(Mathf.Lerp(FillCenterAlpha, FillFarAlpha, radius * invMax));
                 worldColors[1 + i] = new Color32(255, 255, 255, alpha);
             }
 
-            var rimIndex = count + 1;
-            var pairCount = closedLoop ? count : count - 1;
-            for (var i = 0; i < pairCount; i++)
-            {
-                var next = (i + 1) % count;
-                WriteRimQuad(ref rimIndex, clippedPoints[i], clippedPoints[next]);
-            }
+            var rim = count + 1;
+            for (var i = 0; i < OuterEdges; i++)
+                WriteRimQuad(ref rim, worldVertices[1 + i], worldVertices[1 + (i + 1) % count]);
             if (!closedLoop)
             {
-                WriteRimQuad(ref rimIndex, Vector3.zero, clippedPoints[0]);
-                WriteRimQuad(ref rimIndex, clippedPoints[count - 1], Vector3.zero);
+                WriteRimQuad(ref rim, Vector3.zero, worldVertices[1]);
+                WriteRimQuad(ref rim, worldVertices[count], Vector3.zero);
             }
 
             worldMesh.SetVertices(worldVertices);
             worldMesh.SetColors(worldColors);
-            if (worldMesh.GetIndexCount(0) != worldTriangles.Length)
-                worldMesh.SetTriangles(worldTriangles, 0, false);
             worldMesh.RecalculateBounds();
         }
 
         private void WriteRimQuad(ref int v, Vector3 a, Vector3 b)
         {
-            var delta = b - a;
-            var length = delta.magnitude;
-            if (length <= 1e-3f)
-            {
-                worldVertices[v] = worldVertices[v + 1] = worldVertices[v + 2] = worldVertices[v + 3] = a;
-                v += 4;
-                return;
-            }
-            var tangent = delta / length;
+            var edge = b - a;
+            // Too short to have a steady direction, so it gets no rim.
+            var tangent = edge.magnitude > 1e-3f ? edge.normalized : Vector3.zero;
             var inward = new Vector3(tangent.y, -tangent.x, 0f) * RimWidth;
-            worldVertices[v] = a;
-            worldVertices[v + 1] = b;
-            worldVertices[v + 2] = b + inward;
-            worldVertices[v + 3] = a + inward;
-            v += 4;
-        }
-
-        private static bool SameAngle(float a, float b)
-        {
-            var diff = Mathf.Abs(Mathf.DeltaAngle(a * Mathf.Rad2Deg, b * Mathf.Rad2Deg));
-            return diff < .01f;
+            worldVertices[v++] = a;
+            worldVertices[v++] = b;
+            worldVertices[v++] = b + inward;
+            worldVertices[v++] = a + inward;
         }
     }
 }

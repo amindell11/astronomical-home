@@ -12,7 +12,6 @@ using Utils;
 
 namespace Asteroids.Fragnetics
 {
-
     public class Fragger : MonoBehaviour
     {
         [SerializeField] private AsteroidFragSettings asteroidFragAsteroidFragSettings;
@@ -23,12 +22,9 @@ namespace Asteroids.Fragnetics
             calc = new Calculator(asteroidFragAsteroidFragSettings);
         }
 
-        /// <summary>
-        /// Public entry point with explosion callback for delayed explosion option
-        /// </summary>
         /// <param name="shrapnelThrower">The ship whose Shrapnel rocks throws the fragments; null for an ordinary break.</param>
         public void CreateFragments(AsteroidController asteroid, uint breakSeed, HitData hit, Ship shrapnelThrower,
-            Action<Frag[]> onFragment = null)
+            Action<Frag[]> onFragment)
         {
             var ast = new AsteroidData(asteroid);
             StartCoroutine(CreateFragmentsWithPlaceholders(ast, hit, breakSeed, asteroid.AsteroidSpawner, shrapnelThrower, onFragment));
@@ -37,7 +33,7 @@ namespace Asteroids.Fragnetics
         public void CancelPending() => StopAllCoroutines();
 
         private IEnumerator CreateFragmentsWithPlaceholders(AsteroidData ast, HitData hit, uint breakSeed, AsteroidSpawner spawn,
-            [CanBeNull] Ship shrapnelThrower, [CanBeNull] Action<Frag[]> onFragment = null)
+            [CanBeNull] Ship shrapnelThrower, Action<Frag[]> onFragment)
         {
             var rng = new DeterministicRandom(breakSeed);
             var frags = calc.GenerateFragments(ast, ref rng);
