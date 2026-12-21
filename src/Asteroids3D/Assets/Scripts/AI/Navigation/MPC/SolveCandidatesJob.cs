@@ -1,4 +1,3 @@
-using AI.Navigation.Aim;
 using Movement;
 using Unity.Burst;
 using Unity.Collections;
@@ -10,7 +9,7 @@ namespace AI.Navigation.MPC
     /// <summary>
     /// Fused Burst candidate generation and rollout evaluation: runs incumbent, deterministic proposals,
     /// warm-start exploration, and hybrid noisy autopilot/escape clouds in one parallel job, applying the
-    /// live <see cref="AimServo"/> yaw law inside rollouts when the servo owns yaw (10D search).
+    /// live <see cref="YawServo"/> yaw law inside rollouts when the servo owns yaw (10D search).
     /// </summary>
     [BurstCompile(CompileSynchronously = true)]
     public struct SolveCandidatesJob : IJobParallelFor
@@ -68,13 +67,7 @@ namespace AI.Navigation.MPC
             var cloudAutopilotCount = (cloudBudget * 2) / 3;
             var cloudIdx = candidateIndex - cloudStart;
             var isAutopilotCloud = isCloud && !threatBoost && cloudIdx < cloudAutopilotCount;
-            var escapeVariant = 0;
-            if (isCloud && !isAutopilotCloud)
-            {
-                escapeVariant = threatBoost
-                    ? cloudIdx % 5
-                    : (cloudIdx - cloudAutopilotCount) % 3;
-            }
+            var escapeVariant = threatBoost ? cloudIdx % 5 : (cloudIdx - cloudAutopilotCount) % 3;
 
             var initSin = math.sin(initialState.yaw);
             var initCos = math.cos(initialState.yaw);
@@ -129,8 +122,8 @@ namespace AI.Navigation.MPC
                     * math.distance(initialState.pos, rock.position);
             }
             var action = coupled
-                ? Actuators.SampleCandidateAction(candidateIndex, horizon, in warmStartAction, in costInput.actuators,
-                    isIncumbent, isProposal, isRockPeek, isKeystoneCommitProposal, isKeystoneHoldProposal, isHazardDropProposal, ref rng)
+                ? Actuators.SampleCandidateAction(horizon, in warmStartAction, in costInput.actuators,
+                    isIncumbent, isProposal || isStructuredHybrid, isRockPeek, isKeystoneCommitProposal, isHazardDropProposal, ref rng)
                 : default;
             var rollout = new Rollout(initialState, lastControl, in action, in costInput, in cfg);
 
@@ -151,8 +144,9 @@ namespace AI.Navigation.MPC
                 }
                 else if (isProposal)
                 {
-                    u = ComputeProposalStep(candidateIndex, stepDt, brakeThrust, brakeStrafe,
-                        ref propYaw, ref propYawRate, maxRate, torqueScale, angDrag);
+                    u = candidateIndex == 1
+                        ? ComputeTurnStep(stepDt, ref propYaw, ref propYawRate, maxRate, torqueScale, angDrag)
+                        : ComputeEscapeBase(candidateIndex - 2, brakeThrust, brakeStrafe);
                 }
                 else if (isStructuredHybrid)
                 {
@@ -173,19 +167,9 @@ namespace AI.Navigation.MPC
                     }
 
                     var noise = math.lerp(prevKnot, nextKnot, knotPos - segment) * sampleStd;
-                    Control baseU;
-                    if (!isCloud)
-                    {
-                        baseU = warmStart[j];
-                    }
-                    else if (isAutopilotCloud)
-                    {
-                        baseU = ComputeAutopilotControl(current, j, stepTime);
-                    }
-                    else
-                    {
-                        baseU = ComputeEscapeBase(escapeVariant, brakeThrust, brakeStrafe);
-                    }
+                    var baseU = !isCloud ? warmStart[j]
+                        : isAutopilotCloud ? ComputeAutopilotControl(current, j, stepTime)
+                        : ComputeEscapeBase(escapeVariant, brakeThrust, brakeStrafe);
 
                     u = new Control
                     {
@@ -207,49 +191,24 @@ namespace AI.Navigation.MPC
             costs[candidateIndex] = totalCost;
         }
 
-        private Control ComputeProposalStep(int candidateIndex, float stepDt, float brakeThrust, float brakeStrafe,
-            ref float yaw, ref float yawRate, float maxRate, float torqueScale, float angDrag)
+        private Control ComputeTurnStep(float stepDt, ref float yaw, ref float yawRate,
+            float maxRate, float torqueScale, float angDrag)
         {
-            if (candidateIndex == 1)
-            {
-                if (math.isnan(proposalYaw)) return default;
+            if (math.isnan(proposalYaw)) return default;
 
-                var dt = math.max(stepDt, 0.02f);
-                var err = Cost.WrapRadians(proposalYaw - yaw);
-                var desiredRate = math.clamp(err * 3.5f, -maxRate, maxRate);
-                var yawCmd = math.clamp((desiredRate - yawRate) / math.max(torqueScale * dt, 0.25f)
-                    + (angDrag * desiredRate) / math.max(torqueScale, 1e-4f), -1f, 1f);
-                var absErr = math.abs(err);
-                var thrustCmd = proposalTurnOnly ? 0f : (absErr < 1.05f ? 1f : (absErr > 2.2f ? -0.4f : 0f));
+            var dt = math.max(stepDt, 0.02f);
+            var err = Cost.WrapRadians(proposalYaw - yaw);
+            var desiredRate = math.clamp(err * 3.5f, -maxRate, maxRate);
+            var yawCmd = math.clamp((desiredRate - yawRate) / math.max(torqueScale * dt, 0.25f)
+                + (angDrag * desiredRate) / math.max(torqueScale, 1e-4f), -1f, 1f);
+            var absErr = math.abs(err);
+            var thrustCmd = proposalTurnOnly ? 0f : (absErr < 1.05f ? 1f : (absErr > 2.2f ? -0.4f : 0f));
 
-                var dragFactor = 1f / (1f + angDrag * dt);
-                yawRate = math.clamp(yawRate * dragFactor + torqueScale * yawCmd * dt, -maxRate, maxRate);
-                yaw = Cost.WrapRadians(yaw + yawRate * dt);
+            var dragFactor = 1f / (1f + angDrag * dt);
+            yawRate = math.clamp(yawRate * dragFactor + torqueScale * yawCmd * dt, -maxRate, maxRate);
+            yaw = Cost.WrapRadians(yaw + yawRate * dt);
 
-                return new Control
-                {
-                    thrust = thrustCmd,
-                    strafe = 0f,
-                    yawTorque = yawCmd,
-                };
-            }
-
-            if (candidateIndex == 2)
-            {
-                return new Control
-                {
-                    thrust = brakeThrust,
-                    strafe = brakeStrafe,
-                    yawTorque = 0f,
-                };
-            }
-
-            return new Control
-            {
-                thrust = 0.5f,
-                strafe = candidateIndex == 3 ? -1f : 1f,
-                yawTorque = 0f,
-            };
+            return new Control { thrust = thrustCmd, yawTorque = yawCmd };
         }
 
         private Control ComputeRockPeekControl(State s, float2 goal, float stepDt, float stepTime)
@@ -269,7 +228,7 @@ namespace AI.Navigation.MPC
             var rangeSq = math.lengthsq(toEnemy);
             var aimYaw = rangeSq > 1e-4f ? math.atan2(-toEnemy.x, toEnemy.y) : s.yaw;
             var aimRate = rangeSq > 1e-4f ? (toEnemy.x * relativeVel.y - toEnemy.y * relativeVel.x) / rangeSq : 0f;
-            u.yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, aimYaw, aimRate, in dynamics,
+            u.yawTorque = YawServo.YawTorque(s.yaw, s.yawRate, aimYaw, aimRate, in dynamics,
                 cfg.aimServoAccelFraction, math.max(cfg.aimServoTau, 2f * stepDt), math.min(cfg.aimServoKp, 0.5f / stepDt));
             return u;
         }
@@ -278,11 +237,11 @@ namespace AI.Navigation.MPC
         {
             switch (variant)
             {
-                case 0: return new Control { thrust = brakeThrust, strafe = brakeStrafe, yawTorque = 0f };
-                case 1: return new Control { thrust = 0.5f, strafe = -1f, yawTorque = 0f };
-                case 2: return new Control { thrust = 0.5f, strafe = 1f, yawTorque = 0f };
-                case 3: return new Control { thrust = -0.5f, strafe = -1f, yawTorque = 0f };
-                default: return new Control { thrust = -0.5f, strafe = 1f, yawTorque = 0f };
+                case 0: return new Control { thrust = brakeThrust, strafe = brakeStrafe };
+                case 1: return new Control { thrust = 0.5f, strafe = -1f };
+                case 2: return new Control { thrust = 0.5f, strafe = 1f };
+                case 3: return new Control { thrust = -0.5f, strafe = -1f };
+                default: return new Control { thrust = -0.5f, strafe = 1f };
             }
         }
 
@@ -291,23 +250,15 @@ namespace AI.Navigation.MPC
             var ctx = Cost.EvalContext.Create(s, costInput, cfg, step, stepTime);
             var toEnemy = ctx.enemyPos + ctx.enemyVel * 0.35f - s.pos;
             var desiredYaw = math.lengthsq(toEnemy) > 1e-4f ? math.atan2(-toEnemy.x, toEnemy.y) : s.yaw;
-            var yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, desiredYaw, 0f, in dynamics,
+            var yawTorque = YawServo.YawTorque(s.yaw, s.yawRate, desiredYaw, 0f, in dynamics,
                 cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
             var align = math.cos(Cost.WrapRadians(desiredYaw - s.yaw));
-            return new Control
-            {
-                thrust = align > 0.7f ? 1f : 0f,
-                strafe = 0f,
-                yawTorque = yawTorque,
-            };
+            return new Control { thrust = align > 0.7f ? 1f : 0f, yawTorque = yawTorque };
         }
 
         private Control ComputeAutopilotControl(State s, int step, float stepTime)
         {
             var ctx = Cost.EvalContext.Create(s, costInput, cfg, step, stepTime);
-            var maxSpeed = dynamics.maxSpeed > 0f ? dynamics.maxSpeed : 20f;
-            var mass = math.max(dynamics.mass, 1e-4f);
-
             var vDes = float2.zero;
             if (ctx.velTrackScale > 0f)
             {
@@ -320,17 +271,7 @@ namespace AI.Navigation.MPC
                 if (dist > 1e-3f)
                 {
                     var dir = toPoint / dist;
-                    if (ctx.posWeightScale < 0f)
-                    {
-                        vDes = -dir * maxSpeed;
-                    }
-                    else
-                    {
-                        var radialErr = dist - ctx.posSetpoint;
-                        var brakeAccel = math.max(dynamics.minStrafeAcc / mass, 1f);
-                        var speed = math.min(math.sqrt(2f * brakeAccel * math.abs(radialErr)), maxSpeed);
-                        vDes = dir * (math.sign(radialErr) * speed);
-                    }
+                    vDes = ctx.posWeightScale < 0f ? -dir * MaxSpeed : dir * BrakeableSpeed(dist - ctx.posSetpoint);
                 }
             }
             else if (cfg.wSquadRing > 0f && ctx.hasEnemy)
@@ -342,10 +283,7 @@ namespace AI.Navigation.MPC
                     var dir = toEnemy / dist;
                     var ringR = Cost.EffectiveSquadRingRadius(in cfg, in costInput.actuators,
                         ringScale: costInput.sentence.squadMod.EffectiveRingScale);
-                    var radialErr = dist - ringR;
-                    var brakeAccel = math.max(dynamics.minStrafeAcc / mass, 1f);
-                    var speed = math.min(math.sqrt(2f * brakeAccel * math.abs(radialErr)), maxSpeed);
-                    vDes = ctx.enemyVel + dir * (math.sign(radialErr) * speed);
+                    vDes = ctx.enemyVel + dir * BrakeableSpeed(dist - ringR);
                     if (cfg.wSquadOrbit > 0f && cfg.squadOrbitSpeed > 0f)
                     {
                         var tHat = new float2(dir.y, -dir.x);
@@ -367,16 +305,25 @@ namespace AI.Navigation.MPC
                     desiredYaw = ctx.facingTarget;
 
                 if (!math.isnan(desiredYaw))
-                    u.yawTorque = AimServo.YawTorque(s.yaw, s.yawRate, desiredYaw, 0f, in dynamics,
+                    u.yawTorque = YawServo.YawTorque(s.yaw, s.yawRate, desiredYaw, 0f, in dynamics,
                         cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
             }
 
             return u;
         }
 
+        private float MaxSpeed => dynamics.maxSpeed > 0f ? dynamics.maxSpeed : 20f;
+
+        // Signed closing speed the ship can still brake from before the radial error reaches zero.
+        private float BrakeableSpeed(float radialErr)
+        {
+            var brakeAccel = math.max(dynamics.minStrafeAcc / math.max(dynamics.mass, 1e-4f), 1f);
+            return math.sign(radialErr) * math.min(math.sqrt(2f * brakeAccel * math.abs(radialErr)), MaxSpeed);
+        }
+
         private Control TrackVelocity(State s, float2 vDes)
         {
-            var maxSpeed = dynamics.maxSpeed > 0f ? dynamics.maxSpeed : 20f;
+            var maxSpeed = MaxSpeed;
             var mass = math.max(dynamics.mass, 1e-4f);
             var vLenSq = math.lengthsq(vDes);
             if (vLenSq > maxSpeed * maxSpeed)
@@ -397,16 +344,11 @@ namespace AI.Navigation.MPC
             var sForce = math.lerp(dynamics.maxStrafeAcc, dynamics.minStrafeAcc, speedPct);
             var strafe = sForce > 1e-4f ? math.clamp(aRight * mass / sForce, -1f, 1f) : 0f;
 
-            return new Control
-            {
-                thrust = thrust,
-                strafe = strafe,
-                yawTorque = 0f,
-            };
+            return new Control { thrust = thrust, strafe = strafe };
         }
 
         // Hashes the solve seed with the candidate index into a scattered nonzero seed (Unity.Mathematics.Random rejects a zero seed). Inline, not SeedScope, to keep the Burst solver decoupled from the command layer.
-        internal static uint CandidateSeed(uint solveSeed, uint candidateIndex)
+        private static uint CandidateSeed(uint solveSeed, uint candidateIndex)
         {
             var h = solveSeed * 2654435761u;
             h = (h ^ candidateIndex) * 2654435761u;
@@ -414,10 +356,8 @@ namespace AI.Navigation.MPC
             return h == 0u ? 1u : h;
         }
 
-        internal static float3 NextGaussian3(ref Unity.Mathematics.Random rng)
-        {
-            return new float3(NextGaussian(ref rng), NextGaussian(ref rng), NextGaussian(ref rng));
-        }
+        private static float3 NextGaussian3(ref Unity.Mathematics.Random rng) =>
+            new(NextGaussian(ref rng), NextGaussian(ref rng), NextGaussian(ref rng));
 
         private static float NextGaussian(ref Unity.Mathematics.Random rng)
         {
