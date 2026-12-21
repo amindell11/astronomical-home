@@ -12,9 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16c19b56d534485fbf265ba33fbe242c, type: 3}
   m_Name: ArcWeb
   m_EditorClassIdentifier: 
-  displayName: Arc Web
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: Hits stick charged nodes to ships and rocks that arc lightning between
-    nearby pairs
   fits:
   - {fileID: -8301958025146036882, guid: a8d8040d4d414a15a9db015021e2bed2, type: 3}

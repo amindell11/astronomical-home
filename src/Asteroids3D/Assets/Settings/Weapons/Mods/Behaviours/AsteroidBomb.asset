@@ -12,9 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16c19b56d534485fbf265ba33fbe242c, type: 3}
   m_Name: AsteroidBomb
   m_EditorClassIdentifier: 
-  displayName: Asteroid Bomb
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: Charges latch onto nearby asteroids, superheating and shattering them into
-    a massive 360-degree shrapnel blast
   fits:
   - {fileID: 1100000000000000202, guid: 4c9a03fda4724848a895b5640634048a, type: 3}

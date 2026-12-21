@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6499e2679e294913b8df649cf19fd54d, type: 3}
   m_Name: Relentless
   m_EditorClassIdentifier: 
-  displayName: Relentless
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: 'While Overdrive is live, thrust toward the nearest enemy is stronger and thrust away from it weaker'
   fits:
   - {fileID: 5512903418735166201, guid: b64c454ae5ac494db3caf3c314153dc4, type: 3}

@@ -45,7 +45,7 @@ namespace Tests.EditMode.Companion
             weapon = Assets<GameObject>("t:Prefab", "Assets/Prefabs/Weapons")
                 .Select(prefab => prefab.GetComponent<WeaponComponent>()).First(found => found);
             mod = ScriptableObject.CreateInstance<WeaponMod>();
-            mod.name = "Overclock";
+            mod.Configure("Overclock", WeaponModField.Damage, 0.25f);
         }
 
         [TearDown]

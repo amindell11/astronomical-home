@@ -12,9 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16c19b56d534485fbf265ba33fbe242c, type: 3}
   m_Name: SiegeBrace
   m_EditorClassIdentifier: 
-  displayName: Siege brace
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: At low speed, shots have no recoil, fly faster, shove harder and pierce
-    a small rock.
   fits:
   - {fileID: 1316601038583626476, guid: 71e0062144c5c854b949378fb26eac04, type: 3}

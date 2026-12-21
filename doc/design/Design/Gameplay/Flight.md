@@ -1,6 +1,6 @@
 # Flight
 
-Astronomical uses 2.5D top-down, Newtonian flight.
+Andromeda uses 2.5D top-down, Newtonian flight.
 
 ## Controls (keyboard + mouse)
 - The ship turns to face the **mouse cursor**; hold **Shift** to hold its heading.

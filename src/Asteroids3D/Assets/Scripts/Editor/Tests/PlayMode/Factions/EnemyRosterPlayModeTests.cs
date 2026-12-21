@@ -5,17 +5,21 @@ using System.Linq;
 using AI;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
+using Game.Player.Recorders;
 using Loot;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
+using Ships.Keystones.Kits;
 using Ships.Loadout;
 using Ships.Weapons;
 using Substrate;
 using Substrate.Sectors.Elements;
 using Substrate.Sectors.Elements.Elites;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Services;
+using Substrate.Services.Projectiles;
 using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
@@ -38,6 +42,7 @@ namespace Tests.PlayMode.Factions
         private const float StartDistance = 20f;
 
         private UnitService _unitService;
+        private ProjectileService _projectiles;
         private readonly List<Object> _tracked = new();
         private float _lastFightSeconds;
 
@@ -47,8 +52,75 @@ namespace Tests.PlayMode.Factions
             base.SetUp();
             var unitServiceGO = Track(new GameObject("UnitService"));
             _unitService = unitServiceGO.AddComponent<UnitService>();
-            ShipServices.Compose(_unitService, unitServiceGO.transform, presentationEnabled: false);
+            _projectiles = ShipServices.Compose(_unitService, unitServiceGO.transform, presentationEnabled: false);
         }
+
+        [UnityTest]
+        public IEnumerator WaveSetup_WarmsKits_WithoutPublishingOrLeakingEnemies()
+        {
+            SpawnHero();
+            var nextSeedWithoutWarmup = SpawnHero().DecisionSeed;
+            _unitService.Clear();
+            yield return null;
+
+            var hero = SpawnHero();
+            var log = new SpawnLog();
+            log.Bind(_unitService, () => hero.Id);
+            log.Begin(Time.time);
+            var registryChanges = 0;
+            var activeShips = _unitService.ActiveRegistry.ActiveShips;
+            activeShips.OnAdd += _ => registryChanges++;
+            activeShips.OnRemove += _ => registryChanges++;
+
+            var holder = Track(new GameObject("Wave setup"));
+            holder.SetActive(false);
+            var director = holder.AddComponent<WaveDirector>();
+            director.Configure(new[] { new SectorPhase { seconds = 1f, sendsWaves = true } });
+
+            foreach (var dealt in Deal())
+            {
+                var before = SceneObjects().ToHashSet();
+                var randomState = Random.state;
+                var context = new SectorBuildContext(_unitService, null, true, null, default, hero: hero, dealt: dealt);
+                Assert.That(director.Build(context).MoveNext(), Is.False, dealt.Name);
+
+                Assert.That(Random.state, Is.EqualTo(randomState), dealt.Name);
+                Assert.That(activeShips, Is.EquivalentTo(new[] { hero }), dealt.Name);
+                Assert.That(registryChanges, Is.Zero, dealt.Name);
+                Assert.That(log.Entries(), Is.Empty, dealt.Name);
+                Assert.That(_projectiles.ActiveCount, Is.Zero, dealt.Name);
+
+                var warmed = Object.FindObjectsByType<Ship>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .Where(ship => !before.Contains(ship.gameObject)).ToArray();
+                var expectedKits = dealt.Faction.Waves(false)
+                    .SelectMany(recipe => recipe.minions.Select(entry => entry.kit).Append(recipe.rival.kit))
+                    .Append(dealt.Faction.Rival.kit).Append(dealt.Faction.Minion.kit).ToHashSet();
+                var mountedKits = warmed.Select(ship => ship.Weapons.PrimaryMountPrefab
+                    ? ship.Weapons.PrimaryMountPrefab : ship.Weapons.SecondaryMountPrefab).ToHashSet();
+                Assert.That(mountedKits, Is.EquivalentTo(expectedKits), dealt.Name);
+                Assert.That(warmed.All(ship => !ship.gameObject.activeInHierarchy), Is.True, dealt.Name);
+
+                var solvers = warmed.Select(ship => ((AIFlight)ship.Flight).Navigator.solver).ToArray();
+                Assert.That(solvers.All(solver => solver.Obstacles.IsCreated), Is.True, dealt.Name);
+                var fitted = warmed.SelectMany(ship => ship.GetComponentsInChildren<MeshCollider>(true))
+                    .Select(collider => collider.sharedMesh).Where(mesh => mesh && !EditorUtility.IsPersistent(mesh))
+                    .Distinct().ToArray();
+                Assert.That(fitted, Is.Not.Empty, dealt.Name);
+
+                yield return null;
+                yield return null;
+
+                Assert.That(SceneObjects(), Is.EquivalentTo(before), dealt.Name);
+                Assert.That(fitted.All(mesh => !mesh), Is.True, dealt.Name);
+                Assert.That(solvers.All(solver => !solver.Obstacles.IsCreated), Is.True, dealt.Name);
+            }
+
+            Assert.That(SpawnHero().DecisionSeed, Is.EqualTo(nextSeedWithoutWarmup));
+            Assert.That(log.Entries(), Has.Count.EqualTo(1));
+        }
+
+        private static GameObject[] SceneObjects() =>
+            Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         [TearDown]
         public override void TearDown()
@@ -196,17 +268,22 @@ namespace Tests.PlayMode.Factions
             var elite = SpawnEnemy(new FactionRank(faction.EliteShip, profile.Primary, faction.ElitePilot, null),
                 new ShipLoadout(faction.EliteShip, profile.Primary, profile.Secondary), mods);
             Assert.AreSame(mines, elite.Weapons.SecondaryMountPrefab, "the elite mounts VeilIonMines");
-            Assert.IsTrue(elite.Keystone, "the Veil elite carries a keystone");
-            elite.Keystone.ActivateOnArrival(elite.Kinematics);
-            Assert.IsTrue(elite.Lock.IsConcealed, "it arrives concealed");
+            var stealth = elite.Keystone as Stealth;
+            Assert.IsTrue(stealth && stealth.HasMirage, "the Veil elite carries Mirage Split");
+            Assert.IsFalse(elite.Lock.IsConcealed, "the elite arrives visible");
+            stealth.TriggerMirage(elite.Kinematics);
+            Assert.IsTrue(elite.Lock.IsConcealed, "Mirage Split conceals the elite");
 
+            var splitAt = Time.fixedTime;
             var secondaryFired = false;
             var concealedOnShot = false;
+            var secondsToMine = 0f;
             elite.Weapons.Fired += slot =>
             {
                 if (slot != WeaponSlot.Secondary || secondaryFired) return;
                 secondaryFired = true;
                 concealedOnShot = elite.Lock.IsConcealed;
+                secondsToMine = Time.fixedTime - splitAt;
             };
             for (var elapsed = 0f; elapsed < FightSeconds && !secondaryFired; elapsed += Time.fixedDeltaTime)
             {
@@ -215,6 +292,7 @@ namespace Tests.PlayMode.Factions
             }
 
             Assert.IsTrue(secondaryFired, $"VeilIonMines fires within {FightSeconds} s");
+            Assert.That(secondsToMine, Is.GreaterThanOrEqualTo(1f - Time.fixedDeltaTime));
             Assert.IsTrue(concealedOnShot, "the mine leaves while the elite is concealed");
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(elite && elite.Lock.IsConcealed, "the mine does not break stealth on the next fixed step");

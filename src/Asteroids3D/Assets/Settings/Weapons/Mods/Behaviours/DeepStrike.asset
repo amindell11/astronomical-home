@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16c19b56d534485fbf265ba33fbe242c, type: 3}
   m_Name: DeepStrike
   m_EditorClassIdentifier: 
-  displayName: Deep strike
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: 'The beam hits the farthest ship or asteroid on its line first, and overkill carries back toward you, so rocks in the way are hit last instead of blocking the shot'
   fits:
   - {fileID: -8301958025146036882, guid: 3fc089f1b126427bbc347956f599714b, type: 3}

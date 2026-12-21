@@ -146,6 +146,26 @@ namespace AI
             systemsInitialized = true;
         }
 
+        internal void WarmNavigation()
+        {
+            var pose = control.Ship.Kinematics;
+            var dynamics = limpingHull.Dynamics;
+            var range = dynamics.shipRadius * 4f;
+            var target = new EnemyTarget
+            {
+                kinematics = new Kinematics(pose.pos + pose.Forward * range, Vector2.zero, pose.yaw, 0f, 0f),
+                dynamics = dynamics,
+            };
+            NavObjective objective = NavObjective.Anchored(ShipId.Invalid).Facing(0f, 1f);
+            Navigator.ApplyObjective(in objective, in target);
+
+            var pack = ActuatorPackBuilder.Build(control.Weapons, control.Keystone, dynamics,
+                hasAnchor: true, engagePrimary: true, engageSecondary: true, keystoneUse: KeystoneUse.Hold,
+                canUseKeystone: false, targetRadius: dynamics.shipRadius, targetMass: dynamics.mass,
+                fireConfidence: 1f, out var baseDynamics);
+            Navigator.ComputeCommand(AimReference.None, in pack, ShipId.Invalid, baseDynamics);
+        }
+
         /// <summary>Resets the parts this flight composed, mirroring the Initialize cascade; RNG streams re-derive from the spawn seed.</summary>
         public override void ResetState()
         {

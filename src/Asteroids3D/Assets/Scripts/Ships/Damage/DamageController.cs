@@ -22,6 +22,8 @@ namespace Ships.Damage
 
         public Ship Ship => myShip;
 
+        public bool LetsShotsPass => keystone && keystone.LetsShotsPass;
+
         public Resource Health { get; private set; }
         public RegenResource Shield { get; private set; }
 

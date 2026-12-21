@@ -21,6 +21,7 @@ namespace Game.Travel
             arrivalDuration = worldBlend + profile.settleDuration;
             topSpeed = shipMaxSpeed;
             arrivalSpeed = shipMaxSpeed * profile.arrivalSpeedFraction;
+            ArrivalDistance = ArrivalDistanceAt(worldBlend + Mathf.Max(profile.settleDuration, profile.hudFadeIn));
         }
 
         public float DepartureSpeedLimit => 1.875f * departureDistance / worldBlend;
@@ -36,6 +37,10 @@ namespace Game.Travel
 
         public float ArrivalSpeedAt(float seconds) =>
             Mathf.Lerp(topSpeed, arrivalSpeed, SectorJumpProfile.Ease(seconds / arrivalDuration));
+
+        public float ArrivalDistance { get; }
+
+        public float ArrivalOffsetAt(float seconds) => Mathf.Min(0f, ArrivalDistanceAt(seconds) - ArrivalDistance);
 
         public float ArrivalDistanceAt(float seconds)
         {

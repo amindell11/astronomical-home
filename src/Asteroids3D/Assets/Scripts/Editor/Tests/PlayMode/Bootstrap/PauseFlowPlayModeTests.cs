@@ -23,6 +23,7 @@ using Tests.PlayMode.Audio;
 #endif
 using UI.Hangar.Displays;
 using UI.Hangar.Hardware;
+using UI.Projection;
 using Ships.Command;
 using UI.Recap;
 using UI.Screens;
@@ -64,6 +65,7 @@ namespace Tests.PlayMode.Bootstrap
         private LightingSnapshot bootLighting;
         private int? tutorialStored;
         private int? learnedStored;
+        private bool previousCanopyEffects;
         private bool hadUnlockAll;
         private bool unlockAllPref;
         private SectorRun orderRun;
@@ -76,6 +78,7 @@ namespace Tests.PlayMode.Bootstrap
             EditorPrefs.SetBool(ShipUnlocks.UnlockAllPref, false);
             tutorialStored = PlayerPrefs.HasKey("tutorial.prompts") ? PlayerPrefs.GetInt("tutorial.prompts") : null;
             learnedStored = PlayerPrefs.HasKey(TutorialSetting.LearnedKey) ? PlayerPrefs.GetInt(TutorialSetting.LearnedKey) : null;
+            previousCanopyEffects = CanopyEffectsSetting.Enabled;
             input.Setup();
             base.SetUp();
             bootLighting = LightingSnapshot.Capture();
@@ -92,6 +95,7 @@ namespace Tests.PlayMode.Bootstrap
             else PlayerPrefs.DeleteKey("tutorial.prompts");
             if (learnedStored.HasValue) PlayerPrefs.SetInt(TutorialSetting.LearnedKey, learnedStored.Value);
             else PlayerPrefs.DeleteKey(TutorialSetting.LearnedKey);
+            CanopyEffectsSetting.Enabled = previousCanopyEffects;
             PlayerPrefs.Save();
             if (hostGo) hostGo.GetComponent<UnitService>().Clear();
             DestroyTestObject(hostGo);
@@ -302,6 +306,24 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsNull(SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), UnlockAllRow));
             yield return CloseSettings();
             Assert.AreEqual(0f, Time.timeScale);
+        }
+
+        [UnityTest]
+        public IEnumerator CanopyEffectsRow_ShowsTheSetting_AndTogglesIt()
+        {
+            CanopyEffectsSetting.Enabled = false;
+            yield return BootToFlight();
+            yield return PauseAndOpenSettings();
+
+            var row = SettingsLabel(hostGo.GetComponentInChildren<SettingsScreen>(), "CANOPY EFFECTS");
+            Assert.IsNotNull(row, "settings lists CANOPY EFFECTS");
+            Assert.AreEqual("OFF", row.Find("Value").GetComponent<Text>().text);
+            Press(row);
+            Assert.IsTrue(CanopyEffectsSetting.Enabled);
+            Assert.AreEqual("ON", row.Find("Value").GetComponent<Text>().text);
+            Press(row);
+            Assert.IsFalse(CanopyEffectsSetting.Enabled);
+            Assert.AreEqual("OFF", row.Find("Value").GetComponent<Text>().text);
         }
 
         [UnityTest]

@@ -192,9 +192,13 @@ namespace Combat.Weapons.Arsenal
                 beamHits = new RaycastHit[beamHits.Length * 2];
             // Deep strike cannot reach past opaque landmarks.
             var barrier = float.PositiveInfinity;
-            for (var i = 0; i < count; i++)
-                if (DamageableColliders.TryGet(beamHits[i].collider, out var target) && target as FixedCover)
+            for (var i = count - 1; i >= 0; i--)
+            {
+                if (!DamageableColliders.TryGet(beamHits[i].collider, out var target)) continue;
+                if (target.LetsShotsPass) beamHits[i] = beamHits[--count];
+                else if (target as FixedCover)
                     barrier = Mathf.Min(barrier, beamHits[i].distance);
+            }
             for (var i = count - 1; i >= 0; i--)
                 if (beamHits[i].distance > barrier)
                     beamHits[i] = beamHits[--count];

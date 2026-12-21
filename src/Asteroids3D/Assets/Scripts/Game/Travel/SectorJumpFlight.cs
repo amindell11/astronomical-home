@@ -126,8 +126,9 @@ namespace Game.Travel
         {
             if (!Holding) throw new InvalidOperationException("Arrival requires the hyperspace hold.");
             resumed = true;
-            arrivalPosition = ship.Body.position;
-            ship.Body.linearVelocity = GamePlane.PlaneDirToWorld(State.JumpDirection) * motion.ArrivalSpeedAt(0f);
+            var direction = GamePlane.PlaneDirToWorld(State.JumpDirection);
+            ship.Body.position = arrivalPosition - direction * motion.ArrivalDistance;
+            ship.Body.linearVelocity = direction * motion.ArrivalSpeedAt(0f);
         }
 
         private void FixedUpdate()
@@ -145,11 +146,15 @@ namespace Game.Travel
             if (!presentation) elapsed = Mathf.Min(elapsed, departure);
             if (!resumed) held = Mathf.Max(0f, elapsed - passage.HoldStartsAt);
             State = passage.StateAt(elapsed, held);
+            var coastTime = resumed ? elapsed - passage.ExitStartsAt(held) : 0f;
+            var arrival = arrivalPosition + GamePlane.PlaneDirToWorld(State.JumpDirection) * motion.ArrivalOffsetAt(coastTime);
+            if (resumed) ship.Body.position = arrival;
             var position = ship.Body.position;
             var rotation = GamePlane.Rotation * Quaternion.AngleAxis(State.HeadingDegrees, Vector3.forward);
             ship.transform.SetPositionAndRotation(position, rotation);
             ship.Body.rotation = rotation;
-            var cameraPosition = new Vector3(position.x, position.y, startCamera.z);
+            var cameraTarget = transferred ? arrival : position;
+            var cameraPosition = new Vector3(cameraTarget.x, cameraTarget.y, startCamera.z);
             observer.transform.position = resumed ? cameraPosition :
                 Vector3.Lerp(startCamera, cameraPosition, SectorJumpProfile.Ease(elapsed / profile.turnDuration));
             rig.Overlay.SetOpacity(State.HudAlpha);
@@ -157,9 +162,8 @@ namespace Game.Travel
                 if (active && active.VisualRig) active.VisualRig.SetHudOpacity(State.HudAlpha);
             if (!presentation) return;
             presentation.SetWorldBlend(passage.WorldBlendAt(elapsed, held));
-            var coast = resumed ? position - arrivalPosition : Vector3.zero;
             presentation.Apply(profile, State, SectorJumpPresentation.StreakSeed, false,
-                Vector3.Lerp(startPosition, arrivalPosition, State.LocaleBlend) + coast);
+                Vector3.Lerp(startPosition, arrival, State.LocaleBlend));
         }
 
         public void Release(bool arrived)
@@ -171,12 +175,15 @@ namespace Game.Travel
             if (presentation) Destroy(presentation.gameObject);
             if (ship)
             {
+                if (resumed) ship.Body.position = arrivalPosition;
                 for (var i = 0; i < colliderEnabled.Length; i++)
                     ship.Colliders[i].enabled = colliderEnabled[i];
                 ship.Body.interpolation = interpolation;
                 ship.Body.linearDamping = linearDamping;
                 ship.Body.maxLinearVelocity = speedLimit;
-                if (!arrived) ship.Body.linearVelocity = Vector3.zero;
+                ship.Body.linearVelocity = arrived
+                    ? GamePlane.PlaneDirToWorld(State.JumpDirection) * motion.ArrivalSpeedAt(elapsed - passage.ExitStartsAt(held))
+                    : Vector3.zero;
                 ship.Body.angularVelocity = Vector3.zero;
                 ship.Damage.SetInvulnerability(Mathf.Max(0f, priorInvulnerability - (Time.fixedTime - committedAt)));
                 ship.Movement.enabled = movementEnabled;

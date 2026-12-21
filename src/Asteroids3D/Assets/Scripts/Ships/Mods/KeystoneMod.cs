@@ -28,8 +28,7 @@ namespace Ships.Mods
 #if UNITY_EDITOR
         internal void Configure(string displayName, string effect, params Keystone[] fits)
         {
-            SetDisplayName(displayName);
-            SetEffect(effect);
+            SetCopy(displayName, effect);
             this.fits = fits;
         }
 #endif

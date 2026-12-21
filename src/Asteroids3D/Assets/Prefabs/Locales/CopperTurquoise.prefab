@@ -787,6 +787,10 @@ MonoBehaviour:
     reflection: {fileID: 8900000, guid: 7dd7dba61ef7083429da848ed5eec8b7, type: 2}
     reflectionIntensity: 0.5
     sun: {fileID: 0}
+    shadowTint: {r: 0, g: 0, b: 0, a: 0}
+    shadowStrength: 0
+    backgroundVeilColor: {r: 0.14, g: 0.24, b: 0.27, a: 1}
+    backgroundVeilStrength: 0.17
 --- !u!1001 &5499356176028967462
 PrefabInstance:
   m_ObjectHideFlags: 0

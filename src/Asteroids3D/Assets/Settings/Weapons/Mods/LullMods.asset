@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mods:
   - {fileID: 11400000, guid: b1cf69e3f5ce40cbbbef2cc31701a682, type: 2}
-  - {fileID: 11400000, guid: fa9836a677c44e44aae9310f36cd9d17, type: 2}
-  - {fileID: 11400000, guid: fdfc4241f89646c3b5954e0e1a3864b2, type: 2}
   - {fileID: 11400000, guid: 68945bddf50c43f19ca81abb4b104ac7, type: 2}
   - {fileID: 11400000, guid: cc1901bad258436eb7ed1742b0b38b7b, type: 2}
   - {fileID: 11400000, guid: 850a918e418a4eff8acd0e33a3ec32d9, type: 2}

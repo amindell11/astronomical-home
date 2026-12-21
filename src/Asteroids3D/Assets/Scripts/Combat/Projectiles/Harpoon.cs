@@ -4,6 +4,7 @@ using Balance;
 using Combat.Tethers;
 using Damage;
 using Ships.Damage;
+using Ships.Keystones.Kits;
 using Substrate;
 using UnityEngine;
 
@@ -39,6 +40,13 @@ namespace Combat.Projectiles
         protected override void OnHit(IDamageable other, Collider collider)
         {
             if ((hookableLayers & (1 << collider.gameObject.layer)) == 0 || !collider.attachedRigidbody) return;
+            var decoy = other as CloakDecoy;
+            if (decoy)
+            {
+                decoy.Shatter(AttackerShip);
+                Dispose();
+                return;
+            }
             var damageController = other as DamageController;
             if (damageController && damageController.TryBlockEffect())
             {

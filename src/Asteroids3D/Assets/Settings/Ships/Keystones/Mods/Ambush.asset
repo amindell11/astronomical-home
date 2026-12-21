@@ -12,9 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6499e2679e294913b8df649cf19fd54d, type: 3}
   m_Name: Ambush
   m_EditorClassIdentifier: 
-  displayName: Ambush
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: From stealth and for 1.5 s after revealing, shots hit up to twice as hard
-    until 45 bonus damage is spent.
   fits:
   - {fileID: 5512903418735166201, guid: a80b5c5a9a734c9b9e87bfc9d0cf0c1f, type: 3}

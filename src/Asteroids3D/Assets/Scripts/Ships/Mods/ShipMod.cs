@@ -44,7 +44,7 @@ namespace Ships.Mods
 #if UNITY_EDITOR
         internal void Configure(string displayName, ShipModField field, float amount)
         {
-            SetDisplayName(displayName);
+            SetCopy(displayName);
             this.field = field;
             this.amount = amount;
         }

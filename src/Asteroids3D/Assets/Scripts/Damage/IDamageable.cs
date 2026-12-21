@@ -9,6 +9,8 @@ namespace Damage
         /// </summary>
         GameObject gameObject { get; }
 
+        bool LetsShotsPass => false;
+
         /// <returns>Overkill: damage left over once the target is dead; 0 if it survives or takes none.</returns>
         float TakeDamage(in DamageInfo hit);
     }

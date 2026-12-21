@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 16c19b56d534485fbf265ba33fbe242c, type: 3}
   m_Name: PointDefence
   m_EditorClassIdentifier: 
-  displayName: Point defence
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: 'Bolts destroy enemy missiles and mines they hit'
   fits:
   - {fileID: 918213022752191143, guid: b0f5486eb29ea024da3b9a9978de5236, type: 3}

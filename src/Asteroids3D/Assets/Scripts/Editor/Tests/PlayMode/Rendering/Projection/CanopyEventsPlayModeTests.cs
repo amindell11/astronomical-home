@@ -55,12 +55,15 @@ namespace Tests.PlayMode.Rendering.Projection
         private CameraShakeProfile shakeProfile;
         private bool visible;
         private float previousShakeScale;
+        private bool previousCanopyEffects;
 
         [SetUp]
         public void SetUp()
         {
             previousShakeScale = CameraSettings.ShakeScale;
             CameraSettings.ShakeScale = 1f;
+            previousCanopyEffects = CanopyEffectsSetting.Enabled;
+            CanopyEffectsSetting.Enabled = true;
             root = new GameObject("Canopy events");
             var camera = Child("Scene camera").AddComponent<Camera>();
             camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
@@ -91,6 +94,7 @@ namespace Tests.PlayMode.Rendering.Projection
             Object.DestroyImmediate(shakeProfile);
             Time.timeScale = 1f;
             CameraSettings.ShakeScale = previousShakeScale;
+            CanopyEffectsSetting.Enabled = previousCanopyEffects;
         }
 
         private GameObject Child(string name)

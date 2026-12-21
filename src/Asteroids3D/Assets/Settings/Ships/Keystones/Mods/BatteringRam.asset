@@ -12,8 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6499e2679e294913b8df649cf19fd54d, type: 3}
   m_Name: BatteringRam
   m_EditorClassIdentifier: 
-  displayName: Battering ram
+  copyFile: {fileID: 4900000, guid: c83f9c9b7de1830479adb89b16f54cf0, type: 3}
   icon: {fileID: 0}
-  effect: 'Your ram shatters rocks up to three times your ship''s mass instead of being stopped by them'
   fits:
   - {fileID: 5512903418735166201, guid: c35e8833433744a0bcce3e406a3841e0, type: 3}
