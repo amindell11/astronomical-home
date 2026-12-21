@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Cameras;
 using Ships;
@@ -25,7 +24,7 @@ namespace UI.Recap
         public RecapPresenter(RecapOutcomeContext context, Overlay overlay, IEnumerable<Ship> ships, ObserverCam observer)
         {
             this.overlay = overlay;
-            this.ships = ships ?? Array.Empty<Ship>();
+            this.ships = ships;
             this.observer = observer;
             cameraWasEnabled = observer.enabled;
             deathPoint = context.Outcome == RecapOutcome.Defeat ? context.DeathPoint : null;
