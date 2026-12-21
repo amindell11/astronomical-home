@@ -1,5 +1,4 @@
 using System;
-using UnityEngine;
 
 namespace Ships.Damage
 {
@@ -42,14 +41,8 @@ namespace Ships.Damage
         {
             this.held = held;
             clock += deltaTime;
-            if (IsRegenerating)
-                Regenerate(deltaTime);
-        }
-        
-        private void Regenerate(float deltaTime)
-        {
-            var regenAmount = regenRate * deltaTime;
-            Set(Mathf.Min(CurrentValue + regenAmount, MaxValue));
+            if (!IsRegenerating) return;
+            Restore(regenRate * deltaTime);
             if (CurrentValue >= MaxValue) OnFullyRegenerated?.Invoke();
         }
         

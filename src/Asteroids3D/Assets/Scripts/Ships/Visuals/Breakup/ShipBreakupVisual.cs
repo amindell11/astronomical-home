@@ -11,7 +11,7 @@ using Utils;
 
 namespace Ships.Visuals.Breakup
 {
-    public sealed class ShipBreakupVisual : MonoBehaviour, IShipVisual, IWearsLivery
+    public sealed class ShipBreakupVisual : MonoBehaviour, IShipVisual
     {
         [SerializeField] private Transform hull;
         [SerializeField] private ShipBreakupDebris debrisPrefab;
@@ -22,7 +22,6 @@ namespace Ships.Visuals.Breakup
         private Material[] authoredPaint;
         private IDamageEvents source;
         private ShipBreakupDebris reserved;
-        private bool subscribed;
 
         private void Awake()
         {
@@ -61,16 +60,12 @@ namespace Ships.Visuals.Breakup
 
         private void Subscribe()
         {
-            if (subscribed || source == null) return;
-            source.OnDeath += OnDeath;
-            subscribed = true;
+            if (source != null) source.OnDeath += OnDeath;
         }
 
         private void Unsubscribe()
         {
-            if (!subscribed) return;
-            source.OnDeath -= OnDeath;
-            subscribed = false;
+            if (source != null) source.OnDeath -= OnDeath;
         }
 
         private void OnDeath(ShipId victim, DamageInfo hit)
@@ -93,11 +88,6 @@ namespace Ships.Visuals.Breakup
             reserved.gameObject.SetActive(false);
             reserved.PreparePaint(WornPaint());
             SimplePool<PooledVFX>.Warm(feel.DebrisExplosion, 4);
-        }
-
-        public void Wear(in ShipLivery livery)
-        {
-            if (reserved) reserved.PreparePaint(WornPaint());
         }
 
         private void OnDestroy()
