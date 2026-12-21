@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Ships;
 using UnityEngine;
 using Utils;
 
@@ -11,7 +10,6 @@ namespace Ships.Registry
 
         private readonly Dictionary<Collider, ShipId> colliderToId = new();
         private readonly Dictionary<ShipId, Ship> idToShip = new();
-        private readonly Dictionary<ShipId, int> idToTeam = new();
 
         public ShipRegistry()
         {
@@ -21,28 +19,17 @@ namespace Ships.Registry
 
         private void RegisterShip(Ship ship)
         {
-            if (!ship) return;
             var id = new ShipId(ship.GetInstanceID());
-            var colliders = ship.Colliders;
-
-            foreach (var col in colliders)
+            foreach (var col in ship.Colliders)
                 colliderToId[col] = id;
-            
             idToShip[id] = ship;
-            idToTeam[id] = ship.teamNumber;
         }
 
         private void UnregisterShip(Ship ship)
         {
-            if (!ship) return;
-            var id = new ShipId(ship.GetInstanceID());
-            var colliders = ship.Colliders;
-
-            foreach (var col in colliders)
+            foreach (var col in ship.Colliders)
                 colliderToId.Remove(col);
-            
-            idToShip.Remove(id);   
-            idToTeam.Remove(id);
+            idToShip.Remove(new ShipId(ship.GetInstanceID()));
         }
 
         public bool TryGetShipId(Collider collider, out ShipId id)
@@ -53,40 +40,19 @@ namespace Ships.Registry
             return false;
         }
 
-        public bool TryGetShip(ShipId id, out Ship ship)
-        {
-            return idToShip.TryGetValue(id, out ship) && ship;
-        }
+        public bool TryGetShip(ShipId id, out Ship ship) => idToShip.TryGetValue(id, out ship) && ship;
 
         public bool TryGetShip(Collider collider, out Ship ship, ShipId? excludeId = null)
         {
-            if (TryGetShipId(collider, out var id))
-            {
-                if (excludeId.HasValue && id == excludeId.Value)
-                {
-                    ship = null;
-                    return false;
-                }
-                return TryGetShip(id, out ship);
-            }
             ship = null;
-            return false;
+            return TryGetShipId(collider, out var id) && id != excludeId && TryGetShip(id, out ship);
         }
 
-        public bool IsFriendly(ShipId a, ShipId b)
-        {
-            return GetTeam(a) == GetTeam(b);
-        }
+        public bool IsFriendly(ShipId a, ShipId b) => GetTeam(a) == GetTeam(b);
 
-        public bool IsHostile(ShipId a, ShipId b)
-        {
-            return !IsFriendly(a, b);
-        }
+        public bool IsHostile(ShipId a, ShipId b) => !IsFriendly(a, b);
 
-        public int GetTeam(ShipId id)
-        {
-            return idToTeam.GetValueOrDefault(id, -1);
-        }
+        public int GetTeam(ShipId id) => idToShip.TryGetValue(id, out var ship) ? ship.teamNumber : -1;
 
         public void Dispose()
         {
@@ -96,7 +62,6 @@ namespace Ships.Registry
 
             colliderToId.Clear();
             idToShip.Clear();
-            idToTeam.Clear();
         }
     }
 }

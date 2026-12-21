@@ -69,23 +69,20 @@ namespace UI.Hangar.Hologram
         [SerializeField] private Vector2 frameOffset;
 
         private MaterialPropertyBlock block;
-        private HangarPreviewStage stage;
         private Transform coneRoot;
         private Renderer[] coneRenderers = Array.Empty<Renderer>();
         private Camera host;
-        private bool fitted;
         private float switchedAt = float.NegativeInfinity;
-        private float level = 1f;
         private Vector2 coneApex;
         private Vector2 coneUnits;
         private Vector2 apparent;
-        // Normalized on the surface; square on screen, as the stage's off-axis framing requires.
-        private Rect frame;
 
-        public Rect Frame => frame;
-        internal float Level => level;
+        // Normalized on the surface; square on screen, as the stage's off-axis framing requires.
+        public Rect Frame { get; private set; }
+        internal float Level { get; private set; } = 1f;
         internal Color BeamColor => profile.Resolve.GetColor(LineColorId);
-        internal HangarPreviewStage Stage => stage;
+        internal HangarPreviewStage Stage { get; private set; }
+        private Vector2 ReachAxis => new Vector2(frameOffset.x, frameOffset.y + frameSide * .5f).normalized;
 
         private void Awake()
         {
@@ -94,7 +91,7 @@ namespace UI.Hangar.Hologram
                     "HangarHologramProjector needs a profile, surface, cone anchor and canopy image.");
             block = new MaterialPropertyBlock();
             var width = frameSide / surfaceSize.x;
-            frame = new Rect(.5f - width * .5f, frameBottom, width, frameSide / surfaceSize.y);
+            Frame = new Rect(.5f - width * .5f, frameBottom, width, frameSide / surfaceSize.y);
             surface.transform.localScale = new Vector3(surfaceSize.x, surfaceSize.y, 1f);
             surface.transform.localPosition = new Vector3(frameOffset.x,
                 frameOffset.y + (.5f - frameBottom) * surfaceSize.y, 0f);
@@ -102,30 +99,29 @@ namespace UI.Hangar.Hologram
             var cone = Instantiate(profile.ProjectorCone, coneAnchor);
             coneRoot = cone.transform;
             coneRenderers = cone.GetComponentsInChildren<Renderer>(true);
-            PlaceCone(Reach().Axis);
+            PlaceCone(ReachAxis);
         }
 
         public void Open(IEnumerable<Ship> offered, Ship selected)
         {
-            stage = HangarPreviewStage.Create(transform, new Vector2Int(64, 64), frame, offered, profile.Restyle,
+            Stage = HangarPreviewStage.Create(transform, new Vector2Int(64, 64), Frame, offered, profile.Restyle,
                 profile.Resolve);
-            stage.Show(selected, backwards: false);
+            Stage.Show(selected, backwards: false);
         }
 
         public void Select(Ship ship, int step)
         {
             switchedAt = Time.unscaledTime;
-            stage.Show(ship, backwards: step < 0);
+            Stage.Show(ship, backwards: step < 0);
         }
 
         public void Fit(Camera camera)
         {
-            if (!stage) return;
-            if (!fitted)
+            if (!Stage) return;
+            if (!host)
             {
-                fitted = true;
                 host = camera;
-                image.Initialize(camera, () => stage.Texture, () => profile.Canopy, Footprint, TransitionAge);
+                image.Initialize(camera, () => Stage.Texture, () => profile.Canopy, Footprint, TransitionAge);
             }
             var min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
             var max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
@@ -136,7 +132,7 @@ namespace UI.Hangar.Hologram
                 max = Vector2.Max(max, screen);
             }
             apparent = max - min;
-            stage.Resize(Vector2Int.CeilToInt(apparent), frame);
+            Stage.Resize(Vector2Int.CeilToInt(apparent), Frame);
         }
 
         private CanopyScreen Footprint() =>
@@ -146,14 +142,6 @@ namespace UI.Hangar.Hologram
         {
             var age = Time.unscaledTime - switchedAt;
             return age < GlitchSeconds ? age : -1f;
-        }
-
-        private HangarReach Reach()
-        {
-            var centre = new Vector2(frameOffset.x, frameOffset.y + frameSide * .5f);
-            var halfAngle = profile.ReachHalfAngle * Mathf.Deg2Rad;
-            return new HangarReach(centre.normalized, halfAngle, profile.ReachLength, profile.ReachWidth,
-                profile.ReachSoftness);
         }
 
         private void PlaceCone(Vector2 axis)
@@ -183,43 +171,43 @@ namespace UI.Hangar.Hologram
 
         private void LateUpdate()
         {
-            if (!stage) return;
-            var reach = Reach();
+            if (!Stage) return;
+            var axis = ReachAxis;
             var time = Time.unscaledTime;
             var baseFlicker = 1f - profile.FlickerDepth * Mathf.PerlinNoise(time * profile.FlickerRate, 0f);
-            level = baseFlicker * SwitchDip(time);
+            Level = baseFlicker * SwitchDip(time);
             var beam = BeamColor;
             var lens = new Vector2(
                 -frameOffset.x / surfaceSize.x + .5f,
                 -frameOffset.y / surfaceSize.y + frameBottom);
             surface.GetPropertyBlock(block);
             block.SetTexture(MainTexId, image.Output);
-            block.SetFloat(OpacityId, profile.LayerOpacity * level);
-            block.SetVector(ReachApexId, new Vector4(lens.x, lens.y, 0f, 0f));
-            block.SetVector(ReachUnitsId, new Vector4(surfaceSize.x, surfaceSize.y, 0f, 0f));
-            block.SetVector(ReachAxisId, new Vector4(reach.Axis.x, reach.Axis.y, 0f, 0f));
-            block.SetFloat(ReachAngleId, reach.HalfAngle);
-            block.SetFloat(ReachLengthId, reach.Length);
-            block.SetFloat(ReachWidthId, reach.Width);
-            block.SetFloat(ReachSoftnessId, reach.Softness);
+            block.SetFloat(OpacityId, profile.LayerOpacity * Level);
+            block.SetVector(ReachApexId, lens);
+            block.SetVector(ReachUnitsId, surfaceSize);
+            block.SetVector(ReachAxisId, axis);
+            block.SetFloat(ReachAngleId, profile.ReachHalfAngle * Mathf.Deg2Rad);
+            block.SetFloat(ReachLengthId, profile.ReachLength);
+            block.SetFloat(ReachWidthId, profile.ReachWidth);
+            block.SetFloat(ReachSoftnessId, profile.ReachSoftness);
             block.SetFloat(SputterId, profile.Sputter);
             block.SetFloat(SputterLinesId, profile.SputterLines);
             block.SetFloat(EdgeFringeId, profile.EdgeFringe);
             block.SetColor(FringeColorId, beam);
             surface.SetPropertyBlock(block);
             if (!coneRoot) return;
-            PlaceCone(reach.Axis);
+            PlaceCone(axis);
             foreach (var renderer in coneRenderers)
             {
                 renderer.GetPropertyBlock(block);
-                block.SetVector(ApexId, new Vector4(coneApex.x, coneApex.y, 0f, 0f));
-                block.SetVector(QuadUnitsId, new Vector4(coneUnits.x, coneUnits.y, 0f, 0f));
+                block.SetVector(ApexId, coneApex);
+                block.SetVector(QuadUnitsId, coneUnits);
                 block.SetFloat(SourceRadiusId, profile.BeamSourceRadius);
                 block.SetFloat(SpreadId, Mathf.Tan(profile.BeamHalfAngle * Mathf.Deg2Rad));
                 block.SetFloat(LengthId, profile.BeamLength);
                 block.SetColor(ConeColorId, beam);
                 block.SetFloat(ConeLightId, profile.BeamLight);
-                block.SetFloat(LevelId, level);
+                block.SetFloat(LevelId, Level);
                 renderer.SetPropertyBlock(block);
             }
         }

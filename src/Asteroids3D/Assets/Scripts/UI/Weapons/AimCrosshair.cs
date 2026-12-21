@@ -58,9 +58,7 @@ namespace UI.Weapons
             ship = status ?? throw new ArgumentNullException(nameof(status));
             if (!camera) throw new ArgumentNullException(nameof(camera));
             gameplayCamera = camera;
-            locked = false;
-            lockPulseAge = float.PositiveInfinity;
-            lockHoldTime = 0f;
+            ClearLockPulse();
             wire = null;
             if (weapons == null) return;
             foreach (var slot in weapons.Slots)
@@ -72,20 +70,22 @@ namespace UI.Weapons
         {
             controls.Flight.AimPoint.Enable();
             focused = Application.isFocused;
-            locked = false;
-            lockPulseAge = float.PositiveInfinity;
-            lockHoldTime = 0f;
         }
 
         private void OnDisable()
         {
             controls.Flight.AimPoint.Disable();
             Cursor.visible = true;
+            ClearLockPulse();
+            circle.localScale = Vector3.one;
+            pointer.localScale = Vector3.one;
+        }
+
+        private void ClearLockPulse()
+        {
             locked = false;
             lockPulseAge = float.PositiveInfinity;
             lockHoldTime = 0f;
-            circle.localScale = Vector3.one;
-            pointer.localScale = Vector3.one;
         }
 
         private void OnApplicationFocus(bool hasFocus) => focused = hasFocus;
@@ -141,9 +141,7 @@ namespace UI.Weapons
                 lockPulseAge += Time.unscaledDeltaTime;
             if (hasAim && nose.sqrMagnitude > .0001f)
             {
-                var engageAngle = trimLimit;
-                var releaseAngle = Mathf.Max(lockReleaseAngle, engageAngle);
-                if (!locked && absAngle <= engageAngle)
+                if (!locked && absAngle <= trimLimit)
                 {
                     lockHoldTime += Time.unscaledDeltaTime;
                     if (lockHoldTime >= lockConfirmDuration)
@@ -155,15 +153,12 @@ namespace UI.Weapons
                 else
                 {
                     lockHoldTime = 0f;
-                    if (locked && absAngle > releaseAngle)
+                    if (absAngle > Mathf.Max(lockReleaseAngle, trimLimit))
                         locked = false;
                 }
             }
-
             else
-            {
                 lockHoldTime = 0f;
-            }
 
             var scaleFactor = 1f;
             if (lockPulseScale > 0f && lockPulseDuration > 0f && lockPulseAge < lockPulseDuration)

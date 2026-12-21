@@ -45,7 +45,7 @@ namespace Combat.Projectiles.Visual
             originalCutoffs = new float[count];
             for (var i = 0; i < count; i++)
             {
-                var material = renderers[i] ? renderers[i].sharedMaterial : null;
+                var material = renderers[i].sharedMaterial;
                 if (!material) continue;
                 originalColors[i] = material.color;
                 if (material.IsKeywordEnabled(AlphaTestKeyword))
@@ -56,52 +56,37 @@ namespace Combat.Projectiles.Visual
         private void OnEnable()
         {
             cracklePhase = Random.value;
-            if (laser) laser.ReturnedToPool += ResetColors;
             ResetColors();
         }
 
-        private void OnDisable()
-        {
-            if (laser) laser.ReturnedToPool -= ResetColors;
-            ResetColors();
-        }
+        private void OnDisable() => ResetColors();
 
         public void ApplyPresentation(bool visible) => enabled = visible;
 
+        internal static float RangeAlpha(Laser laser, AnimationCurve fadeCurve) =>
+            Mathf.Lerp(1f, AlphaAtRangeEnd, fadeCurve.Evaluate(Mathf.Clamp01(laser.DistanceTraveled / laser.MaxDistance)));
+
         private void Update()
         {
-            if (!laser || renderers == null || renderers.Length == 0) return;
-            var maxDistance = laser.MaxDistance;
-            if (maxDistance <= 0f) return;
-
-            var normalized = Mathf.Clamp01(laser.DistanceTraveled / maxDistance);
-            var alphaFactor = Mathf.Lerp(1f, AlphaAtRangeEnd, fadeCurve.Evaluate(normalized));
-            ApplyFade(alphaFactor);
-        }
-
-        private void ApplyFade(float alphaFactor)
-        {
+            var alphaFactor = RangeAlpha(laser, fadeCurve);
             block.SetFloat(PhaseId, cracklePhase);
             var tint = laser.HasBanked ? bankedTint : laser.Tint ?? Color.white;
             for (var i = 0; i < renderers.Length; i++)
             {
-                var renderer = renderers[i];
-                if (!renderer) continue;
                 var color = originalColors[i] * tint;
                 color.a *= alphaFactor;
                 block.SetColor(BaseColorId, color);
                 block.SetColor(ColorId, color);
                 // A fixed cutoff would clip the whole faded bolt; scaling it keeps the clipped silhouette.
                 block.SetFloat(CutoffId, originalCutoffs[i] * tint.a * alphaFactor);
-                renderer.SetPropertyBlock(block);
+                renderers[i].SetPropertyBlock(block);
             }
         }
 
         private void ResetColors()
         {
-            if (renderers == null) return;
             foreach (var renderer in renderers)
-                if (renderer) renderer.SetPropertyBlock(null);
+                renderer.SetPropertyBlock(null);
         }
     }
 }

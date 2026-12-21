@@ -30,9 +30,8 @@ namespace UI.Hangar.Hardware
                 var a = triangles[i];
                 var b = triangles[i + 1];
                 var c = triangles[i + 2];
-                if (!Intersect(origin, direction, vertices[a], vertices[b], vertices[c], out var t, out var bary))
-                    continue;
-                if (t < 0f || t >= distance) continue;
+                if (!Intersect(origin, direction, vertices[a], vertices[b], vertices[c], out var t, out var bary)
+                    || t >= distance) continue;
                 distance = t;
                 uv = uvs[a] * bary.x + uvs[b] * bary.y + uvs[c] * bary.z;
                 hit = true;

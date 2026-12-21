@@ -16,6 +16,8 @@ fail() { echo "FAIL: $1" >&2; exit 1; }
 git init -q -b main "$TMP/bare" --bare
 git init -q -b main "$TMP/repo"
 git -C "$TMP/repo" remote add origin "$TMP/bare"
+# As in this repo, so git-lfs writes its hook stubs inside the evidence worktree.
+git -C "$TMP/repo" config core.hooksPath .githooks
 echo seed > "$TMP/repo/README"
 git -C "$TMP/repo" add README
 git -C "$TMP/repo" -c user.email=test@example.com -c user.name=test commit -qm seed
@@ -35,7 +37,6 @@ printf 'three\n' > "$TMP/capture after#50%.png"
 
 export EVIDENCE_PUSH_SLUG=amindell11/astronomical-home
 export EVIDENCE_PUSH_CURL="$TMP/bin/curl"
-export EVIDENCE_PUSH_PLANT_HOOK=1
 export CURL_STATUS_FILE="$TMP/status"
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com

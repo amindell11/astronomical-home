@@ -3,26 +3,17 @@ using UnityEngine;
 namespace AI.Tactics
 {
     /// <summary>
-    /// A local fight score in [-1, 1] and its weighted contributions. <see cref="StanceRules"/>
-    /// consumes the score and the critical-hull override without consulting the scene.
+    /// A local fight score in [-1, 1] and a critical-hull override, which <see cref="StanceRules"/>
+    /// consumes without consulting the scene.
     /// </summary>
     public readonly struct FightOutlook
     {
         public readonly float score;
-        public readonly float selfTerm;
-        public readonly float targetTerm;
-        public readonly float allyTerm;
-        public readonly float leaderTerm;
         public readonly bool criticalHull;
 
-        public FightOutlook(float score, float selfTerm, float targetTerm, float allyTerm, float leaderTerm,
-            bool criticalHull)
+        public FightOutlook(float score, bool criticalHull)
         {
             this.score = score;
-            this.selfTerm = selfTerm;
-            this.targetTerm = targetTerm;
-            this.allyTerm = allyTerm;
-            this.leaderTerm = leaderTerm;
             this.criticalHull = criticalHull;
         }
 
@@ -52,7 +43,7 @@ namespace AI.Tactics
             var score = Mathf.Clamp(selfTerm + targetTerm + allyTerm + leaderTerm + t.outlookNerveBias, -1f, 1f);
             var criticalHull = t.criticalHullPct > 0f && s.hullPct * 100f < t.criticalHullPct
                 && (!s.hasTarget || targetVitals > 0.15f);
-            return new FightOutlook(score, selfTerm, targetTerm, allyTerm, leaderTerm, criticalHull);
+            return new FightOutlook(score, criticalHull);
         }
     }
 }

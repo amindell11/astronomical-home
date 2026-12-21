@@ -29,7 +29,6 @@ namespace AI
 
         private Vector2 targetPos;
         private Vector2 targetVel;
-        private bool hasTarget;
         private bool prevPrimaryHeld;
         private bool prevSecondaryHeld;
         private float primaryLaneBlockedFor;
@@ -37,10 +36,8 @@ namespace AI
 
         /// <summary>The aim slot's intercept point (world space), for diagnostics/gizmos.</summary>
         internal Vector3 Target { get; private set; }
-        public bool HasTarget => hasTarget;
+        public bool HasTarget { get; private set; }
         public float FireConfidence => perception.FireConfidence;
-
-        private void ClearTarget() => Target = Vector3.zero;
 
         public void Initialize(IWeaponContext weapons, IWeapons actuator, Func<Kinematics> poseFunc,
             AimSettings aimSettings, SeedScope aimScope, ShipId selfId, IShipRegistry registry)
@@ -60,7 +57,7 @@ namespace AI
         /// <summary>Drops the tracked target and aim point, restoring the freshly-initialized gunner.</summary>
         public void ResetState()
         {
-            hasTarget = false;
+            HoldFire();
             targetPos = default;
             targetVel = default;
             prevPrimaryHeld = false;
@@ -68,7 +65,6 @@ namespace AI
             primaryLaneBlockedFor = 0f;
             secondaryLaneBlockedFor = 0f;
             perception.Reset();
-            ClearTarget();
         }
 
         /// <summary>Pushes each slot's raw trigger every step; pressed marks only the step held rises.</summary>
@@ -79,7 +75,7 @@ namespace AI
             {
                 var slot = slots[i];
                 var engage = slot == WeaponSlot.Primary ? engagePrimary : engageSecondary;
-                Trigger(slot, engage && hasTarget, AimPointFor(slot), null);
+                Trigger(slot, engage && HasTarget, AimPointFor(slot), null);
             }
         }
 
@@ -100,12 +96,15 @@ namespace AI
             var sight = weapons.Sight(slot);
             var mount = weapons.Mount(slot);
             var rearDrop = mount && mount.DropsBehindShip;
-            ref var laneBlockedFor = ref slot == WeaponSlot.Primary ? ref primaryLaneBlockedFor : ref secondaryLaneBlockedFor;
+            var primary = slot == WeaponSlot.Primary;
+            ref var laneBlockedFor = ref primary ? ref primaryLaneBlockedFor : ref secondaryLaneBlockedFor;
+            ref var prevHeld = ref primary ? ref prevPrimaryHeld : ref prevSecondaryHeld;
             var held = engage && sight != null
                 && (rearDrop || LaneClear(sight.FirePoint, aim, mount, ref laneBlockedFor))
                 && (aimedBody ? sight.Evaluate(aim, aimedBody) : sight.Evaluate(aim));
-            if (slot == WeaponSlot.Primary) FireSlot(slot, held, aim, ref prevPrimaryHeld);
-            else FireSlot(slot, held, aim, ref prevSecondaryHeld);
+            var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, targetPoint = aim };
+            prevHeld = held;
+            actuator.Fire(slot, cmd);
         }
 
         /// <summary>Whether the nearest ship between fire point and aim, the shooter aside, is friendly.</summary>
@@ -141,16 +140,9 @@ namespace AI
             return midCharge && blockedFor <= FriendlyCrossingTolerance;
         }
 
-        private void FireSlot(WeaponSlot slot, bool held, Vector3 aim, ref bool prevHeld)
-        {
-            var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, targetPoint = aim };
-            prevHeld = held;
-            actuator.Fire(slot, cmd);
-        }
-
         /// <summary>Bearing to the aim slot's aim point and its rate; none without a target.</summary>
         public AimReference PrimaryAimReference() =>
-            hasTarget ? AimReferenceAt(SeenPos(weapons.AimSlot), targetVel) : AimReference.None;
+            HasTarget ? AimReferenceAt(SeenPos(weapons.AimSlot), targetVel) : AimReference.None;
 
         /// <summary>Bearing to the aim slot's aim point at a known position and velocity, and its rate.</summary>
         public AimReference AimReferenceAt(Vector2 pos, Vector2 vel)
@@ -181,15 +173,15 @@ namespace AI
             var aimed = weapons.Mount(weapons.AimSlot);
             perception.Perceive(pose(), in anchor, Time.fixedTimeAsDouble, aimed ? aimed.FireRange : 0f,
                 out targetPos, out targetVel);
-            hasTarget = true;
+            HasTarget = true;
             Target = AimPointFor(weapons.AimSlot);
         }
 
         /// <summary>Drops the aim without dropping the weapons: the slots stay the gunner's, it just has nothing to shoot at.</summary>
         public void HoldFire()
         {
-            hasTarget = false;
-            ClearTarget();
+            HasTarget = false;
+            Target = Vector3.zero;
         }
     }
 }

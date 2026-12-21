@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Combat.Projectiles;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
@@ -13,43 +14,19 @@ namespace UI.Hangar.Displays.Range
     /// </summary>
     internal sealed class ScattergunScene : RangeScene
     {
-        private readonly struct CoastLeg
+        private struct Pull
         {
-            public CoastLeg(float time, float nose, float speed)
-            {
-                Time = time;
-                Nose = nose;
-                Speed = speed;
-            }
-
-            public float Time { get; }
-            public float Nose { get; }
-            public float Speed { get; }
-        }
-
-        private readonly struct ScatterPull
-        {
-            public ScatterPull(float time, float from, bool[] landed, int count)
-            {
-                Time = time;
-                From = from;
-                Landed = landed;
-                Count = count;
-            }
-
-            public float Time { get; }
-            public float From { get; }
-            public bool[] Landed { get; }
-            public int Count { get; }
+            public float Time;
+            public float Nose;
+            public bool[] Landed;
         }
 
         private readonly HoldSchedule schedule;
-        private readonly List<CoastLeg> legs = new();
-        private readonly List<ScatterPull> pulls = new();
+        private readonly CoastingTarget target;
+        private readonly List<Pull> pulls = new();
         private readonly float[] yaws;
         private readonly float speed;
         private readonly float reach;
-        private readonly float drag;
 
         public ScattergunScene(WeaponComponent weapon, RangeLook look, RangeLane lane)
             : base(weapon, look, lane)
@@ -59,77 +36,52 @@ namespace UI.Hangar.Displays.Range
             if (!pellet)
                 throw new InvalidOperationException($"{gun.name} fires no pellet.");
             var hull = look.Minion;
-            if (hull.Mass <= 0f)
-                throw new InvalidOperationException($"{gun.name} target has no mass.");
 
             schedule = HoldReplay.Run(weapon, look);
+            target = new CoastingTarget(look.TargetStart, hull.Drag);
             speed = pellet.LaserSpeed;
             reach = gun.Range;
-            drag = hull.Drag;
             yaws = Yaws(gun.Pellets, gun.SpreadDegrees);
-            var knockback = pellet.Knockback;
-            var radius = look.TargetRadius;
+            SimLength = schedule.EndT;
+            Dead0 = schedule.Dead0;
             Compress = look.ScattergunDeadCompress;
-            legs.Add(new CoastLeg(-1f, look.TargetStart, 0f));
-            for (var s = 0; s < schedule.Shots.Count; s++)
+            foreach (var shot in schedule.Shots)
             {
-                var shot = schedule.Shots[s];
                 var fly = 0f;
                 // The target is still moving while the pellets fly.
                 for (var pass = 0; pass < 8; pass++)
-                    fly = Mathf.Min(Where(shot.Time + fly), reach) / speed;
+                    fly = Mathf.Min(target.At(shot.Time + fly), reach) / speed;
                 var meet = shot.Time + fly;
-                var nose = Where(meet);
+                var nose = target.At(meet);
                 var landed = new bool[yaws.Length];
-                var count = 0;
                 var push = 0f;
                 for (var i = 0; i < yaws.Length; i++)
                 {
-                    landed[i] = nose <= reach && Mathf.Abs(nose * Mathf.Tan(yaws[i])) <= radius;
-                    if (!landed[i]) continue;
-                    count++;
-                    push += Mathf.Cos(yaws[i]);
+                    landed[i] = nose <= reach && Mathf.Abs(nose * Mathf.Tan(yaws[i])) <= look.TargetRadius;
+                    if (landed[i]) push += Mathf.Cos(yaws[i]);
                 }
 
-                pulls.Add(new ScatterPull(shot.Time, nose, landed, count));
-                if (count == 0) continue;
-                var leg = Leg(meet);
-                var coasting = leg.Speed * Mathf.Exp(-drag * (meet - leg.Time));
-                legs.Add(new CoastLeg(meet, nose, coasting + push * knockback / hull.Mass));
+                pulls.Add(new Pull { Time = shot.Time, Nose = nose, Landed = landed });
+                if (push > 0f) target.Shove(meet, push * pellet.Knockback / hull.Mass);
             }
         }
 
-        public override float SimLength => schedule.SimLength;
-        public override float Dead0 => schedule.Dead0;
-        public override float Compress { get; }
-
-        internal int Pulls => pulls.Count;
-
-        internal int Landed(int pull) => pulls[pull].Count;
-
-        internal float NoseAt(int pull) => pulls[pull].From;
-
-        public override RangeReach Reach() => new(reach, Mathf.RoundToInt(reach).ToString());
+        internal int Landed(int pull) => pulls[pull].Landed.Count(landed => landed);
 
         public override void DrawLane(RangeInk ink, float t, float tau)
         {
-            var lane = Lane;
-            var shown = ShownLength(Compress);
-            RangeShapes.Enemy(ink, new Vector2(lane.X(Where(t)), lane.Y(0f)), Look.EnemyLength, -1f, Look.Enemy,
-                false, Look.HitHalo, Look.FrameWeight, Look.Ink, 1f, Look.IdleSway, Look.IdleYaw, shown, tau);
+            RangeShapes.Enemy(ink, Look, Lane.At(target.At(t)), -1f, Look.Enemy, false, 1f, ShownLength(Compress), tau);
 
-            var length = Look.ScattergunBoltLength;
             var shoulder = RangeShapes.KiteShoulder;
             var back = -shoulder.x;
             var flank = shoulder.y;
-            var wing = Look.EnemyLength / lane.Ppu;
-            for (var n = 0; n < pulls.Count; n++)
+            var wing = Look.EnemyLength / Lane.Ppu;
+            foreach (var pull in pulls)
             {
-                var pull = pulls[n];
                 var age = t - pull.Time;
                 if (age < 0f) break;
                 var head = speed * age;
-                var tail = head - length;
+                var tail = head - Look.ScattergunBoltLength;
                 for (var i = 0; i < yaws.Length; i++)
                 {
                     var yaw = yaws[i];
@@ -139,42 +91,20 @@ namespace UI.Hangar.Displays.Range
                     var stop = reach;
                     if (pull.Landed[i])
                     {
-                        var along = Mathf.Min(wing * back, Mathf.Abs(pull.From * Mathf.Tan(yaw)) * back / flank);
-                        stop = (pull.From + along) / cs;
+                        var along = Mathf.Min(wing * back, Mathf.Abs(pull.Nose * Mathf.Tan(yaw)) * back / flank);
+                        stop = Mathf.Min(reach, (pull.Nose + along) / cs);
                     }
 
-                    RangeShapes.Pellet(ink,
-                        new Vector2(lane.X(tail * cs), lane.Y(tail * sn)),
-                        new Vector2(lane.X(head * cs), lane.Y(head * sn)),
-                        -tail * lane.Ppu, (Mathf.Min(reach, stop) - tail) * lane.Ppu, Look.InkWeight, Look.Ink);
+                    RangeShapes.Pellet(ink, Look, Lane.At(tail * cs, tail * sn), Lane.At(head * cs, head * sn),
+                        -tail * Lane.Ppu, (stop - tail) * Lane.Ppu);
                 }
             }
 
-            RangeShapes.Kite(ink, new Vector2(lane.X(0f), lane.Y(0f)), Look.ShipLength, 1f, Look.Blue, Look.Plume,
-                Look.JetGap, tau, Look.Ink);
+            RangeShapes.Kite(ink, Look, Lane.At(0f), tau);
         }
 
-        public override void DrawReadout(RangeReadouts readouts, float t)
-        {
-            var rounds = ((Scatterguns)Weapon).Rounds;
-            readouts.Pips("SHELLS", rounds.MaxAmmo, HoldReplay.At(schedule.Ammo, t), 0f, 13f, 19f);
-        }
-
-        public override string Caution(float t) => null;
-
-        private float Where(float time)
-        {
-            var leg = Leg(time);
-            return leg.Nose + StagedHull.Coast(leg.Speed, drag, time - leg.Time);
-        }
-
-        private CoastLeg Leg(float time)
-        {
-            var leg = legs[0];
-            for (var i = 1; i < legs.Count; i++)
-                if (time >= legs[i].Time) leg = legs[i];
-            return leg;
-        }
+        public override void DrawReadout(RangeReadouts readouts, float t) =>
+            readouts.Pips("SHELLS", ((Scatterguns)Weapon).Rounds.MaxAmmo, HoldReplay.At(schedule.Ammo, t), 0f, 13f, 19f);
 
         private static float[] Yaws(int pellets, float spreadDegrees)
         {

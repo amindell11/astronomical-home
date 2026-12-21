@@ -174,8 +174,6 @@ namespace Combat.Projectiles
             carryVirus = false;
             carryField = false;
             carrier = null;
-            slideHeading = Vector3.zero;
-            launchSpeed = 0f;
         }
     }
 }

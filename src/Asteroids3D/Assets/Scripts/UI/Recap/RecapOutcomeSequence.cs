@@ -22,7 +22,6 @@ namespace UI.Recap
         }
     }
 
-
     /// <summary>
     /// The recap outcome sequence as a function of a feel profile, an outcome context and a time: which
     /// spans it has, and what every renderer shows at any instant inside one. It never drives time: the
@@ -80,28 +79,26 @@ namespace UI.Recap
         public RecapState StateAt(int index, float seconds)
         {
             var span = Span(index);
-            var t = Progress(seconds, span.Seconds);
-            if (Context.Outcome == RecapOutcome.Extraction)
+            var phase = span.Phase;
+            var rise = Mathf.SmoothStep(0f, 1f, Progress(seconds, span.Seconds));
+            var banner = phase switch
             {
-                var alpha = span.Phase == RecapPhase.BreakdownIn ? Mathf.SmoothStep(0f, 1f, t) :
-                    span.Phase == RecapPhase.BreakdownOut ? 1f - Mathf.SmoothStep(0f, 1f, t) : 1f;
-                return new RecapState(span.Phase, 0f, 1f, false, true, 0f, false,
-                    alpha, span.Phase == RecapPhase.Breakdown);
-            }
-
-            var hud = span.Phase == RecapPhase.HudFade
-                ? 1f - Smoother(Progress(seconds, feel.HudFadeSeconds)) : 0f;
-            return span.Phase switch
-            {
-                RecapPhase.HudFade => new RecapState(span.Phase, hud, hud, true, false, 0f, false, 0f, false),
-                RecapPhase.BannerIn => new RecapState(span.Phase, 0f, 0f, true, false, Mathf.SmoothStep(0f, 1f, t), false, 0f, false),
-                RecapPhase.BannerHold => new RecapState(span.Phase, 0f, 0f, true, false, 1f, true, 0f, false),
-                RecapPhase.BannerOut => new RecapState(span.Phase, 0f, 0f, true, false, 1f - Mathf.SmoothStep(0f, 1f, t), false, 0f, false),
-                RecapPhase.Gap => new RecapState(span.Phase, 0f, 0f, true, false, 0f, false, 0f, false),
-                RecapPhase.BreakdownIn => new RecapState(span.Phase, 0f, 0f, true, false, 0f, false, Mathf.SmoothStep(0f, 1f, t), false),
-                RecapPhase.Breakdown => new RecapState(span.Phase, 0f, 0f, true, false, 0f, false, 1f, true),
-                _ => throw new ArgumentOutOfRangeException(nameof(index), span.Phase, "Unknown recap phase."),
+                RecapPhase.BannerIn => rise,
+                RecapPhase.BannerHold => 1f,
+                RecapPhase.BannerOut => 1f - rise,
+                _ => 0f,
             };
+            var breakdown = phase switch
+            {
+                RecapPhase.BreakdownIn => rise,
+                RecapPhase.Breakdown => 1f,
+                RecapPhase.BreakdownOut => 1f - rise,
+                _ => 0f,
+            };
+            var hud = phase == RecapPhase.HudFade ? 1f - Smoother(Progress(seconds, feel.HudFadeSeconds)) : 0f;
+            var extraction = Context.Outcome == RecapOutcome.Extraction;
+            return new RecapState(phase, hud, extraction ? 1f : hud, !extraction, extraction, banner,
+                phase == RecapPhase.BannerHold, breakdown, phase == RecapPhase.Breakdown);
         }
 
         private static float Progress(float seconds, float duration) =>

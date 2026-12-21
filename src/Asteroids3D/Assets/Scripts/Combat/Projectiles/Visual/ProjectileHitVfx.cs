@@ -17,29 +17,16 @@ namespace Combat.Projectiles.Visual
         private void Awake()
         {
             projectile = GetComponent<ProjectileBase>();
-            pooledHitEffect = hitEffect ? hitEffect.GetComponent<PooledVFX>() : null;
+            pooledHitEffect = hitEffect.GetComponent<PooledVFX>();
         }
 
-        private void OnEnable()
-        {
-            if (!projectile) return;
-            projectile.Hit += HandleHit;
-        }
+        private void OnEnable() => projectile.Hit += HandleHit;
 
-        private void OnDisable()
-        {
-            if (!projectile) return;
-            projectile.Hit -= HandleHit;
-        }
+        private void OnDisable() => projectile.Hit -= HandleHit;
 
         public void ApplyPresentation(bool visible) => enabled = visible;
 
-        private void HandleHit(Vector3 position, IDamageable _)
-        {
-            if (!hitEffect) return;
-            var rotation = alignWithProjectile ? transform.rotation : Quaternion.identity;
-            if (pooledHitEffect) PooledVFX.Play(pooledHitEffect, position, rotation);
-            else Instantiate(hitEffect, position, rotation);
-        }
+        private void HandleHit(Vector3 position, IDamageable _) =>
+            PooledVFX.Play(pooledHitEffect, position, alignWithProjectile ? transform.rotation : Quaternion.identity);
     }
 }

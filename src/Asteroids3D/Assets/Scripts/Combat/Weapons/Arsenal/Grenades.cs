@@ -82,7 +82,7 @@ namespace Combat.Weapons.Arsenal
         public float BlastRadius => projectilePrefab.WavePrefab.MaxRadius;
         public float Range => projectilePrefab.MaxDistance;
         private float EffectiveBlastRadius => BlastRadius * Mods.Factor(WeaponModField.BlastRadius) *
-            (implosion && Behaviours.Holds(implosion) ? implosionRadiusScale : 1f);
+            (Behaviours.Holds(implosion) ? implosionRadiusScale : 1f);
         internal float MinLobDistance => EffectiveBlastRadius + blastMargin;
 
         public event Action<IChargeFlight> Launched;
@@ -90,14 +90,12 @@ namespace Combat.Weapons.Arsenal
         protected override void Awake()
         {
             base.Awake();
-            if (!rounds) rounds = GetComponent<Rounds>();
-            if (!cooldown) cooldown = GetComponent<Cooldown>();
-            if (asteroidBombShardPrefab) SimplePool<Laser>.Warm(asteroidBombShardPrefab);
+            SimplePool<Laser>.Warm(asteroidBombShardPrefab);
         }
 
         protected override void Prime(Grenade grenade)
         {
-            if (asteroidBomb && Behaviours.Holds(asteroidBomb))
+            if (Behaviours.Holds(asteroidBomb))
                 grenade.ArmAsteroidBomb(asteroidBombFuse, asteroidBombAttachRadius, asteroidBombShardPrefab, asteroidBombMinShards,
                     asteroidBombMaxShards, asteroidBombShardDamage, asteroidBombShardTint, asteroidBombBlastScale);
         }

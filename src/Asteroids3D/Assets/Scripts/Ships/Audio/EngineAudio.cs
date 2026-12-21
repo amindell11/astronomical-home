@@ -36,8 +36,6 @@ namespace Ships.Audio
             if (command != null) Begin();
         }
 
-        private void OnDisable() => Stop();
-
         private void Update()
         {
             if (!engine.isValid()) return;
@@ -54,7 +52,7 @@ namespace Ships.Audio
             engine.start();
         }
 
-        private void Stop()
+        private void OnDisable()
         {
             if (!engine.isValid()) return;
             RuntimeManager.DetachInstanceFromGameObject(engine);
