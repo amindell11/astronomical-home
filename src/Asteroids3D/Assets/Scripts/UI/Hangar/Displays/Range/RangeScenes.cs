@@ -10,7 +10,6 @@ namespace UI.Hangar.Displays.Range
     {
         public static RangeScene For(WeaponComponent weapon, Ship shooter, RangeLook look, RangeLane lane)
         {
-            if (!weapon) throw new ArgumentNullException(nameof(weapon));
             if ((weapon as Lasers) || (weapon as Rippers))
                 return new BoltScene(weapon, look, lane);
             var cannon = weapon as Cannons;

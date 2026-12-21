@@ -6,7 +6,6 @@ using Ships.Presentation;
 using UI.Recap;
 using UI.Screens.Windows;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace UI.Screens
@@ -63,9 +62,6 @@ namespace UI.Screens
         private GameObject prompt;
         private Text headline;
         private bool interactable;
-        private InputAction boardKey;
-        private InputAction hangarKey;
-        private InputAction leadKey;
         private float boardProgress;
         private int page;
         private int pageCount;
@@ -85,13 +81,6 @@ namespace UI.Screens
         public event Action PageChanged;
 
         private void Awake() => fonts = ScreenFonts.Load();
-
-        private void OnDestroy()
-        {
-            boardKey?.Dispose();
-            hangarKey?.Dispose();
-            leadKey?.Dispose();
-        }
 
         public static RunRecapScreen Create(Transform parent, RecapOutcomeContext context, ScreenCameras cameras,
             bool canReturnToHangar = true)
@@ -196,7 +185,7 @@ namespace UI.Screens
             if (!interactable) return;
             ScoreboardShown = !ScoreboardShown;
             if (!ScoreboardShown) ScoreboardClosed?.Invoke();
-            if (leadButton && leadButton.interactable) leadButton.Select();
+            if (leadButton.interactable) leadButton.Select();
         }
 
         private void Update()
@@ -243,22 +232,15 @@ namespace UI.Screens
             actions = Actions(group);
             leadButton = WindowKit.KeyButton(layers, ScreenKit.Box(actions.transform, "Continue", 0f, height + 17f,
                 253f, 41f), "NEXT SECTOR", "ENTER ›", fonts.Label, () => Choose(false));
-            BindLeadKey(false);
+            ListenForLead(gameObject.AddComponent<ScreenKeys>(), false);
         }
 
         // Enter must not depend on the button's selection, which a click on empty space clears.
-        private void BindLeadKey(bool relaunch)
-        {
-            leadKey = new InputAction("Lead", InputActionType.Button, "<Keyboard>/enter");
-            leadKey.AddBinding("<Keyboard>/numpadEnter");
-            leadKey.AddBinding("<Gamepad>/buttonSouth");
-            leadKey.performed += _ =>
+        private void ListenForLead(ScreenKeys keys, bool relaunch) =>
+            keys.Listen("Lead", () =>
             {
-                if (!interactable) return;
-                Choose(relaunch);
-            };
-            leadKey.Enable();
-        }
+                if (interactable) Choose(relaunch);
+            }, "<Keyboard>/enter", "<Keyboard>/numpadEnter", "<Gamepad>/buttonSouth");
 
         private void BuildRun(RecapOutcomeContext context, bool canReturnToHangar)
         {
@@ -303,20 +285,15 @@ namespace UI.Screens
             leadButton = WindowKit.KeyButton(layers, launch, canReturnToHangar ? "LAUNCH AGAIN" : "RESTART",
                 "ENTER ›", fonts.Label, () => Choose(true), out var launchLabel);
             AddLoadoutIcons(launch, launchLabel, context);
-            boardKey = new InputAction("Scoreboard", InputActionType.Button, "<Keyboard>/tab");
-            boardKey.AddBinding("<Gamepad>/buttonNorth");
-            boardKey.performed += _ => ToggleScoreboard();
-            boardKey.Enable();
-            hangarKey = new InputAction("Hangar", InputActionType.Button, "<Keyboard>/escape");
-            hangarKey.AddBinding("<Gamepad>/buttonEast");
-            hangarKey.performed += _ =>
+            var keys = gameObject.AddComponent<ScreenKeys>();
+            keys.Listen("Scoreboard", ToggleScoreboard, "<Keyboard>/tab", "<Gamepad>/buttonNorth");
+            keys.Listen("Hangar", () =>
             {
                 if (!interactable) return;
                 if (ScoreboardShown) ToggleScoreboard();
                 else if (canReturnToHangar) Choose(false);
-            };
-            hangarKey.Enable();
-            BindLeadKey(true);
+            }, "<Keyboard>/escape", "<Gamepad>/buttonEast");
+            ListenForLead(keys, true);
             introCentre = victory ? IntroCentre : Vector2.zero;
             bannerCentre = introCentre + new Vector2(0f, 16f);
             BuildBanner();
@@ -394,12 +371,18 @@ namespace UI.Screens
                     if (!texture) throw new InvalidOperationException($"No recap silhouette for '{chassis}'.");
                     textures.Add(chassis, texture);
                 }
-                var trophy = ScreenKit.Box(content, $"Kill{i + 1}_{chassis}", i % columns * step, i / columns * step,
-                    icon, icon).gameObject.AddComponent<RawImage>();
-                trophy.texture = texture;
-                trophy.color = Trophy;
-                trophy.raycastTarget = false;
+                Silhouette(content, $"Kill{i + 1}_{chassis}", i % columns * step, i / columns * step, icon, texture,
+                    Trophy);
             }
+        }
+
+        private static void Silhouette(Transform parent, string name, float x, float y, float size, Texture2D texture,
+            Color color)
+        {
+            var image = ScreenKit.Box(parent, name, x, y, size, size).gameObject.AddComponent<RawImage>();
+            image.texture = texture;
+            image.color = color;
+            image.raycastTarget = false;
         }
 
         private void AddRoute(RectTransform body, int cleared, int count, float x, float y, float width)
@@ -472,7 +455,7 @@ namespace UI.Screens
 
         private void ShowPage(int index)
         {
-            page = Mathf.Clamp(index, 0, pageCount - 1);
+            page = index;
             foreach (var row in rows)
             {
                 row.SetActive(false);
@@ -501,19 +484,12 @@ namespace UI.Screens
                 Ellipsize(ship);
                 var texture = string.IsNullOrEmpty(row.Player.chassis) ? null
                     : ShipSilhouette.Load(row.Player.chassis);
-                if (texture)
-                {
-                    var icon = ScreenKit.Box(cells, "Silhouette", 41f, 8f, 25f, 25f).gameObject
-                        .AddComponent<RawImage>();
-                    icon.texture = texture;
-                    icon.color = WindowKit.Ink;
-                    icon.raycastTarget = false;
-                }
+                if (texture) Silhouette(cells, "Silhouette", 41f, 8f, 25f, texture, WindowKit.Ink);
                 else
                     WindowKit.Label(cells, "UnavailableIcon", "?", 41f, 7f, 25f, 26f, 17, WindowKit.Dim, fonts.Label,
                         TextAnchor.MiddleCenter);
-                WeaponIcon(cells, "Primary", 440f, weaponIcons.Find(row.Player.primary));
-                WeaponIcon(cells, "Secondary", 472f, weaponIcons.Find(row.Player.secondary));
+                WindowKit.Icon(cells, "Primary", 440f, 8f, 24f, weaponIcons.Find(row.Player.primary));
+                WindowKit.Icon(cells, "Secondary", 472f, 8f, 24f, weaponIcons.Find(row.Player.secondary));
                 rows.Add(cells.gameObject);
             }
 
@@ -522,16 +498,6 @@ namespace UI.Screens
             nextPage.interactable = page < pageCount - 1;
             previousLabel.color = previousPage.interactable ? WindowKit.Ink : WindowKit.Dim;
             nextLabel.color = nextPage.interactable ? WindowKit.Ink : WindowKit.Dim;
-        }
-
-        private static void WeaponIcon(Transform parent, string name, float x, Sprite sprite)
-        {
-            var icon = ScreenKit.Box(parent, name, x, 8f, 24f, 24f).gameObject.AddComponent<Image>();
-            icon.sprite = sprite;
-            icon.enabled = sprite;
-            icon.preserveAspect = true;
-            icon.color = WindowKit.Ink;
-            icon.raycastTarget = false;
         }
 
         private static void Ellipsize(Text text)
@@ -574,11 +540,7 @@ namespace UI.Screens
             if (texture)
             {
                 const float size = 22f;
-                var icon = ScreenKit.Box(button, "Silhouette", x, (height - size) * .5f, size, size)
-                    .gameObject.AddComponent<RawImage>();
-                icon.texture = texture;
-                icon.color = WindowKit.Ink;
-                icon.raycastTarget = false;
+                Silhouette(button, "Silhouette", x, (height - size) * .5f, size, texture, WindowKit.Ink);
                 x += size + 6f;
             }
 
@@ -590,12 +552,7 @@ namespace UI.Screens
         {
             if (!sprite) return x;
             const float size = 18f;
-            var icon = ScreenKit.Box(parent, name, x, (height - size) * .5f, size, size).gameObject
-                .AddComponent<Image>();
-            icon.sprite = sprite;
-            icon.preserveAspect = true;
-            icon.color = WindowKit.Ink;
-            icon.raycastTarget = false;
+            WindowKit.Icon(parent, name, x, (height - size) * .5f, size, sprite);
             return x + size + 4f;
         }
     }

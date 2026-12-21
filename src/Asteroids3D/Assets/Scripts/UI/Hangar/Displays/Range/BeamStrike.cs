@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace UI.Hangar.Displays.Range
@@ -36,49 +36,33 @@ namespace UI.Hangar.Displays.Range
         public float PassedOn { get; }
     }
 
-    internal sealed class BeamResult
-    {
-        public BeamResult(BeamHit[] hits, float end)
-        {
-            Hits = hits;
-            End = end;
-        }
-
-        public IReadOnlyList<BeamHit> Hits { get; }
-        public float End { get; }
-    }
-
     /// <summary>
     /// One railgun shot against staged targets, nearest first. A shield soaks, the hull takes what
     /// remains, and a kill passes its overkill on. A survivor, or a kill that spends the beam, stops it.
     /// </summary>
-    internal static class BeamStrike
+    internal sealed class BeamStrike
     {
-        public static BeamResult Fire(float damage, float range, IReadOnlyList<BeamTarget> targets)
-        {
-            if (targets == null) throw new ArgumentNullException(nameof(targets));
-            var ordered = new List<BeamTarget>(targets.Count);
-            for (var i = 0; i < targets.Count; i++)
-                if (targets[i].Distance <= range) ordered.Add(targets[i]);
-            ordered.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+        private BeamStrike(float range) => End = range;
 
+        public List<BeamHit> Hits { get; } = new();
+        public float End { get; private set; }
+
+        public static BeamStrike Fire(float damage, float range, IReadOnlyList<BeamTarget> targets)
+        {
+            var strike = new BeamStrike(range);
             var remaining = damage;
-            var end = range;
-            var hits = new List<BeamHit>(ordered.Count);
-            for (var i = 0; i < ordered.Count; i++)
+            foreach (var target in targets.Where(target => target.Distance <= range).OrderBy(target => target.Distance))
             {
-                var target = ordered[i];
                 var shield = Mathf.Min(target.Shield, remaining);
                 var hull = Mathf.Min(target.Hull, remaining - shield);
                 var killed = hull >= target.Hull;
                 remaining = killed ? remaining - shield - hull : 0f;
-                hits.Add(new BeamHit(target.Distance, target.Rock, killed, remaining));
+                strike.Hits.Add(new BeamHit(target.Distance, target.Rock, killed, remaining));
                 if (remaining > 0f) continue;
-                end = target.Distance;
+                strike.End = target.Distance;
                 break;
             }
-
-            return new BeamResult(hits.ToArray(), end);
+            return strike;
         }
     }
 }
