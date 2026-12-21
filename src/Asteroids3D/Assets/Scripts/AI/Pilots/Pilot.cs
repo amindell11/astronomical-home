@@ -31,10 +31,7 @@ namespace AI.Pilots
         private const float UrgencyNearTime = 0.5f;
         private const float EvadeKeystoneUrgency = 0.5f;
         private const float EvadeKeystoneAlignment = 30f;
-        private const float RoamRingMin = 35f;
-        private const float RoamRingMax = 60f;
         private const float RoamLaps = 2f;
-        private const float RoamWanderRadius = 120f;
 
         [Tooltip("Track the context's enemy, resetting the pilot whenever it changes; off flies the Configure-pinned target.")]
         [SerializeField] private bool liveTargeting;
@@ -92,29 +89,25 @@ namespace AI.Pilots
         private Vector2? wreck;
         private Navigator navigator;
 
-        private bool UsesSquadDmpc => navigator && navigator.mpcSettings && navigator.mpcSettings.wSquadRing > 0f;
+        private bool UsesSquadDmpc => navigator && navigator.mpcSettings.wSquadRing > 0f;
 
         private StanceMemory stanceMemory;
         private bool stanceInitialized;
-        private FightOutlook lastOutlook;
 
-        internal FightOutlook LastOutlook => lastOutlook;
+        internal FightOutlook LastOutlook { get; private set; }
         internal StanceMemory StanceState => stanceMemory;
         internal bool UsesOutlookTactics => UsesSquadDmpc && tactics;
 
         private bool roaming;
         private bool sawHiding;
-        private bool roamCircling;
-        private Vector2 roamCenter;
-        private Vector2 roamWaypoint;
         private float roamAngle;
         private float roamDegrees;
         private int roamLane;
         private System.Random roamRng;
 
-        internal Vector2 RoamCenter => roamCenter;
-        internal Vector2 RoamWaypoint => roamWaypoint;
-        internal bool RoamCircling => roamCircling;
+        internal Vector2 RoamCenter { get; private set; }
+        internal Vector2 RoamWaypoint { get; private set; }
+        internal bool RoamCircling { get; private set; }
 
         internal bool Wounded => wounded;
         internal float? RespondingSeconds => respondingTick.HasValue
@@ -165,7 +158,7 @@ namespace AI.Pilots
         {
             stanceMemory = default;
             stanceInitialized = false;
-            lastOutlook = default;
+            LastOutlook = default;
             ResetFlight();
             wounded = false;
             respondingTick = null;
@@ -204,14 +197,10 @@ namespace AI.Pilots
 
         public override BrainDecision? Decide(AIContext ctx)
         {
-            if (ctx?.Self == null) return null;
-            if (steerPoint.HasValue) return FlyTo.Fly(ctx.Self.Kinematics.pos, steerPoint.Value, steerSpeed);
+            if (steerPoint.HasValue)
+                return new BrainDecision(NavObjective.Planar(
+                    ArchetypeRoam.SeekVelocity(ctx.Self.Kinematics.pos, steerPoint.Value, steerSpeed)));
 
-            return Choose(ctx);
-        }
-
-        private BrainDecision? Choose(AIContext ctx)
-        {
             if (ctx.LeaderState == LeaderState.Lost)
                 leaderLost = true;
 
@@ -256,7 +245,7 @@ namespace AI.Pilots
         {
             var self = status.Kinematics;
             CurrentTactic = Tactic.BreakOff;
-            var flee = FleeVelocity(self.pos, from, shape.speedFraction * status.Dynamics.maxSpeed);
+            var flee = ArchetypeLaws.FleeVelocity(self.pos, from, NextJuke(), shape.speedFraction * status.Dynamics.maxSpeed);
             return new BrainDecision(NavObjective.Planar(flee),
                 jump: Vector2.Distance(self.pos, from) > tactics.jumpsBeyond);
         }
@@ -268,28 +257,27 @@ namespace AI.Pilots
         private static bool Shows(Ship ship) => !IsGone(ship) && !ship.Lock.IsConcealed;
 
         // A hidden enemy that shows is taken back wherever it is.
-        private BrainDecision Roam(AIContext ctx, bool recallShown)
+        private BrainDecision Roam(AIContext ctx, bool recall)
         {
             var status = ctx.Self;
             var lost = ctx.Senses.Lost;
             var self = status.Kinematics;
-            var recall = recallShown;
             if (!roaming) recall |= BeginRoam(lost, self.pos, self.vel);
-            else if (Vector2.Distance(self.pos, roamWaypoint) <= ArchetypeRoam.ArrivalRadius)
+            else if (Vector2.Distance(self.pos, RoamWaypoint) <= ArchetypeRoam.ArrivalRadius)
                 recall |= PickRoamWaypoint(lost);
 
-            var seek = ArchetypeRoam.SeekVelocity(self.pos, roamWaypoint,
+            var seek = ArchetypeRoam.SeekVelocity(self.pos, RoamWaypoint,
                 shape.speedFraction * status.Dynamics.maxSpeed);
             return new BrainDecision(NavObjective.Planar(ArchetypeSteering.BorderTangentSteer(self.pos, seek,
-                arenaCenter, borderRadius, ArchetypeSteering.BorderMargin)), recall: recall);
+                arenaCenter, borderRadius)), recall: recall);
         }
 
         private bool BeginRoam(Ship lost, Vector2 pos, Vector2 vel)
         {
             roaming = true;
-            roamCenter = wreck ?? pos;
-            roamCircling = !IsConcealed(lost) && (tactics.circlesWreck || Shows(lost));
-            var radial = pos - roamCenter;
+            RoamCenter = wreck ?? pos;
+            RoamCircling = !IsConcealed(lost) && (tactics.circlesWreck || Shows(lost));
+            var radial = pos - RoamCenter;
             roamLane = radial.x * vel.y - radial.y * vel.x >= 0f ? 1 : -1;
             roamAngle = Mathf.Atan2(radial.y, radial.x) * Mathf.Rad2Deg;
             roamDegrees = 0f;
@@ -300,20 +288,19 @@ namespace AI.Pilots
 
         private bool PickRoamWaypoint(Ship lost)
         {
-            if (roamCircling && roamDegrees >= RoamLaps * 360f)
+            if (RoamCircling && roamDegrees >= RoamLaps * 360f)
             {
-                roamCircling = false;
+                RoamCircling = false;
                 if (Shows(lost)) return true;
             }
 
-            if (!roamCircling)
+            if (!RoamCircling)
             {
-                roamWaypoint = ArchetypeRoam.WanderWaypoint(roamCenter, RoamWanderRadius, roamRng);
+                RoamWaypoint = ArchetypeRoam.WanderWaypoint(RoamCenter, roamRng);
                 return false;
             }
 
-            roamWaypoint = ArchetypeRoam.RingWaypoint(roamCenter, ref roamAngle, roamLane, RoamRingMin, RoamRingMax,
-                roamRng, out var step);
+            RoamWaypoint = ArchetypeRoam.RingWaypoint(RoamCenter, ref roamAngle, roamLane, roamRng, out var step);
             roamDegrees += step;
             return false;
         }
@@ -327,14 +314,8 @@ namespace AI.Pilots
             var maxSpeed = ctx.Self.Dynamics.maxSpeed;
             if (tactics) return FlyTactic(ctx, in self, maxSpeed);
 
-            switch (archetype)
-            {
-                case OpponentArchetype.Aggressor:
-                    return Reflexes(ctx.Self, AttackRun.Fly(target.Id, self, target.Kinematics,
-                        ctx.HoldRange ?? shape.desiredRange, 0f, shape.speedFraction * maxSpeed), keepBorder: true);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(archetype), archetype, null);
-            }
+            return Reflexes(ctx.Self, AttackRun.Fly(target.Id, self, target.Kinematics,
+                ctx.HoldRange ?? shape.desiredRange, 0f, shape.speedFraction * maxSpeed), keepBorder: true);
         }
 
         private BrainDecision FlyTactic(AIContext ctx, in Kinematics self, float maxSpeed)
@@ -407,7 +388,7 @@ namespace AI.Pilots
         {
             var situation = Situation.Read(ctx, tactics);
             var outlook = FightOutlook.Evaluate(in situation, tactics);
-            lastOutlook = outlook;
+            LastOutlook = outlook;
             var dt = 0f;
             if (!stanceInitialized)
             {
@@ -418,42 +399,29 @@ namespace AI.Pilots
                 dt = RecomputeIntervalTicks * Time.fixedDeltaTime;
 
             stanceMemory = StanceRules.Next(in stanceMemory, in outlook, tactics, dt);
-            CurrentTactic = stanceMemory.stance switch
-            {
-                TacticalStance.Withdraw or TacticalStance.JumpOut => Tactic.BreakOff,
-                TacticalStance.LastStand => Tactic.Charge,
-                TacticalStance.Engage or TacticalStance.Press => situation.laysMines && !situation.targetStalled
-                    && (situation.mineReady || situation.mineLive)
-                        ? Tactic.MineRun
-                        : Tactic.AttackRun,
-                _ => throw new ArgumentOutOfRangeException(nameof(stanceMemory.stance), stanceMemory.stance, null),
-            };
-            SetStance(stanceMemory.stance);
+            var stance = stanceMemory.stance;
+            var breaksOff = stance is TacticalStance.Withdraw or TacticalStance.JumpOut;
+            var runsMine = situation.laysMines && !situation.targetStalled && (situation.mineReady || situation.mineLive);
+            CurrentTactic = breaksOff ? Tactic.BreakOff
+                : stance == TacticalStance.LastStand ? Tactic.Charge
+                : runsMine ? Tactic.MineRun
+                : Tactic.AttackRun;
+            SetStance(stance);
 
-            var id = target.Id;
-            var nose = FreeNose(ctx) ? 0f : 1f;
-            var flee = -tactics.escapeAuthority;
-            var flown = stanceMemory.stance switch
+            var nav = NavObjective.Anchored(target.Id).Squad(stance switch
             {
-                TacticalStance.Engage => new BrainDecision(
-                    NavObjective.Anchored(id).Facing(0f, nose),
-                    engagePrimary: true, engageSecondary: true),
-                TacticalStance.Press => new BrainDecision(
-                    NavObjective.Anchored(id).Facing(0f, nose).Squad(SquadMod.Press),
-                    engagePrimary: true, engageSecondary: true),
-                TacticalStance.LastStand => new BrainDecision(
-                    NavObjective.Anchored(id).Facing(0f, nose).Squad(SquadMod.LastStand),
-                    engagePrimary: true, engageSecondary: true),
-                TacticalStance.Withdraw => new BrainDecision(
-                    NavObjective.Anchored(id).Position(0f, 0f, 0f, flee).Facing(0f, 0f).Squad(SquadMod.Withdraw),
-                    engagePrimary: false, engageSecondary: false, keystone: KeystoneUse.Hold),
-                TacticalStance.JumpOut => new BrainDecision(
-                    NavObjective.Anchored(id).Position(0f, 0f, 0f, flee).Facing(0f, 0f).Squad(SquadMod.JumpOut),
-                    engagePrimary: false, engageSecondary: false, keystone: KeystoneUse.Hold,
-                    jump: Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond),
-                _ => throw new ArgumentOutOfRangeException(nameof(stanceMemory.stance), stanceMemory.stance, null),
-            };
-            return Reflexes(ctx.Self, flown, keepBorder: stanceMemory.stance != TacticalStance.JumpOut);
+                TacticalStance.Press => SquadMod.Press,
+                TacticalStance.LastStand => SquadMod.LastStand,
+                TacticalStance.Withdraw => SquadMod.Withdraw,
+                TacticalStance.JumpOut => SquadMod.JumpOut,
+                _ => default,
+            });
+            var flown = breaksOff
+                ? new BrainDecision(nav.Position(0f, 0f, 0f, -tactics.escapeAuthority).Facing(0f, 0f), keystone: KeystoneUse.Hold,
+                    jump: stance == TacticalStance.JumpOut
+                        && Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond)
+                : new BrainDecision(nav.Facing(0f, FreeNose(ctx) ? 0f : 1f), engagePrimary: true, engageSecondary: true);
+            return Reflexes(ctx.Self, flown, keepBorder: stance != TacticalStance.JumpOut);
         }
 
         private int NextJuke()
@@ -463,53 +431,27 @@ namespace AI.Pilots
             return jukeSign;
         }
 
-        private Vector2 FleeVelocity(Vector2 selfPos, Vector2 threatPos, float speed) =>
-            ArchetypeLaws.FleeVelocity(selfPos, threatPos, NextJuke(), speed);
-
         // Reflex overrides preserve the intended position and squad costs.
         private BrainDecision Reflexes(IShipStatus status, in BrainDecision job, bool keepBorder)
         {
             var self = status.Kinematics;
             var urgency = Evade(status, out var escapeHeading);
-            var hold = 1f - urgency;
-            var nav = job.nav;
-            NavObjective flown;
-            if (!nav.hasPlanarVelocity && nav.TryGetAnchorId(out _))
+            var nav = job.nav.WithAimScale(1f - urgency);
+            var leans = nav.hasPlanarVelocity || urgency > 0.05f;
+            if (leans || keepBorder
+                && Vector2.Distance(self.pos, arenaCenter) > borderRadius - ArchetypeSteering.BorderMargin)
             {
-                var nearBorder = keepBorder
-                    && Vector2.Distance(self.pos, arenaCenter) > borderRadius - ArchetypeSteering.BorderMargin;
-                if (urgency > 0.05f || nearBorder)
-                {
-                    var velocity = urgency > 0.05f
-                        ? ArchetypeLaws.EvasionVelocity(self.vel, escapeHeading, status.Dynamics.maxSpeed, urgency)
-                        : self.vel;
-                    var worldVelocity = keepBorder
-                        ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
-                            ArchetypeSteering.BorderMargin)
-                        : velocity;
-                    flown = nav.WithPlanar(worldVelocity).WithAimScale(hold);
-                }
-                else
-                    flown = nav.WithAimScale(hold);
-            }
-            else
-            {
-                if (!nav.hasPlanarVelocity)
-                    throw new InvalidOperationException("A pilot's reflexes bend a planar job or an aim-only squad job; this job is neither.");
-                var velocity = ArchetypeLaws.EvasionVelocity(nav.planarVelocity, escapeHeading,
-                    status.Dynamics.maxSpeed, urgency);
-                var worldVelocity = keepBorder
-                    ? ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius,
-                        ArchetypeSteering.BorderMargin)
-                    : velocity;
-                flown = nav.TryGetAnchorId(out _)
-                    ? nav.WithPlanar(worldVelocity).WithAimScale(hold)
-                    : NavObjective.Planar(worldVelocity);
+                var velocity = nav.hasPlanarVelocity ? nav.planarVelocity : self.vel;
+                if (leans)
+                    velocity = ArchetypeLaws.EvasionVelocity(velocity, escapeHeading, status.Dynamics.maxSpeed, urgency);
+                if (keepBorder)
+                    velocity = ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius);
+                nav = nav.WithPlanar(velocity);
             }
 
             var evade = urgency > 0f && urgency >= EvadeKeystoneUrgency
                 && Vector2.Angle(self.Forward, escapeHeading) <= EvadeKeystoneAlignment;
-            return new BrainDecision(flown, job.engagePrimary, job.engageSecondary, evade ? KeystoneUse.Press : job.keystone, job.jump,
+            return new BrainDecision(nav, job.engagePrimary, job.engageSecondary, evade ? KeystoneUse.Press : job.keystone, job.jump,
                 job.recall);
         }
 
@@ -537,7 +479,7 @@ namespace AI.Pilots
             }
 
             escapeHeading = ArchetypeLaws.EscapeHeading(self.pos, missilePos, escapeSide);
-            return ArchetypeLaws.EvasionUrgency(timeToImpact, UrgencyFarTime, UrgencyNearTime);
+            return Mathf.InverseLerp(UrgencyFarTime, UrgencyNearTime, timeToImpact);
         }
 
         // A gunless rear-drop mine layer has nothing to point at, so it flies nose-first along its trail.

@@ -4,7 +4,6 @@ using Ships;
 using Ships.Status;
 using UnityEngine;
 using Utils;
-using Substrate;
 
 namespace Combat.Projectiles
 {
@@ -22,11 +21,7 @@ namespace Combat.Projectiles
 
         public event Action Released;
 
-        public void Begin(IonStallLedger ledger)
-        {
-            if (ledger == null) throw new ArgumentNullException(nameof(ledger));
-            this.ledger = ledger;
-        }
+        public void Begin(IonStallLedger ledger) => this.ledger = ledger;
 
         private void FixedUpdate()
         {
@@ -55,21 +50,10 @@ namespace Combat.Projectiles
 
         private void Spread(Ship source)
         {
-            var mask = 1 << LayerIds.Ship;
-            // Regrow until the overlap fits, so a full buffer cannot drop a ship.
-            var buffer = PhysicsBuffers.GetColliderBuffer(64);
-            var hitCount = Physics.OverlapSphereNonAlloc(source.transform.position, spreadRadius, buffer, mask,
-                QueryTriggerInteraction.Ignore);
-            while (hitCount == buffer.Length)
+            var hits = IonStallLedger.OverlapShips(source.transform.position, spreadRadius, out var count);
+            for (var i = 0; i < count; i++)
             {
-                buffer = PhysicsBuffers.GetColliderBuffer(buffer.Length * 2);
-                hitCount = Physics.OverlapSphereNonAlloc(source.transform.position, spreadRadius, buffer, mask,
-                    QueryTriggerInteraction.Ignore);
-            }
-
-            for (var i = 0; i < hitCount; i++)
-            {
-                if (!IonStallLedger.TryEnemy(buffer[i], ledger.Team, out var ally)) continue;
+                if (!IonStallLedger.TryEnemy(hits[i], ledger.Team, out var ally)) continue;
                 if (ally.teamNumber != source.teamNumber) continue;
                 ledger.TryStall(ally);
                 if (ledger.Caught.Count >= maxShips) return;

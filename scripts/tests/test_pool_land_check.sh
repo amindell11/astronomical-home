@@ -72,52 +72,16 @@ git -C "$PRIMARY" push -q origin main
 git clone -q "$ORIGIN" "$FIX/mover"
 cd "$PRIMARY"
 
-NONE=$'## Test status\n\n### Owed local\n\nNone.\n'
-pr_branch() {
-  local n="$1" edit
-  shift
-  git -C "$PRIMARY" fetch -q origin
-  git -C "$PRIMARY" checkout -q -B "task/p$n" origin/main
-  for edit in "$@"; do
-    mkdir -p "$(dirname "$PRIMARY/${edit%%=*}")"
-    printf '%b' "${edit#*=}" > "$PRIMARY/${edit%%=*}"
-    git -C "$PRIMARY" add -A
-    git -C "$PRIMARY" commit -qm "p$n: ${edit%%=*}"
-  done
-  git -C "$PRIMARY" push -q origin "task/p$n"
-  git -C "$PRIMARY" checkout -q --detach
-}
-head_of() { git -C "$PRIMARY" rev-parse "task/p$1${2:-}"; }
+source "$SCRIPT_DIR/fixtures/land_prs.sh"
+
 move_main() {
   git -C "$FIX/mover" fetch -q origin && git -C "$FIX/mover" reset -q --hard origin/main
   echo "$RANDOM" > "$FIX/mover/moved-$RANDOM.txt"
   git -C "$FIX/mover" add -A && git -C "$FIX/mover" commit -qm "main moves" && git -C "$FIX/mover" push -q origin HEAD:main
 }
-# facts <n> <instruction sha|-> <reviewed sha|-> [body]
-facts() {
-  python3 - "$FIX/facts-$1.json" "$1" "$2" "$3" "${4-}" \
-    $(git -C "$PRIMARY" rev-list "origin/main..task/p$1") <<'PY'
-import json, sys
-out, n, instruction, reviewed, body = sys.argv[1:6]
-commits = sys.argv[6:]
-comments = []
-if instruction != "-":
-    comments.append({"author": {"login": "amindell11"}, "body": f"Merge instruction 2026-10-03: `{instruction}`"})
-if reviewed != "-":
-    comments.append({"author": {"login": "chatgpt-codex-connector"}, "body":
-        "<!-- codex-pull-request-review-summary -->\n| Review | Status | Commit | Review trigger |\n| --- | --- | --- | --- |\n"
-        f"| **Code Review** | **Completed** | `{reviewed[:7]}` | PR opened |\n"})
-pr = {"number": int(n), "title": "t", "isDraft": False, "headRefOid": commits[0], "body": body, "changedFiles": 1,
-      "files": {"nodes": []}, "commits": {"nodes": [{"commit": {"status": None}}]},
-      "history": {"nodes": [{"commit": {"oid": c}} for c in reversed(commits)]},
-      "comments": {"nodes": comments}, "reviewThreads": {"totalCount": 0, "nodes": []},
-      "reactions": {"nodes": []}}
-json.dump({"data": {"repository": {"pullRequest": pr, "pullRequests": {"nodes": [{"number": int(n)}]}}}},
-          open(out, "w"))
-PY
-}
+# check <n>: leaves the PR in $n, the output in $TMP/out and the exit code in $rc.
 check() {
-  rc=0
+  n="$1" rc=0
   bash "$POOL" land-check "$1" > "$TMP/out" 2> "$TMP/err" || rc=$?
 }
 show() { echo "--- stdout:"; cat "$TMP/out"; echo "--- stderr:"; cat "$TMP/err"; } >&2
@@ -130,7 +94,6 @@ expect() {
   [[ "$(field SHA)" == "$(cat "$FIX/head-$n" 2>/dev/null || git --git-dir="$ORIGIN" rev-parse "refs/heads/task/p$n")" ]] \
     || { show; fail "$why: SHA names the head GitHub reports"; }
 }
-labels() { grep -c "^pr edit $1 --add-label auto-merged$" "$GH_LOG" || true; }
 # Runs the workflow's own publish tail on the captured verdict.
 # Status writes land in the status log; skip and no verdict write none.
 publish() {
@@ -200,114 +163,81 @@ assert_no_verdict() {
 echo green > "$FIX/hosted"
 OWED=$'## Test status\n\n### Owed local\n\n- [ ] eyes: the hangar looks right\n'
 
-n=1; pr_branch 1 'a.txt=one\n'
+pr_branch 1 'a.txt=one\n'
 facts 1 - - "$NONE"
 check 1
 expect success green "a green head with nothing owed, no instruction and no review"
 assert_posted success green "a pass"
 
-n=2; pr_branch 2 'b.txt=two\n'
-facts 2 - - "$OWED"
-check 2
-expect pending owed-open "an unticked owed item with no instruction"
-assert_posted pending owed-open "a pending verdict"
-
-n=3; pr_branch 3 'c.txt=three\n'
-facts 3 "$(head_of 3)" - "$OWED"
-check 3
-expect success instruction "an unticked owed item with an instruction on the head"
-
-n=4; pr_branch 4 'd.txt=four\n' 'README.md=reworded\n'
-facts 4 "$(head_of 4 "~1")" - "$OWED"
-check 4
-expect success instruction "an instruction covering through a doc-only delta"
-
-n=5; pr_branch 5 'e.txt=five\n' 'e.txt=changed\n'
-facts 5 "$(head_of 5 "~1")" - "$OWED"
-check 5
-expect pending owed-open "an instruction behind a code delta does not cover the head"
-
-n=6; pr_branch 6 'f.txt=six\n'
-facts 6 - - "$NONE"
 echo failure > "$FIX/hosted"
-check 6
+check 1
 echo green > "$FIX/hosted"
 expect pending hosted "a red proof status"
 
-n=7; pr_branch 7 '.github/workflows/x.yml=on: push\n' 'scripts/x.sh=echo\n' '.githooks/pre-push=echo\n'
-facts 7 - - "$NONE"
-check 7
-expect success green "a landing diff touching .github/, scripts/ and .githooks/"
-
-n=8; pr_branch 8 'h.txt=eight\n'
-facts 8 - - "$NONE"
-printf 'OPEN\tmain\ttask/p8\ttrue\tfalse\n' > "$FIX/view-8"
-check 8
-rm -f "$FIX/view-8"
+# view_says <view row>: checks PR 1 while GitHub describes it so
+view_says() {
+  printf "$1\n" > "$FIX/view-1"
+  check 1
+  rm -f "$FIX/view-1"
+}
+view_says 'OPEN\tmain\ttask/p1\ttrue\tfalse'
 expect failure draft "a draft"
 assert_posted failure draft "a draft"
-
-n=9; pr_branch 9 'i.txt=nine\n'
-facts 9 - - "$NONE"
-move_main
-check 9
-expect success green "a head that does not contain main"
-
-n=10; pr_branch 10 'j.txt=ten\n'
-facts 10 - - "$NONE"
-git -C "$PRIMARY" rev-parse origin/main > "$FIX/head-10"
-check 10
-[[ "$rc" -eq 1 && -z "$(field STATE)" ]] || { show; fail "a head that moved under the check gives no verdict"; }
-assert_no_verdict "a head that moved under the check"
-
-n=11; pr_branch 11 'k.txt=eleven\n'
-facts 11 - - "$NONE"
-python3 - "$FIX/facts-11.json" <<'PY2'
-import json, sys
-d = json.load(open(sys.argv[1]))
-d["data"]["repository"]["pullRequest"]["reviewThreads"] = {"totalCount": 1, "nodes": [{"isResolved": False}]}
-json.dump(d, open(sys.argv[1], "w"))
-PY2
-check 11
-expect pending unresolved "an unresolved review thread"
-
-n=12; pr_branch 12 'l.txt=twelve\n'
-facts 12 - - "$NONE"
-printf 'OPEN\tmain\ttask/p12\tfalse\ttrue\n' > "$FIX/view-12"
-check 12
-rm -f "$FIX/view-12"
+view_says 'OPEN\tmain\ttask/p1\tfalse\ttrue'
 expect failure fork "a head from a fork"
 assert_posted failure fork "a head from a fork"
-
-n=13; pr_branch 13 'm.txt=thirteen\n'
-facts 13 - - "$NONE"
-printf 'MERGED\tmain\ttask/p13\tfalse\tfalse\n' > "$FIX/view-13"
-check 13
-rm -f "$FIX/view-13"
+view_says 'OPEN\tdev\ttask/p1\tfalse\tfalse'
+expect failure base "a PR against another base"
+assert_posted failure base "a PR against another base"
+view_says 'MERGED\tmain\ttask/p1\tfalse\tfalse'
 expect skip not-open "a merged PR admits no verdict"
 assert_skipped "a merged PR"
-
-n=14; pr_branch 14 'n.txt=fourteen\n'
-facts 14 - - "$NONE"
-printf 'CLOSED\tmain\ttask/p14\tfalse\tfalse\n' > "$FIX/view-14"
-check 14
-rm -f "$FIX/view-14"
+view_says 'CLOSED\tmain\ttask/p1\tfalse\tfalse'
 expect skip not-open "a closed PR admits no verdict"
 assert_skipped "a closed PR"
 
-n=15; pr_branch 15 'o.txt=fifteen\n'
-facts 15 - - "$NONE"
-printf 'OPEN\tdev\ttask/p15\tfalse\tfalse\n' > "$FIX/view-15"
-check 15
-rm -f "$FIX/view-15"
-expect failure base "a PR against another base"
-assert_posted failure base "a PR against another base"
+git -C "$PRIMARY" rev-parse origin/main > "$FIX/head-1"
+check 1
+rm -f "$FIX/head-1"
+[[ "$rc" -eq 1 && -z "$(field STATE)" ]] || { show; fail "a head that moved under the check gives no verdict"; }
+assert_no_verdict "a head that moved under the check"
 
-n=16; pr_branch 16 'p.txt=sixteen\n'
-printf 'not-json\n' > "$FIX/facts-16.json"
-check 16
+move_main
+check 1
+expect success green "a head that does not contain main"
+
+facts 1 - - "$NONE" 1
+check 1
+expect pending unresolved "an unresolved review thread"
+
+facts 1 - - "$OWED"
+check 1
+expect pending owed-open "an unticked owed item with no instruction"
+assert_posted pending owed-open "a pending verdict"
+
+facts 1 "$(head_of 1)" - "$OWED"
+check 1
+expect success instruction "an unticked owed item with an instruction on the head"
+
+printf 'not-json\n' > "$FIX/facts-1.json"
+check 1
 expect pending facts "malformed facts stay a refusal"
 assert_posted pending facts "malformed facts"
+
+pr_branch 2 'b.txt=two\n' 'README.md=reworded\n'
+facts 2 "$(head_of 2 "~1")" - "$OWED"
+check 2
+expect success instruction "an instruction covering through a doc-only delta"
+
+pr_branch 3 'c.txt=three\n' 'c.txt=changed\n'
+facts 3 "$(head_of 3 "~1")" - "$OWED"
+check 3
+expect pending owed-open "an instruction behind a code delta does not cover the head"
+
+pr_branch 4 '.github/workflows/x.yml=on: push\n' 'scripts/x.sh=echo\n' '.githooks/pre-push=echo\n'
+facts 4 - - "$NONE"
+check 4
+expect success green "a landing diff touching .github/, scripts/ and .githooks/"
 
 [[ ! -s "$GH_LOG" ]] || { cat "$GH_LOG" >&2; fail "land-check edits no PR"; }
 

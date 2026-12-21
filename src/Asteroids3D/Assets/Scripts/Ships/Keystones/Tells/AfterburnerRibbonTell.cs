@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Combat.Projectiles.Visual;
 using Ships.Keystones.Kits;
 using Substrate;
 using Substrate.Presentation;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Ships.Keystones.Tells
 {
@@ -47,15 +47,9 @@ namespace Ships.Keystones.Tells
         private LineRenderer Stroke(int index)
         {
             if (index < strokes.Count) return strokes[index];
-            var root = new GameObject("Afterburner ribbon");
-            root.transform.SetParent(transform, false);
-            var line = root.AddComponent<LineRenderer>();
-            line.sharedMaterial = ribbonMaterial;
-            line.useWorldSpace = true;
+            var line = WorldLine.Create(transform, "Afterburner ribbon", ribbonMaterial, 2, false);
             line.numCapVertices = 8;
             line.numCornerVertices = 4;
-            line.shadowCastingMode = ShadowCastingMode.Off;
-            line.receiveShadows = false;
             strokes.Add(line);
             return line;
         }

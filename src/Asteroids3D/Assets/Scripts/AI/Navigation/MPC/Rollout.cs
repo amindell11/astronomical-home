@@ -1,4 +1,3 @@
-using AI.Navigation.Aim;
 using Movement;
 using Unity.Mathematics;
 
@@ -82,7 +81,7 @@ namespace AI.Navigation.MPC
             if (!replay && input.aimReference.live)
             {
                 var aimHeading = input.aimReference.heading + input.aimReference.rate * Time;
-                u.yawTorque = AimServo.YawTorque(state.yaw, state.yawRate, aimHeading, input.aimReference.rate,
+                u.yawTorque = YawServo.YawTorque(state.yaw, state.yawRate, aimHeading, input.aimReference.rate,
                     in dynamics, cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
             }
             effects = Cost.StageEffects.None;

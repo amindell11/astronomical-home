@@ -285,7 +285,7 @@ namespace Tests.EditMode.Tactics
 
         private static StanceMemory Step(StanceMemory memory, Temper temper, float score, float dt)
         {
-            var outlook = new FightOutlook(score, 0f, 0f, 0f, 0f, false);
+            var outlook = new FightOutlook(score, false);
             return StanceRules.Next(in memory, in outlook, temper, dt);
         }
 

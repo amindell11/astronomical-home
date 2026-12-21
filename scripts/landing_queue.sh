@@ -135,7 +135,6 @@ read_status() {
   while IFS=$'\t' read -r c s d; do
     if [[ "$c" == "$2" ]]; then ST_STATE="$s" ST_DESC="$d"; return 0; fi
   done <<< "${STATUS_TSV[$1]}"
-  return 0
 }
 
 proofs_green() {
@@ -208,27 +207,6 @@ has_label() { [[ ",$1," == *",$2,"* ]]; }
 label() { gh pr edit "$1" --repo "$REPO" --add-label "$2" >/dev/null || infra "could not label #$1 $2"; }
 unlabel() { gh pr edit "$1" --repo "$REPO" --remove-label "$2" >/dev/null || infra "could not unlabel #$1 $2"; }
 
-drop_label() {
-  local out="" part IFS=','
-  for part in $1; do
-    [[ "$part" == "$2" || -z "$part" ]] || out="${out:+$out,}$part"
-  done
-  printf '%s\n' "$out"
-}
-
-without_queue_labels() {
-  local labels="$1" out="" part
-  [[ -n "$labels" ]] || return 0
-  local IFS=','
-  for part in $labels; do
-    case "$part" in
-      "$UPDATING"|"$STUCK"|"$CONFLICT"|"") ;;
-      *) out="${out:+$out,}$part" ;;
-    esac
-  done
-  printf '%s\n' "$out"
-}
-
 clear_queue_labels() {
   local pr="$1" labels="$2" l
   for l in "$UPDATING" "$STUCK" "$CONFLICT"; do
@@ -250,31 +228,24 @@ comment_once() {
 
 # watch_sha <pr> <state>: the newest head that state's marker names, empty when none.
 watch_sha() {
-  local existing line found="" rest
-  existing="$(queue_comment_bodies "$1")" || return 1
-  while IFS= read -r line; do
-    case "$line" in
-      "<!-- landing-queue $2 sha="*)
-        rest="${line#* sha=}"
-        found="${rest%% *}" ;;
-    esac
-  done <<< "$existing"
-  printf '%s\n' "$found"
+  local bodies mark=$'\n'"<!-- landing-queue $2 sha="
+  bodies="$(queue_comment_bodies "$1")" || return 1
+  bodies=$'\n'"$bodies"
+  [[ "$bodies" == *"$mark"* ]] || return 0
+  bodies="${bodies##*"$mark"}"
+  printf '%s\n' "${bodies%% *}"
 }
 
-labelled_minutes_ago() {
-  local at since
-  at="$(gh api --paginate "repos/$REPO/issues/$1/events" \
-    --jq ".[] | select(.event == \"labeled\" and .label.name == \"$UPDATING\") | .created_at" | tail -n 1)" || return 1
-  [[ -n "$at" ]] || { echo 0; return 0; }
-  since="$(date -u -d "$at" +%s)" || return 1
-  echo $(( ($(date -u +%s) - since) / 60 ))
+track_head() {
+  comment_once "$1" "<!-- landing-queue updating sha=$2 --> Landing queue: tracking the branch head for hosted proofs."
 }
 
 timed_out() {
-  local m
-  m="$(labelled_minutes_ago "$1")" || infra "could not read #$1's events"
-  [[ "$m" -ge "$UPDATE_TIMEOUT_MIN" ]]
+  local at since
+  at="$(gh api --paginate "repos/$REPO/issues/$1/events" \
+    --jq ".[] | select(.event == \"labeled\" and .label.name == \"$UPDATING\") | .created_at" | tail -n 1)" \
+    && since="$(date -u -d "${at:-now}" +%s)" || infra "could not read #$1's events"
+  (( ($(date -u +%s) - since) / 60 >= UPDATE_TIMEOUT_MIN ))
 }
 
 park() {
@@ -295,9 +266,10 @@ mark_conflict() {
   echo "QUEUE=conflict:$pr"
 }
 
-# request_gate <pr> <kind> <sha> <key>: 0 send now, 1 cooling down, 2 attempts used up.
-request_gate() {
-  local pr="$1" kind="$2" sha="$3" key="$4" bodies line n=0 newest=0 at re=' at=([0-9]+) -->'
+# request <pr> <kind> <sha> <key> <workflow> <input> <what>: dispatches <workflow> and records the marker.
+# 0 sent or cooling down, 2 attempts used up.
+request() {
+  local pr="$1" kind="$2" sha="$3" key="$4" workflow="$5" input="$6" what="$7" bodies line n=0 newest=0 at re=' at=([0-9]+) -->'
   bodies="$(queue_comment_bodies "$pr")" || infra "could not read #$pr's comments"
   while IFS= read -r line; do
     if [[ "$line" == "<!-- landing-queue reset sha=$sha "* ]]; then
@@ -312,42 +284,25 @@ request_gate() {
     if [[ "$line" =~ $re ]]; then at="${BASH_REMATCH[1]}"; fi
     if [[ "$at" -gt "$newest" ]]; then newest="$at"; fi
   done <<< "$bodies"
-  if [[ "$newest" -gt 0 && $(( $(date -u +%s) - newest )) -lt "$REQUEST_COOLDOWN_SEC" ]]; then return 1; fi
+  if [[ "$newest" -gt 0 && $(( $(date -u +%s) - newest )) -lt "$REQUEST_COOLDOWN_SEC" ]]; then return 0; fi
   [[ "$n" -lt "$REQUEST_MAX_ATTEMPTS" ]] || return 2
-  return 0
+  gh workflow run "$workflow" --repo "$REPO" --ref main -f "$input" >/dev/null \
+    || infra "could not dispatch $workflow for #$pr"
+  gh pr comment "$pr" --repo "$REPO" --body "<!-- landing-queue $kind sha=$sha on=$key at=$(date -u +%s) --> Landing queue: requested $what." >/dev/null \
+    || infra "could not comment on #$pr"
 }
 
-# 0 requested or cooling down, 2 attempts used up.
 refresh_land_check() {
-  local pr="$1" sha="$2" key="$3" rc=0
-  request_gate "$pr" landcheck "$sha" "$key" || rc=$?
-  [[ "$rc" -ne 1 ]] || return 0
-  [[ "$rc" -ne 2 ]] || return 2
-  gh workflow run land-check.yml --repo "$REPO" --ref main -f pr="$pr" >/dev/null \
-    || infra "could not dispatch land-check for #$pr"
-  gh pr comment "$pr" --repo "$REPO" --body "<!-- landing-queue landcheck sha=$sha on=$key at=$(date -u +%s) --> Landing queue: requested a fresh land-check verdict for this head (\`$key\`)." >/dev/null \
-    || infra "could not comment on #$pr"
+  request "$1" landcheck "$2" "$3" land-check.yml "pr=$1" "a fresh land-check verdict for this head (\`$3\`)"
 }
 
-# 0 requested or cooling down, 2 attempts used up.
-request_rerun() {
-  local pr="$1" sha="$2" wf="$3" id="$4" rc=0
-  request_gate "$pr" rerun "$sha" "$id" || rc=$?
-  [[ "$rc" -ne 1 ]] || return 0
-  [[ "$rc" -ne 2 ]] || return 2
-  gh workflow run rerun-failed.yml --repo "$REPO" --ref main -f run_id="$id" >/dev/null \
-    || infra "could not request the rerun of $wf run $id for #$pr"
-  gh pr comment "$pr" --repo "$REPO" --body "<!-- landing-queue rerun sha=$sha on=$id at=$(date -u +%s) --> Landing queue: requested the one automatic rerun of \`$wf\` run $id." >/dev/null \
-    || infra "could not comment on #$pr"
-}
+dispatch_suite() { gh workflow run "$1" --repo "$REPO" --ref "$2" >/dev/null || infra "could not dispatch $1 on $2"; }
 
 dispatch_owed() {
   local branch="$1" sha="$2" wf
   for wf in "${SUITES[@]}"; do
     proof_verdict "$sha" "$wf" || infra "could not read $wf runs on $sha"
-    [[ "$PV" == dispatch ]] || continue
-    gh workflow run "$wf" --repo "$REPO" --ref "$branch" >/dev/null \
-      || infra "could not dispatch $wf on $branch"
+    [[ "$PV" != dispatch ]] || dispatch_suite "$wf" "$branch"
   done
 }
 
@@ -360,7 +315,7 @@ update() {
       || infra "update-branch on #$pr failed ($err) and its head could not be re-read; it keeps $UPDATING"
     if [[ "$head" != "$sha" ]]; then
       say "#$pr's head moved to ${head:0:7} during update-branch ($err); tracking it."
-      comment_once "$pr" "<!-- landing-queue updating sha=$head --> Landing queue: tracking the branch head for hosted proofs."
+      track_head "$pr" "$head"
       echo "QUEUE=wait:$pr"
       return 0
     fi
@@ -379,14 +334,11 @@ update() {
   fi
   for i in $(seq 1 "$HEAD_POLL_TRIES"); do
     head="$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" || infra "could not read #$pr's head"
-    if [[ "$head" == "$sha" ]]; then
-      sleep "$HEAD_POLL_SECONDS"
-      continue
-    fi
-    break
+    [[ "$head" == "$sha" ]] || break
+    sleep "$HEAD_POLL_SECONDS"
   done
   [[ -n "$head" && "$head" != "$sha" ]] || infra "#$pr's head did not move within $((HEAD_POLL_TRIES * HEAD_POLL_SECONDS))s of update-branch"
-  comment_once "$pr" "<!-- landing-queue updating sha=$head --> Landing queue: tracking the branch head for hosted proofs."
+  track_head "$pr" "$head"
   load_statuses "$head" || infra "could not read #$pr's statuses"
   dispatch_owed "$branch" "$head"
   echo "QUEUE=updated:$pr"
@@ -432,12 +384,10 @@ tend_front() {
     for o in "${owed[@]}"; do
       read -r kind wf id <<< "$o"
       case "$kind" in
-        dispatch)
-          gh workflow run "$wf" --repo "$REPO" --ref "$branch" >/dev/null \
-            || infra "could not dispatch $wf on $branch" ;;
+        dispatch) dispatch_suite "$wf" "$branch" ;;
         rerun)
           rc=0
-          request_rerun "$pr" "$sha" "$wf" "$id" || rc=$?
+          request "$pr" rerun "$sha" "$id" rerun-failed.yml "run_id=$id" "the one automatic rerun of \`$wf\` run $id" || rc=$?
           if [[ "$rc" -eq 2 ]]; then
             stick "$pr" "$sha" "the rerun of \`$wf\` run $id was requested $REQUEST_MAX_ATTEMPTS times and never started"
             return 0
@@ -528,7 +478,7 @@ wait_for_run() {
 }
 
 cmd_step() {
-  local pr branch sha labels eff watched term owner="" l n rc
+  local pr branch sha labels watched term owner="" l n rc
   wait_for_run
   for l in "$UPDATING" "$STUCK" "$CONFLICT"; do
     gh label create "$l" --repo "$REPO" --force --color ededed \
@@ -536,38 +486,36 @@ cmd_step() {
       || infra "could not create label $l"
   done
   QUEUE_ROWS="$(members)" || infra "could not list the queue"
+  # The rows' labels stand in for what GitHub now has; only the queue's own labels matter there.
   CLEAN_ROWS=""
   while IFS=$'\t' read -r pr branch sha labels; do
     [[ -n "$pr" ]] || continue
-    eff="$labels"
-    if has_label "$eff" "$STUCK" || has_label "$eff" "$CONFLICT"; then
+    if has_label "$labels" "$STUCK" || has_label "$labels" "$CONFLICT"; then
       term=conflict
-      if has_label "$eff" "$STUCK"; then term=stuck; fi
+      if has_label "$labels" "$STUCK"; then term=stuck; fi
       watched="$(watch_sha "$pr" "$term")" || infra "could not read #$pr's queue comments"
       if [[ -n "$watched" && "$watched" != "$sha" ]]; then
         say "#$pr's head moved off ${watched:0:7}; clearing queue labels."
-        clear_queue_labels "$pr" "$eff"
-        eff="$(without_queue_labels "$eff")"
-      elif has_label "$eff" "$UPDATING"; then
+        clear_queue_labels "$pr" "$labels"
+        labels=""
+      elif has_label "$labels" "$UPDATING"; then
         say "#$pr carries $UPDATING beside queue:$term; dropping $UPDATING."
         unlabel "$pr" "$UPDATING"
-        eff="$(drop_label "$eff" "$UPDATING")"
+        labels="queue:$term"
       fi
     fi
-    if has_label "$eff" "$UPDATING"; then
+    if has_label "$labels" "$UPDATING"; then
       if [[ -n "$owner" ]]; then
         say "#$pr also carries $UPDATING; #$owner keeps the front."
         unlabel "$pr" "$UPDATING"
-        eff="$(drop_label "$eff" "$UPDATING")"
+        labels=""
       else
         owner="$pr"
         watched="$(watch_sha "$pr" updating)" || infra "could not read #$pr's queue comments"
-        if [[ "$watched" != "$sha" ]]; then
-          comment_once "$pr" "<!-- landing-queue updating sha=$sha --> Landing queue: tracking the branch head for hosted proofs."
-        fi
+        [[ "$watched" == "$sha" ]] || track_head "$pr" "$sha"
       fi
     fi
-    CLEAN_ROWS+="${pr}"$'\t'"${branch}"$'\t'"${sha}"$'\t'"${eff}"$'\n'
+    CLEAN_ROWS+="${pr}"$'\t'"${branch}"$'\t'"${sha}"$'\t'"${labels}"$'\n'
   done <<< "$QUEUE_ROWS"
 
   sweep
@@ -587,14 +535,12 @@ cmd_step() {
 }
 
 cmd_reset() {
-  local pr="$1" labels sha l
+  local pr="$1" labels sha
   labels="$(gh pr view "$pr" --repo "$REPO" --json labels --jq '[.labels[].name] | join(",")')" \
     || infra "could not read #$pr's labels"
   sha="$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)" && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] \
     || infra "could not read #$pr's head"
-  for l in "$UPDATING" "$STUCK" "$CONFLICT"; do
-    if has_label "$labels" "$l"; then unlabel "$pr" "$l"; fi
-  done
+  clear_queue_labels "$pr" "$labels"
   gh pr comment "$pr" --repo "$REPO" --body "<!-- landing-queue reset sha=$sha at=$(date -u +%s) --> Landing queue: reset queue labels and request budget for this head." >/dev/null \
     || infra "could not comment on #$pr"
   gh workflow run land-check.yml --repo "$REPO" --ref main -f pr="$pr" >/dev/null \

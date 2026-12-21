@@ -61,7 +61,7 @@ the runner its landing range, and only the test files that range selects run.
   included, before any file starts.
 
 Tests keep their state inside a temp dir and inject every root the script would otherwise take
-from this machine; the non-hermetic skiplist in `cmd_run_script_tests` is empty and should stay that way.
+from this machine.
 The gate runs the suite in the slot beside its own test run and ratchet, so a test that writes
 into the worktree trips the gate's clean-tree checks.
 The `.ps1` files run in a lane beside the `.sh` files, so a test file may run beside any other
