@@ -2,7 +2,6 @@ using System;
 using Substrate.Presentation;
 using UnityEngine;
 using Utils;
-using Substrate;
 
 namespace Combat.Projectiles.Visual
 {
@@ -42,13 +41,9 @@ namespace Combat.Projectiles.Visual
             pushColors = ring.colorGradient;
             pushWidth = ring.widthMultiplier;
             pullColors = new Gradient();
-            pullColors.SetKeys(new[] { new GradientColorKey(Color.Lerp(pullTint, Color.white, 0.35f), 0f), new GradientColorKey(Color.Lerp(pullTint, Color.white, 0.35f), 1f) },
-                pushColors.alphaKeys);
-            for (var i = 0; i < segments; i++)
-            {
-                var angle = i * Mathf.PI * 2f / segments;
-                ring.SetPosition(i, GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle))));
-            }
+            var pullColor = Color.Lerp(pullTint, Color.white, 0.35f);
+            pullColors.SetKeys(new[] { new GradientColorKey(pullColor, 0f), new GradientColorKey(pullColor, 1f) }, pushColors.alphaKeys);
+            ring.DrawCircle(Vector3.zero, 1f);
         }
 
         private void OnEnable()
