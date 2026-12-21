@@ -106,10 +106,18 @@ def fixed_step(root: Path) -> Decimal:
     path = root / "src/Asteroids3D/ProjectSettings/TimeManager.asset"
     if not path.is_file():
         die(f"missing {path}")
-    match = re.search(r"^  Fixed Timestep: (\d+(?:\.\d+)?)\s*$", read_text(path), re.M)
-    if not match:
+    text = read_text(path)
+    match = re.search(r"^  Fixed Timestep: (\d+(?:\.\d+)?)\s*$", text, re.M)
+    ticks = re.search(r"^  Fixed Timestep:\s*\n\s+m_Count: (\d+)\s*\n\s+m_Rate:\s*\n"
+                      r"\s+m_Denominator: (\d+)\s*\n\s+m_Numerator: (\d+)\s*$", text, re.M)
+    if match:
+        step = Decimal(match.group(1))
+    elif ticks:
+        count, denominator, numerator = map(Decimal, ticks.groups())
+        # Unity cuts the step down to a whole tick, so 0.02 is stored a hair short.
+        step = (count * denominator / numerator).quantize(Decimal("0.000001")).normalize()
+    else:
         die(f"{path.name}: no Fixed Timestep")
-    step = Decimal(match.group(1))
     if step <= 0:
         die(f"{path.name}: Fixed Timestep must be positive")
     return step
@@ -184,8 +192,11 @@ def parse_mods(block: str, path: Path) -> list[Mod]:
         value_line, index = _closed(lines, index, path)
         if "value:" not in value_line:
             die(f"{path.name}: broken prefab modification")
-        value = value_line.split("value:", 1)[1].strip()
         index += 1
+        while index < len(lines) and not lines[index].lstrip().startswith("objectReference:"):
+            value_line += " " + lines[index].strip()
+            index += 1
+        value = value_line.split("value:", 1)[1].strip()
         ref, index = _closed(lines, index, path)
         if "objectReference:" not in ref:
             die(f"{path.name}: broken prefab modification")

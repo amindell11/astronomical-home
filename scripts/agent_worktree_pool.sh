@@ -13,7 +13,7 @@ mkdir -p "$LOCK_ROOT"
 #   Config & anchors          ROOT/LOCK_ROOT/TTL (above)
 #   Usage                     usage - the published command interface
 #   Slot & lease resolution   slots_tsv .. ensure_task_branch
-#   Run summary & proof       RUN_OUTDIR_REL, summary_coverage, tested_tree/tested_scope, require_clean_slot
+#   Run summary & proof       RUN_OUTDIR_REL, summary_coverage, tested_scope, require_clean_slot
 #   Inert-delta classification caller_info_attrs_present, classify_diff_since_proof, cs_diff_is_comment_only
 #   Locks                     with_flock + cmd_lock, write_lock, mark_slot_used, lock_age_seconds, clobber safety
 #   Status                    collect_slot_records + collect_held_records (porcelain), cmd_status
@@ -204,10 +204,9 @@ Commands:
       per file; SCRIPT_TEST_TOTAL_SECONDS=<suite wall seconds>.
       During a merge, journal event script-test (phase script-tests) carries
       file, sec and exit for each completed file.
-      Non-hermetic files are SKIPped unless
-      SCRIPT_TESTS_INCLUDE_NONHERMETIC=1. Exit 0 = all green. A covers
-      line entry that matches no file exits 1 before any file runs. The
-      first line names the files that run; during a merge, journal event
+      Exit 0 = all green. A covers line entry that matches no file exits 1
+      before any file runs. The first line names the files that run;
+      during a merge, journal event
       script-selection carries mode, reason, files and unlisted. The merge
       gate runs this when the landing diff touches scripts/ or .githooks/, handing it
       the landing range so only the test files that range selects run
@@ -252,10 +251,9 @@ Commands:
       (*.md) extend the proof without a run; C# comment/whitespace-only
       deltas take an EditMode Smoke compile refresh instead of the
       full suite. Runs test the working tree, so submit/revise/merge
-      refuse to start a proof-bearing run on a dirty worktree. The ONLY
-      sanctioned merge path; it also requires the exact landing tree to pass
-      the ReSharper ratchet, plus the scripts/tests suite when the landing
-      diff touches scripts/ or .githooks/. Do not call 'gh pr merge' directly.
+      refuse to start a proof-bearing run on a dirty worktree. It also
+      requires the exact landing tree to pass the ReSharper ratchet, plus the
+      scripts/tests suite when the landing diff touches scripts/ or .githooks/.
       Either path accepts remote proof on the landing commit: a green
       merge-proof/headless status whose trailer stamps the landing tree, and
       for the ReSharper ratchet a green merge-proof/resharper status (the
@@ -309,8 +307,7 @@ Commands:
       gh pr merge names the landing commit (--match-head-commit), so a push
       to the PR after the gate's own push is refused, not landed. It passes
       --admin (the main ruleset's admin bypass): the gate's own checks stand
-      in for the required statuses, and land-check never passes a scripts/
-      or .github/ diff.
+      in for the required statuses.
       Stdout trailer, once per gate that started: GATE=merged, or
       GATE=refused:<reason>, the reason one of
         base-moved     base moved during the gate (re-run)
@@ -592,8 +589,6 @@ task_branch_for() {
   if [[ -n "$lease" ]]; then
     echo "task/$lease"
   fi
-  # Always succeed: a failing last line would poison callers' command substitution under set -e.
-  return 0
 }
 
 # Every PR-opener mints/records here so merge/revise (task_branch_for) resolve the pushed head.
@@ -619,12 +614,6 @@ ensure_task_branch() {
 RUN_OUTDIR_REL="results/unity-tests-agent"
 SUMMARY_REL="$RUN_OUTDIR_REL/latest-summary.json"
 
-# Stale-summary hazard: an older run's summary could vouch for a run that never wrote one; proof-recording callers clear it before the runner starts.
-clear_run_summary() {
-  local path="$1"
-  rm -f "$path/$SUMMARY_REL"
-}
-
 # The runner stamps the coverage verdict (unity_test_agent.ps1 -> summary.coverage); this reads that
 # one field and checks only the thing the pool owns - that the summary is about THIS slot's project.
 # No re-derivation of the runner's selection semantics lives here (script-contracts.md sec.3).
@@ -649,26 +638,23 @@ summary_coverage() {
   out="$(POOL_SUMMARY_JSON="$summary" POOL_EXPECTED_PROJECT="$expected_project" powershell.exe -NoProfile -Command "$COVERAGE_READER" 2>/dev/null || true)"
   case "$out" in full\|*|partial\|*) printf '%s\n' "$out"; return 0 ;; esac
   echo "partial|coverage field unreadable (powershell.exe gave no verdict)"
-  return 0
 }
 
-write_tested_scope() {
-  local ldir="$1" tree="$2" kind="$3" anchor="$4" detail="$5"
-  {
-    printf 'tree=%s\n' "$tree"
-    printf 'kind=%s\n' "$kind"
-    printf 'anchor=%s\n' "$anchor"
-    printf 'detail=%s\n' "$detail"
-    printf 'recordedAt=%s\n' "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-  } > "$ldir/tested_scope"
+# <anchor>: the tree a full run tested, which inherited proofs keep.
+record_proof() {
+  local slot="$1" tree="$2" kind="$3" anchor="$4" detail="$5" ldir
+  ldir="$(lock_dir_for "$slot")"
+  mkdir -p "$ldir"
+  printf 'tree=%s\nkind=%s\nanchor=%s\ndetail=%s\nrecordedAt=%s\n' \
+    "$tree" "$kind" "$anchor" "$detail" "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" > "$ldir/tested_scope"
 }
 
 # Merge-grade proof = exact tree hash + provenance of a passing FULL run (Mode Both, ScopeType Workspace, unfiltered), recorded only after the runner exits 0; anything narrower records nothing so the gate re-tests (fail closed). A local base-merge commit alone is never evidence.
 record_tested_tree() {
   local slot="$1" path="$2"
-  local ldir verdict detail tree
-  ldir="$(lock_dir_for "$slot")"
-  mkdir -p "$ldir"
+  local verdict detail tree
+  # Made even without a proof: a slot missing its lock folder reads as free.
+  mkdir -p "$(lock_dir_for "$slot")"
   verdict="$(summary_coverage "$path/$SUMMARY_REL" "$path/src/Asteroids3D")"
   detail="${verdict#*|}"
   verdict="${verdict%%|*}"
@@ -677,13 +663,7 @@ record_tested_tree() {
     return 0
   fi
   tree="$(git -C "$path" rev-parse 'HEAD^{tree}')"
-  printf '%s\n' "$tree" > "$ldir/tested_tree"
-  write_tested_scope "$ldir" "$tree" "full-run" "$tree" "$detail"
-}
-
-tested_tree_for() {
-  local slot="$1"
-  cat "$(lock_dir_for "$slot")/tested_tree" 2>/dev/null || true
+  record_proof "$slot" "$tree" "full-run" "$tree" "$detail"
 }
 
 # First value of KEY= in a KEY=value record file; empty when absent.
@@ -699,30 +679,15 @@ record_field() {
   done < "$file"
 }
 
-tested_scope_field() {
+# Empty when the slot has no proof.
+proof_field() {
   local slot="$1" key="$2"
-  record_field "$(lock_dir_for "$slot")/tested_scope" "$key"
-}
-
-# Only a provenance-corroborated tree counts: a bare tested_tree (legacy scoped-run recordings) is not merge evidence.
-verified_proof_tree() {
-  local slot="$1" tree
-  tree="$(tested_tree_for "$slot")"
-  if [[ -n "$tree" && "$(tested_scope_field "$slot" tree)" == "$tree" ]]; then
-    echo "$tree"
-  fi
-  return 0
+  record_field "$(lock_dir_for "$slot")/tested_scope" "$key" || true
 }
 
 extend_proof() {
   local slot="$1" tree="$2" kind="$3" prior_tree="$4"
-  local ldir anchor
-  ldir="$(lock_dir_for "$slot")"
-  anchor="$(tested_scope_field "$slot" anchor)"
-  [[ -n "$anchor" ]] || anchor="$prior_tree"
-  mkdir -p "$ldir"
-  printf '%s\n' "$tree" > "$ldir/tested_tree"
-  write_tested_scope "$ldir" "$tree" "$kind" "$anchor" "inherited from fully-tested tree $prior_tree"
+  record_proof "$slot" "$tree" "$kind" "$(proof_field "$slot" anchor)" "inherited from fully-tested tree $prior_tree"
 }
 
 # The runner tests the WORKING TREE, so proof for the committed tree is a lie unless they match; also catches the recurring "submit doesn't commit" mistake.
@@ -748,11 +713,9 @@ caller_info_attrs_present() {
 # Inert = provably unable to change compiled behavior: markdown (*.md) freely; modified .cs only when the string-literal-aware normalizer proves comment/whitespace-only. Everything else is code (fail closed).
 classify_diff_since_proof() {
   local path="$1" old_tree="$2" new_tree="$3"
-  git -C "$path" rev-parse --verify -q "$old_tree^{tree}" >/dev/null 2>&1 || { echo "code"; return 0; }
-  git -C "$path" rev-parse --verify -q "$new_tree^{tree}" >/dev/null 2>&1 || { echo "code"; return 0; }
-  local diff_output diff_rc=0
-  diff_output="$(git -C "$path" diff --no-renames --name-status "$old_tree" "$new_tree" 2>/dev/null)" || diff_rc=$?
-  [[ "$diff_rc" -eq 0 ]] || { echo "code"; return 0; }
+  local diff_output
+  diff_output="$(git -C "$path" diff --no-renames --name-status "$old_tree" "$new_tree" -- 2>/dev/null)" \
+    || { echo "code"; return 0; }
   local classification="doc" status file
   while IFS=$'\t' read -r status file; do
     [[ -n "$file" ]] || continue
@@ -776,15 +739,13 @@ classify_diff_since_proof() {
 
 cs_diff_is_comment_only() {
   local path="$1" old_tree="$2" new_tree="$3" file="$4"
-  local normalizer="$SCRIPT_DIR/inert_diff.ps1"
-  [[ -f "$normalizer" ]] || return 1
   local old_blob new_blob rc=0
   old_blob="$(mktemp)"
   new_blob="$(mktemp)"
   git -C "$path" show "$old_tree:$file" > "$old_blob" 2>/dev/null || rc=1
   git -C "$path" show "$new_tree:$file" > "$new_blob" 2>/dev/null || rc=1
   if [[ "$rc" -eq 0 ]]; then
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$normalizer" -OldPath "$old_blob" -NewPath "$new_blob" >/dev/null 2>&1 || rc=1
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$SCRIPT_DIR/inert_diff.ps1" -OldPath "$old_blob" -NewPath "$new_blob" >/dev/null 2>&1 || rc=1
   fi
   rm -f "$old_blob" "$new_blob"
   return "$rc"
@@ -851,12 +812,10 @@ write_lock() {
   printf '%s\n' "$$" > "$ldir/pid"
   date -u +"%Y-%m-%dT%H:%M:%SZ" > "$ldir/timestamp"
   cp "$ldir/timestamp" "$ldir/last_use"
-  if [[ -n "$path" ]]; then
-    # Worktree-scoped, never the repo-shared .git/config: a plain write there clobbers every slot's lease (cross-slot LEASE RACE); the unqualified --unset keeps the shared key clear.
-    git -C "$path" config extensions.worktreeConfig true 2>/dev/null || true
-    git -C "$path" config --worktree worktree-pool.lease "$lease" 2>/dev/null || true
-    git -C "$path" config --unset worktree-pool.lease 2>/dev/null || true
-  fi
+  # Worktree-scoped, never the repo-shared .git/config: a plain write there clobbers every slot's lease (cross-slot LEASE RACE); the unqualified --unset keeps the shared key clear.
+  git -C "$path" config extensions.worktreeConfig true 2>/dev/null || true
+  git -C "$path" config --worktree worktree-pool.lease "$lease" 2>/dev/null || true
+  git -C "$path" config --unset worktree-pool.lease 2>/dev/null || true
 }
 
 # Reclaim decides under the slot's mutation lock, so this write takes it too.
@@ -1063,14 +1022,10 @@ claim_prepared_slot() {
   echo "$out"
 }
 
-# Unset asks the coordinator. "none" is the test double for an idle project.
+# An unreadable coordinator counts as busy.
 slot_unity_busy() {
-  local path="$1" owner
-  if [[ -n "${WORKTREE_POOL_UNITY_OWNER+x}" ]]; then
-    [[ "$WORKTREE_POOL_UNITY_OWNER" == "none" ]] && return 1
-    return 0
-  fi
-  owner="$(project_owner "$path")" || return 0
+  local owner
+  owner="$(project_owner "$1")" || return 0
   [[ -n "$owner" ]]
 }
 
@@ -1094,23 +1049,8 @@ park_if_unchanged() {
 
 # A full pool parks the longest-idle slot so the next lease reuses it.
 park_one_idle_slot() {
-  local new_lease="$1" list age slot path ldir lease age_s
-  list="$(mktemp)"
-  {
-    while IFS=$'\t' read -r slot path; do
-      ldir="$(lock_dir_for "$slot")"
-      [[ -d "$ldir" ]] || continue
-      lease="$(lease_for "$slot")"
-      [[ -n "$lease" ]] || continue
-      age_s="$(lock_age_seconds "$ldir")"
-      printf '%s\t%s\t%s\t%s\t%s\n' "$age_s" "$slot" "$path" "$lease" "$(lock_last_use "$ldir")"
-    done < <(slots_tsv)
-  } | sort -nr > "$list"
-  if [[ -n "${WORKTREE_POOL_BEFORE_PARK:-}" ]]; then
-    bash "$WORKTREE_POOL_BEFORE_PARK" "$list" || true
-  fi
+  local new_lease="$1" age slot path ldir lease used
   while IFS=$'\t' read -r age slot path lease used; do
-    [[ -n "${slot:-}" ]] || continue
     if slot_unity_busy "$path"; then
       echo "acquire: leaving $slot; a Unity editor is using it." >&2
       continue
@@ -1125,12 +1065,16 @@ park_one_idle_slot() {
       echo "acquire: could not park $slot." >&2
       continue
     fi
-    if claim_prepared_slot "$slot" "$new_lease" "$path"; then
-      rm -f "$list"
-      return 0
-    fi
-  done < "$list"
-  rm -f "$list"
+    claim_prepared_slot "$slot" "$new_lease" "$path" && return 0
+  done < <(
+    while IFS=$'\t' read -r slot path; do
+      ldir="$(lock_dir_for "$slot")"
+      [[ -d "$ldir" ]] || continue
+      lease="$(lease_for "$slot")"
+      [[ -n "$lease" ]] || continue
+      printf '%s\t%s\t%s\t%s\t%s\n' "$(lock_age_seconds "$ldir")" "$slot" "$path" "$lease" "$(lock_last_use "$ldir")"
+    done < <(slots_tsv) | sort -nr
+  )
   return 1
 }
 
@@ -1398,11 +1342,11 @@ cmd_run_tests_clean() {
   [[ "$exit_code" -eq 0 ]] || return "$exit_code"
 }
 
-# Proof comes only from this run: no stale summary may vouch for the tree.
+# An older run's summary must not vouch for a run that wrote none.
 run_tests_for_proof() {
   local slot="$1" path="$2"
   shift 2
-  clear_run_summary "$path"
+  rm -f "$path/$SUMMARY_REL"
   cmd_run_tests_clean "$slot" "$@"
   record_tested_tree "$slot" "$path"
 }
@@ -1462,33 +1406,26 @@ resharper_fingerprint() {
   printf '%s' "$hashes" | git hash-object --stdin
 }
 
+# A recorded pass holds only while these three lines are unchanged.
+resharper_proof_key() {
+  local path="$1" base_ref="$2" tree base_tree fingerprint
+  tree="$(git -C "$path" rev-parse 'HEAD^{tree}')" && base_tree="$(git -C "$path" rev-parse "$base_ref^{tree}")" \
+    && fingerprint="$(resharper_fingerprint "$path")" || return 1
+  printf 'tree=%s\nbaseTree=%s\nfingerprint=%s\n' "$tree" "$base_tree" "$fingerprint"
+}
+
 record_resharper_proof() {
-  local slot="$1" path="$2" base_ref="$3"
-  local ldir tree base_tree fingerprint
+  local slot="$1" path="$2" base_ref="$3" ldir key
+  key="$(resharper_proof_key "$path" "$base_ref")"
   ldir="$(lock_dir_for "$slot")"
-  tree="$(git -C "$path" rev-parse 'HEAD^{tree}')"
-  base_tree="$(git -C "$path" rev-parse "$base_ref^{tree}")"
-  fingerprint="$(resharper_fingerprint "$path")"
   mkdir -p "$ldir"
-  {
-    printf 'tree=%s\n' "$tree"
-    printf 'baseTree=%s\n' "$base_tree"
-    printf 'fingerprint=%s\n' "$fingerprint"
-    printf 'recordedAt=%s\n' "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-  } > "$ldir/resharper_proof"
+  printf '%s\nrecordedAt=%s\n' "$key" "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" > "$ldir/resharper_proof"
 }
 
 resharper_proof_matches() {
-  local slot="$1" path="$2" base_ref="$3"
-  local proof tree base_tree fingerprint
+  local slot="$1" path="$2" base_ref="$3" proof key
   proof="$(lock_dir_for "$slot")/resharper_proof"
-  [[ -f "$proof" ]] || return 1
-  tree="$(git -C "$path" rev-parse 'HEAD^{tree}')"
-  base_tree="$(git -C "$path" rev-parse "$base_ref^{tree}")"
-  fingerprint="$(resharper_fingerprint "$path")"
-  [[ "$(record_field "$proof" tree)" == "$tree" ]] || return 1
-  [[ "$(record_field "$proof" baseTree)" == "$base_tree" ]] || return 1
-  [[ "$(record_field "$proof" fingerprint)" == "$fingerprint" ]]
+  [[ -f "$proof" ]] && key="$(resharper_proof_key "$path" "$base_ref")" && [[ "$(head -n 3 "$proof")" == "$key" ]]
 }
 
 cmd_run_resharper() {
@@ -1522,9 +1459,6 @@ cmd_run_script_tests() (
   local mode=all reason=no-diff changed entry hit diff_out
   local -a found=() sh_files=() ps1_files=() names=() unlisted=() changes=() entries=()
   local -A covers_of=() picked=()
-  # A name here is skipped because its state escapes a temp dir, so another session can turn it red.
-  # Empty is the goal state (test_unity_access.ps1 left in #454 by injecting its state+primary root).
-  local nonhermetic=" "
   # A changed path here runs every file: tests load these without listing them on a covers line.
   # scripts/tests/* means its non-test files (fixtures); a changed test file selects only itself.
   local -a shared=("scripts/lib/*" "scripts/tests/*")
@@ -1533,13 +1467,7 @@ cmd_run_script_tests() (
     return 1
   fi
   for file in "$tests_dir"/test_*.sh "$tests_dir"/test_*.ps1; do
-    [[ -f "$file" ]] || continue
-    base="${file##*/}"
-    if [[ "${SCRIPT_TESTS_INCLUDE_NONHERMETIC:-0}" != 1 && "$nonhermetic" == *" $base "* ]]; then
-      echo "SKIP: $base — non-hermetic (its state escapes a temp dir); runs with SCRIPT_TESTS_INCLUDE_NONHERMETIC=1"
-      continue
-    fi
-    found+=("$file")
+    [[ ! -f "$file" ]] || found+=("$file")
   done
   if (( ${#found[@]} == 0 )); then
     echo "SCRIPT_TEST_TOTAL_SECONDS=$((SECONDS - suite_started))"
@@ -1718,26 +1646,6 @@ landing_diff_touches() {
 }
 
 # ---- PR opening ------------------------------------------------------------
-require_pr_title_body() {
-  local cmd="$1" title="$2" body="$3" body_file="$4"
-  if [[ -z "$title" ]]; then
-    echo "$cmd: missing required --title \"<text>\"" >&2
-    return 1
-  fi
-  if [[ -n "$body" && -n "$body_file" ]]; then
-    echo "$cmd: --body and --body-file are mutually exclusive — pass exactly one" >&2
-    return 1
-  fi
-  if [[ -z "$body" && -z "$body_file" ]]; then
-    echo "$cmd: missing required --body \"<text>\" or --body-file <path>" >&2
-    return 1
-  fi
-  if [[ -n "$body_file" && ! -f "$body_file" ]]; then
-    echo "$cmd: --body-file not found: $body_file" >&2
-    return 1
-  fi
-}
-
 require_gh() {
   command -v gh >/dev/null 2>&1 || {
     echo "gh CLI not found in PATH" >&2
@@ -1745,17 +1653,15 @@ require_gh() {
   }
 }
 
+# Empty when origin is not a github.com URL.
 repo_slug() {
   local url
   url="$(git -C "$ROOT" config --get remote.origin.url)"
-  if [[ "$url" =~ ^git@github.com:([^/]+)/([^/.]+)(\.git)?$ ]]; then
-    echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
-  elif [[ "$url" =~ ^https?://github.com/([^/]+)/([^/.]+)(\.git)?$ ]]; then
-    echo "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}"
-  else
-    echo ""
-  fi
+  if [[ "$url" =~ ^(git@github.com:|https?://github.com/)([^/]+/[^/.]+)(\.git)?$ ]]; then echo "${BASH_REMATCH[2]}"; fi
 }
+
+# The commit GitHub has at <branch>; empty when it has no such branch.
+remote_tip() { git -C "$1" ls-remote origin "refs/heads/$2" | cut -f1; }
 
 # PRs are opened from the minted task branch, never the bare agent-N slot branch: --head "agent-2"
 # finds nothing (or, worse, a stale PR someone once opened from the slot itself). Callers pass
@@ -1810,7 +1716,19 @@ parse_pr_flags() {
         return 1 ;;
     esac
   done
-  require_pr_title_body "$cmd" "$PR_TITLE" "$PR_BODY" "$PR_BODY_FILE" || return 1
+  if [[ -z "$PR_TITLE" ]]; then
+    echo "$cmd: missing required --title \"<text>\"" >&2
+    return 1
+  elif [[ -n "$PR_BODY" && -n "$PR_BODY_FILE" ]]; then
+    echo "$cmd: --body and --body-file are mutually exclusive — pass exactly one" >&2
+    return 1
+  elif [[ -z "$PR_BODY$PR_BODY_FILE" ]]; then
+    echo "$cmd: missing required --body \"<text>\" or --body-file <path>" >&2
+    return 1
+  elif [[ -n "$PR_BODY_FILE" && ! -f "$PR_BODY_FILE" ]]; then
+    echo "$cmd: --body-file not found: $PR_BODY_FILE" >&2
+    return 1
+  fi
   require_no_negated_close "$cmd"
 }
 
@@ -1831,7 +1749,6 @@ push_and_open_pr() {
   local repo_path="$1" slot="$2" base_branch="$3" task_branch="$4"
 
   git -C "$repo_path" push -u origin "$slot:refs/heads/$task_branch" >/dev/null
-  git -C "$ROOT" fetch origin "$base_branch" >/dev/null 2>&1 || true
 
   local existing
   existing="$(gh pr list --head "$task_branch" --base "$base_branch" --state open --json url --jq '.[0].url' 2>/dev/null || true)"
@@ -1924,7 +1841,7 @@ cmd_submit() {
 # ---- Merge gate journal ------------------------------------------------------
 # Stdout is bound to the launching session; the journal is not. Any agent can
 # render a merge it did not start, and the phase timings are the profiling data.
-MERGE_RUNS_DIR="${WORKTREE_POOL_MERGE_RUNS_DIR:-$ROOT/.worktree-pool/merge-runs}"
+MERGE_RUNS_DIR="$ROOT/.worktree-pool/merge-runs"
 
 # Wall-clock budgets in seconds. PROVISIONAL — placeholders until real gate runs
 # are collected; over-budget only ever warns, because a slow gate that still
@@ -1954,7 +1871,7 @@ MERGE_RUN_START=0
 MERGE_PHASE=""
 MERGE_PHASE_START=0
 
-# Journal fields omit quotes, backslashes and control characters.
+# Journal values omit quotes, backslashes and control characters.
 json_scrub() {
   local scrubbed="${!1}"
   scrubbed="${scrubbed//\"/}"
@@ -1975,12 +1892,9 @@ journal_event() {
   local now stamp line field frag="" kv key val
   printf -v now '%(%s)T' -1
   TZ=UTC printf -v stamp '%(%Y-%m-%dT%H:%M:%SZ)T' "$now"
-  json_scrub event
-  json_scrub phase
   for kv in "$@"; do
     key="${kv%%=*}"
     val="${kv#*=}"
-    json_scrub key
     if [[ "$val" =~ ^-?[0-9]+$ ]]; then
       printf -v field ',"%s":%s' "$key" "$val"
     else
@@ -2100,7 +2014,7 @@ END {
     if (!oneline) print "  (journal empty)"
     exit
   }
-  if (openPhase != "" && nowEpoch > 0 && startEpoch > 0) openElapsed = (nowEpoch - startEpoch) - openAt
+  openElapsed = nowEpoch - startEpoch - openAt
   # One line, live runs only: the dashboard wants "what is this slot doing now".
   if (oneline) {
     if (openPhase == "" || ended) exit
@@ -2112,9 +2026,8 @@ END {
   }
   hdr = slot " merge -> " base "   started " startTs
   if (ended) hdr = hdr "   " runStatus " in " fmt(runSec)
-  else if (nowEpoch > 0 && startEpoch > 0) hdr = hdr "   RUNNING " fmt(nowEpoch - startEpoch)
+  else hdr = hdr "   RUNNING " fmt(nowEpoch - startEpoch)
   print hdr
-  warned = 0
   for (i = 1; i <= n; i++) {
     p = order[i]
     line = sprintf("  %s  %-12s %8s", (stat[p] == "failed") ? "XX" : "ok", p, fmt(sec[p]))
@@ -2125,11 +2038,10 @@ END {
     if (p in note) line = line "   " note[p]
     print line
   }
-  if (openPhase != "" && nowEpoch > 0 && startEpoch > 0) {
-    elapsed = openElapsed
-    line = sprintf("  >>  %-12s %8s   OPEN", openPhase, fmt(elapsed))
-    if (openBudget > 0 && elapsed > openBudget) {
-      line = line sprintf(" - OVER BUDGET %s (%s)", fmt(openBudget), pct(elapsed, openBudget))
+  if (openPhase != "") {
+    line = sprintf("  >>  %-12s %8s   OPEN", openPhase, fmt(openElapsed))
+    if (openBudget > 0 && openElapsed > openBudget) {
+      line = line sprintf(" - OVER BUDGET %s (%s)", fmt(openBudget), pct(openElapsed, openBudget))
       warned++
     }
     else if (openBudget > 0) line = line sprintf(" - budget %s", fmt(openBudget))
@@ -2141,14 +2053,10 @@ END {
 }
 '
 
-# Empty unless a phase-start is the last event — i.e. a phase is still open.
+# Empty unless a phase is still open.
 merge_journal_open_phase() {
-  local last
-  last="$(grep -E '"event":"phase-(start|end)"|"event":"run-end"' "$1" 2>/dev/null | tail -n 1 || true)"
-  case "$last" in
-    *'"event":"phase-start"'*) printf '%s' "$last" | sed -n 's/.*"phase":"\([^"]*\)".*/\1/p' ;;
-    *) printf '' ;;
-  esac
+  grep -E '"event":"(phase-start|phase-end|run-end)"' "$1" 2>/dev/null | tail -n 1 \
+    | sed -n 's/.*"event":"phase-start","phase":"\([^"]*\)".*/\1/p' || true
 }
 
 merge_journal_render() {
@@ -2173,7 +2081,7 @@ merge_journal_for_slot() {
   local slot="$1" ldir journal
   ldir="$(lock_dir_for "$slot")"
   journal="$(cat "$ldir/merge_run" 2>/dev/null || true)"
-  if [[ -z "$journal" || ! -f "$journal" ]]; then
+  if [[ ! -f "$journal" ]]; then
     journal="$(ls -1t "$MERGE_RUNS_DIR/$slot-"*.jsonl 2>/dev/null | head -n 1 || true)"
   fi
   printf '%s' "$journal"
@@ -2182,7 +2090,7 @@ merge_journal_for_slot() {
 cmd_merge_progress() {
   local slot="$1" mode="${2:-}" journal path open_phase log age
   journal="$(merge_journal_for_slot "$slot")"
-  if [[ -z "$journal" || ! -f "$journal" ]]; then
+  if [[ ! -f "$journal" ]]; then
     [[ "$mode" == "--oneline" ]] || echo "merge-progress: no merge run recorded for $slot."
     return 0
   fi
@@ -2216,7 +2124,7 @@ REMOTE_PROOF_WORKFLOW="headless-suite.yml"
 REMOTE_NO_RUN_SECONDS="${WORKTREE_POOL_REMOTE_NO_RUN_SECONDS:-120}"
 REMOTE_QUEUED_SECONDS="${WORKTREE_POOL_REMOTE_QUEUED_SECONDS:-180}"
 # Coupled to timeout-minutes in .github/workflows/headless-suite.yml: the hosted job may run this long.
-REMOTE_RUN_SECONDS="${WORKTREE_POOL_REMOTE_RUN_SECONDS:-1200}"
+REMOTE_RUN_SECONDS=1200
 REMOTE_POLL_SECONDS="${WORKTREE_POOL_REMOTE_POLL_SECONDS:-15}"
 
 # Prints "<state><US><description><US><target_url>" — US (\x1f), since tab-splitting collapses an empty
@@ -2282,13 +2190,9 @@ verified_remote_status() {
 }
 
 accept_remote_proof() {
-  local slot="$1" sha="$2" tree="$3"
-  local evidence ldir
+  local slot="$1" sha="$2" tree="$3" evidence
   evidence="$(verified_remote_status "$sha" "$REMOTE_PROOF_CONTEXT" "tree=$tree")" || { echo "$evidence"; return 1; }
-  ldir="$(lock_dir_for "$slot")"
-  mkdir -p "$ldir"
-  printf '%s\n' "$tree" > "$ldir/tested_tree"
-  write_tested_scope "$ldir" "$tree" "remote-run" "$tree" "$evidence"
+  record_proof "$slot" "$tree" "remote-run" "$tree" "$evidence"
 }
 
 accept_remote_resharper_proof() {
@@ -2298,6 +2202,13 @@ accept_remote_resharper_proof() {
   record_resharper_proof "$slot" "$path" "$base_ref"
 }
 
+# Names a refusal for the GATE trailer; one with no reason takes the phase it died in.
+GATE_REASON=""
+gate_refuse() {
+  GATE_REASON="$1"
+  echo "merge: $2" >&2
+}
+
 # Liveness-based wait: the two statuses are the verdicts, run liveness only says whether they are coming.
 # The run is read BEFORE the statuses so a run that completes between the reads has already posted.
 wait_for_remote_verdict() {
@@ -2305,27 +2216,19 @@ wait_for_remote_verdict() {
   local started=$SECONDS phase_status="" phase_since=$SECONDS
   local run run_status run_id context status state description url owed named run_ref=""
   while :; do
-    if ! run="$(remote_run "$sha" "$run_ref")"; then
-      GATE_REASON=gh
-      echo "merge: could not ask GitHub about $sha — no remote proof; not merging." >&2
-      return 1
-    fi
+    run="$(remote_run "$sha" "$run_ref")" || { gate_refuse gh "could not ask GitHub about $sha — no remote proof; not merging."; return 1; }
     IFS=$'\t' read -r run_status run_id <<< "$run"
     owed="" named=""
     for context in "$REMOTE_PROOF_CONTEXT" "$REMOTE_RESHARPER_CONTEXT"; do
-      if ! status="$(remote_status "$sha" "$context")"; then
-        GATE_REASON=gh
-        echo "merge: could not ask GitHub about $sha — no remote proof; not merging." >&2
-        return 1
-      fi
+      status="$(remote_status "$sha" "$context")" || { gate_refuse gh "could not ask GitHub about $sha — no remote proof; not merging."; return 1; }
       IFS=$'\x1f' read -r state description url <<< "$status"
       case "$state" in
         success) ;;
         failure|error)
-          GATE_REASON=failure
-          [[ "$state" == failure ]] || GATE_REASON=hosted-error
           [[ -n "$run_id" ]] || run_id="$(run_id_from_url "$url")"
-          echo "merge: $context on $sha is '$state' ($description) — not merging." >&2
+          local reason=hosted-error
+          [[ "$state" != failure ]] || reason=failure
+          gate_refuse "$reason" "$context on $sha is '$state' ($description) — not merging."
           echo "  Run: $url" >&2
           echo "  Red tests or ratchet findings: fix, 'revise', re-run merge. A run that died before the suite started (runner/infra):" >&2
           echo "  'gh run rerun $run_id' re-posts both verdicts on the same commit; then re-run 'merge $slot --remote'." >&2
@@ -2344,31 +2247,26 @@ wait_for_remote_verdict() {
       run_ref="$named"
       continue
     fi
-    state="$owed"
     [[ "$run_status" == "$phase_status" ]] || { phase_status="$run_status"; phase_since=$SECONDS; }
     case "$run_status" in
       in_progress)
         if (( SECONDS - phase_since > REMOTE_RUN_SECONDS )); then
-          GATE_REASON=no-verdict
-          echo "merge: headless-suite run $run_id has been in progress over ${REMOTE_RUN_SECONDS}s with no verdict — not merging. 'gh run cancel $run_id', then 'gh run rerun $run_id'." >&2
+          gate_refuse no-verdict "headless-suite run $run_id has been in progress over ${REMOTE_RUN_SECONDS}s with no verdict — not merging. 'gh run cancel $run_id', then 'gh run rerun $run_id'."
           return 1
         fi ;;
       queued|requested|waiting|pending)
         if (( SECONDS - phase_since > REMOTE_QUEUED_SECONDS )); then
-          GATE_REASON=no-verdict
-          echo "merge: headless-suite run $run_id has sat queued over ${REMOTE_QUEUED_SECONDS}s — not merging. Re-run 'merge $slot --remote' to keep waiting, or pin the local run with 'merge $slot -- -Mode Both -ScopeType Workspace'." >&2
+          gate_refuse no-verdict "headless-suite run $run_id has sat queued over ${REMOTE_QUEUED_SECONDS}s — not merging. Re-run 'merge $slot --remote' to keep waiting, or pin the local run with 'merge $slot -- -Mode Both -ScopeType Workspace'."
           return 1
         fi ;;
       *)
-        if [[ "$state" == "pending" ]]; then
-          GATE_REASON=hosted-error
-          echo "merge: a merge-proof status on $sha is pending but no headless-suite run is live — no verdict is coming; not merging." >&2
+        if [[ "$owed" == "pending" ]]; then
+          gate_refuse hosted-error "a merge-proof status on $sha is pending but no headless-suite run is live — no verdict is coming; not merging."
           echo "  'gh run rerun ${run_id:-<run-id>}' (or 'gh workflow run $REMOTE_PROOF_WORKFLOW --ref $task_branch'), then re-run 'merge $slot --remote'." >&2
           return 1
         fi
         if (( SECONDS - started > REMOTE_NO_RUN_SECONDS )); then
-          GATE_REASON=no-verdict
-          echo "merge: no headless-suite run exists for $sha ${REMOTE_NO_RUN_SECONDS}s after the gate asked for one — not merging." >&2
+          gate_refuse no-verdict "no headless-suite run exists for $sha ${REMOTE_NO_RUN_SECONDS}s after the gate asked for one — not merging."
           echo "  'gh workflow run $REMOTE_PROOF_WORKFLOW --ref $task_branch', then re-run 'merge $slot --remote'." >&2
           return 1
         fi ;;
@@ -2380,17 +2278,15 @@ wait_for_remote_verdict() {
 # Causes a hosted run for the landing commit unless a verdict is already there or coming, then waits.
 run_remote_for_proof() {
   local slot="$1" path="$2" sha="$3" task_branch="$4"
-  local remote_tip run status
-  remote_tip="$(git -C "$path" ls-remote origin "refs/heads/$task_branch" | cut -f1)"
-  if [[ "$remote_tip" != "$sha" ]]; then
+  local tip run status
+  # An assignment, so a failed ls-remote stops the gate instead of pushing.
+  tip="$(remote_tip "$path" "$task_branch")"
+  if [[ "$tip" != "$sha" ]]; then
     echo "Pushing landing commit $sha to $task_branch — the push starts the hosted headless suite."
     git -C "$path" push origin "$slot:refs/heads/$task_branch"
   else
-    if ! run="$(remote_run "$sha")" || ! status="$(remote_status "$sha" "$REMOTE_PROOF_CONTEXT")"; then
-      GATE_REASON=gh
-      echo "merge: could not ask GitHub about $sha — no remote proof; not merging." >&2
-      return 1
-    fi
+    run="$(remote_run "$sha")" && status="$(remote_status "$sha" "$REMOTE_PROOF_CONTEXT")" \
+      || { gate_refuse gh "could not ask GitHub about $sha — no remote proof; not merging."; return 1; }
     run="${run%%$'\t'*}"
     if [[ "${status%%$'\x1f'*}" == "absent" && ( "$run" == "none" || "$run" == "completed" ) ]]; then
       echo "Landing commit $sha is already on $task_branch with no verdict — dispatching the hosted headless suite."
@@ -2561,9 +2457,6 @@ run_merge_gate() {
   return "$turn_rc"
 }
 
-# A refusal site names its reason here; any other refusal is named by the phase it died in.
-GATE_REASON=""
-
 gate_trailer() {
   [[ "$BASHPID" == "$MERGE_JOURNAL_PID" ]] || return 0
   if [[ "$1" -eq 0 ]]; then echo "GATE=merged"; else echo "GATE=refused:${GATE_REASON:-${MERGE_PHASE:-preflight}}"; fi
@@ -2588,10 +2481,6 @@ merge_gate() {
   path="$(slot_path "$slot")"
   task_branch="$(task_branch_for "$slot")"
   base_branch="${base_ref#origin/}"
-  if [[ -z "$task_branch" ]]; then
-    echo "merge: no task branch known for $slot (no lease/task_branch)." >&2
-    return 1
-  fi
 
   local pr
   pr="$(pr_number_for_pushed_head "$task_branch" "$base_branch")"
@@ -2615,8 +2504,7 @@ merge_gate() {
     merge_journal_note "$base_ref moved - integrating"
     if ! git -C "$path" merge --no-edit "$base_ref"; then
       git -C "$path" merge --abort || true
-      GATE_REASON=conflict
-      echo "merge: conflict merging $base_ref into $slot — resolve in the worktree," >&2
+      gate_refuse conflict "conflict merging $base_ref into $slot — resolve in the worktree,"
       echo "  'revise' to test+push, then re-run merge." >&2
       merge_journal_note "conflict merging $base_ref"
       return 1
@@ -2635,7 +2523,7 @@ merge_gate() {
   local current_tree proof_tree landing_sha delta="none"
   current_tree="$(git -C "$path" rev-parse "$slot^{tree}")"
   landing_sha="$(git -C "$path" rev-parse "$slot")"
-  proof_tree="$(verified_proof_tree "$slot")"
+  proof_tree="$(proof_field "$slot" tree)"
   if [[ -n "$proof_tree" && "$proof_tree" == "$current_tree" ]]; then
     delta="proven"
   elif [[ -n "$proof_tree" ]]; then
@@ -2675,7 +2563,7 @@ merge_gate() {
     *)
       if [[ -n "$remote_reason" ]]; then
         :
-      elif [[ "$(git -C "$path" ls-remote origin "refs/heads/$task_branch" | cut -f1)" != "$landing_sha" ]]; then
+      elif [[ "$(remote_tip "$path" "$task_branch")" != "$landing_sha" ]]; then
         remote_reason="no remote proof: landing commit $landing_sha is not on GitHub yet"
       elif remote_reason="$(accept_remote_proof "$slot" "$landing_sha" "$current_tree")"; then
         echo "Landing commit $landing_sha carries a green $REMOTE_PROOF_CONTEXT status for tree $current_tree — remote proof, skipping the run."
@@ -2714,8 +2602,7 @@ merge_gate() {
       esac
     fi
     if [[ "$remote" -eq 1 && "$github_diff_rc" -eq 0 ]]; then
-      GATE_REASON=github
-      echo "merge: --remote refused — the landing diff touches .github/, so this merge needs the local run." >&2
+      gate_refuse github "--remote refused — the landing diff touches .github/, so this merge needs the local run."
       return 1
     elif [[ "$remote" -eq 1 ]]; then
       # A comment-only delta's usual refresh is a local smoke boot, so on the hosted path it is a code delta.
@@ -2731,22 +2618,18 @@ merge_gate() {
       echo "C# comment/whitespace-only delta since fully-tested tree $proof_tree — compile-level smoke refresh."
       merge_phase_begin tests
       merge_journal_note "comment-only delta - EditMode smoke refresh"
-      clear_run_summary "$path"
       cmd_run_tests_clean "$slot" -Mode EditMode -ScopeType Smoke
       extend_proof "$slot" "$current_tree" "inherit-smoke" "$proof_tree"
-    elif [[ -n "$proof_tree" ]]; then
-      echo "Code delta since fully-tested tree $proof_tree — running the full suite before merge."
-      merge_phase_begin tests
-      merge_journal_note "code delta since proof - full suite"
-      run_tests_for_proof "$slot" "$path" "${test_args[@]}"
     else
-      echo "No full-suite proof for tree $current_tree — running the full suite before merge."
+      local why="No full-suite proof for tree $current_tree"
+      [[ -z "$proof_tree" ]] || why="Code delta since fully-tested tree $proof_tree"
+      echo "$why — running the full suite before merge."
       merge_phase_begin tests
-      merge_journal_note "no proof for landing tree - full suite"
+      merge_journal_note "$why - full suite"
       run_tests_for_proof "$slot" "$path" "${test_args[@]}"
     fi
   fi
-  if [[ "$(verified_proof_tree "$slot")" != "$current_tree" ]]; then
+  if [[ "$(proof_field "$slot" tree)" != "$current_tree" ]]; then
     echo "merge: no full-coverage proof for landing tree $current_tree (scoped gate args?); not merging." >&2
     return 1
   fi
@@ -2754,15 +2637,14 @@ merge_gate() {
   local ratchet_reason="${remote_reason:-no remote proof: landing commit $landing_sha is not on GitHub yet}" hosted_ratchet=0
   if resharper_proof_matches "$slot" "$path" "$base_ref"; then
     echo "Tree already passed the ReSharper ratchet against $base_ref — skipping re-run."
-  elif [[ "$github_diff_rc" -ne 0 && "$(git -C "$path" ls-remote origin "refs/heads/$task_branch" | cut -f1)" == "$landing_sha" ]] \
+  elif [[ "$github_diff_rc" -ne 0 && "$(remote_tip "$path" "$task_branch")" == "$landing_sha" ]] \
     && ratchet_reason="$(accept_remote_resharper_proof "$slot" "$path" "$landing_sha" "$base_ref")"; then
     echo "Landing commit $landing_sha carries a green $REMOTE_RESHARPER_CONTEXT status for this tree and base — hosted ratchet accepted, no local ratchet run."
     merge_journal_note "hosted ratchet accepted on the landing commit"
     hosted_ratchet=1
   elif [[ "$remote" -eq 1 && "$base_ref" == origin/main && "$ratchet_reason" == *" stamps baseTree "* ]]; then
     # The hosted ratchet stamps the main it fetched; another baseTree means main moved since.
-    GATE_REASON=base-moved
-    echo "merge: $ratchet_reason; base moved during the merge gate — re-run 'merge $slot --remote'." >&2
+    gate_refuse base-moved "$ratchet_reason; base moved during the merge gate — re-run 'merge $slot --remote'."
     return 1
   elif [[ "$remote" -eq 1 ]]; then
     echo "merge: $ratchet_reason; the hosted path runs no local ReSharper ratchet — not merging." >&2
@@ -2791,8 +2673,7 @@ merge_gate() {
   merge_phase_begin base-recheck
   git -C "$path" fetch origin "$base_branch"
   if ! git -C "$path" merge-base --is-ancestor "$base_ref" "$slot"; then
-    GATE_REASON=base-moved
-    echo "merge: base moved during the merge gate — re-run 'merge $slot'." >&2
+    gate_refuse base-moved "base moved during the merge gate — re-run 'merge $slot'."
     return 1
   fi
 
@@ -2801,15 +2682,14 @@ merge_gate() {
   # Before the merge: once merged, a failed write would leave an uninstructed merge off the digest.
   if [[ "$AUTHORIZED_BY" == class ]]; then
     if ! gh pr edit "$pr" --add-label "$AUTO_MERGED_LABEL" >/dev/null; then
-      GATE_REASON=gh
-      echo "merge: could not label PR #$pr $AUTO_MERGED_LABEL, which a class merge needs — not merging." >&2
+      gate_refuse gh "could not label PR #$pr $AUTO_MERGED_LABEL, which a class merge needs — not merging."
       return 1
     fi
     merge_journal_note "labelled $AUTO_MERGED_LABEL"
   fi
   local attempt merged=0
   for attempt in 1 2 3 4 5; do
-    # --admin: main's ruleset requires land-check, which always fails a scripts/ or .github/ diff.
+    # --admin: the gate's own checks stand in for the statuses main's ruleset requires.
     if gh pr merge "$pr" --squash --admin --delete-branch=false --match-head-commit "$landing_sha"; then
       merged=1
       break
@@ -2819,8 +2699,7 @@ merge_gate() {
     sleep 3
   done
   if [[ "$merged" -ne 1 ]]; then
-    GATE_REASON=gh
-    echo "merge: gh pr merge failed for PR #$pr after 5 attempts." >&2
+    gate_refuse gh "gh pr merge failed for PR #$pr after 5 attempts."
     return 1
   fi
   echo ""
@@ -2917,7 +2796,14 @@ LAND_ATTEMPTS=3
 # The refusals a fresh merge gate attempt can clear.
 LAND_TRANSIENT=" base-moved no-verdict hosted-error gh "
 
-trailer_value() { record_field <(printf '%s\n' "$2") "$1"; }
+# Sets the caller's owed, instruction, review, unresolved and after.
+read_land_facts() {
+  local facts key
+  facts="$(GITHUB_REPOSITORY="$(repo_slug)" bash "$SCRIPT_DIR/drain_pick.sh" land-facts "$1")" || return 1
+  for key in OWED INSTRUCTION REVIEW UNRESOLVED AFTER; do
+    printf -v "${key,,}" '%s' "$(record_field <(printf '%s\n' "$facts") "$key")"
+  done
+}
 
 # <commit> covers <tree>: merged with <base_ref>, it gives <tree> or an inert delta from it.
 commit_covers() {
@@ -2937,18 +2823,15 @@ CLASS_REVIEW=0
 AUTHORIZED_BY=""
 
 gate_authorize() {
-  local path="$1" slot="$2" pr="$3" base_ref="$4" facts tree instruction review
-  if ! facts="$(GITHUB_REPOSITORY="$(repo_slug)" bash "$SCRIPT_DIR/drain_pick.sh" land-facts "$pr")"; then
-    GATE_REASON=gh
-    echo "merge: could not read PR #$pr's facts ('drain_pick.sh land-facts $pr') — not merging." >&2
+  local path="$1" slot="$2" pr="$3" base_ref="$4" tree owed instruction review unresolved after
+  if ! read_land_facts "$pr"; then
+    gate_refuse gh "could not read PR #$pr's facts ('drain_pick.sh land-facts $pr') — not merging."
     return 1
   fi
   tree="$(git -C "$path" rev-parse "$slot^{tree}")"
-  instruction="$(trailer_value INSTRUCTION "$facts")"
-  review="$(trailer_value REVIEW "$facts")"
-  CLASS_OWED="$(trailer_value OWED "$facts")"
+  CLASS_OWED="$owed"
   CLASS_REVIEW=0
-  if [[ "$review" == "completed "* && "$(trailer_value UNRESOLVED "$facts")" == 0 ]] \
+  if [[ "$review" == "completed "* && "$unresolved" == 0 ]] \
     && commit_covers "$path" "${review#completed }" "$base_ref" "$tree"; then
     CLASS_REVIEW=1
   fi
@@ -2964,8 +2847,7 @@ gate_authorize() {
     AUTHORIZED_BY=class
     return 0
   fi
-  GATE_REASON=unauthorized
-  echo "merge: no recorded instruction covers landing tree $tree (instruction: ${instruction:-unread}) — not merging." >&2
+  gate_refuse unauthorized "no recorded instruction covers landing tree $tree (instruction: ${instruction:-unread}) — not merging."
   echo "  On the user's word (a bare 'merge' is enough), 'drain_pick.sh instruct $pr', then re-run 'land $pr'." >&2
   return 1
 }
@@ -2988,19 +2870,17 @@ class_verdict() {
 
 gate_class() {
   local slot="$1" scripts_rc="$2" github_rc="$3" hosted_ratchet="$4" hosted=0 class
-  [[ "$(tested_scope_field "$slot" kind || true)" == remote-run && "$hosted_ratchet" -eq 1 ]] && hosted=1
+  [[ "$(proof_field "$slot" kind)" == remote-run && "$hosted_ratchet" -eq 1 ]] && hosted=1
   class="$(class_verdict "$CLASS_OWED" "$scripts_rc" "$github_rc" "$hosted" "$CLASS_REVIEW")"
   echo "CLASS=$class"
   merge_journal_note "class $class"
   [[ "$AUTHORIZED_BY" == class && "$class" != in ]] || return 0
-  GATE_REASON=unauthorized
-  echo "merge: no recorded instruction covers the landing tree, and it is outside the auto-merge class ($class) — not merging." >&2
+  gate_refuse unauthorized "no recorded instruction covers the landing tree, and it is outside the auto-merge class ($class) — not merging."
   return 1
 }
 
 LAND_REASON=""
 LAND_BRANCH=""
-LAND_SLOT=""
 
 land_refuse() {
   LAND_REASON="$1"
@@ -3018,8 +2898,8 @@ slot_table() {
 
 # Checks needing no slot. Sets LAND_BRANCH.
 land_preflight() {
-  local pr="$1" view state base head draft cross facts owed instruction unresolved after slot lease branch
-  LAND_REASON="" LAND_BRANCH="" LAND_SLOT=""
+  local pr="$1" view state base head draft cross owed instruction review unresolved after slot lease branch
+  LAND_REASON="" LAND_BRANCH=""
   if ! view="$(gh pr view "$pr" --json state,baseRefName,headRefName,isDraft,isCrossRepository \
     --jq '[.state, .baseRefName, .headRefName, .isDraft, .isCrossRepository] | @tsv')"; then
     land_refuse gh "could not read PR #$pr from GitHub"
@@ -3033,14 +2913,7 @@ land_preflight() {
     land_refuse head-branch "PR #$pr's head $head is not a task/* branch of this repository"
     return 1
   fi
-  if ! facts="$(GITHUB_REPOSITORY="$(repo_slug)" bash "$SCRIPT_DIR/drain_pick.sh" land-facts "$pr")"; then
-    land_refuse gh "'drain_pick.sh land-facts $pr' failed"
-    return 1
-  fi
-  owed="$(trailer_value OWED "$facts")"
-  instruction="$(trailer_value INSTRUCTION "$facts")"
-  unresolved="$(trailer_value UNRESOLVED "$facts")"
-  after="$(trailer_value AFTER "$facts")"
+  read_land_facts "$pr" || { land_refuse gh "'drain_pick.sh land-facts $pr' failed"; return 1; }
   case "$owed" in
     absent|none|discharged) ;;
     open|malformed) land_refuse "owed-$owed" "PR #$pr's owed-local checklist is $owed"; return 1 ;;
@@ -3074,9 +2947,8 @@ land_preflight() {
 land_borrow() {
   local pr="$1"
   borrow_slot "land-$pr" || { land_refuse no-free-slot "no free slot (land never reclaims a stale one)"; return 1; }
-  LAND_SLOT="$BORROWED_SLOT"
-  printf '%s\n' "$LAND_BRANCH" > "$(lock_dir_for "$LAND_SLOT")/task_branch"
-  echo "land: PR #$pr on $LAND_SLOT ($LAND_BRANCH)." >&2
+  printf '%s\n' "$LAND_BRANCH" > "$(lock_dir_for "$BORROWED_SLOT")/task_branch"
+  echo "land: PR #$pr on $BORROWED_SLOT ($LAND_BRANCH)." >&2
 }
 
 # Runs under the slot's .merge lock. Proof records are dropped so every attempt proves on the hosted path.
@@ -3084,7 +2956,7 @@ land_gate() {
   local slot="$1" branch="$2" path ldir
   path="$(slot_path "$slot")"
   ldir="$(lock_dir_for "$slot")"
-  rm -f "$ldir/tested_tree" "$ldir/tested_scope" "$ldir/resharper_proof"
+  rm -f "$ldir/tested_scope" "$ldir/resharper_proof"
   if ! { git -C "$path" fetch -q origin "refs/heads/$branch" && git -C "$path" checkout -q "$slot" \
     && git -C "$path" reset -q --hard FETCH_HEAD && git -C "$path" clean -fdq; }; then
     echo "land: could not check out $branch in $slot." >&2
@@ -3097,7 +2969,7 @@ land_gate() {
 # Waits for the new run's own status: a retry before it would read the errored one.
 land_redispatch() {
   local branch="$1" sha before now deadline
-  sha="$(git -C "$ROOT" ls-remote origin "refs/heads/$branch" | cut -f1)"
+  sha="$(remote_tip "$ROOT" "$branch")"
   [[ -n "$sha" ]] && before="$(remote_status "$sha" "$REMOTE_PROOF_CONTEXT")" || return 1
   echo "land: re-dispatching the hosted headless suite on $branch." >&2
   gh workflow run "$REMOTE_PROOF_WORKFLOW" --ref "$branch" >&2 || return 1
@@ -3122,7 +2994,7 @@ cmd_land() {
   for (( attempt = 1; attempt <= LAND_ATTEMPTS; attempt++ )); do
     class=""
     if land_preflight "$pr" && land_borrow "$pr"; then
-      slot="$LAND_SLOT"
+      slot="$BORROWED_SLOT"
       # The gate's trailers are land's to print, once, after the last attempt.
       { with_flock "$LOCK_ROOT/$slot.merge" 0 \
           "land: a merge gate is already running on $slot — follow it with 'merge-progress $slot'." \
@@ -3182,7 +3054,7 @@ cmd_land_check() {
   local pr="${1:-}"
   [[ $# -eq 1 && "$pr" =~ ^[1-9][0-9]*$ ]] || { echo "land-check requires <pr>" >&2; return 1; }
   require_gh || return 1
-  local sha view state base draft branch cross facts owed instruction unresolved after tree context proof_rc=0
+  local sha view state base draft branch cross owed instruction review unresolved after tree context proof_rc=0
   sha="$(gh pr view "$pr" --json headRefOid --jq .headRefOid)" && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] \
     || { echo "land-check: could not read PR #$pr's head from GitHub." >&2; return 1; }
   echo "SHA=$sha"
@@ -3201,14 +3073,7 @@ cmd_land_check() {
   [[ "$cross" == false ]] || { land_check_verdict failure fork; return 1; }
   [[ "$base" == main ]] || { land_check_verdict failure base; return 1; }
   [[ "$draft" == false ]] || { land_check_verdict failure draft; return 1; }
-  if ! facts="$(GITHUB_REPOSITORY="$(repo_slug)" bash "$SCRIPT_DIR/drain_pick.sh" land-facts "$pr")"; then
-    land_check_verdict pending facts
-    return 1
-  fi
-  owed="$(trailer_value OWED "$facts")"
-  instruction="$(trailer_value INSTRUCTION "$facts")"
-  unresolved="$(trailer_value UNRESOLVED "$facts")"
-  after="$(trailer_value AFTER "$facts")"
+  read_land_facts "$pr" || { land_check_verdict pending facts; return 1; }
   [[ "$unresolved" =~ ^[0-9]+$ ]] || { land_check_verdict pending facts; return 1; }
   [[ "$unresolved" -eq 0 ]] || { land_check_verdict pending unresolved; return 1; }
   case "$after" in
@@ -3587,13 +3452,8 @@ cmd_revise() {
     shift
   fi
 
-  local test_args=()
-  if [[ ${1:-} == "--" ]]; then
-    shift
-    test_args=("$@")
-  elif [[ $# -gt 0 ]]; then
-    test_args=("$@")
-  fi
+  [[ ${1:-} != "--" ]] || shift
+  local test_args=("$@")
 
   local path task_branch
   path="$(slot_path "$slot")"

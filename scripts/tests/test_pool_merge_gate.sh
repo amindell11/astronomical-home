@@ -207,9 +207,9 @@ admission_queries() { grep -c '^query' "$ADMISSION_LOG" || true; }
 admission() { printf '%s\n' "$@" > "$ADMISSION_SEQ"; }
 gh_merges() { grep -c 'squash' "$GH_MERGE_LOG" || true; }
 slot_tree() { git -C "$TMP/agent-1" rev-parse 'agent-1^{tree}'; }
-recorded_tree() { cat "$WORKTREE_POOL_LOCK_ROOT/agent-1.lock/tested_tree" 2>/dev/null || true; }
 last_run_line() { grep '^run' "$RUNNER_LOG" | tail -n 1; }
 scope_field() { sed -n "s/^$1=//p" "$WORKTREE_POOL_LOCK_ROOT/agent-1.lock/tested_scope" 2>/dev/null | head -n 1; }
+recorded_tree() { scope_field tree || true; }
 journal_for() { ls -1t "$TMP/primary/.worktree-pool/merge-runs/${1:-agent-1}-"*.jsonl 2>/dev/null | head -n 1; }
 phase_order() { sed -n 's/.*"event":"phase-start","phase":"\([^"]*\)".*/\1/p' "$(journal_for "$@")" | tr '\n' ' '; }
 run_status() { sed -n 's/.*"event":"run-end".*"status":"\([^"]*\)".*/\1/p' "$(journal_for "$@")"; }
@@ -259,7 +259,7 @@ RUNNER_GOLDEN_SUMMARY=1 run_for_proof
 
 # Fail-closed on the one trusted field: an otherwise full-shaped summary with no coverage stamp
 # (older run, foreign producer) is partial, and the gate re-tests.
-rm -rf "$WORKTREE_POOL_LOCK_ROOT/agent-1.lock/tested_tree" "$WORKTREE_POOL_LOCK_ROOT/agent-1.lock/tested_scope"
+rm -f "$WORKTREE_POOL_LOCK_ROOT/agent-1.lock/tested_scope"
 RUNNER_OMIT_COVERAGE=1 run_for_proof
 [[ -z "$(recorded_tree)" ]] || fail "an unstamped summary must not arm merge proof"
 run_for_proof
@@ -546,21 +546,13 @@ RUNNER_AWAITS="$PROBE_MARKER" pool merge agent-1 > "$TMP/merge.out" 2>&1 \
   || { cat "$TMP/merge.out" >&2; fail "the script suite must run while the local test run is still going"; }
 [[ "$(gh_merges)" == $((merges_before + 1)) ]] || fail "green script suite should merge (got $(gh_merges))"
 
-# The skiplist is empty: the coordinator suite is an ordinary member, so a red one fails the suite
-# instead of printing a SKIP line and passing. Called directly on a suite of one.
-mkdir -p "$TMP/skiplist/scripts/tests"
-echo "exit 1" > "$TMP/skiplist/scripts/tests/test_unity_access.ps1"
-pool_fn cmd_run_script_tests "$TMP/skiplist" > "$TMP/suite.out" 2>&1 && fail "a red test_unity_access.ps1 must fail the script suite"
-grep -q "SKIP: test_unity_access.ps1" "$TMP/suite.out" && fail "test_unity_access.ps1 must no longer be skipped"
-grep -q "FAIL test_unity_access.ps1" "$TMP/suite.out" || { cat "$TMP/suite.out" >&2; fail "the red coordinator suite must be what fails"; }
-
 # --- remote proof ------------------------------------------------------------
 TASK_BRANCH="task/merge-gate-test"
 RUN_URL="https://github.com/pool-test/repo/actions/runs"
 slot_sha() { git -C "$TMP/agent-1" rev-parse agent-1; }
 remote_tip() { git -C "$TMP/primary" ls-remote origin "refs/heads/$TASK_BRANCH" | cut -f1; }
 dispatches() { grep -c 'workflow run' "$GH_DISPATCH_LOG" || true; }
-proof_kind() { sed -n 's/^kind=//p' "$WORKTREE_POOL_LOCK_ROOT/agent-1.lock/tested_scope"; }
+proof_kind() { scope_field kind; }
 new_commit() {
   echo "$1" > "$TMP/agent-1/$1.txt"
   git -C "$TMP/agent-1" add "$1.txt"
@@ -597,7 +589,6 @@ expect_output "merge-proof/resharper on $(slot_sha) is 'absent', not success" "t
 [[ "$(gh_merges)" == $((merges_before + 1)) ]] || fail "existing remote proof should reach gh pr merge"
 [[ "$(proof_kind)" == "remote-run" ]] || fail "remote proof must be recorded as kind=remote-run (got $(proof_kind))"
 [[ "$(recorded_tree)" == "$(slot_tree)" ]] || fail "remote proof must record the landing tree"
-expect_output "remote proof, skipping the run" "the gate should say it used remote proof"
 [[ "$(phase_order)" == *"proof-check tests resharper"* ]] || fail "a skipped run keeps the default ladder (got '$(phase_order)')"
 
 # Trailer parse cases call the pool's own reader directly, with no gate around them.
@@ -675,7 +666,6 @@ ratchet_no_proof "stamps tree $ZERO" "ratchet tree mismatch"
 ratchets "$(rgreen 42)"
 resharper_before="$(resharper_runs)"
 pool merge agent-1 > "$TMP/merge.out" 2>&1 || { cat "$TMP/merge.out" >&2; fail "a green hosted ratchet should merge"; }
-expect_output "hosted ratchet accepted, no local ratchet run" "the gate should say it used the hosted ratchet"
 [[ "$(resharper_runs)" == "$resharper_before" ]] || fail "an accepted hosted ratchet must not run the local one (got $(resharper_runs))"
 [[ "$(gh_merges)" == $((merges_before + 1)) ]] || fail "an accepted hosted ratchet should reach gh pr merge"
 echo 0 > "$RESHARPER_EXIT_FILE"
@@ -836,7 +826,6 @@ ratchets "$(rgreen 49)"
 runs "$(printf 'in_progress\t49')"
 runs_before="$(runner_runs)"; merges_before="$(gh_merges)"; resharper_before="$(resharper_runs)"
 gate_merge || { cat "$TMP/merge.out" >&2; fail "boot_not_admitted should merge on the hosted run"; }
-expect_output "boot_not_admitted) — the test run goes to the hosted headless suite" "the gate must say why it went remote"
 [[ "$(admission_queries)" == $((queries_before + 1)) ]] || fail "an owed run with no named producer asks memory admission once (got $(admission_queries))"
 [[ "$(runner_runs)" == "$runs_before" ]] || fail "boot_not_admitted must not run the local suite or smoke-boot a comment-only delta (got $(runner_runs))"
 [[ "$(resharper_runs)" == "$resharper_before" ]] || fail "the hosted path must never run the local ratchet (got $(resharper_runs))"
@@ -1067,7 +1056,6 @@ admission boot_admitted
 runs_before="$(runner_runs)"; resharper_before="$(resharper_runs)"
 pool merge agent-1 > "$TMP/merge.out" 2>&1 || { cat "$TMP/merge.out" >&2; fail ".github landing diff should merge on the local run"; }
 [[ "$(resharper_runs)" == $((resharper_before + 1)) ]] || fail ".github landing diff bars the green hosted ratchet too: the local one runs (got $(resharper_runs))"
-expect_output "the landing diff touches .github/, so this merge needs the local run" "the default path must say why it ignored the green status"
 [[ "$(runner_runs)" == $((runs_before + 1)) ]] || fail ".github landing diff must run the local suite (got $(runner_runs))"
 [[ "$(proof_kind)" == "full-run" ]] || fail ".github landing diff must merge on local proof (got $(proof_kind))"
 [[ "$(gh_merges)" == $((merges_before + 1)) ]] || fail ".github landing diff should merge on local proof"

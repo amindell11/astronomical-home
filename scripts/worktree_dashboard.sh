@@ -13,12 +13,7 @@ set -euo pipefail
 # root read from inside an agent-N worktree misses the primary's locks and
 # shows occupied slots as FREE.
 ROOT="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
-if [[ -n "${BASH_SOURCE[0]:-}" ]]; then
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-else
-  SCRIPT_DIR="$(git rev-parse --show-toplevel)/scripts"
-fi
-UNITY_ACCESS_SCRIPT="$SCRIPT_DIR/unity_access.ps1"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 POOL_SCRIPT="$SCRIPT_DIR/agent_worktree_pool.sh"
 SHOW_PRS="${WORKTREE_DASHBOARD_PRS:-0}"
 DO_FETCH="${WORKTREE_DASHBOARD_FETCH:-0}"
@@ -37,23 +32,6 @@ else
   RED='' GREEN='' YELLOW='' BLUE='' CYAN='' DIM='' BOLD='' NC=''
 fi
 
-to_shell_path() {
-  local path="$1"
-
-  if [[ "$path" =~ ^[A-Za-z]:[\\/].* ]]; then
-    if command -v wslpath >/dev/null 2>&1; then
-      wslpath -u "$path"
-      return
-    fi
-    if command -v cygpath >/dev/null 2>&1; then
-      cygpath -u "$path"
-      return
-    fi
-  fi
-
-  printf '%s\n' "$path"
-}
-
 divider() {
   printf '%s\n' "-------------------------------------------------------------"
 }
@@ -64,38 +42,18 @@ header() {
   divider
 }
 
-changed_file_count() {
-  git -C "$(to_shell_path "$1")" status --short 2>/dev/null | wc -l | tr -d ' '
-}
-
-# Opt-in: the scan costs a git status per slot.
-changed_summary_for() {
-  local changed_count
-  [[ "$SHOW_STATUS" == "1" ]] || { printf "${DIM}skipped${NC}"; return; }
-  changed_count="$(changed_file_count "$1")"
-  if [[ "$changed_count" -gt 0 ]]; then
-    printf "${YELLOW}%s files${NC}" "$changed_count"
-  else
-    printf "${GREEN}clean${NC}"
-  fi
-}
-
-branch_status_files() {
-  local path="$1"
-  local shell_path changed_count
-  shell_path="$(to_shell_path "$path")"
-  changed_count="$(changed_file_count "$path")"
-
-  if [[ "$changed_count" -le 0 ]]; then
+# Opt-in: the scan costs a git status per slot. Sets the caller's `changed` and `changed_summary`.
+scan_changes() {
+  changed=()
+  if [[ "$SHOW_STATUS" != "1" ]]; then
+    changed_summary="${DIM}skipped${NC}"
     return
   fi
-
-  printf "    ${DIM}files:${NC}\n"
-  git -C "$shell_path" status --short 2>/dev/null | head -5 | while read -r line; do
-    printf "      ${DIM}%s${NC}\n" "$line"
-  done
-  if [[ "$changed_count" -gt 5 ]]; then
-    printf "      ${DIM}... and %d more${NC}\n" "$((changed_count - 5))"
+  mapfile -t changed < <(git -C "$1" status --short 2>/dev/null)
+  if ((${#changed[@]})); then
+    changed_summary="${YELLOW}${#changed[@]} files${NC}"
+  else
+    changed_summary="${GREEN}clean${NC}"
   fi
 }
 
@@ -106,40 +64,24 @@ slot_info() {
   local lease="$4"
   local tb="$5"
 
-  local status_icon status_text lease_info="" task_branch_info=""
-
+  local color status_text
   case "$state" in
-    free)
-      status_icon="${GREEN}o${NC}"
-      status_text="${GREEN}FREE${NC}"
-      ;;
-    stale)
-      status_icon="${YELLOW}o${NC}"
-      status_text="${YELLOW}STALE${NC}"
-      lease_info="${YELLOW}${lease:-?}${NC}"
-      task_branch_info="${tb:+${BLUE}-> $tb${NC}}"
-      ;;
-    *)
-      status_icon="${RED}o${NC}"
-      status_text="${RED}LOCKED${NC}"
-      lease_info="${YELLOW}${lease:-?}${NC}"
-      task_branch_info="${tb:+${BLUE}-> $tb${NC}}"
-      ;;
+    free) color="$GREEN" status_text=FREE ;;
+    stale) color="$YELLOW" status_text=STALE ;;
+    *) color="$RED" status_text=LOCKED ;;
   esac
 
-  local commit_msg ahead behind changed_summary
+  local commit_msg ahead behind changed changed_summary
   commit_msg="$(git -C "$ROOT" log --format='%s' -n 1 "$slot" 2>/dev/null || echo '(no commits)')"
   commit_msg="${commit_msg:0:50}"
   ahead="$(git -C "$ROOT" rev-list --count origin/main.."$slot" 2>/dev/null || echo '?')"
   behind="$(git -C "$ROOT" rev-list --count "$slot"..origin/main 2>/dev/null || echo '?')"
 
-  changed_summary="$(changed_summary_for "$path")"
+  scan_changes "$path"
 
   # The pool script owns the journal format; ask it, never parse it here.
-  local merge_info=""
-  if [[ -f "$POOL_SCRIPT" ]]; then
-    merge_info="$(bash "$POOL_SCRIPT" merge-progress "$slot" --oneline 2>/dev/null || true)"
-  fi
+  local merge_info
+  merge_info="$(bash "$POOL_SCRIPT" merge-progress "$slot" --oneline 2>/dev/null || true)"
 
   local pr_info=""
   if [[ "$SHOW_PRS" == "1" && -n "$tb" ]] && command -v gh >/dev/null 2>&1; then
@@ -150,29 +92,32 @@ slot_info() {
     fi
   fi
 
-  printf "\n  ${status_icon} ${BOLD}%-10s${NC} %b\n" "$slot" "$status_text"
+  printf "\n  ${color}o${NC} ${BOLD}%-10s${NC} ${color}%s${NC}\n" "$slot" "$status_text"
   printf "    ${DIM}path:${NC}    %s\n" "$path"
   printf "    ${DIM}branch:${NC}  %s" "$slot"
-  [[ -n "$task_branch_info" ]] && printf "  %b" "$task_branch_info"
+  [[ "$state" != free && -n "$tb" ]] && printf "  ${BLUE}-> %s${NC}" "$tb"
   echo ""
   printf "    ${DIM}commits:${NC} +${GREEN}%s${NC} -${RED}%s${NC} vs main    ${DIM}changed:${NC} %b\n" "$ahead" "$behind" "$changed_summary"
   printf "    ${DIM}latest:${NC}  %s\n" "$commit_msg"
-  [[ -n "$lease_info" ]] && printf "    ${DIM}lease:${NC}   %b\n" "$lease_info"
+  [[ "$state" != free ]] && printf "    ${DIM}lease:${NC}   ${YELLOW}%s${NC}\n" "${lease:-?}"
   [[ -n "$merge_info" ]] && printf "    ${DIM}merge:${NC}   ${YELLOW}[merging] %s${NC}\n" "$merge_info"
   [[ -n "$pr_info" ]] && printf "    %b\n" "$pr_info"
 
-  if [[ "$SHOW_STATUS" == "1" ]]; then
-    branch_status_files "$path"
+  if ((${#changed[@]})); then
+    printf "    ${DIM}files:${NC}\n"
+    printf "      ${DIM}%s${NC}\n" "${changed[@]:0:5}"
+  fi
+  if ((${#changed[@]} > 5)); then
+    printf "      ${DIM}... and %d more${NC}\n" "$((${#changed[@]} - 5))"
   fi
 }
 
 main_info() {
-  local branch commit_msg changed_summary
+  local branch commit_msg changed changed_summary
   branch="$(git -C "$ROOT" branch --show-current 2>/dev/null || echo 'detached')"
   commit_msg="$(git -C "$ROOT" log --format='%s' -n 1 2>/dev/null || echo '(no commits)')"
   commit_msg="${commit_msg:0:50}"
-
-  changed_summary="$(changed_summary_for "$ROOT")"
+  scan_changes "$ROOT"
 
   printf "\n  ${BLUE}*${NC} ${BOLD}%-10s${NC} ${BLUE}MAIN${NC}\n" "$branch"
   printf "    ${DIM}path:${NC}    %s\n" "$ROOT"
@@ -200,7 +145,7 @@ run_dashboard() {
   header
   main_info
 
-  if [[ -f "$UNITY_ACCESS_SCRIPT" ]] && command -v powershell.exe >/dev/null 2>&1; then
+  if command -v powershell.exe >/dev/null 2>&1; then
     echo ""
     DASHBOARD_SCRIPT_DIR="$SCRIPT_DIR" powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$UNITY_ACCESS_RENDER" 2>/dev/null | sed 's/^/  /' || true
   fi
