@@ -15,11 +15,12 @@ namespace UI.Screens
 
         private static readonly Color DimColor = new(.047f, .078f, .153f, .55f);
 
-        internal static void Canvas(GameObject go,
+        internal static Canvas Canvas(GameObject go,
             CanvasScaler.ScreenMatchMode match = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight)
         {
-            ScaledCanvas(go, match);
+            var canvas = ScaledCanvas(go, match);
             go.AddComponent<GraphicRaycaster>();
+            return canvas;
         }
 
         internal static Canvas ScaledCanvas(GameObject go, CanvasScaler.ScreenMatchMode match)
@@ -35,24 +36,20 @@ namespace UI.Screens
             return canvas;
         }
 
-        internal static RectTransform Centered(Transform parent, string name, float width, float height, float y)
-        {
-            var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
-            rect.gameObject.layer = parent.gameObject.layer;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
-            rect.anchoredPosition = new Vector2(0f, y);
-            rect.sizeDelta = new Vector2(width, height);
-            return rect;
-        }
+        internal static RectTransform Centered(Transform parent, string name, float width, float height, float y) =>
+            Place(parent, name, new Vector2(.5f, .5f), new Vector2(0f, y), width, height);
 
-        internal static RectTransform Box(Transform parent, string name, float x, float y, float width, float height)
+        internal static RectTransform Box(Transform parent, string name, float x, float y, float width, float height) =>
+            Place(parent, name, new Vector2(0, 1), new Vector2(x, -y), width, height);
+
+        private static RectTransform Place(Transform parent, string name, Vector2 pin, Vector2 at, float width,
+            float height)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
             rect.SetParent(parent, false);
             rect.gameObject.layer = parent.gameObject.layer;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0, 1);
-            rect.anchoredPosition = new Vector2(x, -y);
+            rect.anchorMin = rect.anchorMax = rect.pivot = pin;
+            rect.anchoredPosition = at;
             rect.sizeDelta = new Vector2(width, height);
             return rect;
         }
@@ -90,17 +87,35 @@ namespace UI.Screens
             Fill(Box(rect, "Right", width - 1, 0, 1, height), Line);
         }
 
-        internal static void Dim(Transform parent)
+        internal static void Stretch(RectTransform rect)
         {
-            var rect = (RectTransform)new GameObject("Dim", typeof(RectTransform)).transform;
-            rect.SetParent(parent, false);
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>Covers the whole parent and stops clicks reaching what is behind it.</summary>
+        internal static Image Cover(Transform parent, string name, Color color)
+        {
+            var rect = Box(parent, name, 0f, 0f, 0f, 0f);
+            Stretch(rect);
             var image = rect.gameObject.AddComponent<Image>();
-            image.color = DimColor;
-            image.raycastTarget = true;
+            image.color = color;
+            return image;
+        }
+
+        internal static void Dim(Transform parent) => Cover(parent, "Dim", DimColor);
+
+        /// <summary>One line of a plain menu: a backed, framed button with its caption and its key.</summary>
+        internal static void Option(Transform parent, string name, string caption, string key, float y, Font font,
+            Action press)
+        {
+            var box = Centered(parent, name, 216f, 38f, y);
+            Fill(box, Backing);
+            Button(box, press);
+            Frame(box);
+            Label(Box(box, "Option", 14, 0, 140, 38), caption, 11, Ink, font);
+            Label(Box(box, "Key", 140, 0, 62, 38), key, 11, Muted, font, TextAnchor.MiddleRight);
         }
 
         internal static UnityEngine.UI.Button Button(RectTransform rect, Action onClick, Color? hover = null)

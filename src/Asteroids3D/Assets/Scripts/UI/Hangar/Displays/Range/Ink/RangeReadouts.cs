@@ -7,6 +7,7 @@ namespace UI.Hangar.Displays.Range
         private readonly RangeInk ink;
         private readonly RangeLook look;
         private readonly float width;
+        private readonly Vector2[] wedge = new Vector2[3];
 
         public RangeReadouts(RangeInk ink, RangeLook look, float width)
         {
@@ -31,22 +32,15 @@ namespace UI.Hangar.Displays.Range
             const float pitch = 17f;
             const float height = 16f;
             const float y = 17f;
-            var x1 = width - look.Pad;
-            var x0 = x1 - (cells - 1) * pitch - cell;
-            var lit = hot ? look.Caution : look.Blue;
+            var x0 = Place(name, (cells - 1) * pitch + cell);
             var span = Mathf.Clamp01(frac) * cells;
             for (var i = 0; i < cells; i++)
             {
                 var x = x0 + i * pitch;
                 ink.FillRect(x, y, cell, height, look.Unlit);
-                var fill = span - i;
-                if (fill <= 0f) continue;
-                if (fill > 1f) fill = 1f;
-                ink.FillRect(x, y, cell * fill, height, lit);
+                var fill = Mathf.Min(span - i, 1f);
+                if (fill > 0f) ink.FillRect(x, y, cell * fill, height, hot ? look.Caution : look.Blue);
             }
-
-            Name = name;
-            NameRight = x0 - 12f;
         }
 
         public void Ramp(string name, float frac, bool live)
@@ -54,37 +48,26 @@ namespace UI.Hangar.Displays.Range
             const float rampWidth = 132f;
             const float height = 22f;
             const float bottom = 35f;
-            var x1 = width - look.Pad;
-            var x0 = x1 - rampWidth;
-            var top = bottom - height;
-            if (frac > 0f)
-            {
-                var x = x0 + rampWidth * Mathf.Clamp01(frac);
-                var edge = bottom + (top - bottom) * ((x - x0) / rampWidth);
-                ink.FillPolygon(new[]
-                {
-                    new Vector2(x0, bottom),
-                    new Vector2(x, bottom),
-                    new Vector2(x, edge),
-                }, look.Blue);
-            }
+            var x0 = Place(name, rampWidth);
+            var share = Mathf.Clamp01(frac);
+            if (share > 0f) ink.FillPolygon(Wedge(share), look.Blue);
+            ink.StrokePolyline(Wedge(1f), 2f, live ? look.Blue : look.Unlit, true);
 
-            ink.StrokePolyline(new[]
+            Vector2[] Wedge(float along)
             {
-                new Vector2(x0, bottom),
-                new Vector2(x1, bottom),
-                new Vector2(x1, top),
-            }, 2f, live ? look.Blue : look.Unlit, true);
-            Name = name;
-            NameRight = x0 - 12f;
+                var x = x0 + rampWidth * along;
+                wedge[0] = new Vector2(x0, bottom);
+                wedge[1] = new Vector2(x, bottom);
+                wedge[2] = new Vector2(x, bottom - height * along);
+                return wedge;
+            }
         }
 
         public void Pips(string name, int count, int filled, float returning, float pipWidth, float pitch)
         {
             const float height = 18f;
             const float y = 16f;
-            var x1 = width - look.Pad;
-            var x0 = x1 - (count - 1) * pitch - pipWidth;
+            var x0 = Place(name, (count - 1) * pitch + pipWidth);
             for (var i = 0; i < count; i++)
             {
                 var x = x0 + i * pitch;
@@ -94,9 +77,15 @@ namespace UI.Hangar.Displays.Range
                 var lit = i < filled ? look.Blue : look.Leader;
                 ink.FillRect(x, y + height * (1f - amount), pipWidth, height * amount, lit);
             }
+        }
 
+        // Cells end at the pad; the name ends just left of them.
+        private float Place(string name, float span)
+        {
+            var x0 = width - look.Pad - span;
             Name = name;
             NameRight = x0 - 12f;
+            return x0;
         }
     }
 }

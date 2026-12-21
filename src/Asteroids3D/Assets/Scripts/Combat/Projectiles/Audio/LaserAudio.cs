@@ -18,15 +18,9 @@ namespace Combat.Projectiles.Audio
             laser = GetComponent<Laser>();
         }
 
-        private void OnEnable()
-        {
-            if (laser) laser.Hit += HandleHit;
-        }
+        private void OnEnable() => laser.Hit += HandleHit;
 
-        private void OnDisable()
-        {
-            if (laser) laser.Hit -= HandleHit;
-        }
+        private void OnDisable() => laser.Hit -= HandleHit;
 
         public void ApplyPresentation(bool visible) => enabled = visible;
 

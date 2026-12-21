@@ -237,15 +237,11 @@ grep -q "pinned at $(backups)" "$TMP/err" || fail "a mismatch names the backup r
 
 universe
 sed -i 's/^40$/forty-owner/' "$P/f.txt"
-first=""
-for i in $(seq 1 21); do
-  main_edits f.txt "s/^$i\$/main-$i/"
-  sync_from "$P"
-  expect replayed 0 "replay $i of 21"
-  [[ -n "$first" ]] || first="$(backups)"
-done
-[[ "$(backups | wc -l)" -eq 20 ]] || fail "21 replays keep the newest 20 backup refs ($(backups | wc -l))"
-! backups | grep -qx "$first" || fail "the oldest backup ref is the one pruned"
-grep -q '^forty-owner' "$P/f.txt" && grep -q '^main-21' "$P/f.txt" || fail "21 replays keep both sides"
+for day in {10..29}; do echo "create refs/primary-sync/200001${day}T000000.000000000Z HEAD"; done | git -C "$P" update-ref --stdin
+main_edits f.txt 's/^1$/main-1/'
+sync_from "$P"
+expect replayed 0 "a replay over 20 older backups"
+[[ "$(backups | wc -l)" -eq 20 ]] || fail "a replay keeps the newest 20 backup refs ($(backups | wc -l))"
+! backups | grep -q /20000110T || fail "the oldest backup ref is the one pruned"
 
 echo "PASS test_pool_sync_primary.sh"

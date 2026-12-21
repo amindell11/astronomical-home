@@ -1,4 +1,3 @@
-using System;
 using Combat.Projectiles;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
@@ -9,94 +8,60 @@ namespace UI.Hangar.Displays.Range
     internal sealed class BoltScene : RangeScene
     {
         private readonly HoldSchedule schedule;
+        private readonly Rippers rippers;
         private readonly float speed;
         private readonly float reach;
         private readonly float boltLength;
-        private readonly bool slug;
 
         public BoltScene(WeaponComponent weapon, RangeLook look, RangeLane lane)
             : base(weapon, look, lane)
         {
             schedule = HoldReplay.Run(weapon, look);
+            rippers = weapon as Rippers;
             var projectile = ((WeaponBase<Laser>)weapon).projectilePrefab;
             speed = projectile.LaserSpeed;
             reach = projectile.MaxDistance;
             boltLength = look.BoltLength(weapon.FirePattern);
-            slug = (weapon as Rippers) != null;
+            SimLength = schedule.EndT;
+            Dead0 = schedule.Dead0;
             Compress = look.DeadCompress(weapon.FirePattern);
         }
 
-        public override float SimLength => schedule.SimLength;
-        public override float Dead0 => schedule.Dead0;
-        public override float Compress { get; }
-
-        public int LaneCount => Weapon.FirePattern == FirePattern.Volley ? 2 : 1;
-
-        public new float Lane(int side, int index)
-        {
-            if (index < 0 || index >= LaneCount)
-                throw new ArgumentOutOfRangeException(nameof(index));
-            var half = Look.GunSpread * .5f;
-            switch (Weapon.FirePattern)
-            {
-                case FirePattern.Volley:
-                    return index == 0 ? -half : half;
-                case FirePattern.Alternating:
-                    return side == 0 ? -half : half;
-                default:
-                    return 0f;
-            }
-        }
-
-        public override RangeReach Reach() => new(reach, Mathf.RoundToInt(reach).ToString());
-
         public override void DrawLane(RangeInk ink, float t, float tau)
         {
-            var lane = base.Lane;
-            for (var s = 0; s < schedule.Shots.Count; s++)
+            var paired = Weapon.FirePattern == FirePattern.Volley;
+            var spread = Weapon.FirePattern == FirePattern.Single ? 0f : Look.GunSpread;
+            foreach (var shot in schedule.Shots)
             {
-                var shot = schedule.Shots[s];
                 var age = t - shot.Time;
                 if (age < 0f) break;
                 var distance = speed * age;
                 if (distance - boltLength >= reach) continue;
-                var clipFrom = (boltLength - distance) * lane.Ppu;
-                var clipTo = (reach - distance + boltLength) * lane.Ppu;
-                var count = LaneCount;
-                for (var i = 0; i < count; i++)
+                var clipFrom = (boltLength - distance) * Lane.Ppu;
+                var clipTo = (reach - distance + boltLength) * Lane.Ppu;
+                for (var gun = 0; gun < (paired ? 2 : 1); gun++)
                 {
-                    var y = lane.Y(Lane(shot.Side, i));
-                    var tail = new Vector2(lane.X(distance - boltLength), y);
-                    var head = new Vector2(lane.X(distance), y);
-                    if (slug)
-                        RangeShapes.Slug(ink, tail, head, clipFrom, clipTo, Look.InkWeight, Look.Ink);
-                    else
-                        RangeShapes.Needle(ink, tail, head, clipFrom, clipTo, Look.InkWeight, Look.Ink);
+                    var across = ((paired ? gun : shot.Side) - .5f) * spread;
+                    var tail = Lane.At(distance - boltLength, across);
+                    var head = Lane.At(distance, across);
+                    if (rippers) RangeShapes.Slug(ink, Look, tail, head, clipFrom, clipTo);
+                    else RangeShapes.Needle(ink, Look, tail, head, clipFrom, clipTo);
                 }
             }
 
-            RangeShapes.Kite(ink, new Vector2(lane.X(0f), lane.Y(0f)), Look.ShipLength, 1f, Look.Blue,
-                Look.Plume, Look.JetGap, tau, Look.Ink);
+            RangeShapes.Kite(ink, Look, Lane.At(0f), tau);
         }
 
         public override void DrawReadout(RangeReadouts readouts, float t)
         {
-            var rippers = Weapon as Rippers;
             if (rippers)
-            {
                 readouts.Pips("ROUNDS", rippers.Rounds.MaxAmmo, HoldReplay.At(schedule.Ammo, t), 0f, 2f, 4f);
-                return;
-            }
-
-            var max = ((Lasers)Weapon).Heat.MaxHeat;
-            var frac = max > 0f ? HoldReplay.At(schedule.Heat, t) / max : 0f;
-            readouts.Bar("HEAT", frac, t >= schedule.LockT);
+            else
+                readouts.Bar("HEAT", HoldReplay.At(schedule.Heat, t) / ((Lasers)Weapon).Heat.MaxHeat,
+                    t >= schedule.LockT);
         }
 
-        public override string Caution(float t)
-        {
-            if (t < schedule.LockT) return null;
-            return slug ? "RELOADING" : "OVERHEAT";
-        }
+        public override string Caution(float t) =>
+            t < schedule.LockT ? null : rippers ? "RELOADING" : "OVERHEAT";
     }
 }

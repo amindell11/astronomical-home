@@ -56,18 +56,15 @@ namespace Ships.Keystones.Kits
         [Tooltip("Gold tint painted onto enemy shots blasted away by Shock counter.")]
         [SerializeField] private Color shockCounterTint = new(1f, 0.85f, 0.35f, 1f);
 
-        private readonly Collider[] counterHulls = new Collider[128];
-        private readonly Collider[] counterProjectiles = new Collider[128];
+        private readonly Collider[] counterOverlaps = new Collider[128];
         private readonly HashSet<Ship> counterEnemies = new();
-        private readonly List<ProjectileBase> counterShots = new();
-        private readonly HashSet<ProjectileBase> counterSeen = new();
+        private readonly HashSet<ProjectileBase> counterShots = new();
         private int shockCounterActivation;
 
         // The first dash fired with Double dash: pending until the press is released, then armed.
         private bool secondPending;
         private bool secondArmed;
 
-        public override string DisplayName => "Dash";
         public float Window => window;
         public bool Guarding => SinceActivation < window;
         public int Ripostes { get; private set; }
@@ -139,11 +136,11 @@ namespace Ships.Keystones.Kits
             ShockCounters++;
             var center = GamePlane.WorldPointOnPlane(Body.worldCenterOfMass);
             counterEnemies.Clear();
-            var count = Physics.OverlapSphereNonAlloc(center, shockCounterRadius, counterHulls,
+            var count = Physics.OverlapSphereNonAlloc(center, shockCounterRadius, counterOverlaps,
                 1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
             for (var i = 0; i < count; i++)
             {
-                if (!TryEnemy(counterHulls[i], out var enemy) || !counterEnemies.Add(enemy)) continue;
+                if (!TryEnemy(counterOverlaps[i], out var enemy) || !counterEnemies.Add(enemy)) continue;
                 var body = enemy.Rigidbody;
                 var outward = GamePlane.WorldPointOnPlane(body.worldCenterOfMass) - center;
                 var distance = outward.magnitude;
@@ -155,24 +152,16 @@ namespace Ships.Keystones.Kits
 
             // ForEachLive walks the live set, so deflect only after the copy.
             counterShots.Clear();
-            counterSeen.Clear();
             if (Host.Projectiles != null)
                 Host.Projectiles.ForEachLive(CollectLive);
-            var hits = Physics.OverlapSphereNonAlloc(center, shockCounterRadius, counterProjectiles,
+            var hits = Physics.OverlapSphereNonAlloc(center, shockCounterRadius, counterOverlaps,
                 LayerIds.Mask(LayerIds.Projectile, LayerIds.Missile), QueryTriggerInteraction.Collide);
             for (var i = 0; i < hits; i++)
-            {
-                var collider = counterProjectiles[i];
-                if (!collider) continue;
-                CollectLive(collider.GetComponentInParent<ProjectileBase>());
-            }
+                CollectLive(counterOverlaps[i].GetComponentInParent<ProjectileBase>());
 
-            for (var i = 0; i < counterShots.Count; i++)
-            {
-                var proj = counterShots[i];
-                if (counterSeen.Add(proj) && TryBlast(proj, center))
+            foreach (var shot in counterShots)
+                if (TryBlast(shot, center))
                     ShockDeflectedShots++;
-            }
 
             ShockCountered?.Invoke(center, shockCounterRadius);
         }
@@ -185,7 +174,7 @@ namespace Ships.Keystones.Kits
 
         private bool TryBlast(ProjectileBase proj, Vector3 center)
         {
-            if (!proj || !proj.gameObject.activeInHierarchy || proj.Dead) return false;
+            if (!proj.gameObject.activeInHierarchy || proj.Dead) return false;
             if (Host.Shooter != null && proj.Shooter == Host.Shooter) return false;
             var owner = proj.Shooter as Ship;
             if (owner && Host.Ship && owner.teamNumber == Host.Ship.teamNumber) return false;

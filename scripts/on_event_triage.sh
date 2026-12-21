@@ -29,6 +29,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/board.sh
 . "$SCRIPT_DIR/lib/board.sh"
+# shellcheck source=lib/tracker_writes.sh
+. "$SCRIPT_DIR/lib/tracker_writes.sh"
 PROMPT_FILE="$SCRIPT_DIR/../.claude/skills/issue-triage/on-event.md"
 
 ALLOWLIST="amindell11"
@@ -57,7 +59,6 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 DATE="$(date -u +%F)"
 REPO="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
-RETRY_SLEEP="${TRIAGE_RETRY_SLEEP:-60}"
 
 # One Python per run: a process spawn is costly on Git Bash.
 coproc python3 "$SCRIPT_DIR/on_event_triage_helper.py" "$TMP" "$EVENT" "$PROMPT_FILE"
@@ -69,37 +70,8 @@ ask() {
   . "$TMP/reply.sh"
 }
 
-SUMMARY_LINES=()
-summary() { SUMMARY_LINES+=("$1"); }
-WRITES=0
-run_write() {
-  local board=0
-  [[ "$1" != --board ]] || { board=1; shift; }
-  local shown="$*"
-  [[ "$board" -eq 0 ]] || shown="$shown  (PROJECTS_TOKEN)"
-  echo "WRITE=$shown"
-  summary "- \`$shown\`"
-  WRITES=$((WRITES + 1))
-  [[ "$DRY_RUN" -eq 0 ]] || return 0
-  if [[ "$board" -eq 1 ]]; then
-    [[ -n "${PROJECTS_TOKEN:-}" ]] || infra "PROJECTS_TOKEN is not set and a board write is due"
-    GH_TOKEN="$PROJECTS_TOKEN" gh_retry "$@"
-  else
-    gh_retry "$@"
-  fi
-}
-# One retry after a minute on a rate-limited write (doc/agents/issue-tracker.md § Operations).
-gh_retry() {
-  local err
-  if err="$("$@" 2>&1 >/dev/null)"; then return 0; fi
-  if [[ "$err" == *"403"* || "$err" == *"rate limit"* ]]; then
-    say "rate limited, retrying in ${RETRY_SLEEP}s: $err"
-    sleep "$RETRY_SLEEP"
-    "$@" >/dev/null || infra "write failed after retry: $*"
-  else
-    infra "write failed: $* — $err"
-  fi
-}
+run_write() { if log_write "$*"; then gh_retry "$@"; fi; }
+board_write() { if log_write "$*  (PROJECTS_TOKEN)"; then GH_TOKEN="$PROJECTS_TOKEN" gh_retry "$@"; fi; }
 
 finish() {
   local gate="$1" verdict="$2"
@@ -136,24 +108,25 @@ ask issue
 [[ "$STATE" != CLOSED ]] || { say "closed issue, nothing to do"; finish closed none; }
 
 # ---- Labels -----------------------------------------------------------------------------------
-has_label() { [[ " $LABELS " == *" $1 "* ]]; }
-add_label() { has_label "$1" || { run_write gh issue edit "$NUMBER" --repo "$REPO" --add-label "$1"; LABELS="$LABELS $1"; }; }
-remove_label() { run_write gh issue edit "$NUMBER" --repo "$REPO" --remove-label "$1"; LABELS=" $LABELS "; LABELS="${LABELS// $1 / }"; LABELS="${LABELS# }"; LABELS="${LABELS% }"; }
-
-pri_labels() { local l; for l in $LABELS; do [[ "$l" == pri:* ]] && echo "$l"; done; true; }
+needs_triage() {
+  [[ " $LABELS " == *" needs-triage "* ]] || run_write gh issue edit "$NUMBER" --repo "$REPO" --add-label needs-triage
+}
 
 if [[ "$AUTHOR" != "$ALLOWLIST" ]]; then
   say "author '$AUTHOR' is not allowlisted: board add, Status Triage, needs-triage only"
-  add_label needs-triage
+  needs_triage
 else
-  pris=($(pri_labels))
+  pris=()
+  for l in $LABELS; do [[ "$l" != pri:* ]] || pris+=("$l"); done
   if [[ ${#pris[@]} -gt 1 ]]; then
     gh api "repos/$REPO/issues/$NUMBER/events" --paginate --slurp > "$TMP/events.json" || infra "gh api issue events failed"
     ask keep "${pris[@]}"
     say "one-priority rule: keeping $keep (added last)"
-    for p in "${pris[@]}"; do [[ "$p" == "$keep" ]] || remove_label "$p"; done
+    for p in "${pris[@]}"; do
+      [[ "$p" == "$keep" ]] || run_write gh issue edit "$NUMBER" --repo "$REPO" --remove-label "$p"
+    done
   elif [[ ${#pris[@]} -eq 0 ]]; then
-    add_label needs-triage
+    needs_triage
   fi
 fi
 
@@ -167,7 +140,7 @@ board_lookup() {
 # Any other Status is the owner's placement, which automation never moves.
 sortable() { [[ -z "$CURRENT_OPTION" || "$CURRENT_OPTION" == "$BOARD_STATUS_TRIAGE" ]]; }
 set_status() {
-  run_write --board gh api graphql -f query="mutation { updateProjectV2ItemFieldValue(input: {projectId: \"$BOARD_PROJECT_ID\", itemId: \"$ITEM_ID\", fieldId: \"$BOARD_STATUS_FIELD_ID\", value: {singleSelectOptionId: \"$1\"}}) { projectV2Item { id } } }"
+  board_write gh api graphql -f query="mutation { updateProjectV2ItemFieldValue(input: {projectId: \"$BOARD_PROJECT_ID\", itemId: \"$ITEM_ID\", fieldId: \"$BOARD_STATUS_FIELD_ID\", value: {singleSelectOptionId: \"$1\"}}) { projectV2Item { id } } }"
 }
 if [[ -n "${PROJECTS_TOKEN:-}" ]]; then
   board_lookup
@@ -176,7 +149,7 @@ else
   say "PROJECTS_TOKEN absent: board membership unknown, printing the add + Triage mutations"
 fi
 if [[ -z "$ITEM_ID" ]]; then
-  run_write --board gh api graphql -f query="mutation { addProjectV2ItemById(input: {projectId: \"$BOARD_PROJECT_ID\", contentId: \"$NODE_ID\"}) { item { id } } }"
+  board_write gh api graphql -f query="mutation { addProjectV2ItemById(input: {projectId: \"$BOARD_PROJECT_ID\", contentId: \"$NODE_ID\"}) { item { id } } }"
   [[ "$DRY_RUN" -eq 1 ]] || board_lookup
   ITEM_ID="${ITEM_ID:-<item-id>}"
 fi
@@ -195,7 +168,6 @@ if [[ "$ACTION" == edited && "$TITLE_CHANGED" -eq 0 ]]; then
 fi
 
 # ---- Claude -----------------------------------------------------------------------------------
-[[ -f "$PROMPT_FILE" ]] || infra "prompt file missing: $PROMPT_FILE"
 gh issue list --repo "$REPO" --state closed --limit 1000 --json number,title,closedAt > "$TMP/closed.json" \
   || infra "gh issue list --state closed failed"
 ask prompt

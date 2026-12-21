@@ -22,7 +22,6 @@ namespace Loot
 
         public void Set(IEnumerable<BehaviourMod> keys)
         {
-            if (keys == null) throw new ArgumentNullException(nameof(keys));
             if (held.SetEquals(keys)) return;
             held.Clear();
             held.UnionWith(keys);
