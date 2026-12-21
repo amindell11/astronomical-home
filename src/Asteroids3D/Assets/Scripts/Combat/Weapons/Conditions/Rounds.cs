@@ -2,17 +2,11 @@ using Balance;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Combat.Weapons;
 using Combat.Weapons.Mods;
 using UnityEngine;
 
 namespace Combat.Weapons.Conditions
 {
-    /// <summary>
-    /// What an ammo display renders: the read-only, event-driven face of <see cref="Rounds"/>.
-    /// (Co-located with its sole implementer; C# disallows implementing an interface nested
-    /// in the implementing class itself.)
-    /// </summary>
     public interface IAmmoReadout : IWeaponReadout
     {
         int AmmoCount { get; }
@@ -21,9 +15,6 @@ namespace Combat.Weapons.Conditions
         bool IsReloading { get; }
         float ReloadProgress { get; }
         float RoundProgress(int index);
-        event Action<int> OnAmmoCountChanged;
-        event Action OnReloadStarted;
-        event Action OnReloadCompleted;
     }
 
     public class Rounds : WeaponCondition, IAmmoReadout, IRecoveryReadout
@@ -40,10 +31,6 @@ namespace Combat.Weapons.Conditions
                  "PerRound: each round comes back Reload Time after it was fired. " +
                  "Sequential: one round returns each Reload Time, preserving progress when firing.")]
         [Stat, SerializeField] private RefillMode refill = RefillMode.Magazine;
-
-        public event Action<int> OnAmmoCountChanged;
-        public event Action OnReloadStarted;
-        public event Action OnReloadCompleted;
 
         /// <summary>Raised once per tick in which the reload clock brings rounds back.</summary>
         public event Action Recovered;
@@ -90,18 +77,10 @@ namespace Combat.Weapons.Conditions
         private readonly Queue<float> roundDueTimes = new();
         private float regenClock;
 
-        private void Awake()
-        {
-            Reset();
-        }
+        private void Awake() => Reset();
 
         private void FixedUpdate() => Tick(Time.fixedDeltaTime * weapon.RecoveryScale);
 
-        /// <summary>
-        /// Advances the reload timer by <paramref name="dt"/> seconds. Production drives this each
-        /// fixed step with <c>Time.fixedDeltaTime</c> times the weapon's recovery scale (via <see cref="FixedUpdate"/>); tests can drive it directly
-        /// for deterministic, zero-wall-time coverage.
-        /// </summary>
         public void Tick(float dt)
         {
             if (!IsReloading) return;
@@ -130,9 +109,7 @@ namespace Combat.Weapons.Conditions
             {
                 reloadElapsed = 0f;
                 IsReloading = false;
-                OnReloadCompleted?.Invoke();
             }
-            OnAmmoCountChanged?.Invoke(AmmoCount);
             Recovered?.Invoke();
         }
 
@@ -143,8 +120,6 @@ namespace Combat.Weapons.Conditions
 
             IsReloading = false;
             AmmoCount = MaxAmmo;
-            OnReloadCompleted?.Invoke();
-            OnAmmoCountChanged?.Invoke(AmmoCount);
             Recovered?.Invoke();
         }
 
@@ -164,9 +139,7 @@ namespace Combat.Weapons.Conditions
             {
                 IsReloading = false;
                 regenClock = 0f;
-                OnReloadCompleted?.Invoke();
             }
-            OnAmmoCountChanged?.Invoke(AmmoCount);
             Recovered?.Invoke();
         }
 
@@ -178,7 +151,6 @@ namespace Combat.Weapons.Conditions
             regenClock = 0f;
             AmmoCount = MaxAmmo;
             knownMax = AmmoCount;
-            OnAmmoCountChanged?.Invoke(AmmoCount);
         }
 
         // Rounds a pick adds arrive loaded, so the counter shows the pick at once.
@@ -186,9 +158,7 @@ namespace Combat.Weapons.Conditions
         {
             var added = MaxAmmo - knownMax;
             knownMax = MaxAmmo;
-            if (added <= 0) return;
-            AmmoCount += added;
-            OnAmmoCountChanged?.Invoke(AmmoCount);
+            if (added > 0) AmmoCount += added;
         }
 
         public override bool CanFire()
@@ -199,23 +169,11 @@ namespace Combat.Weapons.Conditions
         public override void ProcessFire()
         {
             AmmoCount--;
-            OnAmmoCountChanged?.Invoke(AmmoCount);
-            if (ReloadTime <= 0f) return;
+            if (ReloadTime <= 0f || (refill == RefillMode.Magazine && AmmoCount > 0)) return;
 
-            if (refill == RefillMode.PerRound)
-            {
-                roundDueTimes.Enqueue(regenClock + ReloadTime);
-                if (!IsReloading) StartReload();
-            }
-            else if (refill == RefillMode.Sequential)
-            {
-                if (!IsReloading) StartReload();
-            }
-            else if (AmmoCount <= 0)
-            {
-                reloadElapsed = 0f;
-                StartReload();
-            }
+            if (refill == RefillMode.PerRound) roundDueTimes.Enqueue(regenClock + ReloadTime);
+            else if (refill == RefillMode.Magazine) reloadElapsed = 0f;
+            IsReloading = true;
         }
 
         /// <summary>Dumps the rounds left and reloads the magazine; per-round refill has no magazine to reload.</summary>
@@ -223,21 +181,10 @@ namespace Combat.Weapons.Conditions
         {
             if (refill != RefillMode.Magazine || ReloadTime <= 0f || IsReloading || AmmoCount >= MaxAmmo) return;
             AmmoCount = 0;
-            OnAmmoCountChanged?.Invoke(AmmoCount);
             reloadElapsed = 0f;
-            StartReload();
-        }
-
-        private void StartReload()
-        {
             IsReloading = true;
-            OnReloadStarted?.Invoke();
         }
 
-        /// <summary>
-        /// Configures the magazine at runtime (weapon tuning / upgrades) and resets it to full.
-        /// Serialized fields act as the authored inspector defaults.
-        /// </summary>
         public void Configure(int maxAmmo, float reloadTime, RefillMode refill = RefillMode.Magazine)
         {
             this.maxAmmo = maxAmmo;
