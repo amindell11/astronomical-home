@@ -104,24 +104,21 @@ if pool prepare agent-1 origin/main >/dev/null 2>&1; then fail "prepare must ref
 pool prepare agent-1 origin/main --force >/dev/null
 [[ ! -f "$TMP/agent-1/wip.txt" ]] || fail "prepare --force should reset the slot to base"
 
-# --- reclaim contention: two racers, exactly one winner (#453) ----------------
+# --- reclaim contention: two racers, exactly one winner -----------------------
+# test_pool_lock_serialization.sh stops one racer at each step; this is the unstaged race.
 pool release agent-1 >/dev/null
-for iteration in 1 2 3 4 5; do
-  pool acquire "lease-six-$iteration" agent-1 >/dev/null
-  age_lock agent-1 100
-  out_a="$TMP/race-a.out"
-  out_b="$TMP/race-b.out"
-  WORKTREE_POOL_LOCK_TTL=60 pool acquire "race-a-$iteration" agent-1 > "$out_a" 2>/dev/null &
-  pid_a=$!
-  WORKTREE_POOL_LOCK_TTL=60 pool acquire "race-b-$iteration" agent-1 > "$out_b" 2>/dev/null &
-  pid_b=$!
-  wait "$pid_a" || true
-  wait "$pid_b" || true
-  winners="$(cat "$out_a" "$out_b" | grep -c '^SLOT=' || true)"
-  [[ "$winners" == 1 ]] || fail "exactly one racer may reclaim a stale lock (iteration $iteration, got $winners)"
-  [[ -d "$(lock_dir agent-1)" ]] || fail "the winning racer must leave agent-1 locked (iteration $iteration)"
-  pool release agent-1 >/dev/null
-done
+pool acquire lease-six agent-1 >/dev/null
+age_lock agent-1 100
+WORKTREE_POOL_LOCK_TTL=60 pool acquire race-a agent-1 > "$TMP/race-a.out" 2>/dev/null &
+pid_a=$!
+WORKTREE_POOL_LOCK_TTL=60 pool acquire race-b agent-1 > "$TMP/race-b.out" 2>/dev/null &
+pid_b=$!
+wait "$pid_a" || true
+wait "$pid_b" || true
+winners="$(cat "$TMP/race-a.out" "$TMP/race-b.out" | grep -c '^SLOT=' || true)"
+[[ "$winners" == 1 ]] || fail "exactly one racer may reclaim a stale lock (got $winners)"
+[[ -d "$(lock_dir agent-1)" ]] || fail "the winning racer must leave agent-1 locked"
+pool release agent-1 >/dev/null
 
 # --- staleness is idle time: a read leaves a slot reclaimable, a working command does not ---
 pool acquire lease-eight agent-1 >/dev/null 2>&1

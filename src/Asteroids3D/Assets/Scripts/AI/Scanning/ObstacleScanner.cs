@@ -74,16 +74,8 @@ namespace AI.Scanning
         public DetectedObstacle(Vector3 worldPos, float radius, Collider collider,
             PlaneCircle lobe0, PlaneCircle lobe1, PlaneCircle lobe2, int lobeCount, Vector2 velocity = default, float healthPct = 1f,
             Asteroids.AsteroidController source = null)
+            : this(worldPos, radius, collider, velocity, healthPct, source, isAsteroid: true)
         {
-            this.collider = collider;
-            position = GamePlane.WorldPointToPlane(worldPos);
-            this.radius = radius;
-            this.velocity = velocity;
-            isFriendly = false;
-            isAsteroid = true;
-            shipId = ShipId.Invalid;
-            this.healthPct = healthPct;
-            this.source = source;
             this.lobe0 = lobe0;
             this.lobe1 = lobe1;
             this.lobe2 = lobe2;
@@ -92,11 +84,8 @@ namespace AI.Scanning
 
         internal DetectedObstacle AsAsteroid() => isAsteroid
             ? this
-            : lobeCount > 0
-                ? new DetectedObstacle(GamePlane.PlanePointToWorld(position), radius, collider,
-                    lobe0, lobe1, lobe2, lobeCount, velocity, healthPct, source)
-                : new DetectedObstacle(GamePlane.PlanePointToWorld(position), radius, collider,
-                    velocity, healthPct, source, isFriendly: false, isAsteroid: true);
+            : new DetectedObstacle(GamePlane.PlanePointToWorld(position), radius, collider, velocity, healthPct,
+                isAsteroid: true);
 
         public bool UsesLobes(bool multiSphereObstacles) => multiSphereObstacles && lobeCount > 0;
 
@@ -126,7 +115,7 @@ namespace AI.Scanning
         private readonly Transform origin;
         private readonly IObstacleField field;
 
-        public DetectedObstacle[] DetectedBuffer { get; }
+        public DetectedObstacle[] DetectedBuffer { get; } = new DetectedObstacle[64];
         public int DetectedCount { get; private set; }
 
         /// <summary>
@@ -141,13 +130,11 @@ namespace AI.Scanning
         /// <param name="lookaheadTime">Planning horizon the envelope must cover, seconds.</param>
         /// <param name="field">The world's obstacle source; null senses zero static obstacles.</param>
         public ObstacleScanner(Transform origin, float maxSpeed, float maxAccel,
-            float lookaheadTime, IObstacleField field, int bufferSize = 64)
+            float lookaheadTime, IObstacleField field)
         {
             this.origin = origin;
             this.field = field;
             HalfExtent = maxSpeed * lookaheadTime + 0.5f * maxAccel * lookaheadTime * lookaheadTime;
-            DetectedBuffer = new DetectedObstacle[bufferSize];
-            DetectedCount = 0;
         }
 
         /// <summary>Query the world's obstacle field for live asteroids inside the fixed box around the ship; a null field (a world without asteroids) clears the buffer.</summary>
