@@ -1,12 +1,10 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using Substrate.Sectors.Elements.Stations;
 using UnityEngine;
 
 namespace Game.Moments.Finds
 {
-    public sealed class StationArrived : IRunMoment
+    public sealed class StationArrived : SectorMoment
     {
         public const string RepairSlot = "station-arrived-repair";
         public const string RepairFullSlot = "station-arrived-repair-full";
@@ -17,14 +15,8 @@ namespace Game.Moments.Finds
         public const float RepairQuietFrom = 0.7f;
         public const float RepairCriticalBelow = 0.3f;
 
-        /// <summary>1-based.</summary>
-        public int Sector { get; }
-
         /// <summary>The hull fraction on arrival, 0 to 1.</summary>
         public float Hull { get; }
-
-        public string Slot { get; }
-        public IReadOnlyDictionary<string, string> Facts { get; }
 
         /// <returns>Null means the band says nothing.</returns>
         public static StationArrived On(StationKind kind, int sector, float hull)
@@ -49,16 +41,10 @@ namespace Game.Moments.Finds
             }
         }
 
-        private StationArrived(string slot, int sector, float hull)
+        private StationArrived(string slot, int sector, float hull) : base(slot, sector)
         {
-            Slot = slot;
-            Sector = sector;
             Hull = hull;
-            Facts = new Dictionary<string, string>
-            {
-                ["sector"] = sector.ToString(CultureInfo.InvariantCulture),
-                ["hull"] = Mathf.RoundToInt(hull * 100f).ToString(CultureInfo.InvariantCulture),
-            };
+            Fact("hull", Mathf.RoundToInt(hull * 100f));
         }
     }
 }

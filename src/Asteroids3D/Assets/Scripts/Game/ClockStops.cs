@@ -17,22 +17,14 @@ namespace Game
         private float runningScale;
         private bool menuHeld;
 
-        public bool Stopped
-        {
-            get
-            {
-                foreach (var hold in holds)
-                    if (hold.Scale == 0f) return true;
-                return false;
-            }
-        }
+        public bool Stopped => holds.Exists(hold => hold.Scale == 0f);
 
         public IDisposable Hold() => Open(0f);
 
         public IDisposable HoldForScreen() => Open(0f, forScreen: true);
 
         /// <summary>Runs the clock at <paramref name="scale"/> of its running speed, changeable while held.</summary>
-        public ClockSlow Slow(float scale) => Open(scale);
+        public Token Slow(float scale) => Open(scale);
 
         public void ReleaseAll()
         {
@@ -65,20 +57,9 @@ namespace Game
             menuHeld = screen;
         }
 
-        private void Release(Token hold)
+        internal sealed class Token : IDisposable
         {
-            if (!holds.Remove(hold)) return;
-            Apply();
-        }
-
-        private void Rescale(Token hold)
-        {
-            if (holds.Contains(hold)) Apply();
-        }
-
-        private sealed class Token : ClockSlow
-        {
-            private ClockStops owner;
+            private readonly ClockStops owner;
             private float scale;
 
             public bool ForScreen { get; }
@@ -90,28 +71,20 @@ namespace Game
                 ForScreen = forScreen;
             }
 
-            public override float Scale
+            public float Scale
             {
                 get => scale;
                 set
                 {
                     scale = Mathf.Clamp01(value);
-                    owner?.Rescale(this);
+                    if (owner.holds.Contains(this)) owner.Apply();
                 }
             }
 
-            public override void Dispose()
+            public void Dispose()
             {
-                var current = owner;
-                owner = null;
-                current?.Release(this);
+                if (owner.holds.Remove(this)) owner.Apply();
             }
         }
-    }
-
-    internal abstract class ClockSlow : IDisposable
-    {
-        public abstract float Scale { get; set; }
-        public abstract void Dispose();
     }
 }

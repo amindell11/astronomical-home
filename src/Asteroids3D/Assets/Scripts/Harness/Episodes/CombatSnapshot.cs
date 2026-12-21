@@ -1,6 +1,5 @@
 using System;
 using Ships;
-using UnityEngine;
 
 namespace Harness.Episodes
 {
@@ -19,24 +18,19 @@ namespace Harness.Episodes
     /// <summary>The only episode-layer piece that touches live ships: reads pools, liveness and distance from the arena center into a <see cref="CombatSnapshot"/>.</summary>
     public static class CombatSnapshotExtractor
     {
-        public static CombatSnapshot Capture(Ship self, Ship enemy, Vector2 arenaCenter)
+        public static CombatSnapshot Capture(Ship self, Ship enemy) => new()
         {
-            var myKin = self.Kinematics;
-            var enemyKin = enemy.Kinematics;
-            return new CombatSnapshot
-            {
-                myPool = Pool(self),
-                enemyPool = Pool(enemy),
-                myAlive = Alive(self),
-                enemyAlive = Alive(enemy),
-                myDistFromCenter = (myKin.pos - arenaCenter).magnitude,
-                enemyDistFromCenter = (enemyKin.pos - arenaCenter).magnitude,
-            };
-        }
+            myPool = Pool(self),
+            enemyPool = Pool(enemy),
+            myAlive = Alive(self),
+            enemyAlive = Alive(enemy),
+            myDistFromCenter = self.Kinematics.pos.magnitude,
+            enemyDistFromCenter = enemy.Kinematics.pos.magnitude,
+        };
 
         private static float Pool(Ship ship) =>
             ship.Damage.Health.CurrentValue + ship.Damage.Shield.CurrentValue;
 
-        private static bool Alive(Ship ship) => ship.Damage.Health.CurrentValue > 0f;
+        internal static bool Alive(Ship ship) => ship.Damage.Health.CurrentValue > 0f;
     }
 }

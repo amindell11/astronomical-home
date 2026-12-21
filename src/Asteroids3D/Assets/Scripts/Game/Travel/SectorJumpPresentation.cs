@@ -10,19 +10,15 @@ using UnityEngine;
 namespace Game.Travel
 {
     /// <summary>
-    /// Applies a jump state to live locale skies, the ship's hull and the actual HUD.
-    /// Its render targets belong to the presentation, so previews and gameplay use the same renderer.
+    /// Applies a jump state to live locale skies and the ship's hull, for previews and gameplay alike.
     /// The jump image draws through <see cref="SectorJumpFeature"/> on the observer camera after post-processing.
-    /// The caller owns simulation time, destination loading, the world blend, the ship and camera pose, and
-    /// restoring the HUD once the jump ends.
+    /// The caller owns simulation time, destination loading, the world blend, the HUD, and the ship and camera pose.
     /// </summary>
     public sealed class SectorJumpPresentation : MonoBehaviour
     {
         public const int StreakSeed = 1099;
 
         private Ship ship;
-        private Overlay overlay;
-        private IEnumerable<Ship> ships;
         private ObserverCam observer;
         private LocaleBackdropPair backdrop;
         private SectorJumpFeature feature;
@@ -38,24 +34,29 @@ namespace Game.Travel
         private float worldBlend = 1f;
         private float hullDiameter;
 
-        public static SectorJumpPresentation Create(Transform parent, Ship ship, Overlay overlay,
-            IEnumerable<Ship> ships, ObserverCam observer, LocaleBackdropPair backdrop, SectorJumpFeature feature)
+        public static SectorJumpPresentation Create(Transform parent, Ship ship, ObserverCam observer,
+            LocaleBackdropPair backdrop, SectorJumpFeature feature)
         {
             if (!feature.JumpShader)
                 throw new InvalidOperationException($"Sector jump feature '{feature.name}' has no jump shader.");
             var root = new GameObject("Sector jump presentation");
             root.transform.SetParent(parent, false);
             var presentation = root.AddComponent<SectorJumpPresentation>();
-            presentation.Initialize(ship, overlay, ships, observer, backdrop, feature);
+            presentation.Initialize(ship, observer, backdrop, feature);
             return presentation;
         }
 
-        private void Initialize(Ship player, Overlay playerOverlay, IEnumerable<Ship> activeShips,
-            ObserverCam playerObserver, LocaleBackdropPair skies, SectorJumpFeature jumpFeature)
+        internal static void SetHudOpacity(Overlay overlay, IEnumerable<Ship> ships, float opacity)
+        {
+            if (overlay) overlay.SetOpacity(opacity);
+            foreach (var active in ships)
+                if (active && active.VisualRig) active.VisualRig.SetHudOpacity(opacity);
+        }
+
+        private void Initialize(Ship player, ObserverCam playerObserver, LocaleBackdropPair skies,
+            SectorJumpFeature jumpFeature)
         {
             ship = player;
-            overlay = playerOverlay;
-            ships = activeShips;
             observer = playerObserver;
             backdrop = skies;
             hullLayers = new int[ship.VisualRig.Silhouette.Count];
@@ -119,9 +120,6 @@ namespace Game.Travel
             var framing = material.GetVector("_Ship");
             framing.x = Mathf.Lerp(hullDiameter / (observer.Cam.orthographicSize * 2f), framing.x, worldBlend);
             material.SetVector("_Ship", framing);
-            overlay.SetOpacity(state.HudAlpha);
-            foreach (var active in ships)
-                if (active && active.VisualRig) active.VisualRig.SetHudOpacity(state.HudAlpha);
         }
 
         public void SetWorldBlend(float blend)
@@ -144,6 +142,7 @@ namespace Game.Travel
         private void RenderHull()
         {
             var renderers = ship.VisualRig.Silhouette;
+            var hullLayer = LayerMask.NameToLayer("ShipPreview");
             var pose = Matrix4x4.TRS(ship.transform.position, ship.transform.rotation, Vector3.one);
             var worldToPose = pose.inverse;
             var minimum = Vector3.positiveInfinity;
@@ -154,7 +153,7 @@ namespace Game.Travel
                 for (var i = 0; i < renderers.Count; i++)
                 {
                     hullLayers[i] = renderers[i].gameObject.layer;
-                    renderers[i].gameObject.layer = LayerMask.NameToLayer("ShipPreview");
+                    renderers[i].gameObject.layer = hullLayer;
                     var skinned = renderers[i] as SkinnedMeshRenderer;
                     var space = skinned && skinned.rootBone ? skinned.rootBone : renderers[i].transform;
                     var local = renderers[i].localBounds;

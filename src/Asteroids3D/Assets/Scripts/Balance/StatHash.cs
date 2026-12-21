@@ -29,7 +29,6 @@ namespace Balance
     public static class StatHash
     {
         private const int HashBytes = 8;
-        private const string CloneSuffix = "(Clone)";
         private const BindingFlags DeclaredInstanceFields =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
@@ -168,7 +167,7 @@ namespace Balance
         };
 
         // Instantiate appends the clone suffix; dropping it lets an instance and its prefab hash alike.
-        private static string AssetName(Object source) => source.name.Replace(CloneSuffix, string.Empty);
+        internal static string AssetName(Object source) => source.name.Replace("(Clone)", string.Empty);
 
         private static FieldInfo[] StatFields(Type type)
         {

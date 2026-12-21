@@ -301,13 +301,8 @@ namespace Game.Runs
             return record;
         }
 
-        private static string SourceOf(DamageLedger ledger, DamageLedger.Hit hit)
-        {
-            foreach (var row in ledger.Rows)
-                if (row.AttackerId == hit.AttackerId && row.Kind == hit.Kind)
-                    return row.SourceName;
-            throw new InvalidOperationException("Every ledger hit aggregates into a ledger row.");
-        }
+        private static string SourceOf(DamageLedger ledger, DamageLedger.Hit hit) =>
+            ledger.Rows.First(row => row.AttackerId == hit.AttackerId && row.Kind == hit.Kind).SourceName;
 
         private static string NameOf(Object part) => part ? part.name : string.Empty;
     }

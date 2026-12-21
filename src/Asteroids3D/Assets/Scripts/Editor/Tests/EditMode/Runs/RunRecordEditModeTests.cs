@@ -249,7 +249,8 @@ namespace Tests.EditMode.Runs
             course.NotePick(RunRecord.PickMod, 1, 4f, new[] { "Overcharge", "Cooling" }, "Overcharge", "");
             course.NotePick(RunRecord.PickWeapon, 2, 9f, new[] { "Missiles", "Rippers" }, "Missiles", "Lasers");
             course.Enter(1, 0f, 1f, 0.8f);
-            var tally = new ShieldRecovery.Tally(4.5f, 2, 1, 30f, 3f, 1.5f, 10f);
+            var tally = new ShieldRecovery.Tally { RegenSeconds = 4.5f, RegenStarts = 2, ShieldRefills = 1, ShieldRestored = 30f,
+                ShieldDownSeconds = 3f, ContestedRegenSeconds = 1.5f, ContestedShieldRestored = 10f };
             course.End(12f, 2, 0.5f, 0.25f, true, false, tally);
             var end = new LoadoutRow { chassis = "Bulwark", primary = "Missiles", statHash = "end-hash" };
             var phase = new EndPhaseRow { index = 1, inLull = true, done = false, elapsedSeconds = 3.5f };

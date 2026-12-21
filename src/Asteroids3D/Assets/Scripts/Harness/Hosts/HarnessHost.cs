@@ -16,48 +16,32 @@ using Harness.Probes;
 
 namespace Harness.Hosts
 {
-    /// <summary>Scene entry point for one offline harness run, composed by HarnessBootstrap.RunHarness in batch mode. It owns the measurement arena and two primitives — NewMatrixComposition (one per seed and block, so every RNG stream replays from that seed) and <see cref="RunBlock"/> (N consecutive episodes against one opponent config) — and the spec's lane client sequences them.</summary>
+    /// <summary>Scene entry point for one offline harness run, composed by HarnessBootstrap.RunHarness in batch mode. It owns the measurement arena, at the plane origin, and two primitives — NewMatrixComposition (one per seed and block, so every RNG stream replays from that seed) and <see cref="RunBlock"/> (N consecutive episodes against one opponent config) — and the spec's lane sequences them.</summary>
     public sealed class HarnessHost : MonoBehaviour
     {
         [SerializeField] internal HarnessSpec spec;
         [SerializeField] internal HarnessAssets assets;
-        [SerializeField] internal ScriptableObject captureModule;
         [SerializeField] internal bool exitEditorWhenComplete;
 
-        /// <summary>The measurement arena sits at the plane origin; lanes and compositions place their world from this.</summary>
-        internal Vector2 Offset => Vector2.zero;
         internal IProjectileService Projectiles { get; private set; }
 
         private UnitService units;
         private IHarnessProbe[] probes;
-        private IEpisodeCapture episodeCapture;
-
-        // Resolved lazily: the bootstrap assigns captureModule AFTER AddComponent has already run
-        // Awake, and the play-mode domain reload destroys the edit-mode HideAndDontSave instance
-        // anyway — so a recording session recreates the module on the play-mode side.
-        private void Awake() => ResolveEpisodeCapture();
-
-        private void ResolveEpisodeCapture()
-        {
-            episodeCapture ??= captureModule as IEpisodeCapture;
-#if UNITY_EDITOR
-            if (episodeCapture == null && spec != null && spec.record.enabled)
-            {
-                var type = System.Type.GetType(
-                    "Capture.GameView.GameViewEpisodeCapture, Capture.GameView.Editor", throwOnError: true);
-                var module = ScriptableObject.CreateInstance(type);
-                module.hideFlags = HideFlags.HideAndDontSave;
-                captureModule = module;
-                episodeCapture = module as IEpisodeCapture;
-            }
-#endif
-        }
+        private ScriptableObject captureModule;
 
         private IEnumerator Start()
         {
             PacingContract.Apply();
             // An exception inside a nested coroutine kills it silently; the batch would then hang until the caller's lease expires.
             Application.logMessageReceived += ExitOnException;
+
+            if (spec.record.enabled)
+            {
+                // By name: the module lives in an Editor assembly this one cannot reference.
+                captureModule = ScriptableObject.CreateInstance(Type.GetType(
+                    "Capture.GameView.GameViewEpisodeCapture, Capture.GameView.Editor", throwOnError: true));
+                captureModule.hideFlags = HideFlags.HideAndDontSave;
+            }
 
             var composedUnits = gameObject.AddComponent<UnitService>();
             var projectiles = ShipServices.Compose(composedUnits, transform, spec.Presentation);
@@ -71,62 +55,53 @@ namespace Harness.Hosts
         }
 
         internal void Initialize(HarnessSpec harnessSpec, HarnessAssets harnessAssets, UnitService unitService,
-            IProjectileService projectiles, IEpisodeCapture capture = null)
+            IProjectileService projectiles)
         {
             spec = harnessSpec;
             assets = harnessAssets;
             units = unitService;
             Projectiles = projectiles;
-            if (capture != null)
-            {
-                episodeCapture = capture;
-                captureModule = capture as ScriptableObject;
-            }
-            probes = new IHarnessProbe[harnessSpec.probes.Length];
-            for (var i = 0; i < probes.Length; i++)
-                probes[i] = HarnessProbes.Create(harnessSpec.probes[i].name, harnessSpec.probes[i].ToParameters());
+            probes = Array.ConvertAll(harnessSpec.probes, probe => HarnessProbes.Create(probe.name));
         }
 
-        internal IHarnessComposition NewMatrixComposition(in EpisodeSpec seedSpec, WeaponComponent weaponA,
+        internal MatrixComposition NewMatrixComposition(in EpisodeSpec seedSpec, WeaponComponent weaponA,
             WeaponComponent weaponB)
         {
             var hull = assets.ShipPrefab;
             var pilot = assets.AgentPilot;
-            return new MatrixComposition(units, Offset, Projectiles, in seedSpec,
+            return new MatrixComposition(units, Projectiles, in seedSpec,
                 new MatrixSide { chassis = hull, pilot = pilot, weapon = weaponA },
                 new MatrixSide { chassis = hull, pilot = pilot, weapon = weaponB },
                 installAggressor: true);
         }
 
-        internal IHarnessComposition NewMatrixComposition(in EpisodeSpec seedSpec, MatrixSide reference, MatrixSide roster,
+        internal MatrixComposition NewMatrixComposition(in EpisodeSpec seedSpec, MatrixSide reference, MatrixSide roster,
             int enemies = 1, bool breakOffSet = false, float breakOff = 0f) =>
-            new MatrixComposition(units, Offset, Projectiles, in seedSpec, reference, roster,
+            new MatrixComposition(units, Projectiles, in seedSpec, reference, roster,
                 installAggressor: false, kitsOff: spec.matrixKitsOff, enemies: enemies,
                 breakOffSet: breakOffSet, breakOff: breakOff);
 
         /// <summary>Episodes 0..N-1 against one opponent config — the index restarts per block, so blocks on one seed are a controlled comparison over the same poses. When the spec records, each selected episode films through a per-episode recorder wired here.</summary>
-        internal IEnumerator RunBlock(IHarnessComposition composition, OpponentSpec opponent, int episodes,
+        internal IEnumerator RunBlock(MatrixComposition composition, string opponentLabel, int episodes,
             EpisodeSpec episodeSpec, string jsonlPath, Action<EpisodeResult> onEpisode)
         {
-            ResolveEpisodeCapture();
-            if (spec.record.enabled && episodeCapture == null)
-                throw new InvalidOperationException(
-                    "RL_HARNESS_RECORD selected capture, but the Editor bootstrap attached no episode-capture module.");
+            var pair = composition.Pair;
             for (var episode = 0; episode < episodes; episode++)
             {
-                var pair = composition.Pair;
-                using var pacing = spec.record.Records(episode) ? CapturePacing.Locked(spec.record.everyFixedSteps) : null;
-                using var view = spec.record.Records(episode)
-                    ? ((IDiagnosticViewFactory)episodeCapture).PrepareView(new DiagnosticViewConfig(), spec.gizmoProfile,
+                var films = spec.record.Records(episode);
+                using var pacing = films ? CapturePacing.Locked(spec.record.everyFixedSteps) : null;
+                using var view = films
+                    ? ((IDiagnosticViewFactory)captureModule).PrepareView(new DiagnosticViewConfig(), spec.gizmoProfile,
                         new[] { pair.Agent, pair.Baseline }, Projectiles)
                     : null;
-                using var recording = spec.record.Records(episode)
-                    ? episodeCapture.Prepare(ClipRequest(episodeSpec.runSeed, opponent.Label, episode, jsonlPath))
+                using var recording = films
+                    ? ((IEpisodeCapture)captureModule).Prepare(
+                        ClipRequest(episodeSpec.runSeed, opponentLabel, episode, jsonlPath))
                     : null;
                 if (recording != null) yield return recording.Ready;
                 // Pinned install before RunEpisode's pair-reset (the respawn re-inits the brain).
                 var draw = composition.InstallOpponent(in episodeSpec, episode);
-                var context = new ProbeContext(composition.Pair, in episodeSpec, episode, opponent.Label,
+                var context = new ProbeContext(pair, in episodeSpec, episode, opponentLabel,
                     composition.Driver.ExtraOpponents);
                 yield return composition.Driver.RunEpisode(episodeSpec, episode,
                     onBegin: () =>
@@ -144,7 +119,6 @@ namespace Harness.Hosts
                 EndProbes(in result, jsonlPath);
             }
         }
-
 
         private CaptureRequest ClipRequest(int seed, string label, int episode, string jsonlPath) => new(
             Path.GetDirectoryName(jsonlPath), $"s{seed}-{label}-ep{episode:D2}", spec.captureCommit,
@@ -168,12 +142,10 @@ namespace Harness.Hosts
             return artifacts;
         }
 
-        private IEnumerator RunLane() => Client(spec.lane).Run(this, spec);
-
-        private static ILaneClient Client(HarnessLane lane) => lane switch
+        private IEnumerator RunLane() => spec.lane switch
         {
-            HarnessLane.Matrix => new MatrixLane(),
-            _ => throw new NotSupportedException($"No lane client for {lane}."),
+            HarnessLane.Matrix => MatrixLane.RunLane(this, spec),
+            _ => throw new NotSupportedException($"No lane client for {spec.lane}."),
         };
 
         private void BeginProbes(ProbeContext context)

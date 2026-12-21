@@ -12,15 +12,6 @@ namespace Game.Audio
 
         public static readonly Channel[] Channels = { Channel.Master, Channel.Music, Channel.Effects };
 
-        // Keys are pinned so renaming the enum never drops a saved setting.
-        private const string MasterKey = "volume.master";
-        private const string MusicKey = "volume.music";
-        private const string EffectsKey = "volume.effects";
-
-        private static readonly string[] MasterBuses = { MixBuses.Master };
-        private static readonly string[] MusicBuses = { MixBuses.Music };
-        private static readonly string[] EffectsBuses = { MixBuses.World, MixBuses.Ui };
-
         public static string Label(Channel channel) => channel.ToString().ToUpperInvariant();
 
         public static float Get(Channel channel) => PlayerPrefs.GetFloat(Key(channel), channel == Channel.Master ? .5f : 1f);
@@ -38,11 +29,12 @@ namespace Game.Audio
                 ApplyBuses(channel, Get(channel));
         }
 
+        // Pinned so renaming the enum never drops a saved setting.
         internal static string Key(Channel channel) => channel switch
         {
-            Channel.Master => MasterKey,
-            Channel.Music => MusicKey,
-            Channel.Effects => EffectsKey
+            Channel.Master => "volume.master",
+            Channel.Music => "volume.music",
+            Channel.Effects => "volume.effects"
         };
 
         private static void ApplyBuses(Channel channel, float value)
@@ -53,9 +45,9 @@ namespace Game.Audio
 
         private static string[] Buses(Channel channel) => channel switch
         {
-            Channel.Master => MasterBuses,
-            Channel.Music => MusicBuses,
-            Channel.Effects => EffectsBuses
+            Channel.Master => new[] { MixBuses.Master },
+            Channel.Music => new[] { MixBuses.Music },
+            Channel.Effects => new[] { MixBuses.World, MixBuses.Ui }
         };
     }
 }

@@ -99,7 +99,7 @@ namespace Game.Player.Recorders
         private string ResolveName(in DamageInfo hit)
         {
             if (registry != null && registry.TryGetShip(hit.AttackerId, out var ship))
-                return ship.name.Replace("(Clone)", "");
+                return SpawnLog.NameOf(ship);
             if (hit.Kind == DamageKind.FixedCoverCollision) return "landmark";
             return hit.Kind == DamageKind.Collision && !hit.AttackerId.IsValid ? "asteroid" : "unknown";
         }
