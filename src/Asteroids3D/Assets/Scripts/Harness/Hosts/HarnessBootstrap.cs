@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using AI;
-using Capture.Recording;
 using Combat.Weapons;
 using Ships;
 using UnityEditor;
@@ -15,9 +14,6 @@ namespace Harness.Hosts
     /// <summary>-executeMethod entry point for a batch-mode harness run, plus the item-catalog resolvers its parse reads.</summary>
     public static class HarnessBootstrap
     {
-        private const string GameViewCaptureType =
-            "Capture.GameView.GameViewEpisodeCapture, Capture.GameView.Editor";
-
         /// <summary>Harness-run batch entry: the RL_HARNESS_* environment (grammar: <see cref="HarnessSpec.Parse"/>) parses HERE so a malformed value fails before play mode; HarnessHost exits the editor with code 0 when the lane's summary artifact is written.</summary>
         public static void RunHarness()
         {
@@ -30,19 +26,7 @@ namespace Harness.Hosts
             host.assets = AssetDatabase.LoadAssetAtPath<HarnessAssets>(HarnessAssets.AssetPath);
             host.spec = spec;
             host.exitEditorWhenComplete = true;
-            // Every filmed episode goes through the Game View, gizmo profile or not.
-            if (spec.record.enabled) AttachGameViewCapture(host);
             EditorApplication.EnterPlaymode();
-        }
-
-        private static void AttachGameViewCapture(HarnessHost host)
-        {
-            var type = Type.GetType(GameViewCaptureType, throwOnError: true);
-            if (!typeof(ScriptableObject).IsAssignableFrom(type) || !typeof(IEpisodeCapture).IsAssignableFrom(type))
-                throw new InvalidOperationException($"{GameViewCaptureType} does not implement IEpisodeCapture.");
-            var module = ScriptableObject.CreateInstance(type);
-            module.hideFlags = HideFlags.HideAndDontSave;
-            host.captureModule = module;
         }
 
         internal static IReadOnlyList<WeaponComponent> CatalogWeapons() =>

@@ -39,16 +39,14 @@ namespace Game.Player
             do { yield return null; } while (Time.realtimeSinceStartupAsDouble < end);
             hold.Dispose();
             hold = null;
-            timer = null;
         }
 
         public void Dispose()
         {
             ram.Contacted -= OnContact;
-            if (timer != null && observer) observer.StopCoroutine(timer);
-            timer = null;
-            hold?.Dispose();
-            hold = null;
+            if (hold == null) return;
+            if (observer) observer.StopCoroutine(timer);
+            hold.Dispose();
         }
     }
 }

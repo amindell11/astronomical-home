@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using Ships;
 using UnityEngine;
@@ -8,38 +9,29 @@ namespace Harness.Episodes
     public sealed class EpisodeLoopDriver
     {
         private readonly EpisodePair pair;
-        private readonly Vector2 arenaCenter;
         private readonly WaitForFixedUpdate waitFixed = new();
-        private Ship[] extraOpponents = System.Array.Empty<Ship>();
 
-        public Ship[] ExtraOpponents => extraOpponents;
-
-        public void TrackExtraOpponents(Ship[] opponents) =>
-            extraOpponents = opponents ?? throw new System.ArgumentNullException(nameof(opponents));
-
+        public Ship[] ExtraOpponents { get; }
         public EpisodeRunner Runner { get; private set; }
 
-        public EpisodeLoopDriver(EpisodePair pair, Vector2 arenaCenter)
+        public EpisodeLoopDriver(EpisodePair pair, Ship[] extraOpponents)
         {
             this.pair = pair;
-            this.arenaCenter = arenaCenter;
+            ExtraOpponents = extraOpponents;
         }
 
-        /// <summary><paramref name="onBegin"/> fires once after Begin (spawn pose settled) and <paramref name="onFixedStep"/> once per fixed step after Tick — the hooks a per-step probe rides.</summary>
-        public IEnumerator RunEpisode(EpisodeSpec spec, int episodeIndex,
-            System.Action onBegin = null, System.Action onFixedStep = null)
+        /// <summary><paramref name="onBegin"/> fires once after the pair-reset and <paramref name="onFixedStep"/> once per fixed step after Tick — the hooks a per-step probe rides.</summary>
+        public IEnumerator RunEpisode(EpisodeSpec spec, int episodeIndex, Action onBegin, Action onFixedStep)
         {
             pair.Reset(in spec, episodeIndex);
-            Runner = new EpisodeRunner(pair.Agent, pair.Baseline, spec, episodeIndex, arenaCenter);
-            Runner.TrackExtraOpponents(extraOpponents);
-            Runner.Begin();
-            onBegin?.Invoke();
+            Runner = new EpisodeRunner(pair.Agent, pair.Baseline, ExtraOpponents, spec, episodeIndex);
+            onBegin();
 
             while (!Runner.IsDone)
             {
                 yield return waitFixed;
                 Runner.Tick();
-                onFixedStep?.Invoke();
+                onFixedStep();
             }
         }
     }

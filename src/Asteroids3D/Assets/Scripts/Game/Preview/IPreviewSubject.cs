@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Cameras;
+using Ships;
 using Substrate.Sessions;
 using UnityEngine;
 
@@ -45,6 +46,21 @@ namespace Game.Preview
             FreezeSimulation = freezeSimulation;
             Sectors = sectors;
             LoadedSector = loadedSector;
+        }
+
+        public IEnumerator Load(int sector)
+        {
+            yield return StagedMoments.ReloadSector(Session, Rig, Sectors[sector]);
+            LoadedSector = sector;
+        }
+
+        public void RespawnPlayer() => Session.Units.RespawnShip(Rig.Player.Id, Session.ActiveSector.StartPoint, 0f);
+
+        // As the player rig binds its ship, so the observer frames and zooms on it as in play.
+        public void Watch(Ship ship)
+        {
+            Observer.SetSubject(ship.transform, ship.Rigidbody, newHull: ship, newDamage: ship.Damage, newShake: ship.Shake);
+            Observer.ResumeFollow();
         }
     }
 

@@ -8,57 +8,40 @@ namespace Game.Player.Recorders
     /// </summary>
     public sealed class ShieldRecovery
     {
-        public readonly struct Tally
+        public struct Tally
         {
-            public readonly float RegenSeconds;
-            public readonly int RegenStarts;
-            public readonly int ShieldRefills;
-            public readonly float ShieldRestored;
-            public readonly float ShieldDownSeconds;
-            public readonly float ContestedRegenSeconds;
-            public readonly float ContestedShieldRestored;
-
-            public Tally(float regenSeconds, int regenStarts, int shieldRefills, float shieldRestored,
-                float shieldDownSeconds, float contestedRegenSeconds, float contestedShieldRestored)
-            {
-                RegenSeconds = regenSeconds;
-                RegenStarts = regenStarts;
-                ShieldRefills = shieldRefills;
-                ShieldRestored = shieldRestored;
-                ShieldDownSeconds = shieldDownSeconds;
-                ContestedRegenSeconds = contestedRegenSeconds;
-                ContestedShieldRestored = contestedShieldRestored;
-            }
+            public float RegenSeconds;
+            public int RegenStarts;
+            public int ShieldRefills;
+            public float ShieldRestored;
+            public float ShieldDownSeconds;
+            public float ContestedRegenSeconds;
+            public float ContestedShieldRestored;
         }
 
+        private Tally tally;
         private bool sampling;
         private bool haveSample;
         private bool lastRegenerating;
         private float lastShield;
-        private float regenSeconds;
-        private int regenStarts;
-        private int shieldRefills;
-        private float shieldRestored;
-        private float shieldDownSeconds;
-        private float contestedRegenSeconds;
-        private float contestedShieldRestored;
 
         public void Open()
         {
-            Clear();
+            Reset();
             sampling = true;
         }
 
         public Tally Close()
         {
             sampling = false;
-            return Snapshot();
+            return tally;
         }
 
         public void Reset()
         {
             sampling = false;
-            Clear();
+            haveSample = false;
+            tally = default;
         }
 
         internal void Sample(bool regenerating, float shield, float maxShield, bool contested, float deltaTime)
@@ -70,28 +53,28 @@ namespace Game.Player.Recorders
 
             if (regenerating)
             {
-                regenSeconds += deltaTime;
+                tally.RegenSeconds += deltaTime;
                 if (contested)
-                    contestedRegenSeconds += deltaTime;
+                    tally.ContestedRegenSeconds += deltaTime;
             }
 
             if (regenerating && !was)
-                regenStarts++;
+                tally.RegenStarts++;
 
             var gain = shield - previous;
             // IsRegenerating is already false on the sample that reaches full.
             if (gain > 0f && (regenerating || was))
             {
-                shieldRestored += gain;
+                tally.ShieldRestored += gain;
                 if (contested)
-                    contestedShieldRestored += gain;
+                    tally.ContestedShieldRestored += gain;
             }
 
             if (was && previous < maxShield && shield >= maxShield)
-                shieldRefills++;
+                tally.ShieldRefills++;
 
             if (shield <= 0f)
-                shieldDownSeconds += deltaTime;
+                tally.ShieldDownSeconds += deltaTime;
 
             lastRegenerating = regenerating;
             lastShield = shield;
@@ -100,20 +83,5 @@ namespace Game.Player.Recorders
 
         public void Tick(RegenResource shield, bool contested, float deltaTime) =>
             Sample(shield.IsRegenerating, shield.CurrentValue, shield.MaxValue, contested, deltaTime);
-
-        private void Clear()
-        {
-            haveSample = false;
-            regenSeconds = 0f;
-            regenStarts = 0;
-            shieldRefills = 0;
-            shieldRestored = 0f;
-            shieldDownSeconds = 0f;
-            contestedRegenSeconds = 0f;
-            contestedShieldRestored = 0f;
-        }
-
-        private Tally Snapshot() => new(regenSeconds, regenStarts, shieldRefills, shieldRestored,
-            shieldDownSeconds, contestedRegenSeconds, contestedShieldRestored);
     }
 }

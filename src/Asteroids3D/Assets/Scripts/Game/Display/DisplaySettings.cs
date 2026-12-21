@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Game.Display
@@ -13,19 +14,8 @@ namespace Game.Display
 
         public static IReadOnlyList<Vector2Int> Resolutions()
         {
-            var found = new List<Vector2Int>();
-            foreach (var resolution in Screen.resolutions)
-            {
-                var size = new Vector2Int(resolution.width, resolution.height);
-                if (!found.Contains(size)) found.Add(size);
-            }
-
-            found.Sort((a, b) =>
-            {
-                var byWidth = a.x.CompareTo(b.x);
-                return byWidth != 0 ? byWidth : a.y.CompareTo(b.y);
-            });
-
+            var found = Screen.resolutions.Select(r => new Vector2Int(r.width, r.height)).Distinct()
+                .OrderBy(r => r.x).ThenBy(r => r.y).ToList();
             // Batch mode can report none; the live size is still a choice.
             if (found.Count == 0) found.Add(new Vector2Int(Screen.width, Screen.height));
             return found;

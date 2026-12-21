@@ -62,10 +62,8 @@ namespace Game.Runs
         }
 
         /// <summary>Read before this run's record is appended, so the run enters the board once.</summary>
-        public static Scoreboard Read(string path, RunRecord? thisRun)
-        {
-            return FromHistory(ReadRuns(path)?.ConvertAll(run => run.Row), thisRun);
-        }
+        public static Scoreboard Read(string path, RunRecord? thisRun) =>
+            FromHistory(ReadRuns(path)?.ConvertAll(run => run.Row), thisRun);
 
         internal static Scoreboard FromHistory(IReadOnlyList<Row> rows, RunRecord? thisRun)
         {
@@ -134,7 +132,6 @@ namespace Game.Runs
         private static bool TryRead(in RunRecord record, out Row row)
         {
             row = default;
-            if (!RunRecord.Counts(record.schema, record.outcome)) return false;
             if (!DateTime.TryParseExact(record.endedUtc, RunRecord.EndedUtcFormat, CultureInfo.InvariantCulture,
                     DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var ended))
                 return false;

@@ -21,7 +21,7 @@ namespace Harness.Probes
             this.spec = spec;
             this.episodeIndex = episodeIndex;
             this.opponentLabel = opponentLabel;
-            this.extraOpponents = extraOpponents ?? throw new ArgumentNullException(nameof(extraOpponents));
+            this.extraOpponents = extraOpponents;
         }
     }
 
@@ -45,27 +45,18 @@ namespace Harness.Probes
         public string summary;
     }
 
-    /// <summary>The probe name registry — the selection grammar behind RL_HARNESS_PROBES. Each entry pairs its factory (taking the per-probe key→float param map) with the param keys it accepts, so the parse can refuse an unknown key before play mode.</summary>
+    /// <summary>The probe name registry behind RL_HARNESS_PROBES.</summary>
     public static class HarnessProbes
     {
-        private static readonly Dictionary<string, (Func<IReadOnlyDictionary<string, float>, IHarnessProbe> factory,
-            string[] knownKeys)> Factories = new()
+        private static readonly Dictionary<string, Func<IHarnessProbe>> Factories = new()
         {
-            [MatrixProbe.ProbeName] = (_ => new MatrixProbe(), Array.Empty<string>()),
+            [MatrixProbe.ProbeName] = () => new MatrixProbe(),
         };
 
         public static string RegisteredNames => string.Join(", ", Factories.Keys);
 
-        public static bool IsRegistered(string name) => name != null && Factories.ContainsKey(name);
+        public static bool IsRegistered(string name) => Factories.ContainsKey(name);
 
-        public static string[] KnownKeys(string name) =>
-            Factories.TryGetValue(name, out var entry)
-                ? entry.knownKeys
-                : throw new ArgumentException($"No probe named '{name}'; registered probes: {RegisteredNames}.");
-
-        public static IHarnessProbe Create(string name, IReadOnlyDictionary<string, float> parameters = null) =>
-            Factories.TryGetValue(name, out var entry)
-                ? entry.factory(parameters)
-                : throw new ArgumentException($"No probe named '{name}'; registered probes: {RegisteredNames}.");
+        public static IHarnessProbe Create(string name) => Factories[name]();
     }
 }

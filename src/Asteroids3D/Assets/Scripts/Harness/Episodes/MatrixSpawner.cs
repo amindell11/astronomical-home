@@ -1,5 +1,3 @@
-using System;
-using System.Reflection;
 using AI;
 using AI.Scanning;
 using Combat.Weapons;
@@ -20,17 +18,13 @@ namespace Harness.Episodes
         // Per-side decision-seed streams, so a seed replays the same decision noise.
         private const uint AgentSeedStream = 101;
         private const uint BaselineSeedStream = 202;
-        private const uint FirstExtraSeedStream = 303;
-        private const uint SecondExtraSeedStream = 404;
+        private static readonly uint[] ExtraSeedStreams = { 303, 404 };
 
-        public static EpisodePair Spawn(UnitService units, Vector2 offset, IObstacleField field,
-            IProjectileService projectiles, in EpisodeSpec spec, MatrixSide sideA, MatrixSide sideB,
-            int enemies, out Ship[] extras, out ShieldModule runtimeShieldA, out ShieldModule runtimeShieldB)
+        public static EpisodePair Spawn(UnitService units, IProjectileService projectiles, in EpisodeSpec spec,
+            MatrixSide sideA, MatrixSide sideB, int enemies, out Ship[] extras,
+            out ShieldModule runtimeShieldA, out ShieldModule runtimeShieldB)
         {
-            if (enemies < 1 || enemies > 3)
-                throw new ArgumentOutOfRangeException(nameof(enemies), enemies,
-                    "a roster matrix fights 1, 2, or 3 copies");
-            var poses = EpisodePoses.Derive(in spec, 0, offset);
+            var poses = EpisodePoses.Derive(in spec, 0, Vector2.zero);
             var root = new SeedScope(spec.runSeed);
             var shieldA = ShieldFor(sideA, out runtimeShieldA);
             var shieldB = ShieldFor(sideB, out runtimeShieldB);
@@ -38,25 +32,18 @@ namespace Harness.Episodes
                 poses.agentPos, poses.agentRotDeg, team: 0, root.Derive(AgentSeedStream).ToSeed(), shieldA);
             var shipB = SpawnShip(units, projectiles, sideB,
                 poses.baselinePos, poses.baselineRotDeg, team: 1, root.Derive(BaselineSeedStream).ToSeed(), shieldB);
-            units.WireShipDependencies(shipA, field);
-            units.WireShipDependencies(shipB, field);
+            units.WireShipDependencies(shipA, field: null);
+            units.WireShipDependencies(shipB, field: null);
             extras = new Ship[enemies - 1];
             for (var i = 0; i < extras.Length; i++)
             {
                 var pose = EpisodePoses.ExtraOnBaselineCircle(poses.agentPos, poses.baselinePos, i);
                 extras[i] = SpawnShip(units, projectiles, sideB, pose.pos, pose.rotDeg, team: 1,
-                    root.Derive(ExtraSeedStream(i)).ToSeed(), shieldB);
-                units.WireShipDependencies(extras[i], field);
+                    root.Derive(ExtraSeedStreams[i]).ToSeed(), shieldB);
+                units.WireShipDependencies(extras[i], field: null);
             }
-            return Seal(units, projectiles, offset, shipA, shipB);
+            return new EpisodePair(units, projectiles, shipA, shipB);
         }
-
-        private static uint ExtraSeedStream(int index) => index switch
-        {
-            0 => FirstExtraSeedStream,
-            1 => SecondExtraSeedStream,
-            _ => throw new ArgumentOutOfRangeException(nameof(index), index, null),
-        };
 
         private static ShieldModule ShieldFor(in MatrixSide side, out ShieldModule runtime)
         {
@@ -101,31 +88,6 @@ namespace Harness.Episodes
             var copy = UnityEngine.Object.Instantiate(prefab, holder.transform);
             copy.shield = shield;
             return copy;
-        }
-
-        private static EpisodePair Seal(UnitService units, IProjectileService projectiles, Vector2 arenaCenter,
-            Ship agent, Ship baseline)
-        {
-            var ctor = PairConstructor();
-            return (EpisodePair)ctor.Invoke(new object[] { units, projectiles, arenaCenter, agent, baseline });
-        }
-
-        private static ConstructorInfo PairConstructor()
-        {
-            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            foreach (var ctor in typeof(EpisodePair).GetConstructors(flags))
-            {
-                var parameters = ctor.GetParameters();
-                if (parameters.Length != 5) continue;
-                if (parameters[0].ParameterType != typeof(UnitService)) continue;
-                if (parameters[1].ParameterType != typeof(IProjectileService)) continue;
-                if (parameters[2].ParameterType != typeof(Vector2)) continue;
-                if (parameters[3].ParameterType != typeof(Ship)) continue;
-                if (parameters[4].ParameterType != typeof(Ship)) continue;
-                return ctor;
-            }
-            throw new InvalidOperationException(
-                "MatrixSpawner could not find EpisodePair's constructor (UnitService, IProjectileService, Vector2, Ship, Ship).");
         }
     }
 }

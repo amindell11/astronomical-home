@@ -1,28 +1,15 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using Substrate.Sectors.Elements.Stations;
 
 namespace Game.Moments.Finds
 {
-    public sealed class RepairCrewCalled : IHeardMoment
+    public sealed class RepairCrewCalled : SectorMoment, IHeardMoment
     {
         private readonly RepairCall call;
 
-        public string Slot { get; }
-        public IReadOnlyDictionary<string, string> Facts { get; }
         public bool StillDue => call.Due;
 
-        /// <param name="sector">1-based.</param>
-        public RepairCrewCalled(RepairCall call, int sector)
-        {
-            this.call = call ?? throw new ArgumentNullException(nameof(call));
-            Slot = SlotFor(call.Reason);
-            Facts = new Dictionary<string, string>
-            {
-                ["sector"] = sector.ToString(CultureInfo.InvariantCulture),
-            };
-        }
+        public RepairCrewCalled(RepairCall call, int sector) : base(SlotFor(call.Reason), sector) => this.call = call;
 
         public void Heard(float readSeconds) => call.Heard(readSeconds);
 

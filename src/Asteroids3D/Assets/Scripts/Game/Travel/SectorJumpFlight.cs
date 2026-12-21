@@ -117,8 +117,7 @@ namespace Game.Travel
 
         public void BindBackdrop(Transform ui, LocaleBackdropPair backdrop)
         {
-            presentation = SectorJumpPresentation.Create(ui, ship, rig.Overlay,
-                units.ActiveRegistry.ActiveShips, observer, backdrop, feature);
+            presentation = SectorJumpPresentation.Create(ui, ship, observer, backdrop, feature);
             presentation.SetWorldBlend(0f);
         }
 
@@ -157,9 +156,7 @@ namespace Game.Travel
             var cameraPosition = new Vector3(cameraTarget.x, cameraTarget.y, startCamera.z);
             observer.transform.position = resumed ? cameraPosition :
                 Vector3.Lerp(startCamera, cameraPosition, SectorJumpProfile.Ease(elapsed / profile.turnDuration));
-            rig.Overlay.SetOpacity(State.HudAlpha);
-            foreach (var active in units.ActiveRegistry.ActiveShips)
-                if (active && active.VisualRig) active.VisualRig.SetHudOpacity(State.HudAlpha);
+            SectorJumpPresentation.SetHudOpacity(rig.Overlay, units.ActiveRegistry.ActiveShips, State.HudAlpha);
             if (!presentation) return;
             presentation.SetWorldBlend(passage.WorldBlendAt(elapsed, held));
             presentation.Apply(profile, State, SectorJumpPresentation.StreakSeed, false,
@@ -194,9 +191,7 @@ namespace Game.Travel
                 observer.enabled = observerEnabled;
                 observer.ResumeFollow();
             }
-            if (rig.Overlay) rig.Overlay.SetOpacity(1f);
-            foreach (var active in units.ActiveRegistry.ActiveShips)
-                if (active && active.VisualRig) active.VisualRig.SetHudOpacity(1f);
+            SectorJumpPresentation.SetHudOpacity(rig.Overlay, units.ActiveRegistry.ActiveShips, 1f);
             Destroy(profile);
         }
 
