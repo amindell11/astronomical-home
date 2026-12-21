@@ -5,6 +5,7 @@ set -euo pipefail
 # The pool is agent-1 through agent-8. A worktree on agent-9 is not a slot.
 # When every recognized slot is leased, auto-pick parks the longest-idle one
 # that has no Unity editor, and leaves a slot a Unity editor is using.
+# powershell.exe is a stub for the coordinator's Status read: it answers $TMP/owner, after $TMP/on-ask.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 POOL="$SCRIPT_DIR/../agent_worktree_pool.sh"
@@ -14,7 +15,15 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 export WORKTREE_POOL_LOCK_ROOT="$TMP/locks"
-export WORKTREE_POOL_UNITY_OWNER=none
+mkdir -p "$TMP/bin"
+cat > "$TMP/bin/powershell.exe" <<EOF
+#!/usr/bin/env bash
+[[ ! -f "$TMP/on-ask" ]] || bash "$TMP/on-ask"
+cat "$TMP/owner"
+EOF
+chmod +x "$TMP/bin/powershell.exe"
+export PATH="$TMP/bin:$PATH"
+echo none > "$TMP/owner"
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 
@@ -46,9 +55,11 @@ echo other > "$TMP/agent-2/other.txt"
 age_lock agent-1 5000
 age_lock agent-2 10
 
-if WORKTREE_POOL_UNITY_OWNER=editor pool acquire lease-third >/dev/null 2>"$TMP/busy.err"; then
+echo "owner editor" > "$TMP/owner"
+if pool acquire lease-third >/dev/null 2>"$TMP/busy.err"; then
   fail "acquire must not park a slot a Unity editor is using"
 fi
+echo none > "$TMP/owner"
 [[ "$(cat "$(lock_dir agent-1)/lease")" == "lease-old" ]] || fail "a refused park changed agent-1"
 git rev-parse -q --verify refs/heads/held/lease-old >/dev/null && fail "a refused park wrote a held branch"
 grep -q "Unity editor" "$TMP/busy.err" || fail "a refused park should say the slot is in Unity"
@@ -69,17 +80,12 @@ grep -q "parking agent-1" "$TMP/park.err" || fail "acquire should say which slot
 
 age_lock agent-1 5000
 age_lock agent-2 10
-cat > "$TMP/retarget.sh" <<EOF
-#!/usr/bin/env bash
+# The coordinator is asked after the idle times are read, so the measured lease is stale by then.
+cat > "$TMP/on-ask" <<EOF
 printf '%s\n' other-lease > "$WORKTREE_POOL_LOCK_ROOT/agent-1.lock/lease"
 git -C "$TMP/agent-1" config --worktree worktree-pool.lease other-lease
 EOF
-# The list is already built; this runs before any hold, so the measured lease is stale.
-if WORKTREE_POOL_BEFORE_PARK="$TMP/retarget.sh" pool acquire lease-fourth >/dev/null 2>"$TMP/stale.err"; then
-  :
-else
-  fail "acquire should park the slot whose lease did not change"
-fi
+pool acquire lease-fourth >/dev/null 2>"$TMP/stale.err" || fail "acquire should park the slot whose lease did not change"
 [[ "$(git -C "$TMP/agent-1" config --worktree --get worktree-pool.lease)" == "other-lease" ]] || fail "a changed lease was parked"
 git -C "$TMP/primary" rev-parse -q --verify refs/heads/held/lease-third >/dev/null && fail "a stale lease was snapshotted"
 grep -q "lease or last use changed" "$TMP/stale.err" || fail "a stale candidate should be skipped"

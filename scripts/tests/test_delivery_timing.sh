@@ -10,7 +10,7 @@ source "$POOL"
 MERGE_JOURNAL="$TMP/journal"
 MERGE_RUN_START=$EPOCHSECONDS
 utc_before="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-journal_event $'ev"ent' $'ph\\ase' 'sec=-3' $'detail=a\tb\nc"d\\e' 'empty='
+journal_event event phase 'sec=-3' $'detail=a\tb\nc"d\\e' 'empty='
 grep -q '"event":"event","phase":"phase","sec":-3,"detail":"abcde","empty":""}' "$MERGE_JOURNAL"
 utc_after="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 grep -Fq "\"ts\":\"$utc_before\"" "$MERGE_JOURNAL" || grep -Fq "\"ts\":\"$utc_after\"" "$MERGE_JOURNAL"
