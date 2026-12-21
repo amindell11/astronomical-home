@@ -1,4 +1,5 @@
 using Ships.Damage;
+using UI.Placement;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -24,9 +25,7 @@ namespace UI.PlayerState
         public static StatusBarUI Create(Transform parent, Resource resource, Color tint, Vector2 position, Vector2 size,
             bool pulsesWhenLow = false)
         {
-            var bar = new GameObject("Status bar", typeof(RectTransform)).AddComponent<StatusBarUI>();
-            bar.gameObject.layer = parent.gameObject.layer;
-            bar.transform.SetParent(parent, false);
+            var bar = HudKit.Nest<StatusBarUI>(parent, "Status bar");
             bar.rectTransform.sizeDelta = size;
             bar.rectTransform.anchoredPosition = position;
             bar.size = size;

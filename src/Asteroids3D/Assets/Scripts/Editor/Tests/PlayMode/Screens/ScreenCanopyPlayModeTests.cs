@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 
 namespace Tests.PlayMode.Screens
 {
-    /// <summary>The canopy's glitches obey the screen-shake setting and all three off switches, and a closed screen leaves nothing on the gameplay camera.</summary>
+    /// <summary>The canopy's glitches obey the screen-shake setting and both off switches, and a closed screen leaves nothing on the gameplay camera.</summary>
     [Category("UI")]
     public sealed class ScreenCanopyPlayModeTests
     {
@@ -44,7 +44,7 @@ namespace Tests.PlayMode.Screens
 
         [Test]
         public void EitherOffSwitch_TurnsEveryCanopyEffectOff(
-            [Values] bool live, [Values] bool authored, [Values] bool setting)
+            [Values] bool authored, [Values] bool setting)
         {
             // Inactive, so the projection never wakes to demand its render feature.
             var host = new GameObject("Projection");
@@ -53,11 +53,10 @@ namespace Tests.PlayMode.Screens
             var projection = host.AddComponent<CanopyProjection>();
             Wire(projection);
 
-            projection.PersonalityEnabled = live;
             profile.personalityEnabled = authored;
             CanopyEffectsSetting.Enabled = setting;
 
-            Assert.AreEqual(live && authored && setting, projection.EffectsEnabled);
+            Assert.AreEqual(authored && setting, projection.EffectsEnabled);
         }
 
         [UnityTest]
@@ -71,8 +70,8 @@ namespace Tests.PlayMode.Screens
                 CameraSettings.ShakeScale = scale;
                 projection.Tear(tear);
                 yield return null;
-                Assert.That(projection.GlitchAge, Is.GreaterThanOrEqualTo(0f));
-                Assert.That(projection.GlitchStrength, Is.EqualTo(tear * scale).Within(1e-5f));
+                Assert.That(projection.Frame.GlitchAge, Is.GreaterThanOrEqualTo(0f));
+                Assert.That(projection.Frame.GlitchStrength, Is.EqualTo(tear * scale).Within(1e-5f));
             }
         }
 

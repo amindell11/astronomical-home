@@ -3,7 +3,6 @@ using FMODUnity;
 using Ships.Damage;
 using UI.PlayerState.Alerts;
 using UnityEngine;
-using STOP_MODE = FMOD.Studio.STOP_MODE;
 
 namespace UI.Audio
 {
@@ -24,60 +23,30 @@ namespace UI.Audio
         {
             // Re-bindable: the persistent HUD re-Initializes when the hangar rebuilds the player.
             UnsubscribeFromEvents();
-            StopAlarm();
+            HeldSound.Stop(ref alarm);
             damage = damageEvents;
             ship = playerShip;
-            SubscribeToEvents();
+            damage.Shield.OnValueChanged += OnShieldChanged;
         }
 
         private void OnDisable()
         {
-            StopAlarm();
+            HeldSound.Stop(ref alarm);
             UnsubscribeFromEvents();
         }
 
-        /* ----------------- Event Handlers ----------------- */
         private void OnShieldChanged(float current, float previous, float max)
         {
             if (previous > 0f && current <= 0f)
                 RuntimeManager.PlayOneShot(shieldDepletedEvent);
         }
 
-        private void SubscribeToEvents()
-        {
-            if (damage == null) return;
-            damage.Shield.OnValueChanged += OnShieldChanged;
-        }
-
-        /* ----------------- Alarm Logic ----------------- */
         private void Update()
         {
             // A parked ship keeps its critical hull, so the alarm needs a ship in play.
-            var shouldPlayAlarm = ship && ship.gameObject.activeInHierarchy && HullCritical.Holds(damage);
-
-            if (shouldPlayAlarm && !alarm.isValid())
-            {
-                PlayLowHealthAlarm();
-            }
-            else if (!shouldPlayAlarm)
-            {
-                StopAlarm();
-            }
-        }
-
-        /* ----------------- Audio Control ----------------- */
-        private void PlayLowHealthAlarm()
-        {
-            alarm = RuntimeManager.CreateInstance(lowHealthEvent);
-            alarm.start();
-        }
-
-        private void StopAlarm()
-        {
-            if (!alarm.isValid()) return;
-            alarm.stop(STOP_MODE.ALLOWFADEOUT);
-            alarm.release();
-            alarm = default;
+            if (ship && ship.gameObject.activeInHierarchy && HullCritical.Holds(damage))
+                HeldSound.Start(ref alarm, lowHealthEvent);
+            else HeldSound.Stop(ref alarm);
         }
 
         private void UnsubscribeFromEvents()

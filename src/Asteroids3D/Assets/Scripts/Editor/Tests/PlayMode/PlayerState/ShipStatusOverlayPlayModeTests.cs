@@ -171,9 +171,7 @@ namespace Tests.PlayMode.PlayerState
             abeam = AddEnemy("Vanguard", new Vector3(-8f, 0f, 0f));
             ahead = AddEnemy("Vanguard", new Vector3(0f, 8f, 0f));
             abeam.Rigidbody.interpolation = ahead.Rigidbody.interpolation = RigidbodyInterpolation.None;
-            var indicators = (Dictionary<Ship, ShipStatusIndicator>)typeof(ShipStatusOverlay)
-                .GetField("indicators", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(overlay);
-            float Alpha(Ship target) => indicators[target].GetComponent<CanvasGroup>().alpha;
+            float Alpha(Ship target) => overlay.Marks[target].Indicator.GetComponent<CanvasGroup>().alpha;
             Vector2 OnScreen(Ship target) => camera.WorldToScreenPoint(target.transform.position);
 
             input.Set(mouse.position, OnScreen(abeam));
@@ -356,8 +354,8 @@ namespace Tests.PlayMode.PlayerState
         {
             var projection = Object.Instantiate(TestAssets.Load<GameObject>("Assets/Prefabs/Cameras/UI Cam.prefab"),
                 root.transform).GetComponent<CanopyProjection>();
-            projection.PersonalityEnabled = false;
             profile = Object.Instantiate(projection.Profile);
+            profile.personalityEnabled = false;
             profile.targetPickRadius = pickRadius;
             profile.hitBarsSeconds = .3f;
             // An instant fade-in lets each step check full alpha one pick later.

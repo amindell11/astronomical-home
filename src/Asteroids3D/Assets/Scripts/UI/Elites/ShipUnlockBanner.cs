@@ -1,4 +1,5 @@
 using System;
+using UI.Placement;
 using UI.Projection;
 using UI.Screens.Windows;
 using UnityEngine;
@@ -32,72 +33,49 @@ namespace UI.Elites
         {
             if (isVisible == null) throw new ArgumentNullException(nameof(isVisible));
 
-            var go = new GameObject("ShipUnlockBanner", typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(.5f, .5f);
-            rect.anchoredPosition = new Vector2(0f, Lift);
-            rect.sizeDelta = new Vector2(420f, 60f);
+            var root = HudKit.Nest(parent, "ShipUnlockBanner");
+            root.anchoredPosition = new Vector2(0f, Lift);
+            root.sizeDelta = new Vector2(420f, 60f);
 
             // The fade gets its own group: InstrumentAppear owns the root's alpha.
-            var card = new GameObject("Card", typeof(RectTransform));
-            card.layer = go.layer;
-            card.transform.SetParent(go.transform, false);
-            var cardRect = (RectTransform)card.transform;
-            cardRect.anchorMin = Vector2.zero;
-            cardRect.anchorMax = Vector2.one;
-            cardRect.sizeDelta = Vector2.zero;
+            var card = HudKit.Nest(root, "Card");
+            HudKit.Stretch(card);
 
-            var banner = go.AddComponent<ShipUnlockBanner>();
-            banner.group = card.AddComponent<CanvasGroup>();
+            var banner = root.gameObject.AddComponent<ShipUnlockBanner>();
+            banner.group = card.gameObject.AddComponent<CanvasGroup>();
             banner.group.alpha = 0f;
             banner.group.interactable = banner.group.blocksRaycasts = false;
 
-            var tag = CreateText(card.transform, "Tag", labelFont, textMaterial, 9, 14f, WindowKit.Good);
+            var tag = CreateText(card, "Tag", labelFont, textMaterial, 9, 14f, WindowKit.Good);
             tag.text = "SHIP UNLOCKED";
-            banner.leftRule = CreateRule(card.transform, "Left rule", -RuleGap, new Vector2(1f, .5f));
-            banner.rightRule = CreateRule(card.transform, "Right rule", RuleGap, new Vector2(0f, .5f));
-            banner.shipName = CreateText(card.transform, "Ship name", headingFont, textMaterial, 18, -4f, WindowKit.Ink);
-            var where = CreateText(card.transform, "Where", labelFont, textMaterial, 7, -22f, WindowKit.Dim);
+            banner.leftRule = CreateRule(card, "Left rule", -RuleGap, new Vector2(1f, .5f));
+            banner.rightRule = CreateRule(card, "Right rule", RuleGap, new Vector2(0f, .5f));
+            banner.shipName = CreateText(card, "Ship name", headingFont, textMaterial, 18, -4f, WindowKit.Ink);
+            var where = CreateText(card, "Where", labelFont, textMaterial, 7, -22f, WindowKit.Dim);
             where.text = "NOW IN YOUR HANGAR";
 
-            InstrumentAppear.Attach(go, projection, () => banner.group.alpha > 0f && isVisible());
+            InstrumentAppear.Attach(root.gameObject, projection, () => banner.group.alpha > 0f && isVisible());
             return banner;
         }
 
         private static Text CreateText(Transform parent, string name, Font font, Material material, int size, float y,
             Color color)
         {
-            var text = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
-            text.gameObject.layer = parent.gameObject.layer;
-            text.transform.SetParent(parent, false);
-            text.rectTransform.anchorMin = text.rectTransform.anchorMax = text.rectTransform.pivot = new Vector2(.5f, .5f);
+            var text = HudKit.Label(parent, name, font, material, size, color, TextAnchor.MiddleCenter);
             text.rectTransform.anchoredPosition = new Vector2(0f, y);
             text.rectTransform.sizeDelta = new Vector2(420f, size + 8f);
-            text.font = font;
-            text.material = material;
-            text.fontSize = size;
-            text.color = color;
-            text.alignment = TextAnchor.MiddleCenter;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.raycastTarget = false;
             return text;
         }
 
         // Pivoted on its inner end, so growing its width draws it outward from the tag.
         private static RectTransform CreateRule(Transform parent, string name, float x, Vector2 pivot)
         {
-            var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
-            image.gameObject.layer = parent.gameObject.layer;
-            image.transform.SetParent(parent, false);
-            image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(.5f, .5f);
-            image.rectTransform.pivot = pivot;
-            image.rectTransform.anchoredPosition = new Vector2(x, 14f);
-            image.rectTransform.sizeDelta = new Vector2(0f, .75f);
-            image.color = WindowKit.Good;
-            image.raycastTarget = false;
-            return image.rectTransform;
+            var rect = HudKit.Fill(parent, name, WindowKit.Good).rectTransform;
+            rect.pivot = pivot;
+            rect.anchoredPosition = new Vector2(x, 14f);
+            rect.sizeDelta = new Vector2(0f, .75f);
+            return rect;
         }
 
         public void Show(string ship)
@@ -113,9 +91,7 @@ namespace UI.Elites
         private void Apply()
         {
             var elapsed = Time.unscaledTime - shownAt;
-            group.alpha = elapsed < HoldSeconds
-                ? Mathf.Clamp01(Mathf.Min(elapsed / FadeIn, (HoldSeconds - elapsed) / FadeOut))
-                : 0f;
+            group.alpha = Mathf.Clamp01(Mathf.Min(elapsed / FadeIn, (HoldSeconds - elapsed) / FadeOut));
             var drawn = RuleWidth * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / RuleDrawSeconds));
             leftRule.sizeDelta = rightRule.sizeDelta = new Vector2(drawn, .75f);
         }

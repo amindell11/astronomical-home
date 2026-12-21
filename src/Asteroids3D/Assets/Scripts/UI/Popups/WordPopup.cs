@@ -27,26 +27,17 @@ namespace UI.Popups
         public static WordPopup Show(Canvas canvas, Camera worldCamera, Font font, Material material,
             string word, Color color, Vector3 worldPoint)
         {
-            var go = new GameObject(word, typeof(RectTransform));
-            go.layer = canvas.gameObject.layer;
-            go.transform.SetParent(canvas.transform, false);
-            var text = go.AddComponent<Text>();
-            text.font = font;
-            text.material = material;
-            text.fontSize = 30;
-            text.color = color;
-            text.alignment = TextAnchor.MiddleCenter;
+            var text = HudKit.Label(canvas.transform, word, font, material, 30, color, TextAnchor.MiddleCenter);
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.raycastTarget = false;
             text.text = word;
-            var edge = go.AddComponent<Outline>();
+            var edge = text.gameObject.AddComponent<Outline>();
             edge.effectColor = Edge;
             edge.effectDistance = new Vector2(2f, -2f);
-            var popup = go.AddComponent<WordPopup>();
+            var popup = text.gameObject.AddComponent<WordPopup>();
             popup.canvas = canvas;
             popup.worldCamera = worldCamera;
-            popup.rect = (RectTransform)go.transform;
+            popup.rect = text.rectTransform;
             popup.text = text;
             popup.origin = worldPoint;
             popup.bornAt = Time.time;
