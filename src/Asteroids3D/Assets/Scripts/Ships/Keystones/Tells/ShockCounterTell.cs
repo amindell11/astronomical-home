@@ -1,9 +1,9 @@
 using System;
+using Combat.Projectiles.Visual;
 using Ships.Keystones.Kits;
 using Substrate;
 using Substrate.Presentation;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Ships.Keystones.Tells
 {
@@ -34,23 +34,8 @@ namespace Ships.Keystones.Tells
         {
             if (!guard || !ringMaterial)
                 throw new InvalidOperationException($"{name} needs a Guard Dash and shockwave material.");
-            glow = MakeRing("Shock counter glow");
-            core = MakeRing("Shock counter core");
-        }
-
-        private LineRenderer MakeRing(string label)
-        {
-            var root = new GameObject(label);
-            root.transform.SetParent(transform, false);
-            var ring = root.AddComponent<LineRenderer>();
-            ring.sharedMaterial = ringMaterial;
-            ring.useWorldSpace = true;
-            ring.loop = true;
-            ring.positionCount = Segments;
-            ring.shadowCastingMode = ShadowCastingMode.Off;
-            ring.receiveShadows = false;
-            ring.enabled = false;
-            return ring;
+            glow = WorldLine.Create(transform, "Shock counter glow", ringMaterial, Segments, true);
+            core = WorldLine.Create(transform, "Shock counter core", ringMaterial, Segments, true);
         }
 
         public void ApplyPresentation(bool visible)
@@ -94,13 +79,8 @@ namespace Ships.Keystones.Tells
         private void Draw(float t)
         {
             var radius = reach * (1f - (1f - t) * (1f - t));
-            for (var i = 0; i < Segments; i++)
-            {
-                var angle = i * (2f * Mathf.PI / Segments);
-                var at = centre + GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius);
-                core.SetPosition(i, at);
-                glow.SetPosition(i, at);
-            }
+            core.DrawCircle(centre, radius);
+            glow.DrawCircle(centre, radius);
 
             var alpha = 1f - t * t;
             core.widthMultiplier = width * Mathf.Lerp(1.6f, 0.35f, t);

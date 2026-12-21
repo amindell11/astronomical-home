@@ -106,13 +106,12 @@ namespace Combat.Weapons.Arsenal
         public float DragonbreathHalfAngle { get; private set; }
         public float DragonbreathIntensity => Mathf.Clamp01(DragonbreathRemaining / FlameFadeSeconds);
         public float ChokeFlakRadiusScale => chokeFlakRadiusScale;
-        private bool Focused => chokeFocus && Behaviours.Holds(chokeFocus) && ChokeFocusProgress >= FocusedThreshold;
+        private bool Focused => Behaviours.Holds(chokeFocus) && ChokeFocusProgress >= FocusedThreshold;
 
         [Header("Conditions")]
         [Stat, SerializeField] private Rounds rounds;
         [Stat, SerializeField] private Cooldown cooldown;
 
-        public override FirePattern FirePattern => FirePattern.Single;
         public override float ProjectileSpeed => projectilePrefab.LaserSpeed;
         public override float FireRange => fireDistance;
         public override float? HoldRange => holdRange;
@@ -128,15 +127,11 @@ namespace Combat.Weapons.Arsenal
 
         /// <summary>An Arrival Nova starburst left from this point.</summary>
         public event Action<Vector3> ArrivalNovaFired;
-        public float? ShotsPerSecond =>
-            cooldown && cooldown.SecondsBetweenShots > 0f ? 1f / cooldown.SecondsBetweenShots : (float?)null;
 
         protected override void Awake()
         {
             base.Awake();
-            if (!rounds) rounds = GetComponent<Rounds>();
-            if (!cooldown) cooldown = GetComponent<Cooldown>();
-            if (flakCloud) SimplePool<FlakCloud>.Warm(flakCloud);
+            SimplePool<FlakCloud>.Warm(flakCloud);
         }
 
         private void FixedUpdate()
@@ -150,7 +145,7 @@ namespace Combat.Weapons.Arsenal
 
         public override void HandleTrigger(in WeaponCommand cmd, IProjectileService projectiles)
         {
-            if (!chokeFocus || !Behaviours.Holds(chokeFocus))
+            if (!Behaviours.Holds(chokeFocus))
             {
                 ChokeFocusing = false;
                 ChokeFocusProgress = 0f;
@@ -193,15 +188,11 @@ namespace Combat.Weapons.Arsenal
             StopBurn();
         }
 
-        public override ProjectileBase Fire(Vector3 targetPoint, IProjectileService projectiles)
+        protected override ProjectileBase Shoot(Vector3 targetPoint, IProjectileService projectiles, float damageMultiplier)
         {
-            if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
-            if (!TrySpendFireConditions()) return null;
-
-            if (dragonbreathSweep && Behaviours.Holds(dragonbreathSweep))
+            if (Behaviours.Holds(dragonbreathSweep))
             {
                 Ignite(projectiles);
-                InvokeOnFire();
                 return null;
             }
 
@@ -209,8 +200,8 @@ namespace Combat.Weapons.Arsenal
             var blast = Behaviours.Holds(stoppingPower) ? new PelletBlast(stoppingShove) : null;
             if (blast != null) blast.Landed += (point, count) => PelletLanded?.Invoke(point, count);
             Laser first = null;
-            var half = (chokeFocus && Behaviours.Holds(chokeFocus) ? ChokeSpread : spreadDegrees) * 0.5f;
-            var flak = flakCurtain && Behaviours.Holds(flakCurtain);
+            var half = (Behaviours.Holds(chokeFocus) ? ChokeSpread : spreadDegrees) * 0.5f;
+            var flak = Behaviours.Holds(flakCurtain);
             var merged = flak && Focused;
             var reach = merged ? Range * chokeRangeScale : Range;
             var distance = Mathf.Clamp(Vector3.Distance(GamePlane.WorldPointOnPlane(targetPoint), FireOrigin), flakMinDistance, reach);
@@ -219,20 +210,18 @@ namespace Combat.Weapons.Arsenal
             for (var i = 0; i < shots; i++)
             {
                 var yaw = last <= 0 ? 0f : Mathf.Lerp(-half, half, i / (float)last);
-                var pellet = Launch(muzzle, targetPoint, projectiles, yaw, merged ? pellets : 1f);
+                var pellet = Launch(muzzle, targetPoint, projectiles, yaw, merged ? damageMultiplier * pellets : damageMultiplier);
                 if (flak) pellet.ArmFlak(flakCloud, distance, flakDuration, merged ? chokeFlakRadiusScale : 1f);
                 if (blast != null) ((Pellet)pellet).JoinBlast(blast);
                 if (!first) first = pellet;
             }
-            InvokeOnFire();
             return first;
         }
 
         // Spends one shell, like a trigger pull, and claims each pellet's damage the same way.
         public override void OnKeystoneArrived(Vector3 arrivalPosition, IProjectileService projectiles)
         {
-            if (!arrivalNova || !Behaviours.Holds(arrivalNova) || projectiles == null) return;
-            if (!TrySpendFireConditions()) return;
+            if (!Behaviours.Holds(arrivalNova) || !TrySpendFireConditions()) return;
 
             var muzzle = Muzzles[0];
             var step = 360f / arrivalNovaPellets;
@@ -262,17 +251,12 @@ namespace Combat.Weapons.Arsenal
         {
             var origin = FireOrigin;
             var forward = FireDirection;
-            var attacker = shooter as Ship;
-            var team = attacker ? attacker.teamNumber : int.MinValue;
             var attackerId = shooter?.Id ?? ShipId.Invalid;
             var ownBody = shooter?.Body;
-            var mask = LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid, LayerIds.Missile);
-            var count = Physics.OverlapSphereNonAlloc(origin, DragonbreathRange, flameBuffer, mask, QueryTriggerInteraction.Collide);
-            while (count == flameBuffer.Length)
-            {
-                Array.Resize(ref flameBuffer, flameBuffer.Length * 2);
-                count = Physics.OverlapSphereNonAlloc(origin, DragonbreathRange, flameBuffer, mask, QueryTriggerInteraction.Collide);
-            }
+            int count;
+            while ((count = Physics.OverlapSphereNonAlloc(origin, DragonbreathRange, flameBuffer,
+                       LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid, LayerIds.Missile), QueryTriggerInteraction.Collide)) == flameBuffer.Length)
+                flameBuffer = new Collider[flameBuffer.Length * 2];
 
             burned.Clear();
             for (var i = 0; i < count; i++)
@@ -283,18 +267,18 @@ namespace Combat.Weapons.Arsenal
                 if (!InFlame(collider, origin, forward, out var point)) continue;
                 burned.Add(target);
                 var info = new DamageInfo(dragonbreathDps * burnDamageFactor * dt, DamageKind.Laser, attackerId,
-                    0f, Vector3.zero, point, attacker: attacker ? attacker : null);
+                    0f, Vector3.zero, point, attacker: shooter as Ship);
 
                 var hull = target as DamageController;
                 if (hull)
                 {
-                    if (hull.Ship && hull.Ship != attacker && hull.Ship.teamNumber != team) hull.TakeDamage(info);
+                    if (IsFoe(hull.Ship)) hull.TakeDamage(info);
                     continue;
                 }
                 var missile = target as Missile;
                 if (missile)
                 {
-                    BurnMissile(missile, info, dt, team);
+                    BurnMissile(missile, info, dt);
                     continue;
                 }
                 if (target is Asteroids.AsteroidDamage || collider.gameObject.layer == LayerIds.Ship)
@@ -302,11 +286,11 @@ namespace Combat.Weapons.Arsenal
             }
         }
 
-        private void BurnMissile(Missile missile, in DamageInfo info, float dt, int team)
+        private void BurnMissile(Missile missile, in DamageInfo info, float dt)
         {
             if (!missile.gameObject.activeSelf || missile.Dead || missile.Shooter == shooter) return;
             var owner = missile.Shooter as Ship;
-            if (owner && owner.teamNumber == team) return;
+            if (owner && !IsFoe(owner)) return;
             missileExposure.TryGetValue(missile, out var time);
             time += dt;
             missileExposure[missile] = time;
@@ -330,7 +314,7 @@ namespace Combat.Weapons.Arsenal
 
         private void EndBurn()
         {
-            if (flakCurtain && Behaviours.Holds(flakCurtain) && flakCloud && burnProjectiles != null)
+            if (Behaviours.Holds(flakCurtain) && burnProjectiles != null)
                 for (var side = -1; side <= 1; side++)
                 {
                     var tip = FireOrigin + Quaternion.AngleAxis(side * DragonbreathHalfAngle, GamePlane.Normal) * FireDirection * DragonbreathRange;
@@ -349,15 +333,12 @@ namespace Combat.Weapons.Arsenal
             burned.Clear();
         }
 
-        public override bool InEnvelope(in TargetingContext context) =>
-            context.Within(fireDistance, fireAngleTolerance);
-
         public override bool HoldTrigger(TargetingContext context) =>
-            Rounds && Rounds.CanFire() && InEnvelope(in context)
+            rounds.CanFire() && InEnvelope(in context)
             && (!ChokeFocusing || ChokeFocusProgress < 1f);
 
         internal float BaseDamage => Damage * BaseShotDamageFactor * pellets;
-        internal float FireAngleTolerance => fireAngleTolerance;
+        internal override float FireAngleTolerance => fireAngleTolerance;
         internal Cooldown CooldownCondition => cooldown;
     }
 }

@@ -38,7 +38,7 @@ namespace Combat.Projectiles
         private float damagePerSecond;
         private float duration;
         private float elapsed;
-        private float radiusScale = 1f;
+        private float radiusScale;
 
         public float Radius => radius;
         public float RadiusScale => radiusScale;
@@ -71,7 +71,7 @@ namespace Combat.Projectiles
                 if (!DamageableColliders.TryGet(buffer[i], out var hit) || !seen.Add(hit)) continue;
                 if (buffer[i].gameObject.layer == LayerIds.Ship)
                 {
-                    HitTarget(hit, buffer[i], damagePerSecond * dt, true, dt);
+                    HitTarget(hit, buffer[i], damagePerSecond * dt, dt);
                     continue;
                 }
 
@@ -95,9 +95,7 @@ namespace Combat.Projectiles
             Released?.Invoke();
             shooter = null;
             attacker = null;
-            radiusScale = 1f;
             exposure.Clear();
-            seen.Clear();
             SimplePool<FlakCloud>.Release(this);
         }
 
@@ -109,11 +107,11 @@ namespace Combat.Projectiles
             for (var i = 0; i < count; i++)
             {
                 if (!DamageableColliders.TryGet(buffer[i], out var hit) || !seen.Add(hit)) continue;
-                HitTarget(hit, buffer[i], pop, false, 0f);
+                HitTarget(hit, buffer[i], pop, 0f);
             }
         }
 
-        private void HitTarget(IDamageable target, Collider collider, float amount, bool damp, float dt)
+        private void HitTarget(IDamageable target, Collider collider, float amount, float dt)
         {
             if (target is not DamageController hull)
             {
@@ -126,11 +124,7 @@ namespace Combat.Projectiles
             hull.TakeDamage(info);
             if (!ship || hull.BlocksHitEffect(in info)) return;
             ship.Status.ApplyThrustDrag(slowThrustScale, slowHoldSeconds);
-            if (!damp) return;
-            var body = ship.Rigidbody;
-            if (!body) return;
-            var velocity = body.linearVelocity;
-            body.linearVelocity = velocity * Mathf.Exp(-linearDrag * dt);
+            if (dt > 0f) ship.Rigidbody.linearVelocity *= Mathf.Exp(-linearDrag * dt);
         }
 
         private DamageInfo Hit(float amount, Collider collider) =>

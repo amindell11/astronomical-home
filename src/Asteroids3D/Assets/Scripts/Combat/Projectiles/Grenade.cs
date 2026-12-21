@@ -41,7 +41,6 @@ namespace Combat.Projectiles
         private float coastDistance;
         private bool detonated;
         private float sinceLaunch;
-        private int shipLayers;
         private float blastRadiusScale = 1f;
         private float blastPush = 1f;
         private float limpetFuse;
@@ -56,12 +55,13 @@ namespace Combat.Projectiles
         private float rockShardDamage;
         private Color rockShardTint;
         private float rockAttachRadius;
-        private float rockBlastScale = 1f;
+        private float rockBlastScale;
         private Asteroids.AsteroidDamage carriedRock;
         private int carriedRockEpoch;
         private bool embeddedInRock;
 
         private bool Armed => sinceLaunch >= armingTime;
+        private float CarriedFuse => embeddedInRock ? rockFuse : limpetFuse;
 
         protected override DamageKind Kind => DamageKind.ConcussionWave;
         protected override bool TakesOwnerFire => true;
@@ -82,7 +82,7 @@ namespace Combat.Projectiles
             {
                 var rem = Vector3.Dot(targetPoint - transform.position, heading);
                 if (rem <= 0f) return 0f;
-                var spd = rb ? Mathf.Max(Vector3.Dot(rb.linearVelocity, heading), launchSpeed * 0.25f) : launchSpeed;
+                var spd = Mathf.Max(Vector3.Dot(rb.linearVelocity, heading), launchSpeed * 0.25f);
                 return rem / Mathf.Max(spd, 0.1f);
             }
         }
@@ -90,15 +90,12 @@ namespace Combat.Projectiles
         /// <summary>The ship a limpet charge rides, null until it sticks.</summary>
         public Ships.Ship Carrier { get; private set; }
 
-        /// <summary>0 when a limpet charge sticks, 1 as its fuse runs out.</summary>
-        public float FuseProgress => embeddedInRock
-            ? Mathf.Clamp01(sinceStuck / rockFuse)
-            : carrier ? Mathf.Clamp01(sinceStuck / limpetFuse) : 0f;
+        /// <summary>0 when the charge sticks to a ship or a rock, 1 as its fuse runs out.</summary>
+        public float FuseProgress => embeddedInRock || carrier ? Mathf.Clamp01(sinceStuck / CarriedFuse) : 0f;
 
         /// <summary>True while an Asteroid Bomb charge rides the rock it embedded in.</summary>
         public bool EmbeddedInRock => embeddedInRock;
 
-        public float RockFuseProgress => embeddedInRock && rockFuse > 0f ? Mathf.Clamp01(sinceStuck / rockFuse) : 0f;
         public Vector3 CarriedRockCenter => carriedRock ? GamePlane.WorldPointOnPlane(carriedRock.transform.position) : transform.position;
         public float CarriedRockRadius => carriedRock ? Mathf.Max(0.5f, carriedRock.Radius) : 1f;
 
@@ -154,13 +151,7 @@ namespace Combat.Projectiles
             rockBlastScale = Mathf.Max(0f, blastScale);
         }
 
-        event Action IChargeFlight.Ended
-        {
-            add => ReturnedToPool += value;
-            remove => ReturnedToPool -= value;
-        }
-
-        event Action ICarriedCharge.Ended
+        public event Action Ended
         {
             add => ReturnedToPool += value;
             remove => ReturnedToPool -= value;
@@ -169,7 +160,6 @@ namespace Combat.Projectiles
         protected override void Awake()
         {
             base.Awake();
-            shipLayers = LayerIds.Mask(LayerIds.Ship);
             SimplePool<ConcussionWave>.Warm(wavePrefab);
             DamageableColliders.Register(this, GetComponentsInChildren<Collider>(true));
         }
@@ -194,12 +184,7 @@ namespace Combat.Projectiles
         {
             if (StepDead()) return;
 
-            if (embeddedInRock)
-            {
-                RideRock();
-                return;
-            }
-            if (carrier)
+            if (embeddedInRock || carrier)
             {
                 Ride();
                 return;
@@ -209,7 +194,7 @@ namespace Combat.Projectiles
             var closingSpeed = Vector3.Dot(rb.linearVelocity, heading);
             var arrived = remaining <= 0f || closingSpeed <= 0f;
             var proximityFuse = Armed && (arrived || (limpetFuse <= 0f && ShipInProximity()));
-            if (asteroidBomb && (arrived || proximityFuse) && TryFindNearbyRock(rockAttachRadius, out var nearbyRock))
+            if (asteroidBomb && (arrived || proximityFuse) && TryFindNearbyRock(out var nearbyRock))
             {
                 Embed(nearbyRock);
                 return;
@@ -242,18 +227,18 @@ namespace Combat.Projectiles
         private bool ShipInProximity()
         {
             var buffer = PhysicsBuffers.GetColliderBuffer();
-            var hitCount = Physics.OverlapSphereNonAlloc(transform.position, proximityRadius, buffer, shipLayers, QueryTriggerInteraction.Ignore);
+            var hitCount = Physics.OverlapSphereNonAlloc(transform.position, proximityRadius, buffer, 1 << LayerIds.Ship, QueryTriggerInteraction.Ignore);
             for (var i = 0; i < hitCount; i++)
                 if (TryGetHitTarget(buffer[i], out _)) return true;
             return false;
         }
 
-        private bool TryFindNearbyRock(float radius, out Asteroids.AsteroidDamage rock)
+        private bool TryFindNearbyRock(out Asteroids.AsteroidDamage rock)
         {
             rock = null;
-            if (radius <= 0f) return false;
+            if (rockAttachRadius <= 0f) return false;
             var buffer = PhysicsBuffers.GetColliderBuffer();
-            var hitCount = Physics.OverlapSphereNonAlloc(transform.position, radius, buffer,
+            var hitCount = Physics.OverlapSphereNonAlloc(transform.position, rockAttachRadius, buffer,
                 LayerIds.Mask(LayerIds.Asteroid), QueryTriggerInteraction.Ignore);
             var closest = float.PositiveInfinity;
             for (var i = 0; i < hitCount; i++)
@@ -301,16 +286,22 @@ namespace Combat.Projectiles
             Carrier.Lock.Carry(this);
         }
 
+        // A rock broken under the charge sets it off where it rode.
         private void Ride()
         {
             sinceStuck += Time.fixedDeltaTime;
+            if (embeddedInRock && !CarriedRockAlive)
+            {
+                Detonate();
+                return;
+            }
             if (carrier.gameObject.activeInHierarchy)
             {
                 var at = carrier.TransformPoint(carriedAt);
                 transform.position = at;
                 rb.position = at;
             }
-            if (sinceStuck >= limpetFuse) Detonate();
+            if (sinceStuck >= CarriedFuse) Detonate();
         }
 
         private void Embed(Asteroids.AsteroidDamage rock)
@@ -328,21 +319,6 @@ namespace Combat.Projectiles
 
         private bool CarriedRockAlive => carriedRock && carrier && carrier.gameObject.activeInHierarchy
                                          && carriedRock.SpawnEpoch == carriedRockEpoch;
-
-        // A rock broken under the charge sets it off where it rode.
-        private void RideRock()
-        {
-            sinceStuck += Time.fixedDeltaTime;
-            if (!CarriedRockAlive)
-            {
-                Detonate();
-                return;
-            }
-            var at = carrier.TransformPoint(carriedAt);
-            transform.position = at;
-            rb.position = at;
-            if (sinceStuck >= rockFuse) Detonate();
-        }
 
         protected override void OnKilled()
         {
@@ -366,7 +342,7 @@ namespace Combat.Projectiles
             detonated = true;
 
             var rockBlast = embeddedInRock && CarriedRockAlive;
-            if (rockBlast) Shatter(carriedRock);
+            if (rockBlast) ShatterCarriedRock();
 
             var radiusScale = rockBlast ? blastRadiusScale * rockBlastScale : blastRadiusScale;
             var wave = SimplePool<ConcussionWave>.Get(wavePrefab, transform.position, Quaternion.identity);
@@ -378,12 +354,12 @@ namespace Combat.Projectiles
             Dispose();
         }
 
-        private void Shatter(Asteroids.AsteroidDamage rock)
+        private void ShatterCarriedRock()
         {
-            var center = GamePlane.WorldPointOnPlane(rock.transform.position);
-            var rockRadius = Mathf.Max(0.5f, rock.Radius);
+            var center = CarriedRockCenter;
+            var rockRadius = CarriedRockRadius;
             var attackerId = Shooter?.Id ?? Ships.Registry.ShipId.Invalid;
-            rock.TakeDamage(new DamageInfo(Mathf.Max(rock.MaxHealth * 10f, 1000f), DamageKind.ConcussionWave, attackerId,
+            carriedRock.TakeDamage(new DamageInfo(Mathf.Max(carriedRock.MaxHealth * 10f, 1000f), DamageKind.ConcussionWave, attackerId,
                 1f, Vector3.zero, center, attacker: AttackerShip));
 
             var count = Mathf.RoundToInt(Mathf.Lerp(rockMinShards, rockMaxShards, Mathf.InverseLerp(1.2f, 5.5f, rockRadius)));
@@ -414,18 +390,9 @@ namespace Combat.Projectiles
             Carrier = null;
             sinceStuck = 0f;
             asteroidBomb = false;
-            rockFuse = 0f;
-            rockShardPrefab = null;
-            rockMinShards = 0;
-            rockMaxShards = 0;
-            rockShardDamage = 0f;
-            rockShardTint = default;
-            rockAttachRadius = 0f;
-            rockBlastScale = 1f;
             carriedRock = null;
-            carriedRockEpoch = 0;
             embeddedInRock = false;
-            if (rb) rb.isKinematic = false;
+            rb.isKinematic = false;
         }
     }
 }

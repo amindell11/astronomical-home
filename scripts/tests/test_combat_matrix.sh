@@ -62,6 +62,9 @@ mid_local = cm.variant_local_id(str(mid_inst), "100")
     f"    - target: {{fileID: 100, guid: {base_guid}, type: 3}}\n"
     f"      propertyPath: fireRate\n      value: 0.075\n      objectReference: {{fileID: 0}}\n"
     f"    - target: {{fileID: 100, guid: {base_guid}, type: 3}}\n"
+    f"      propertyPath: hangarDescription\n      value: A long line that Unity\n        wraps onto the next.\n"
+    f"      objectReference: {{fileID: 0}}\n"
+    f"    - target: {{fileID: 100, guid: {base_guid}, type: 3}}\n"
     f"      propertyPath: damage\n      value: 7\n      objectReference: {{fileID: 0}}\n"
     f"  m_SourcePrefab: {{fileID: 100100000, guid: {base_guid}, type: 3}}\n",
     encoding="utf-8",
@@ -89,6 +92,14 @@ cm._CACHE.clear()
 doc = cm.resolve(prefabs / "Leaf.prefab", guids)
 assert cm.field(doc, "fireRate") == "0.12", f"expected 0.12, got {cm.field(doc, 'fireRate')}"
 assert cm.field(doc, "damage") == "5", f"expected 5, got {cm.field(doc, 'damage')}"
+assert cm.field(doc, "hangarDescription") == "A long line that Unity wraps onto the next."
+
+# Unity saves the physics step as a decimal or as a tick count over a rate.
+settings = root / "src/Asteroids3D/ProjectSettings/TimeManager.asset"
+settings.parent.mkdir(parents=True)
+for saved in (" 0.02\n", "\n    m_Count: 2822399\n    m_Rate:\n      m_Denominator: 1\n      m_Numerator: 141120000\n"):
+    settings.write_text(f"TimeManager:\n  Fixed Timestep:{saved}  m_TimeScale: 1\n", encoding="utf-8")
+    assert cm.fixed_step(root) == cm.Decimal("0.02"), saved
 
 # Verify missile reach matches Missile.Reach (lifetime-limited flight capped by maxDistance).
 missile_doc = {"1": {"maxDistance": "1000", "homingSpeed": "25", "initialSpeed": "1", "acceleration": "20", "maxLifetime": "3.5"}}

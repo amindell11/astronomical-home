@@ -19,7 +19,6 @@ namespace Combat.Targeting
         public LockState State { get; private set; } = LockState.Idle;
         public ITargetable CurrentTarget { get; private set; }
         public float LockProgress => State == LockState.Locking && lockOnTime > 0f ? UnityEngine.Mathf.Clamp01(lockTimer / lockOnTime) : 0f;
-        public bool IsLocked => State == LockState.Locked;
         public float LockedFor => State == LockState.Locked ? lockDuration : 0f;
 
         public TargetLock(float lockOnTime, float lockExpiry, Func<bool> canFireCheck, float lateBreakRecovery = 0f)
@@ -65,7 +64,7 @@ namespace Combat.Targeting
 
         public ITargetable ConsumeLock()
         {
-            if (!IsLocked) return null;
+            if (State != LockState.Locked) return null;
 
             var lockedTarget = CurrentTarget;
             ResetLock();
@@ -94,12 +93,7 @@ namespace Combat.Targeting
         private void UpdateLockedState(float deltaTime, bool isAcquired)
         {
             lockDuration += deltaTime;
-            var lockExpired = lockDuration > lockExpiry;
-
-            if (lockExpired || !isAcquired)
-            {
-                Cancel();
-            }
+            if (lockDuration > lockExpiry || !isAcquired) Cancel();
         }
 
         private void BreakLock()

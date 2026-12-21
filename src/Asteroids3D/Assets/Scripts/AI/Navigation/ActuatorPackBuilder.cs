@@ -40,7 +40,6 @@ namespace AI.Navigation
             mpcBaseDynamics = null;
             if (!hasAnchor) return default;
 
-            var stealth = keystone as Stealth;
             var pack = new ActuatorPack
             {
                 targetRadius = Mathf.Max(targetRadius, 1.2f),
@@ -50,39 +49,35 @@ namespace AI.Navigation
 
             if (weapons != null)
             {
-                var canFire = weapons.CanFire;
-                if (canFire)
-                {
-                    if (engagePrimary)
-                        pack.primary = DescribeWeapon(weapons.Mount(WeaponSlot.Primary),
-                            stealth ? stealth.BreaksConcealment(WeaponSlot.Primary) : true);
-                    if (engageSecondary)
-                        pack.secondary = DescribeWeapon(weapons.Mount(WeaponSlot.Secondary),
-                            stealth ? stealth.BreaksConcealment(WeaponSlot.Secondary) : true);
-                }
+                var stealth = keystone as Stealth;
+                if (weapons.CanFire && engagePrimary)
+                    pack.primary = DescribeWeapon(weapons.Mount(WeaponSlot.Primary),
+                        !stealth || stealth.BreaksConcealment(WeaponSlot.Primary));
+                if (weapons.CanFire && engageSecondary)
+                    pack.secondary = DescribeWeapon(weapons.Mount(WeaponSlot.Secondary),
+                        !stealth || stealth.BreaksConcealment(WeaponSlot.Secondary));
 
                 var slots = weapons.Slots;
-                var hazardCount = 0;
-                for (var s = 0; s < slots.Count && hazardCount < ActuatorPack.MaxHazards; s++)
-                    AppendLiveHazards(weapons.Mount(slots[s]), ref pack, ref hazardCount);
-                pack.hazardCount = (byte)hazardCount;
+                for (var s = 0; s < slots.Count; s++)
+                    AppendLiveHazards(weapons.Mount(slots[s]), ref pack);
             }
 
             if (keystone)
             {
                 var allowFreshTrigger = canUseKeystone && keystoneUse != KeystoneUse.Hold;
-                var alreadyEngaged = keystone.Active || keystone.HoldsThrottle;
-                if (allowFreshTrigger || alreadyEngaged)
+                if (allowFreshTrigger || keystone.Active || keystone.HoldsThrottle)
                 {
-                    pack.keystone = DescribeKeystone(keystone, allowFreshTrigger,
-                        allowFreshTrigger && keystoneUse == KeystoneUse.Press, out var activeSpd, out var activeThr, out var activeMan);
-                    if (pack.keystone.active != 0 && pack.keystone.isActiveNow != 0
-                        && (!Mathf.Approximately(activeSpd, 1f) || !Mathf.Approximately(activeThr, 1f) || !Mathf.Approximately(activeMan, 1f)))
+                    var spec = DescribeKeystone(keystone, allowFreshTrigger, allowFreshTrigger && keystoneUse == KeystoneUse.Press);
+                    pack.keystone = spec;
+                    // A live ram scales its hull's mass, not the thrust the navigator reads.
+                    var thrustScale = spec.seeksContact != 0 ? 1f : spec.activeThrustScale;
+                    if (spec.isActiveNow != 0 && (!Mathf.Approximately(spec.activeSpeedScale, 1f)
+                        || !Mathf.Approximately(thrustScale, 1f) || !Mathf.Approximately(spec.activeManeuverabilityScale, 1f)))
                     {
                         mpcBaseDynamics = navigatorDynamics.Scaled(
-                            1f / Mathf.Max(activeSpd, 0.01f),
-                            1f / Mathf.Max(activeThr, 0.01f),
-                            1f / Mathf.Max(activeMan, 0.01f));
+                            1f / Mathf.Max(spec.activeSpeedScale, 0.01f),
+                            1f / Mathf.Max(thrustScale, 0.01f),
+                            1f / Mathf.Max(spec.activeManeuverabilityScale, 0.01f));
                     }
                 }
             }
@@ -93,89 +88,63 @@ namespace AI.Navigation
         private static ActuatorSpec DescribeWeapon(WeaponComponent mount, bool breaksConcealment)
         {
             if (!mount) return default;
-            var breaks = breaksConcealment ? (byte)1 : (byte)0;
+            var spec = BaseSpec(mount.CanFire());
+            spec.needsLos = 1;
+            spec.breaksConcealment = breaksConcealment ? (byte)1 : (byte)0;
+            spec.projectileSpeed = mount.ProjectileSpeed;
+            spec.maxRange = mount.FireRange;
 
             var lasers = mount as Lasers;
             if (lasers)
             {
                 var heat = lasers.Heat;
-                var maxH = heat ? heat.MaxHeat : 0f;
-                var stress = heat ? (heat.Overheated ? 1f : heat.HeatPct) : 0f;
-                var perShot = maxH > 0f ? heat.HeatPerShot / maxH : 0.1f;
-                var recov = maxH > 0f ? heat.EffectiveCoolingRate / maxH : 0.5f;
                 var cooldown = lasers.CooldownCondition;
-                var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 0.05f) : 0.2f;
                 var scale = Mathf.Max(lasers.RecoveryScale, 0.01f);
                 var isVenting = lasers.Venting;
-                return new ActuatorSpec
-                {
-                    resourceKind = heat ? ResourceKind.Heat : ResourceKind.None,
-                    active = 1,
-                    canTriggerNow = lasers.CanFire() && !isVenting ? (byte)1 : (byte)0,
-                    needsLos = 1,
-                    breaksConcealment = breaks,
-                    overheated = heat && heat.Overheated ? (byte)1 : (byte)0,
-                    usesVenting = heat ? (byte)1 : (byte)0,
-                    venting = isVenting ? (byte)1 : (byte)0,
-                    damage = lasers.BaseDamage,
-                    projectileSpeed = lasers.ProjectileSpeed,
-                    maxRange = lasers.FireRange,
-                    halfConeRad = lasers.FireAngleTolerance * Mathf.Deg2Rad,
-                    chargeThrustScale = 1f,
-                    activeThrustScale = 1f,
-                    activeSpeedScale = 1f,
-                    activeManeuverabilityScale = 1f,
-                    activeShotDamageScale = 1f,
-                    exposureScale = 1f,
-                    resourceStress = stress,
-                    stressPerUse = perShot,
-                    recoveryPerSec = recov,
-                    coolDownDelay = heat ? heat.CoolDownDelay / scale : 0f,
-                    coolDelayRemaining = heat ? heat.CoolDelayRemaining : 0f,
-                    overheatPenaltyTime = heat ? heat.OverheatPenaltyTime / scale : 0f,
-                    ventTo = heat ? lasers.VentTo : -1f,
-                    cooldownRemaining = cooldown ? cooldown.CooldownRemaining : 0f,
-                    cadenceSeconds = cadence,
-                };
+                spec.resourceKind = ResourceKind.Heat;
+                if (isVenting) spec.canTriggerNow = 0;
+                spec.overheated = heat.Overheated ? (byte)1 : (byte)0;
+                spec.usesVenting = 1;
+                spec.venting = isVenting ? (byte)1 : (byte)0;
+                spec.damage = lasers.BaseDamage;
+                spec.halfConeRad = lasers.FireAngleTolerance * Mathf.Deg2Rad;
+                spec.resourceStress = heat.Overheated ? 1f : heat.HeatPct;
+                spec.stressPerUse = heat.HeatPerShot / heat.MaxHeat;
+                spec.recoveryPerSec = heat.EffectiveCoolingRate / heat.MaxHeat;
+                spec.coolDownDelay = heat.CoolDownDelay / scale;
+                spec.coolDelayRemaining = heat.CoolDelayRemaining;
+                spec.overheatPenaltyTime = heat.OverheatPenaltyTime / scale;
+                spec.ventTo = lasers.VentTo;
+                spec.cooldownRemaining = cooldown.CooldownRemaining;
+                spec.cadenceSeconds = Mathf.Max(cooldown.SecondsBetweenShots, 0.05f);
+                return spec;
             }
 
             var rippers = mount as Rippers;
             if (rippers)
             {
-                var spec = DefaultWeaponSpec(breaks, rippers.CanFire());
-                spec.needsLos = 1;
                 spec.damage = rippers.BaseDamage;
-                spec.projectileSpeed = rippers.ProjectileSpeed;
-                spec.maxRange = rippers.FireRange;
                 spec.halfConeRad = rippers.FireAngleTolerance * Mathf.Deg2Rad;
-                PopulateRounds(ref spec, rippers.Rounds, rippers.CooldownCondition, rippers.RecoveryScale, 0.04f, 0.08f);
+                PopulateRounds(ref spec, rippers.Rounds, rippers.CooldownCondition, rippers.RecoveryScale, 0.04f);
                 return spec;
             }
 
             var scatter = mount as Scatterguns;
             if (scatter)
             {
-                var spec = DefaultWeaponSpec(breaks, scatter.CanFire());
-                spec.needsLos = 1;
                 spec.damage = scatter.BaseDamage;
-                spec.projectileSpeed = scatter.ProjectileSpeed;
                 spec.spreadRad = scatter.SpreadDegrees * Mathf.Deg2Rad;
-                spec.maxRange = scatter.FireRange;
                 spec.halfConeRad = scatter.FireAngleTolerance * Mathf.Deg2Rad;
-                PopulateRounds(ref spec, scatter.Rounds, scatter.CooldownCondition, scatter.RecoveryScale, 0.1f, 0.45f);
+                PopulateRounds(ref spec, scatter.Rounds, scatter.CooldownCondition, scatter.RecoveryScale, 0.1f);
                 return spec;
             }
 
             var cannon = mount as Cannons;
             if (cannon)
             {
-                var spec = DefaultWeaponSpec(breaks, cannon.CanFire());
-                spec.needsLos = 1;
                 spec.damage = cannon.BaseDamage;
-                spec.projectileSpeed = cannon.ProjectileSpeed;
-                spec.maxRange = cannon.FireRange;
                 spec.halfConeRad = cannon.FireAngleTolerance * Mathf.Deg2Rad;
-                PopulateRounds(ref spec, null, cannon.CooldownCondition, cannon.RecoveryScale, 0.5f, 2.5f);
+                PopulateRounds(ref spec, null, cannon.CooldownCondition, cannon.RecoveryScale, 0.5f);
                 return spec;
             }
 
@@ -184,80 +153,57 @@ namespace AI.Navigation
             {
                 var charge = rail.ChargeCondition;
                 var cooldown = rail.CooldownCondition;
-                var canStart = !cooldown || cooldown.CanFire();
-                var charging = charge && charge.ChargePct > 0f;
-                var fullCharge = charge ? charge.FullChargeTime : 0f;
-                var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, 0.5f) : 2.5f;
-                return new ActuatorSpec
-                {
-                    resourceKind = ResourceKind.None,
-                    active = 1,
-                    canTriggerNow = canStart ? (byte)1 : (byte)0,
-                    isChargingNow = charging ? (byte)1 : (byte)0,
-                    isActiveNow = charging ? (byte)1 : (byte)0,
-                    needsLos = 1,
-                    breaksConcealment = breaks,
-                    damage = rail.BaseDamage,
-                    projectileSpeed = 0f,
-                    beamRadius = rail.BeamRadius,
-                    maxRange = rail.FireRange,
-                    halfConeRad = rail.StartAngle * Mathf.Deg2Rad,
-                    breakAngleRad = rail.BreakAngle * Mathf.Deg2Rad,
-                    commitPoint = rail.CommitPoint,
-                    chargeTime = fullCharge,
-                    chargeRemaining = charging ? fullCharge * (1f - charge.ChargePct) : 0f,
-                    chargeThrustScale = 0f,
-                    activeThrustScale = 1f,
-                    activeSpeedScale = 1f,
-                    activeManeuverabilityScale = 1f,
-                    activeShotDamageScale = 1f,
-                    exposureScale = 1f,
-                    ventTo = -1f,
-                    resourceStress = cooldown ? cooldown.CooldownPercentage : 0f,
-                    stressPerUse = 1f,
-                    recoveryPerSec = 1f / cadence,
-                    cooldownRemaining = cooldown ? cooldown.CooldownRemaining : 0f,
-                    chargeProgress = charge ? charge.ChargePct : 0f,
-                    cadenceSeconds = cadence,
-                };
+                var charging = charge.ChargePct > 0f;
+                spec.canTriggerNow = cooldown.CanFire() ? (byte)1 : (byte)0;
+                spec.isChargingNow = spec.isActiveNow = charging ? (byte)1 : (byte)0;
+                spec.damage = rail.BaseDamage;
+                spec.beamRadius = rail.BeamRadius;
+                spec.halfConeRad = rail.StartAngle * Mathf.Deg2Rad;
+                spec.breakAngleRad = rail.BreakAngle * Mathf.Deg2Rad;
+                spec.commitPoint = rail.CommitPoint;
+                spec.chargeTime = charge.FullChargeTime;
+                spec.chargeRemaining = charging ? charge.FullChargeTime * (1f - charge.ChargePct) : 0f;
+                spec.chargeThrustScale = 0f;
+                spec.resourceStress = cooldown.CooldownPercentage;
+                spec.stressPerUse = 1f;
+                spec.cooldownRemaining = cooldown.CooldownRemaining;
+                spec.chargeProgress = charge.ChargePct;
+                spec.cadenceSeconds = Mathf.Max(cooldown.SecondsBetweenShots, 0.5f);
+                spec.recoveryPerSec = 1f / spec.cadenceSeconds;
+                return spec;
             }
 
             var mines = mount as IonMines;
             if (mines)
             {
-                var spec = DefaultWeaponSpec(breaks, mines.CanFire());
                 var prefab = mines.ProjectilePrefab;
                 spec.needsLos = 0;
                 spec.dropsHazard = 1;
-                spec.maxRange = mines.LayRange;
                 spec.halfConeRad = Mathf.PI;
                 spec.hazardRadius = mines.BlastRadius;
-                spec.hazardTriggerRadius = prefab ? prefab.ProximityRadius : mines.BlastRadius;
-                spec.hazardArmTime = prefab ? prefab.ArmingTime : 0.5f;
-                spec.hazardDropGap = prefab ? prefab.DropGap : 1.5f;
-                spec.hazardValue = 40f + mines.StallSeconds * 15f;
-                PopulateRounds(ref spec, mines.Rounds, mines.CooldownCondition, mines.RecoveryScale, 1f, 3f);
+                spec.hazardTriggerRadius = prefab.ProximityRadius;
+                spec.hazardArmTime = prefab.ArmingTime;
+                spec.hazardDropGap = prefab.DropGap;
+                spec.hazardValue = MineValue(mines);
+                PopulateRounds(ref spec, mines.Rounds, mines.CooldownCondition, mines.RecoveryScale, 1f);
                 return spec;
             }
 
             var grenades = mount as Grenades;
             if (grenades)
             {
-                var spec = DefaultWeaponSpec(breaks, grenades.ActiveChargeCount == 0 && grenades.CanFire());
                 var prefab = grenades.ProjectilePrefab;
-                var dmg = grenades.BaseBlastDamage;
-                spec.needsLos = 1;
+                if (grenades.ActiveChargeCount > 0) spec.canTriggerNow = 0;
                 spec.dropsHazard = 1;
-                spec.damage = dmg;
-                spec.projectileSpeed = prefab ? prefab.LaunchSpeed : 25f;
+                spec.damage = grenades.BaseBlastDamage;
+                spec.projectileSpeed = prefab.LaunchSpeed;
                 spec.minRange = grenades.MinLobDistance;
-                spec.maxRange = grenades.Range;
                 spec.halfConeRad = 25f * Mathf.Deg2Rad;
                 spec.hazardRadius = grenades.BlastRadius;
                 spec.hazardTriggerRadius = grenades.BlastRadius;
-                spec.hazardArmTime = prefab ? prefab.armingTime : 0.6f;
-                spec.hazardValue = dmg;
-                PopulateRounds(ref spec, grenades.Rounds, grenades.CooldownCondition, grenades.RecoveryScale, 1f, 2.5f);
+                spec.hazardArmTime = prefab.armingTime;
+                spec.hazardValue = grenades.BaseBlastDamage;
+                PopulateRounds(ref spec, grenades.Rounds, grenades.CooldownCondition, grenades.RecoveryScale, 1f);
                 return spec;
             }
 
@@ -267,11 +213,7 @@ namespace AI.Navigation
             {
                 var mode = harpoons.EffectiveMode;
                 if (mode != HarpoonMode.Yank && mode != HarpoonMode.Trawl) return default;
-                var idle = !harpoons.InFlight && !harpoons.HasPendingYank && harpoons.Tether == null;
-                var spec = DefaultWeaponSpec(breaks, idle && harpoons.CanFire());
-                spec.needsLos = 1;
-                spec.projectileSpeed = harpoons.ProjectileSpeed;
-                spec.maxRange = harpoons.FireRange;
+                if (harpoons.InFlight || harpoons.HasPendingYank || harpoons.Tether != null) spec.canTriggerNow = 0;
                 spec.halfConeRad = harpoons.FireAngleTolerance * Mathf.Deg2Rad;
                 if (mode == HarpoonMode.Yank)
                 {
@@ -281,12 +223,10 @@ namespace AI.Navigation
                 }
                 else
                 {
-                    spec.yankImpulse = 0f;
-                    spec.yankDelay = 0f;
                     // Discount max hold time to ~35% for stretch breaks; no yank pull on the rollout.
                     spec.yankEnginesOut = (1f - harpoons.TrawlThrustScale) * harpoons.TrawlSpec.MaxSeconds * 0.35f;
                 }
-                PopulateRounds(ref spec, harpoons.Rounds, harpoons.CooldownCondition, harpoons.RecoveryScale, 0.5f, 2f);
+                PopulateRounds(ref spec, harpoons.Rounds, harpoons.CooldownCondition, harpoons.RecoveryScale, 0.5f);
                 // Hold the rollout's next shot while the cable is live so one horizon cannot double-credit two trawls.
                 if (mode == HarpoonMode.Trawl)
                     spec.cadenceSeconds = Mathf.Max(spec.cadenceSeconds, harpoons.TrawlSpec.MaxSeconds);
@@ -296,26 +236,26 @@ namespace AI.Navigation
             var missiles = mount as Missiles;
             if (missiles)
             {
-                var spec = DefaultWeaponSpec(breaks, missiles.CanFire());
                 var tc = missiles.TargetingComputer;
                 var lockedReady = tc && tc.State == LockState.Locked && tc.LockedFor >= missiles.AiLockWindUp;
-                spec.needsLos = lockedReady ? (byte)0 : (byte)1;
+                if (lockedReady) spec.needsLos = 0;
                 spec.damage = missiles.BaseDamage;
                 spec.projectileSpeed = 35f;
                 spec.maxRange = lockedReady ? 1000f : missiles.FallbackRange;
                 spec.halfConeRad = lockedReady ? Mathf.PI : missiles.FallbackAngleTolerance * Mathf.Deg2Rad;
-                PopulateRounds(ref spec, missiles.Rounds, missiles.CooldownCondition, missiles.RecoveryScale, 0.5f, 1.5f);
+                PopulateRounds(ref spec, missiles.Rounds, missiles.CooldownCondition, missiles.RecoveryScale, 0.5f);
                 return spec;
             }
 
             return default;
         }
 
-        private static ActuatorSpec DefaultWeaponSpec(byte breaksConcealment, bool canTrigger) => new()
+        private static float MineValue(IonMines mines) => 40f + mines.StallSeconds * 15f;
+
+        private static ActuatorSpec BaseSpec(bool canTrigger) => new()
         {
             active = 1,
             canTriggerNow = canTrigger ? (byte)1 : (byte)0,
-            breaksConcealment = breaksConcealment,
             chargeThrustScale = 1f,
             activeThrustScale = 1f,
             activeSpeedScale = 1f,
@@ -326,7 +266,7 @@ namespace AI.Navigation
         };
 
         private static void PopulateRounds(ref ActuatorSpec spec, Rounds rounds, Cooldown cooldown,
-            float recoveryScale, float minCadence, float fallbackCadence)
+            float recoveryScale, float minCadence)
         {
             var maxAmmo = rounds ? Mathf.Max(1, rounds.MaxAmmo) : 1;
             var ammo = rounds ? rounds.AmmoCount : 1;
@@ -340,8 +280,7 @@ namespace AI.Navigation
                     ? ResourceKind.Sequential
                     : ResourceKind.PerRound;
             var cdLeft = Mathf.Max(ammo <= 0 && kind == ResourceKind.Magazine ? nextRem : 0f,
-                cooldown ? cooldown.CooldownRemaining : 0f);
-            var cadence = cooldown ? Mathf.Max(cooldown.SecondsBetweenShots, minCadence) : fallbackCadence;
+                cooldown.CooldownRemaining);
 
             spec.resourceKind = kind;
             spec.resourceStress = ammo <= 0 ? 1f : 1f - ammo / (float)maxAmmo;
@@ -352,166 +291,108 @@ namespace AI.Navigation
             spec.ammoCount = ammo;
             spec.maxAmmo = maxAmmo;
             spec.cooldownRemaining = cdLeft;
-            spec.cadenceSeconds = cadence;
+            spec.cadenceSeconds = Mathf.Max(cooldown.SecondsBetweenShots, minCadence);
         }
 
-        private static void AppendLiveHazards(WeaponComponent mount, ref ActuatorPack pack, ref int count)
+        private static void AppendLiveHazards(WeaponComponent mount, ref ActuatorPack pack)
         {
-            if (!mount || count >= ActuatorPack.MaxHazards) return;
-
             var mines = mount as IonMines;
             if (mines && mines.LiveMine)
             {
                 var mine = mines.LiveMine;
                 var p = GamePlane.WorldPointToPlane(mine.transform.position);
-                pack.SetHazard(count++, new TacticalHazard
+                pack.AddHazard(new TacticalHazard
                 {
                     position = new float2(p.x, p.y),
                     radius = mines.BlastRadius,
                     triggerRadius = mine.ProximityRadius,
                     armingRemaining = Mathf.Max(0f, mine.ArmingTime - mine.SinceLaunch),
                     expiryRemaining = Mathf.Max(0.05f, mine.FuseTime - mine.SinceLaunch),
-                    value = 40f + mines.StallSeconds * 15f,
+                    value = MineValue(mines),
                 });
-                return;
             }
 
             var grenades = mount as Grenades;
             if (grenades)
             {
-                var dmg = grenades.BaseBlastDamage;
                 foreach (var transient in grenades.LiveTransients)
                 {
-                    if (count >= ActuatorPack.MaxHazards) break;
-                    if (!transient) continue;
                     var charge = transient as Grenade;
                     var p = charge
                         ? GamePlane.WorldPointToPlane(charge.TargetPoint)
                         : GamePlane.WorldPointToPlane(transient.transform.position);
-                    pack.SetHazard(count++, new TacticalHazard
+                    pack.AddHazard(new TacticalHazard
                     {
                         position = new float2(p.x, p.y),
                         radius = grenades.BlastRadius,
                         triggerRadius = grenades.BlastRadius,
                         armingRemaining = charge ? Mathf.Max(charge.ArmingRemaining, charge.RemainingFlightTime) : 0f,
                         expiryRemaining = charge ? 0f : 0.25f,
-                        value = dmg,
+                        value = grenades.BaseBlastDamage,
                     });
                 }
             }
         }
 
-        private static ActuatorSpec DescribeKeystone(Keystone keystone, bool allowFreshTrigger, bool forceTrigger,
-            out float activeSpd, out float activeThr, out float activeMan)
+        private static ActuatorSpec DescribeKeystone(Keystone keystone, bool allowFreshTrigger, bool forceTrigger)
         {
-            activeSpd = 1f;
-            activeThr = 1f;
-            activeMan = 1f;
-            var canTrigger = allowFreshTrigger && keystone.Ready ? (byte)1 : (byte)0;
-            var force = forceTrigger && keystone.Ready ? (byte)1 : (byte)0;
+            var spec = BaseSpec(allowFreshTrigger && keystone.Ready);
+            spec.forceTrigger = forceTrigger && keystone.Ready ? (byte)1 : (byte)0;
+            spec.isActiveNow = keystone.Active ? (byte)1 : (byte)0;
+            spec.resourceStress = keystone.CooldownPct;
+            spec.stressPerUse = 1f;
+            spec.recoveryPerSec = keystone.Cooldown > 0f ? 1f / keystone.Cooldown : 0.2f;
+            spec.cooldownRemaining = keystone.CooldownRemaining;
 
             var ram = keystone as RamDash;
             if (ram)
             {
                 var launchSpeed = ram.ImpulseMagnitude / Mathf.Max(ram.HostBaseMass, 1f);
-                var physicsReach = Mathf.Max(10f,
+                spec.isChargingNow = ram.IsBraking ? (byte)1 : (byte)0;
+                spec.launchesNextStep = ram.LaunchesNextStep ? (byte)1 : (byte)0;
+                spec.needsLos = 1;
+                spec.breaksConcealment = 1;
+                spec.seeksContact = 1;
+                spec.damage = ram.ShipDamage;
+                spec.maxRange = Mathf.Max(10f,
                     launchSpeed * ram.WindowDuration + 0.5f * ram.SurgeAcceleration * ram.WindowDuration * ram.WindowDuration + ram.HostRadius * 2f);
-                if (ram.IsRamLive) activeSpd = ram.SurgeSpeedScale;
-                return new ActuatorSpec
-                {
-                    active = 1,
-                    canTriggerNow = canTrigger,
-                    forceTrigger = force,
-                    isChargingNow = ram.IsBraking ? (byte)1 : (byte)0,
-                    launchesNextStep = ram.LaunchesNextStep ? (byte)1 : (byte)0,
-                    isActiveNow = ram.IsRamLive ? (byte)1 : (byte)0,
-                    needsLos = 1,
-                    breaksConcealment = 1,
-                    seeksContact = 1,
-                    damage = ram.ShipDamage,
-                    maxRange = physicsReach,
-                    halfConeRad = ram.SightAngle * Mathf.Deg2Rad,
-                    chargeTime = ram.BrakeDuration,
-                    chargeRemaining = ram.BrakeRemaining,
-                    activeTime = ram.WindowDuration,
-                    activeRemaining = ram.ActiveRemaining,
-                    chargeThrustScale = 0f,
-                    // The live ram's thrust force pushes its raised mass.
-                    activeThrustScale = 1f / ram.LiveMassScale,
-                    activeSpeedScale = ram.SurgeSpeedScale,
-                    activeManeuverabilityScale = 1f,
-                    activeShotDamageScale = 1f,
-                    exposureScale = 0.25f,
-                    launchImpulse = ram.ImpulseMagnitude,
-                    surgeAcceleration = ram.SurgeAcceleration,
-                    launchDir = ram.IsRamLive ? new float2(ram.LaunchDirection.x, ram.LaunchDirection.y) : default,
-                    ventTo = -1f,
-                    resourceStress = ram.CooldownPct,
-                    stressPerUse = 1f,
-                    recoveryPerSec = ram.Cooldown > 0f ? 1f / ram.Cooldown : 0.2f,
-                    cooldownRemaining = ram.CooldownRemaining,
-                };
+                spec.halfConeRad = ram.SightAngle * Mathf.Deg2Rad;
+                spec.chargeTime = ram.BrakeDuration;
+                spec.chargeRemaining = ram.BrakeRemaining;
+                spec.activeTime = ram.WindowDuration;
+                spec.activeRemaining = ram.ActiveRemaining;
+                spec.chargeThrustScale = 0f;
+                // The live ram's thrust force pushes its raised mass.
+                spec.activeThrustScale = 1f / ram.LiveMassScale;
+                spec.activeSpeedScale = ram.SurgeSpeedScale;
+                spec.exposureScale = 0.25f;
+                spec.launchImpulse = ram.ImpulseMagnitude;
+                spec.surgeAcceleration = ram.SurgeAcceleration;
+                if (ram.Active) spec.launchDir = new float2(ram.LaunchDirection.x, ram.LaunchDirection.y);
+                return spec;
             }
 
             var stealth = keystone as Stealth;
             if (stealth)
             {
-                if (stealth.Active)
-                {
-                    activeSpd = stealth.WindowSpeedScale;
-                    activeThr = stealth.WindowThrustScale;
-                }
-                return new ActuatorSpec
-                {
-                    active = 1,
-                    canTriggerNow = canTrigger,
-                    forceTrigger = force,
-                    isActiveNow = stealth.Active ? (byte)1 : (byte)0,
-                    activeTime = stealth.Window,
-                    activeRemaining = stealth.ActiveRemaining,
-                    chargeThrustScale = 1f,
-                    activeThrustScale = stealth.WindowThrustScale,
-                    activeSpeedScale = stealth.WindowSpeedScale,
-                    activeManeuverabilityScale = 1f,
-                    activeShotDamageScale = stealth.AmbushDamageScale,
-                    exposureScale = 0f,
-                    ventTo = -1f,
-                    resourceStress = stealth.CooldownPct,
-                    stressPerUse = 1f,
-                    recoveryPerSec = stealth.Cooldown > 0f ? 1f / stealth.Cooldown : 0.2f,
-                    cooldownRemaining = stealth.CooldownRemaining,
-                };
+                spec.activeTime = stealth.Window;
+                spec.activeRemaining = stealth.ActiveRemaining;
+                spec.activeThrustScale = stealth.WindowThrustScale;
+                spec.activeSpeedScale = stealth.WindowSpeedScale;
+                spec.activeShotDamageScale = stealth.AmbushDamageScale;
+                spec.exposureScale = 0f;
+                return spec;
             }
 
             var overdrive = keystone as Overdrive;
             if (overdrive)
             {
-                if (overdrive.Active)
-                {
-                    activeSpd = overdrive.WindowSpeedScale;
-                    activeThr = overdrive.WindowThrustScale;
-                    activeMan = overdrive.WindowManeuverabilityScale;
-                }
-                return new ActuatorSpec
-                {
-                    active = 1,
-                    canTriggerNow = canTrigger,
-                    forceTrigger = force,
-                    isActiveNow = overdrive.Active ? (byte)1 : (byte)0,
-                    activeTime = overdrive.Window,
-                    activeRemaining = overdrive.ActiveRemaining,
-                    chargeThrustScale = 1f,
-                    activeThrustScale = overdrive.WindowThrustScale,
-                    activeSpeedScale = overdrive.WindowSpeedScale,
-                    activeManeuverabilityScale = overdrive.WindowManeuverabilityScale,
-                    activeShotDamageScale = 1f,
-                    exposureScale = 1f,
-                    ventTo = -1f,
-                    resourceStress = overdrive.CooldownPct,
-                    stressPerUse = 1f,
-                    recoveryPerSec = overdrive.Cooldown > 0f ? 1f / overdrive.Cooldown : 0.2f,
-                    cooldownRemaining = overdrive.CooldownRemaining,
-                };
+                spec.activeTime = overdrive.Window;
+                spec.activeRemaining = overdrive.ActiveRemaining;
+                spec.activeThrustScale = overdrive.WindowThrustScale;
+                spec.activeSpeedScale = overdrive.WindowSpeedScale;
+                spec.activeManeuverabilityScale = overdrive.WindowManeuverabilityScale;
+                return spec;
             }
 
             return default;

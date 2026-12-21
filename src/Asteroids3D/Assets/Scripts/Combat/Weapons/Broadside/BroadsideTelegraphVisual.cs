@@ -28,14 +28,13 @@ namespace Combat.Weapons.Broadside
         private readonly List<LineRenderer> lines = new();
         private BroadsideBattery battery;
         private Material fallback;
-        private Material activeMaterial;
 
         private void Awake()
         {
             battery = GetComponent<BroadsideBattery>();
-            activeMaterial = ResolveMaterial();
-            EnsureLines(Mathf.Max(battery.PortMuzzleCount, battery.StarboardMuzzleCount));
-            HideLines();
+            var material = ResolveMaterial();
+            for (var i = 0; i < battery.MaxMuzzles; i++)
+                lines.Add(CreateLine(i, material));
         }
 
         private void OnDestroy()
@@ -60,7 +59,6 @@ namespace Combat.Weapons.Broadside
             }
 
             var muzzles = battery.ActiveMuzzles;
-            EnsureLines(muzzles.Count);
             var progress = battery.TelegraphProgress;
             var width = Mathf.Lerp(WideWidth, NarrowWidth, progress);
             var color = LaneRgb;
@@ -86,13 +84,7 @@ namespace Combat.Weapons.Broadside
             }
         }
 
-        private void EnsureLines(int count)
-        {
-            while (lines.Count < count)
-                lines.Add(CreateLine(lines.Count));
-        }
-
-        private LineRenderer CreateLine(int index)
+        private LineRenderer CreateLine(int index, Material material)
         {
             var child = new GameObject($"BroadsideLane{index}");
             child.transform.SetParent(transform, false);
@@ -106,7 +98,7 @@ namespace Combat.Weapons.Broadside
             line.textureMode = LineTextureMode.Stretch;
             line.numCapVertices = 0;
             line.numCornerVertices = 0;
-            line.sharedMaterial = activeMaterial;
+            line.sharedMaterial = material;
             line.enabled = false;
             return line;
         }

@@ -10,24 +10,14 @@ namespace AI.Navigation.MPC
         internal static float Aim(State s, in EvalContext ctx, in Config cfg)
             => FacingCost(s.yaw, ctx.facingTarget, cfg.facingWidth) * cfg.wFacing * ctx.facingWeightScale;
 
-        /// <summary>Facing resolver for the enemy anchor: intercept lead when a projectile speed exists, pure bearing for hitscan.</summary>
-        internal static float AnchorYaw(float2 shipPos, float2 targetPos, float2 targetVel, float projectileSpeed)
-        {
-            if (projectileSpeed > 0f) return InterceptYaw(shipPos, targetPos, targetVel, projectileSpeed);
-            var toTarget = targetPos - shipPos;
-            return math.atan2(-toTarget.x, toTarget.y);
-        }
-
-        /// <summary>Yaw to a first-order intercept point, using t = dist / projectileSpeed as the time-of-flight estimate.</summary>
-        internal static float InterceptYaw(float2 shipPos, float2 targetPos, float2 targetVel, float projectileSpeed)
+        /// <summary>Yaw to a first-order intercept point, or the pure bearing for hitscan (no projectile speed).</summary>
+        private static float AnchorYaw(float2 shipPos, float2 targetPos, float2 targetVel, float projectileSpeed)
         {
             var toTarget = targetPos - shipPos;
             var dist = math.length(toTarget);
-            if (dist < 1e-4f) return math.atan2(-toTarget.x, toTarget.y);
-            var tof = dist / projectileSpeed;
-            var intercept = targetPos + targetVel * tof;
-            var toIntercept = intercept - shipPos;
-            return math.atan2(-toIntercept.x, toIntercept.y);
+            if (projectileSpeed > 0f && dist >= 1e-4f)
+                toTarget = targetPos + targetVel * (dist / projectileSpeed) - shipPos;
+            return math.atan2(-toTarget.x, toTarget.y);
         }
 
         /// <summary>Velocity-aligned facing prior — the weight-0 delegation floor (nose eases toward the direction of travel instead of drifting). Speed-gated so a near-rest ship's nose is free. Ramped alongside the facing term. An aim released to zero authority hands the prior the full facing weight, so a free nose flies nose-first.</summary>

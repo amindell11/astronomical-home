@@ -8,14 +8,12 @@ namespace AI.Navigation.MPC
     {
         /// <summary>The hard collision penalty (fixed, un-ramped) and the gated turn-away cost (ramped) are mutually exclusive per step: an overlapping hull pays only the penalty, a clear hull only turn-away.</summary>
         internal static void ObstacleCosts(State s, in CostInput input, in Config cfg,
-            float profileScale, out float collision, out float obstacle, float stepTime = 0f,
-            bool exemptEnemy = false)
+            float hullRadius, out float collision, out float obstacle, float stepTime, bool exemptEnemy)
         {
             collision = 0f;
             obstacle = 0f;
             if (input.obstacleCount <= 0 || (cfg.collisionPenalty <= 0f && cfg.wObstacle <= 0f)) return;
 
-            var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
             if (Collides(s.pos, input.obstacles, input.obstacleCount, hullRadius, stepTime, exemptEnemy))
                 collision = cfg.collisionPenalty;
             else if (cfg.wObstacle > 0f)
@@ -57,43 +55,26 @@ namespace AI.Navigation.MPC
 
                 if (checkLane)
                 {
-                    // Corridor A: stay out of this wingman's line of fire toward the enemy.
-                    var wingSeg = enemyPos - obsPos;
-                    var wingLenSq = math.lengthsq(wingSeg);
-                    if (wingLenSq > 1f)
-                    {
-                        var t = math.dot(s.pos - obsPos, wingSeg) / wingLenSq;
-                        if (t > 0.05f && t < 0.95f)
-                        {
-                            var perpSq = math.distancesq(s.pos, obsPos + t * wingSeg);
-                            if (perpSq < cfg.friendlyLaneWidth * cfg.friendlyLaneWidth)
-                            {
-                                var u = 1f - math.sqrt(perpSq) * invLane;
-                                laneWorst = math.max(laneWorst, u * u);
-                            }
-                        }
-                    }
-
-                    // Corridor B: sidestep when this wingman blocks our own line of fire toward the enemy.
-                    var mySeg = enemyPos - s.pos;
-                    var myLenSq = math.lengthsq(mySeg);
-                    if (myLenSq > 1f)
-                    {
-                        var t = math.dot(obsPos - s.pos, mySeg) / myLenSq;
-                        if (t > 0.05f && t < 0.95f)
-                        {
-                            var perpSq = math.distancesq(obsPos, s.pos + t * mySeg);
-                            if (perpSq < cfg.friendlyLaneWidth * cfg.friendlyLaneWidth)
-                            {
-                                var u = 1f - math.sqrt(perpSq) * invLane;
-                                laneWorst = math.max(laneWorst, u * u);
-                            }
-                        }
-                    }
+                    // Keep out of the wingman's line of fire, and keep the wingman out of ours.
+                    laneWorst = math.max(laneWorst, LaneIntrusion(s.pos, obsPos, enemyPos, cfg.friendlyLaneWidth, invLane));
+                    laneWorst = math.max(laneWorst, LaneIntrusion(obsPos, s.pos, enemyPos, cfg.friendlyLaneWidth, invLane));
                 }
             }
 
             return sepWorst * cfg.wWingmanSeparation + laneWorst * cfg.wFriendlyFireLane;
+        }
+
+        private static float LaneIntrusion(float2 blocker, float2 shooter, float2 target, float laneWidth, float invLane)
+        {
+            var seg = target - shooter;
+            var lenSq = math.lengthsq(seg);
+            if (lenSq <= 1f) return 0f;
+            var t = math.dot(blocker - shooter, seg) / lenSq;
+            if (t <= 0.05f || t >= 0.95f) return 0f;
+            var perpSq = math.distancesq(blocker, shooter + t * seg);
+            if (perpSq >= laneWidth * laneWidth) return 0f;
+            var u = 1f - math.sqrt(perpSq) * invLane;
+            return u * u;
         }
 
         /// <summary>Obstacle threat: the MPC's obstacle handling fires this step — hull overlap or collision-course turn-away, mirroring <see cref="ObstacleCosts"/>' two mutually exclusive branches.</summary>

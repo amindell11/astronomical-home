@@ -94,8 +94,8 @@ namespace Tests.PlayMode.Weapons.Mods
             Assert.IsFalse(broken, "the rock holds while the fuse burns");
             yield return null;
             yield return new WaitForFixedUpdate();
-            Assert.Greater(charge.RockFuseProgress, 0f, "the rock fuse advances");
-            Assert.Less(charge.RockFuseProgress, 1f, "the rock fuse has not yet run out");
+            Assert.Greater(charge.FuseProgress, 0f, "the rock fuse advances");
+            Assert.Less(charge.FuseProgress, 1f, "the rock fuse has not yet run out");
             yield return null;
             Assert.IsTrue(visual.RingVisible, "the overload ring hugs the rock while the fuse burns");
             var waveRadius = charge.WavePrefab.MaxRadius;

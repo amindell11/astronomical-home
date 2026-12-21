@@ -23,7 +23,6 @@ namespace AI.Scanning
         public static int KeepNearest(List<DetectedObstacle> candidates, Vector2 centerPlane,
             DetectedObstacle[] dst)
         {
-            if (dst == null || dst.Length == 0) return 0;
             var n = candidates.Count;
 
             // Partial selection sort: pull the k nearest to the front of the scratch list.

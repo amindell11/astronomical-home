@@ -26,6 +26,10 @@ set -euo pipefail
 # then the closing trailers: GATE=<no-pr|run>  WRITES=<count>  DRY_RUN=<0|1>
 # Prose to stderr.
 
+LIB="$(dirname "${BASH_SOURCE[0]}")/lib"
+# shellcheck source=lib/tracker_writes.sh
+. "$LIB/tracker_writes.sh"
+
 BOT_LOGIN="github-actions[bot]"
 MARKER="<!-- merge-reconcile -->"
 RESIDUE_PATHS=(AGENTS.md doc/ .claude/ TESTING.md scripts/)
@@ -50,31 +54,9 @@ done
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 REPO="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
-RETRY_SLEEP="${TRIAGE_RETRY_SLEEP:-60}"
 
-SUMMARY_LINES=()
-summary() { SUMMARY_LINES+=("$1"); }
 hash_list() { local s="$*"; if [[ -n "$s" ]]; then printf '#%s' "${s// /, #}"; else printf none; fi; }
-WRITES=0
-run_write() {
-  echo "WRITE=$*"
-  summary "- \`$*\`"
-  WRITES=$((WRITES + 1))
-  [[ "$DRY_RUN" -eq 0 ]] || return 0
-  gh_retry "$@"
-}
-# One retry after a minute on a rate-limited write (doc/agents/issue-tracker.md § Operations).
-gh_retry() {
-  local err
-  if err="$("$@" 2>&1 >/dev/null)"; then return 0; fi
-  if [[ "$err" == *"403"* || "$err" == *"rate limit"* ]]; then
-    say "rate limited, retrying in ${RETRY_SLEEP}s: $err"
-    sleep "$RETRY_SLEEP"
-    "$@" >/dev/null || infra "write failed after retry: $*"
-  else
-    infra "write failed: $* — $err"
-  fi
-}
+run_write() { if log_write "$*"; then gh_retry "$@"; fi; }
 
 finish() {
   echo "GATE=$1"
@@ -135,7 +117,7 @@ reconcile() {
   local sha="$1" when="$2" pr="$3" short="${1:0:8}"
   say "commit $short → PR #$pr"
   gh pr view "$pr" --repo "$REPO" --json title,body,closingIssuesReferences > "$TMP/pr.json" || infra "gh pr view $pr failed"
-  eval "$(python3 - "$TMP/pr.json" "$(dirname "${BASH_SOURCE[0]}")/lib" "$REPO" <<'PY'
+  eval "$(python3 - "$TMP/pr.json" "$LIB" "$REPO" <<'PY'
 import json, re, shlex, sys
 sys.dont_write_bytecode = True  # no __pycache__ in the tree the script tests run in
 sys.path.insert(0, sys.argv[2])

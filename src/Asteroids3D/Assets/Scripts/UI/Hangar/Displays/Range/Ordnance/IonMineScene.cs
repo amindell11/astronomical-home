@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Combat.Projectiles;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
+using Combat.Weapons.Conditions;
 using UnityEngine;
 
 namespace UI.Hangar.Displays.Range.Ordnance
@@ -22,41 +25,19 @@ namespace UI.Hangar.Displays.Range.Ordnance
         private const float FlashInner = 10f;
         private const float FlashOuter = 34f;
         private const float ArmRadius = 14f;
-        private const float JetScale = 2.1f;
 
-        private readonly struct Bolt
+        private struct Bolt
         {
-            public Bolt(float time, float behind, float off, float world, bool onLine)
-            {
-                Time = time;
-                Behind = behind;
-                Off = off;
-                World = world;
-                OnLine = onLine;
-            }
-
-            public float Time { get; }
-            public float Behind { get; }
-            public float Off { get; }
-            public float World { get; }
-            public bool OnLine { get; }
+            public float Time;
+            public float Behind;
+            public float Off;
+            public bool OnLine;
         }
 
-        private readonly struct Steer
-        {
-            public Steer(float off, float yaw)
-            {
-                Off = off;
-                Yaw = yaw;
-            }
-
-            public float Off { get; }
-            public float Yaw { get; }
-        }
-
-        private readonly float[] shots;
+        private readonly Rounds rounds;
         private readonly List<Bolt> bolts = new();
         private readonly float speed;
+        private readonly float boltSpeed;
         private readonly float drag;
         private readonly float gap;
         private readonly float dropGap;
@@ -75,47 +56,33 @@ namespace UI.Hangar.Displays.Range.Ordnance
         {
             var gun = (IonMines)weapon;
             var mine = gun.ProjectilePrefab;
-            if (!mine)
-                throw new InvalidOperationException($"{gun.name} drops no mine.");
+            rounds = gun.Rounds;
+            if (!mine || !mine.BlastPrefab || mine.BlastPrefab.ExpandSpeed <= 0f || !rounds)
+                throw new InvalidOperationException($"{gun.name} needs its mine, expanding blast and rack.");
             var blast = mine.BlastPrefab;
-            if (!blast)
-                throw new InvalidOperationException($"{gun.name} has no blast.");
-            if (blast.ExpandSpeed <= 0f)
-                throw new InvalidOperationException($"{blast.name} has no expand speed.");
-            var rounds = gun.Rounds;
-            if (!rounds)
-                throw new InvalidOperationException($"{gun.name} has no rack.");
-            if (look.OrdnanceDeadCompress < 1f)
-                throw new InvalidOperationException($"{look.name} compresses ordnance dead time below real time.");
 
             var engine = look.ChaseEngine;
             var pursuer = look.PursuerGun;
             var cooldown = pursuer.CooldownCondition;
-            if (!cooldown)
-                throw new InvalidOperationException($"{pursuer.name} has no cooldown.");
-            if (cooldown.FireRate <= 0f)
-                throw new InvalidOperationException($"{pursuer.name} has no fire rate.");
             var laser = pursuer.projectilePrefab;
-            if (!laser)
-                throw new InvalidOperationException($"{pursuer.name} fires no bolt.");
+            if (!cooldown || cooldown.FireRate <= 0f || !laser)
+                throw new InvalidOperationException($"{pursuer.name} needs its cooldown and bolt.");
 
             speed = engine.maxSpeed;
             drag = engine.linearDrag;
             gap = look.MinePursuerGap;
             dropGap = mine.DropGap;
             arming = mine.ArmingTime;
-            ChaseSpeed = speed;
-            BoltSpeed = laser.LaserSpeed;
-            BoltInterval = cooldown.FireRate;
+            // The pursuer carries its own speed into every bolt; it never fires while stalled.
+            boltSpeed = laser.LaserSpeed + speed;
             boltLength = look.BoltLength(FirePattern.Single);
             boltReach = laser.MaxDistance;
             blastRadius = blast.MaxRadius;
             expandSpeed = blast.ExpandSpeed;
             blastLife = blastRadius / expandSpeed;
-            DropTime = DropLead;
-            TripAge = Trip();
-            Detonation = DropTime + TripAge;
-            detU = Behind(TripAge);
+            var tripAge = Trip(mine);
+            Detonation = DropTime + tripAge;
+            detU = Behind(tripAge);
             var meet = BlastMeet();
             stalled = meet < blastLife;
             StallStart = Detonation + meet;
@@ -126,96 +93,58 @@ namespace UI.Hangar.Displays.Range.Ordnance
             Compress = look.OrdnanceDeadCompress;
             SimLength = DropTime + rounds.ReloadTime + Tail;
             Dead0 = Mathf.Min(SimLength, StallEnd + Clear);
-            shots = new[] { DropTime };
-            for (var time = FirstBolt; time < StallEnd + AfterStall; time += BoltInterval)
+            for (var time = FirstBolt; time < StallEnd + AfterStall; time += cooldown.FireRate)
                 if (!StalledAt(time))
                     bolts.Add(Fired(time));
         }
 
-        public override float SimLength { get; }
-        public override float Dead0 { get; }
-        public override float Compress { get; }
-
-        internal float ChaseSpeed { get; }
-        internal float BoltSpeed { get; }
-        internal float BoltInterval { get; }
-        internal float DropTime { get; }
-        internal float TripAge { get; }
+        internal float DropTime => DropLead;
         internal float Detonation { get; }
         internal float StallStart { get; }
         internal float StallLength { get; }
         internal float StallEnd { get; }
 
-        internal bool FiresDuringStall
-        {
-            get
-            {
-                if (!stalled) return false;
-                var end = StallEnd;
-                for (var i = 0; i < bolts.Count; i++)
-                    if (bolts[i].Time >= StallStart && bolts[i].Time < end) return true;
-                return false;
-            }
-        }
+        internal bool FiresDuringStall => bolts.Any(bolt => StalledAt(bolt.Time));
 
-        internal AmmoFill AmmoAt(float time)
-        {
-            var rounds = ((IonMines)Weapon).Rounds;
-            return SequentialAmmo.At(rounds.MaxAmmo, rounds.ReloadTime, shots, time);
-        }
-
-        public override RangeReach Reach() => RangeReach.None;
+        internal AmmoFill AmmoAt(float time) => SequentialAmmo.At(rounds, DropTime, time);
 
         public override void DrawLane(RangeInk ink, float t, float tau)
         {
-            var lane = Lane;
-            var y = lane.Y(0f);
             var exhaust = Exhaust();
-            for (var i = 0; i < bolts.Count; i++)
+            foreach (var bolt in bolts)
             {
-                var bolt = bolts[i];
                 var age = t - bolt.Time;
                 if (age < 0f) break;
-                if (bolt.World * age > boltReach) continue;
+                if (boltSpeed * age > boltReach) continue;
                 var from = Aft(bolt.Time, bolt.Behind);
-                var front = from + bolt.World * age;
+                var front = from + boltSpeed * age;
                 var stop = bolt.OnLine ? Mathf.Min(front, TailAt(t) - exhaust) : front;
-                var lateral = lane.Y(bolt.Off);
-                RangeShapes.Needle(ink,
-                    new Vector2(lane.X(front - boltLength), lateral),
-                    new Vector2(lane.X(front), lateral),
-                    (from - front + boltLength) * lane.Ppu,
-                    (stop - front + boltLength) * lane.Ppu,
-                    Look.InkWeight, Look.Ink);
+                RangeShapes.Needle(ink, Look, Lane.At(front - boltLength, bolt.Off), Lane.At(front, bolt.Off),
+                    (from - front + boltLength) * Lane.Ppu, (stop - front + boltLength) * Lane.Ppu);
             }
 
             if (t >= DropTime && t < Detonation)
-                DrawMine(ink, t, y);
+                DrawMine(ink, t);
             var blastAge = t - Detonation;
             if (blastAge >= 0f && blastAge < blastLife + Look.BlastHold)
             {
-                var radius = Mathf.Min(blastRadius, expandSpeed * blastAge) * lane.Ppu;
-                ink.Ring(new Vector2(lane.X(Aft(t, BlastBehind(t))), y), radius, Look.InkWeight, Look.Ink);
+                var radius = Mathf.Min(blastRadius, expandSpeed * blastAge) * Lane.Ppu;
+                ink.Ring(Lane.At(Aft(t, BlastBehind(t))), radius, Look.InkWeight, Look.Ink);
             }
 
-            var steer = Swerve(t);
+            var (off, yaw) = Swerve(t);
             var stalledNow = StalledAt(t);
-            var nose = new Vector2(lane.X(Aft(t, PursuerBehind(t))), lane.Y(steer.Off));
-            var color = stalledNow ? Dim(Look.Enemy, Look.MineStallDim) : Look.Enemy;
-            var shown = ShownLength(Compress);
-            RangeShapes.Enemy(ink, nose, Look.EnemyLength, 1f, color, false, Look.HitHalo, Look.FrameWeight,
-                Look.Ink, 3f, Look.IdleSway, Look.IdleYaw, shown, tau, steer.Yaw, IdleScale(t),
-                stalledNow ? 0f : Look.Plume, Look.JetGap, Look.Ink);
+            var nose = Lane.At(Aft(t, PursuerBehind(t)), off);
+            RangeShapes.Enemy(ink, Look, nose, 1f, stalledNow ? Look.StalledEnemy : Look.Enemy, false, 3f,
+                ShownLength(Compress), tau, yaw, IdleScale(t), stalledNow ? 0f : Look.Plume);
             if (stalledNow)
-                RangeShapes.Sparks(ink, nose, Look.EnemyLength, tau, Look.Ink);
-            RangeShapes.Kite(ink, new Vector2(lane.X(TailAt(t)) + Look.ShipLength, y), Look.ShipLength, 1f,
-                Look.Blue, Look.Plume, Look.JetGap, tau, Look.Ink);
+                RangeShapes.Sparks(ink, Look, nose, tau);
+            RangeShapes.Kite(ink, Look, Lane.At(TailAt(t)) + new Vector2(Look.ShipLength, 0f), tau);
         }
 
         public override void DrawReadout(RangeReadouts readouts, float t)
         {
             var fill = AmmoAt(t);
-            var rounds = ((IonMines)Weapon).Rounds;
             readouts.Pips("MINES", rounds.MaxAmmo, fill.Count, fill.Progress, 22f, 30f);
         }
 
@@ -223,15 +152,13 @@ namespace UI.Hangar.Displays.Range.Ordnance
 
         private bool StalledAt(float time) => stalled && time >= StallStart && time < StallEnd;
 
-        private float Trip()
+        private float Trip(IonMine mine)
         {
             var age = arming;
-            while (age < ((IonMines)Weapon).ProjectilePrefab.FuseTime && gap - Behind(age) > Proximity)
+            while (age < mine.FuseTime && gap - Behind(age) > mine.ProximityRadius)
                 age += Step;
             return age;
         }
-
-        private float Proximity => ((IonMines)Weapon).ProjectilePrefab.ProximityRadius;
 
         private float BlastMeet()
         {
@@ -260,56 +187,44 @@ namespace UI.Hangar.Displays.Range.Ordnance
         private float PursuerBehind(float time)
         {
             if (!stalled || time < StallStart) return gap;
-            var end = StallEnd;
-            if (time < end) return gap + Lag(time - StallStart);
-            var span = SimLength - .4f - end;
-            var back = span <= 1e-4f ? 1f : Mathf.Clamp01((time - end) / span);
+            if (time < StallEnd) return gap + Lag(time - StallStart);
+            var span = SimLength - .4f - StallEnd;
+            var back = span <= 1e-4f ? 1f : Mathf.Clamp01((time - StallEnd) / span);
             return gap + lagMax * (1f - back);
-        }
-
-        private float PursuerSpeed(float time)
-        {
-            var end = StallEnd;
-            if (stalled && time >= StallStart && time < end)
-                return speed * Mathf.Exp(-drag * (time - StallStart));
-            return speed;
         }
 
         private Bolt Fired(float time)
         {
-            var steer = Swerve(time);
-            var off = steer.Off;
+            var off = Swerve(time).off;
             var half = RangeShapes.KiteShoulder.y * Look.ShipLength / Lane.Ppu;
-            return new Bolt(time, PursuerBehind(time), off, BoltSpeed + PursuerSpeed(time), Mathf.Abs(off) <= half);
+            return new Bolt { Time = time, Behind = PursuerBehind(time), Off = off, OnLine = Mathf.Abs(off) <= half };
         }
 
-        private Steer Swerve(float time)
+        private (float off, float yaw) Swerve(float time)
         {
             var yaw = Look.MineSwerveYaw * Mathf.Deg2Rad;
             var lead = Look.MineSwerve * .25f;
             var start = StallStart - Look.MineSwerveLead;
-            if (!stalled || time < start) return new Steer(0f, 0f);
+            if (!stalled || time < start) return default;
             if (time < StallStart)
             {
-                var span = Look.MineSwerveLead > 0f ? (time - start) / Look.MineSwerveLead : 1f;
+                var span = (time - start) / Look.MineSwerveLead;
                 var shaped = span * span;
-                return new Steer(lead * shaped, yaw * shaped * (3f - 2f * span));
+                return (lead * shaped, yaw * shaped * (3f - 2f * span));
             }
 
-            var end = StallEnd;
-            if (time < end)
+            if (time < StallEnd)
             {
-                var stallFor = end - StallStart;
+                var stallFor = StallEnd - StallStart;
                 var along = drag > 1e-4f
                     ? (1f - Mathf.Exp(-drag * (time - StallStart))) / (1f - Mathf.Exp(-drag * stallFor))
                     : (time - StallStart) / stallFor;
-                return new Steer(lead + (Look.MineSwerve - lead) * along, yaw);
+                return (lead + (Look.MineSwerve - lead) * along, yaw);
             }
 
-            var recover = Mathf.Clamp01((time - end) / .8f);
-            var ease = recover * recover * (3f - 2f * recover);
-            return new Steer(Look.MineSwerve * (1f - ease),
-                yaw * (1f - ease) - .7f * yaw * Mathf.Sin(Mathf.PI * recover));
+            var recover = Mathf.Clamp01((time - StallEnd) / .8f);
+            var ease = Smooth(recover);
+            return (Look.MineSwerve * (1f - ease), yaw * (1f - ease) - .7f * yaw * Mathf.Sin(Mathf.PI * recover));
         }
 
         private float IdleScale(float time)
@@ -317,15 +232,15 @@ namespace UI.Hangar.Displays.Range.Ordnance
             var start = StallStart - Look.MineSwerveLead;
             if (!stalled || time < start) return 1f;
             if (time < StallStart)
-                return 1f - (time - start) / Mathf.Max(Look.MineSwerveLead, 1e-3f);
+                return 1f - (time - start) / Look.MineSwerveLead;
             return Mathf.Clamp01((time - StallEnd - .8f) / .6f);
         }
 
-        private void DrawMine(RangeInk ink, float time, float y)
+        private void DrawMine(RangeInk ink, float time)
         {
             var age = time - DropTime;
-            var at = new Vector2(Lane.X(Aft(time, Behind(age))), y);
-            if (Look.MineDropFlash > 0f && age < Look.MineDropFlash)
+            var at = Lane.At(Aft(time, Behind(age)));
+            if (age < Look.MineDropFlash)
             {
                 var flash = age / Look.MineDropFlash;
                 ink.Ring(at, Mathf.Lerp(FlashInner, FlashOuter, flash), Look.InkWeight * (1f - flash), Look.Ink);
@@ -336,13 +251,7 @@ namespace UI.Hangar.Displays.Range.Ordnance
                 ink.Ring(at, ArmRadius, Look.FrameWeight, Look.Ink);
         }
 
-        private float Exhaust()
-        {
-            if (Look.Plume <= 0f) return 0f;
-            return (Look.JetGap + Look.Plume * JetScale) / Lane.Ppu;
-        }
-
-        private static Color Dim(Color color, float scale) =>
-            new(color.r * scale, color.g * scale, color.b * scale, color.a);
+        private float Exhaust() =>
+            Look.Plume <= 0f ? 0f : (Look.JetGap + Look.Plume * RangeShapes.JetScale) / Lane.Ppu;
     }
 }
