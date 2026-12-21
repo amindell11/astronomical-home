@@ -6,12 +6,8 @@ using UnityEngine;
 namespace Ships.Visuals
 {
     /// <summary>
-    /// Sits on a ship rig's MinimapMarker quad and draws the ship's chassis silhouette
-    /// (<see cref="ShipSilhouette"/>), the art the run recap's kill markers use.
-    /// Switches this GameObject to the Minimap_Enemy layer for non-player ships.
-    /// Player-ness is injected via <see cref="ShipView.IsPlayer"/> at bind time
-    /// (see <see cref="IShipVisual"/>) rather than discovered from the parent ship.
-    /// An enemy's marker hides while its ship is concealed, and pulses while its owner sets <see cref="Pulsing"/>.
+    /// Draws the ship's chassis silhouette on its rig's minimap quad. An enemy's marker moves to the
+    /// enemy minimap layer and hides while its ship is concealed.
     /// </summary>
     public class MinimapShipMarker : MonoBehaviour, IShipVisual
     {
@@ -37,13 +33,12 @@ namespace Ships.Visuals
             marker.SetPropertyBlock(block);
             if (view.IsPlayer) return;
             enemyLock = view.Lock;
-            var layer = LayerIds.MinimapEnemy;
-            if (layer >= 0) gameObject.layer = layer;
+            gameObject.layer = LayerIds.MinimapEnemy;
         }
 
         private void LateUpdate()
         {
-            if (enemyLock != null && marker) marker.enabled = !enemyLock.IsConcealed;
+            if (enemyLock != null) marker.enabled = !enemyLock.IsConcealed;
             if (Pulsing) transform.localScale = authoredScale * (1f + .6f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)));
             else if (transform.localScale != authoredScale) transform.localScale = authoredScale;
         }
