@@ -1,5 +1,4 @@
 using System;
-using Combat.Weapons;
 using Movement;
 using UnityEngine;
 using Combat.Targeting;
@@ -13,40 +12,21 @@ namespace Combat.Weapons
     {
         private readonly WeaponComponent weapon;
         private readonly Func<Kinematics> pose;
-        private readonly LosCache los;
+        private readonly LosCache los = new();
         // Observation queries get their own cache so reward/telemetry reads never mutate the firing path's LOS state.
-        private readonly LosCache observationLos;
+        private readonly LosCache observationLos = new();
 
         public Gunsight(WeaponComponent weapon, Func<Kinematics> pose)
         {
             this.weapon = weapon;
             this.pose = pose;
-            los = new LosCache();
-            observationLos = new LosCache();
         }
 
         public Vector3 FirePoint => weapon ? weapon.FireOrigin : Vector3.zero;
 
-        /// <summary>Returns whether the weapon's fire plan holds its trigger at the given world-space target this step.</summary>
-        public bool Evaluate(Vector3 targetWorld)
-        {
-            return weapon && weapon.HoldTrigger(BuildContext(targetWorld, los));
-        }
-
-        /// <summary><see cref="Evaluate(Vector3)"/> at a target that is itself an obstacle, such as a rock: a line that first meets <paramref name="targetRoot"/> is clear.</summary>
-        public bool Evaluate(Vector3 targetWorld, Transform targetRoot)
-        {
-            if (!weapon) return false;
-            var k = pose();
-            var targetPlane = GamePlane.WorldPointToPlane(targetWorld);
-            return weapon.HoldTrigger(new TargetingContext
-            {
-                targetPosition = targetPlane,
-                distanceToTarget = TargetingMath.DistanceTo(k, targetPlane),
-                angleToTarget = TargetingMath.AngleTo(k, targetPlane),
-                hasLineOfSight = LineOfSight.IsClear(FirePoint, targetWorld, targetRoot, TargetingMath.ObstacleMask),
-            });
-        }
+        /// <summary>Whether the fire plan holds the trigger here; pass targetRoot when the target is itself an obstacle.</summary>
+        public bool Evaluate(Vector3 targetWorld, Transform targetRoot = null) =>
+            weapon && weapon.HoldTrigger(BuildContext(targetWorld, los, targetRoot));
 
         /// <summary>Whether the target sits in the weapon's geometric envelope (readiness excluded); read-only w.r.t. the firing path.</summary>
         public bool InEnvelope(Vector3 targetWorld)
@@ -56,7 +36,7 @@ namespace Combat.Weapons
             return weapon.InEnvelope(in context);
         }
 
-        private TargetingContext BuildContext(Vector3 targetWorld, LosCache losCache)
+        private TargetingContext BuildContext(Vector3 targetWorld, LosCache losCache, Transform targetRoot = null)
         {
             var k = pose();
             var targetPlane = GamePlane.WorldPointToPlane(targetWorld);
@@ -64,10 +44,11 @@ namespace Combat.Weapons
 
             return new TargetingContext
             {
-                targetPosition = targetPlane,
                 distanceToTarget = TargetingMath.DistanceTo(k, targetPlane),
                 angleToTarget = angle,
-                hasLineOfSight = losCache.IsClear(FirePoint, targetWorld, angle, weapon.LineOfSightAngle),
+                hasLineOfSight = targetRoot
+                    ? LineOfSight.IsClear(FirePoint, targetWorld, targetRoot, TargetingMath.ObstacleMask)
+                    : losCache.IsClear(FirePoint, targetWorld, angle, weapon.LineOfSightAngle),
             };
         }
     }

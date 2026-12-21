@@ -52,7 +52,6 @@ namespace Combat.Targeting
         public float GraceLeft => State == LockState.Locked && selfShip && selfShip.Flight && selfShip.Flight.IsPlayer
             ? Mathf.Max(0f, lockGrace - targetLock.LockedFor)
             : 0f;
-        public bool HasRegistry => registry != null;
 
         internal Kinematics Pose => selfShip.Kinematics;
 
@@ -86,15 +85,12 @@ namespace Combat.Targeting
 
         private void Awake()
         {
-            if (!weapon)
-                weapon = GetComponent<Missiles>();
-
             selfShip = GetComponentInParent<Ship>();
             if (selfShip)
                 selfShipId = new ShipId(selfShip.GetInstanceID());
 
             targetLock = new TargetLock(lockOnTime, lockExpiry, CanLock, lateBreakRecovery);
-            targetLock.OnStateChanged += HandleTargetLockStateChanged;
+            targetLock.OnStateChanged += (previous, next) => OnStateChanged?.Invoke(previous, next);
 
             shipMask = LayerIds.Mask(LayerIds.Ship);
         }
@@ -109,7 +105,7 @@ namespace Combat.Targeting
         private bool CanLock()
         {
             // A wired missile ignores the lock, so the sensor never starts one.
-            return weapon && weapon.CanFire() && !weapon.WireGuided && selfShip.Status.CanLock;
+            return weapon.CanFire() && !weapon.WireGuided && selfShip.Status.CanLock;
         }
 
         private void OnEnable()
@@ -119,19 +115,9 @@ namespace Combat.Targeting
 
         private void OnDisable()
         {
-            // Death and park deactivate the ship. The HUD loop stops only when this reports Idle.
+            // Runs on death, park and destruction; cancelling frees the target's channel and idles the HUD.
             targetLock?.Cancel();
             StopScanRoutine();
-        }
-
-        private void OnDestroy()
-        {
-            targetLock?.Cancel();
-            StopScanRoutine();
-            if (targetLock == null) return;
-            // The target's channel outlives this sensor; cancelling drops the lock's subscription to it.
-            targetLock.Cancel();
-            targetLock.OnStateChanged -= HandleTargetLockStateChanged;
         }
 
         private void FixedUpdate()
@@ -217,9 +203,6 @@ namespace Combat.Targeting
 
         private ITargetable FindBestTargetInCone()
         {
-            if (registry == null)
-                return null;
-
             var pose = Pose;
             var origin = GamePlane.PlanePointToWorld(pose.pos);
             var colliderCount = RayFanSensor.Detect(
@@ -250,11 +233,6 @@ namespace Combat.Targeting
             }
 
             return bestCandidate;
-        }
-
-        private void HandleTargetLockStateChanged(LockState previous, LockState next)
-        {
-            OnStateChanged?.Invoke(previous, next);
         }
     }
 }

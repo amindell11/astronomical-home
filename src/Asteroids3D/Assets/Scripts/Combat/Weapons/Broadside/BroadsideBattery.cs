@@ -54,7 +54,6 @@ namespace Combat.Weapons.Broadside
         private Ship ship;
         private IProjectileService projectiles;
         private ShipRegistry registry;
-        private bool initialized;
         private Phase phase;
         private float timer;
         private int flank;
@@ -73,21 +72,12 @@ namespace Combat.Weapons.Broadside
         public Vector3 LockedWorldDirection => lockedWorldDir;
         public int ActiveSide => flank;
 
-        public IReadOnlyList<Transform> ActiveMuzzles => flank switch
-        {
-            Port => portMuzzles ?? Array.Empty<Transform>(),
-            Starboard => starboardMuzzles ?? Array.Empty<Transform>(),
-            _ => Array.Empty<Transform>(),
-        };
+        /// <summary>The locked flank's muzzles; read only while a lane is locked.</summary>
+        internal IReadOnlyList<Transform> ActiveMuzzles => flank == Port ? portMuzzles : starboardMuzzles;
 
-        internal int PortMuzzleCount => portMuzzles == null ? 0 : portMuzzles.Length;
-        internal int StarboardMuzzleCount => starboardMuzzles == null ? 0 : starboardMuzzles.Length;
+        internal int MaxMuzzles => Mathf.Max(portMuzzles.Length, starboardMuzzles.Length);
 
-        private void Awake()
-        {
-            if (projectilePrefab)
-                SimplePool<Laser>.Warm(projectilePrefab);
-        }
+        private void Awake() => SimplePool<Laser>.Warm(projectilePrefab);
 
         private void OnValidate() => ValidateSettings();
 
@@ -102,7 +92,6 @@ namespace Combat.Weapons.Broadside
             RequireMuzzles(starboardMuzzles, "starboard");
             ship = owner;
             projectiles = projectileService;
-            initialized = true;
         }
 
         internal void SetRegistry(ShipRegistry shipRegistry)
@@ -119,7 +108,7 @@ namespace Combat.Weapons.Broadside
 
         private void FixedUpdate()
         {
-            if (!initialized || !ship) return;
+            if (!ship) return;
 
             if ((phase is Phase.Telegraphing or Phase.Firing) && !ship.Status.CanFire)
             {
@@ -127,24 +116,21 @@ namespace Combat.Weapons.Broadside
                 return;
             }
 
-            switch (phase)
+            if (phase == Phase.Idle)
             {
-                case Phase.Cooldown:
-                    timer -= Time.fixedDeltaTime;
-                    if (timer <= 0f) phase = Phase.Idle;
-                    return;
-                case Phase.Idle:
-                    TryAcquire();
-                    return;
-                case Phase.Telegraphing:
-                    timer -= Time.fixedDeltaTime;
-                    if (timer <= 0f) BeginVolley();
-                    return;
-                case Phase.Firing:
-                    timer -= Time.fixedDeltaTime;
-                    if (timer <= 0f) FireNext();
-                    return;
+                TryAcquire();
+                return;
             }
+
+            timer -= Time.fixedDeltaTime;
+            if (timer > 0f) return;
+            if (phase == Phase.Cooldown)
+            {
+                phase = Phase.Idle;
+                return;
+            }
+            phase = Phase.Firing;
+            FireNext();
         }
 
         private void TryAcquire()
@@ -160,7 +146,6 @@ namespace Combat.Weapons.Broadside
             Ship nearest = null;
             var nearestDistSq = float.PositiveInfinity;
             var nearestSide = 0;
-            var nearestDir = Vector3.zero;
 
             foreach (var other in registry.ActiveShips)
             {
@@ -172,49 +157,26 @@ namespace Combat.Weapons.Broadside
                 if (distSq > reachSq || distSq < 1e-8f || distSq >= nearestDistSq) continue;
 
                 var rightDot = Vector2.Dot(toTarget / Mathf.Sqrt(distSq), shipRight);
-                int side;
-                Vector3 dir;
-                if (rightDot >= cosThreshold)
-                {
-                    side = Starboard;
-                    dir = GamePlane.PlaneDirToWorld(shipRight).normalized;
-                }
-                else if (rightDot <= -cosThreshold)
-                {
-                    side = Port;
-                    dir = GamePlane.PlaneDirToWorld(-shipRight).normalized;
-                }
-                else
-                {
-                    continue;
-                }
+                if (Mathf.Abs(rightDot) < cosThreshold) continue;
 
                 nearest = other;
                 nearestDistSq = distSq;
-                nearestSide = side;
-                nearestDir = dir;
+                nearestSide = rightDot > 0f ? Starboard : Port;
             }
 
             if (!nearest) return;
             flank = nearestSide;
-            lockedWorldDir = nearestDir;
+            lockedWorldDir = GamePlane.PlaneDirToWorld(shipRight * flank).normalized;
             phase = Phase.Telegraphing;
             timer = telegraphSeconds;
         }
 
-        private void BeginVolley()
-        {
-            phase = Phase.Firing;
-            nextMuzzle = 0;
-            FireNext();
-        }
-
         private void FireNext()
         {
-            var muzzles = Muzzles(flank);
+            var muzzles = ActiveMuzzles;
             FireOne(muzzles[nextMuzzle]);
             nextMuzzle++;
-            if (nextMuzzle >= muzzles.Length)
+            if (nextMuzzle >= muzzles.Count)
                 EnterCooldown();
             else
                 timer = rippleInterval;
@@ -244,8 +206,6 @@ namespace Combat.Weapons.Broadside
             nextMuzzle = 0;
             lockedWorldDir = Vector3.zero;
         }
-
-        private Transform[] Muzzles(int side) => side == Port ? portMuzzles : starboardMuzzles;
 
         private void ValidateSettings()
         {

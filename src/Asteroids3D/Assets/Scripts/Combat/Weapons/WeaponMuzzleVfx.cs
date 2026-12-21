@@ -23,7 +23,7 @@ namespace Combat.Weapons
         private void Awake()
         {
             weapon = GetComponent<WeaponComponent>();
-            if (muzzleEffect) SimplePool<PooledVFX>.Warm(muzzleEffect);
+            SimplePool<PooledVFX>.Warm(muzzleEffect);
         }
 
         private void OnEnable() => weapon.OnFire += Play;

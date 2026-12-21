@@ -43,13 +43,6 @@ namespace Combat.Weapons.Arsenal
         public float BlastRadius => projectilePrefab.BlastPrefab.MaxRadius;
         public float StallSeconds => projectilePrefab.BlastPrefab.StallSeconds;
 
-        protected override void Awake()
-        {
-            base.Awake();
-            if (!rounds) rounds = GetComponent<Rounds>();
-            if (!cooldown) cooldown = GetComponent<Cooldown>();
-        }
-
         // The mine deals no damage, so damage mods never land on it.
         public override bool Supports(WeaponModField field) =>
             field != WeaponModField.Damage && base.Supports(field);
@@ -68,9 +61,6 @@ namespace Combat.Weapons.Arsenal
 
         public override bool InEnvelope(in TargetingContext context) =>
             context.distanceToTarget <= layRange;
-
-        public override bool HoldTrigger(TargetingContext context) =>
-            CanFire() && InEnvelope(in context);
 
         public override void Reset()
         {

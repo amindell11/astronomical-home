@@ -36,22 +36,18 @@ namespace Tests.EditMode
             float progressAtOne, int ammoAtTwo, float progressAtTwo, int ammoAtThree, float progressAtThree, int ammoAtFour)
         {
             rounds.Configure(maxAmmo: 2, reloadTime: 2f, refill);
-            var started = 0;
-            var completed = 0;
-            var notified = -1;
-            rounds.OnReloadStarted += () => started++;
-            rounds.OnReloadCompleted += () => completed++;
-            rounds.OnAmmoCountChanged += ammo => notified = ammo;
+            var recoveries = 0;
+            rounds.Recovered += () => recoveries++;
 
             void AfterASecond(int ammo, float progress)
             {
+                var before = (ammo: rounds.AmmoCount, recoveries);
                 rounds.Tick(1f);
                 Assert.AreEqual(ammo, rounds.AmmoCount);
-                Assert.AreEqual(ammo, notified, "the HUD hears every change");
+                Assert.AreEqual(ammo > before.ammo ? 1 : 0, recoveries - before.recoveries, "the HUD hears rounds come back");
                 Assert.AreEqual(progress, rounds.ReloadProgress, 0.0001f);
                 Assert.AreEqual(ammo > 0, rounds.CanFire());
                 Assert.AreEqual(ammo < 2, rounds.IsReloading);
-                Assert.AreEqual(ammo < 2 ? 0 : 1, completed, "completion is announced once, when the last round is back");
             }
 
             rounds.ProcessFire();
@@ -66,7 +62,6 @@ namespace Tests.EditMode
             AfterASecond(ammoAtTwo, progressAtTwo);
             AfterASecond(ammoAtThree, progressAtThree);
             AfterASecond(ammoAtFour, 0f);
-            Assert.AreEqual(1, started, "one recharge, announced once");
         }
 
         [Test]

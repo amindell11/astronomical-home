@@ -65,7 +65,7 @@ namespace Tests.EditMode
 
                     var cooldownStarted = false;
                     void Recovered() => cooldownStarted = true;
-                    heat.OnCooldownStart += Recovered;
+                    heat.Recovered += Recovered;
 
                     // Below max - perShot, the point a hysteresis exit would release the lockout.
                     var guard = 0f;
@@ -87,8 +87,8 @@ namespace Tests.EditMode
                     Assert.AreEqual(0f, heat.CurrentHeat, "Lockout exits only at zero heat");
                     Assert.IsFalse(heat.Overheated, $"Cycle {cycle}: the lockout ends");
                     Assert.IsTrue(heat.CanFire());
-                    Assert.IsTrue(cooldownStarted, "OnCooldownStart marks the zero-heat exit");
-                    heat.OnCooldownStart -= Recovered;
+                    Assert.IsTrue(cooldownStarted, "Recovered marks the zero-heat exit");
+                    heat.Recovered -= Recovered;
                 }
             }
             finally
