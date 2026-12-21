@@ -8,7 +8,6 @@ namespace AI.Navigation.MPC
     {
         private const float TwoPi = 2f * math.PI;
 
-        /// <summary>Per-step sentence resolution shared by Evaluate and EvaluateBreakdown.</summary>
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         internal struct EvalContext
         {
@@ -48,38 +47,14 @@ namespace AI.Navigation.MPC
 
                 var sentence = input.sentence;
 
-                float facingTarget, facingWeightScale;
+                // An AIM with no live anchor stays NaN (FacingCost 0), so the priors carry delegation.
+                var facingTarget = float.NaN;
                 if (sentence.aim.armed && input.aimReference.live)
-                {
                     facingTarget = ReferenceHeadingAt(input.aimReference, stepTime);
-                    facingWeightScale = sentence.aim.weight;
-                }
-                else if (sentence.aim.armed)
-                {
-                    // An AIM with no live anchor collapses to NaN (FacingCost 0) — the priors carry delegation.
-                    facingTarget = hasEnemy
-                        ? WrapRadians(AnchorYaw(s.pos, enemyPos, enemyVel, input.projectileSpeed) + sentence.aim.offsetRad)
-                        : float.NaN;
-                    facingWeightScale = sentence.aim.weight;
-                }
-                else
-                {
-                    facingTarget = float.NaN;
-                    facingWeightScale = 1f;
-                }
+                else if (sentence.aim.armed && hasEnemy)
+                    facingTarget = WrapRadians(AnchorYaw(s.pos, enemyPos, enemyVel, input.projectileSpeed) + sentence.aim.offsetRad);
 
-                float2 velocityRef;
-                float velTrackScale;
-                if (!math.isnan(input.velocityReference.x))
-                {
-                    velocityRef = input.velocityReference;
-                    velTrackScale = 1f;
-                }
-                else
-                {
-                    velocityRef = default;
-                    velTrackScale = 0f;
-                }
+                var tracksVelocity = !math.isnan(input.velocityReference.x);
 
                 float2 posPoint = default;
                 var posSetpoint = 0f;
@@ -95,9 +70,9 @@ namespace AI.Navigation.MPC
                 return new EvalContext
                 {
                     facingTarget = facingTarget,
-                    facingWeightScale = facingWeightScale,
-                    velocityRef = velocityRef,
-                    velTrackScale = velTrackScale,
+                    facingWeightScale = sentence.aim.armed ? sentence.aim.weight : 1f,
+                    velocityRef = tracksVelocity ? input.velocityReference : default,
+                    velTrackScale = tracksVelocity ? 1f : 0f,
                     posPoint = posPoint,
                     posSetpoint = posSetpoint,
                     posWeightScale = posWeightScale,
@@ -176,11 +151,10 @@ namespace AI.Navigation.MPC
         {
             var resolvedTime = stepTime < 0f ? step * cfg.dt : stepTime;
             var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
-            var profileScale = BankProfileScale(u.strafe, cfg);
+            var hullRadius = cfg.shipRadius * BankProfileScale(u.strafe, cfg) + cfg.collisionSafetyMargin;
 
-            ObstacleCosts(s, input, cfg, profileScale, out var collision, out var obstacle,
+            ObstacleCosts(s, input, cfg, hullRadius, out var collision, out var obstacle,
                 resolvedTime, effects.exemptEnemyCollision && ctx.hasEnemy);
-            var hullRadius = cfg.shipRadius * profileScale + cfg.collisionSafetyMargin;
             terms = new CostBreakdown
             {
                 velocityTrack = VelocityTrackCost(s.vel, ctx.velocityRef, cfg.maxSpeedSq) * cfg.wVelTrack * ctx.velTrackScale,
@@ -190,8 +164,7 @@ namespace AI.Navigation.MPC
                 yawRate = YawRateCost(s.yawRate, cfg.maxYawRateSq) * cfg.wYawRate,
                 obstacle = obstacle,
                 wingman = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy),
-                squad = Squad(s, ctx, input, cfg, step, resolvedTime, effects.exposureScale,
-                    effects.primaryStress, effects.primaryAmmo, effects.primaryOverheated, effects.concealed),
+                squad = Squad(s, ctx, input, cfg, step, resolvedTime, in effects),
                 collision = collision,
                 momentum = cfg.wMomentum > 0f ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum : 0f,
                 effort = EffortCost(u) * cfg.wEffort,

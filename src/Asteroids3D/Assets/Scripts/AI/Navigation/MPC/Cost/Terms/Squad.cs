@@ -40,11 +40,9 @@ namespace AI.Navigation.MPC
                 var ammo = primaryAmmo >= 0 ? primaryAmmo : lead.ammoCount;
                 readyFactor = ammo > 0 ? 1f : 0f;
             }
-            else if (lead.resourceKind == ResourceKind.Heat)
+            else if (lead.resourceKind == ResourceKind.Heat && (primaryOverheated || lead.overheated != 0 || lead.venting != 0))
             {
-                var locked = primaryOverheated || lead.overheated != 0 || lead.venting != 0;
-                var stress = primaryStress >= 0f ? primaryStress : lead.resourceStress;
-                readyFactor = locked ? 0f : 1f - math.saturate((stress - 0.65f) / 0.30f);
+                readyFactor = 0f;
             }
             else
             {
@@ -88,8 +86,7 @@ namespace AI.Navigation.MPC
         }
 
         internal static float Squad(State s, in EvalContext ctx, in CostInput input, in Config cfg, int step,
-            float stepTime = 0f, float exposureScale = 1f, float primaryStress = -1f, int primaryAmmo = -1,
-            bool primaryOverheated = false, bool concealed = false)
+            float stepTime, in StageEffects effects)
         {
             if (!ctx.hasEnemy) return 0f;
             var mod = input.sentence.squadMod;
@@ -106,7 +103,7 @@ namespace AI.Navigation.MPC
             var hasCommit = cfg.squadCommitWeight > 0f && formScale > 0f;
             var hasOrbit = cfg.wSquadOrbit > 0f && cfg.squadOrbitSpeed > 0f && formScale > 0f;
             var hasAlign = cfg.wSquadAlign > 0f && formScale > 0f;
-            var effectiveExpose = cfg.wSquadExpose * exposureScale * modExpose;
+            var effectiveExpose = cfg.wSquadExpose * effects.exposureScale * modExpose;
             var hasExpose = effectiveExpose > 0f;
             var effectiveCover = (cfg.wSquadCover + cfg.wSquadCoverWounded * input.hurtFraction) * modCover + coverBonus;
             var hasCover = effectiveCover > 0f && input.coverAsteroidCount > 0 && input.coverAsteroids.IsCreated;
@@ -128,8 +125,8 @@ namespace AI.Navigation.MPC
             // 1. Elastic engagement ring: breathes inside real weapon reach when ready/cool, expands back out when hot/reloading.
             if (hasRing)
             {
-                var targetR = EffectiveSquadRingRadius(in cfg, in input.actuators, primaryStress, primaryAmmo,
-                    primaryOverheated, concealed, ringScale);
+                var targetR = EffectiveSquadRingRadius(in cfg, in input.actuators, effects.primaryStress, effects.primaryAmmo,
+                    effects.primaryOverheated, effects.concealed, ringScale);
                 if (hasVel && cfg.squadForwardCurl != 0f)
                     targetR = CurledSquadRingRadius(in cfg, in input.actuators, targetR, math.cos(ang - escapeAng), ringScale);
                 var ringErr = (rDist - targetR) / 9f;
@@ -202,18 +199,7 @@ namespace AI.Navigation.MPC
                 if (hasRibbon)
                 {
                     var maxSpan = math.max(cfg.squadRibbonMaxSpan, 4f);
-                    var ribbonSum = 0f;
-                    if (near1Sq < float.MaxValue)
-                    {
-                        var s1 = math.max(0f, math.sqrt(near1Sq) - maxSpan) / 10f;
-                        ribbonSum += s1 * s1;
-                    }
-                    if (near2Sq < float.MaxValue)
-                    {
-                        var s2 = math.max(0f, math.sqrt(near2Sq) - maxSpan) / 10f;
-                        ribbonSum += s2 * s2;
-                    }
-                    total += cfg.wSquadRibbon * ribbonSum * formScale;
+                    total += cfg.wSquadRibbon * (RibbonStretch(near1Sq, maxSpan) + RibbonStretch(near2Sq, maxSpan)) * formScale;
                 }
 
                 if (alignDen > 1e-4f)
@@ -290,6 +276,14 @@ namespace AI.Navigation.MPC
             }
 
             return total;
+        }
+
+        // float.MaxValue stands for a squadmate that is not there.
+        private static float RibbonStretch(float nearSq, float maxSpan)
+        {
+            if (nearSq == float.MaxValue) return 0f;
+            var stretch = math.max(0f, math.sqrt(nearSq) - maxSpan) / 10f;
+            return stretch * stretch;
         }
     }
 }

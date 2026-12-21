@@ -62,9 +62,6 @@ namespace AI.Pilots
             return range / Mathf.Max(closing, speedFloor);
         }
 
-        internal static float EvasionUrgency(float timeToImpact, float farTime, float nearTime) =>
-            Mathf.InverseLerp(farTime, nearTime, timeToImpact);
-
         internal static ITrackingMissile MostUrgentTracker(in Kinematics self, IReadOnlyList<ITrackingMissile> trackers,
             float speedFloor, out float timeToImpact)
         {
