@@ -36,13 +36,16 @@ function run(seed, brainName, style, tow) {
   if (tow) tether(w, h, mine, { len: Math.max(5, dist(h, mine)), min: 5, reel: 1, snap: 30, slip: 6, seconds: 1e9 });
   const m = Math.hypot(PILE.x, PILE.y) || 1, goal = { x: PILE.x - PILE.x / m * -18 * -1, y: PILE.y - PILE.y / m * -18 * -1 };
   const GOAL = { x: PILE.x + (0 - PILE.x) / m * 18, y: PILE.y + (0 - PILE.y) / m * 18 };
+  const VIA = { x: 0, y: 35 }; let viaDone = false;
   const plan = makePlanner({ samples: 36 }); let out = { thrust: 0, strafe: 0 };
   let peakDoubt = 0, peakOdd = 0, peakDoubtSeen = 0, seenSecs = 0, shotsAt = 0, sid = w.shots.length ? w.shots.at(-1).id + 1 : 0, firstShot = null, e0 = w.events.length, hits = 0, gunHits = 0, rockHits = 0;
   const t0 = w.t;
   while (w.t < t0 + 70 && h.alive) {
     const speed = style === 'jerk' ? 12 + 7 * Math.sin((w.t - t0) * 2 * Math.PI / 3) : 12;
-    if (w.tick % 5 === 0) out = plan.solve(w, h, (q, k) => { const D = Math.hypot(q.x - GOAL.x, q.y - GOAL.y) || 1; const v = Math.min(speed, .6 * Math.max(0, D - 2)); return .4 * Math.hypot(q.vx + (q.x - GOAL.x) / D * v, q.vy + (q.y - GOAL.y) / D * v) + safety(q, k, h, rocksNear(w, h, 40), []); }, () => headingOf(GOAL.x - h.x, GOAL.y - h.y));
-    h.cmd = { thrust: out.thrust, strafe: out.strafe, yaw: aimYaw(h, headingOf(GOAL.x - h.x, GOAL.y - h.y)), fire: false };
+    if (!viaDone && dist(h, VIA) < 10) viaDone = true;
+    const TGT = viaDone ? GOAL : VIA;
+    if (w.tick % 5 === 0) out = plan.solve(w, h, (q, k) => { const D = Math.hypot(q.x - TGT.x, q.y - TGT.y) || 1; const v = viaDone ? Math.min(speed, .6 * Math.max(0, D - 2)) : speed; return .4 * Math.hypot(q.vx + (q.x - TGT.x) / D * v, q.vy + (q.y - TGT.y) / D * v) + safety(q, k, h, rocksNear(w, h, 40), []); }, () => headingOf(TGT.x - h.x, TGT.y - h.y));
+    h.cmd = { thrust: out.thrust, strafe: out.strafe, yaw: aimYaw(h, headingOf(TGT.x - h.x, TGT.y - h.y)), fire: false };
     if (style === 'jerk' && (w.t - t0) % 2 < .3) h.cmd.strafe = Math.floor((w.t - t0) / 2) % 2 ? 1 : -1;
     sky.act(); sky.step(); flyFlares(w);
     peakDoubt = Math.max(peakDoubt, veilBrain.doubt ? veilBrain.doubt(w) : 0); peakOdd = Math.max(peakOdd, veilBrain.net?.you?.odd ?? 0);

@@ -12,3 +12,10 @@ Arms: fight (just fight), over (throw, go dark, then clean up), overwait (the sa
 - Best tenth: fight 30, over 28, overwait 20. A tie.
 - Middling: fight 9, over 16, overwait 8. This is the one I care about, since the older run hinted that a war helps when you can't shoot.
 Worth it if over - fight on "cleared and alive" has its low end above 0 for middling hands. If only best tenth passes, that's a surprise and needs a repeat.
+
+# Part 3, written after parts 1 and 2 passed and before running: everybody sees everybody
+Astra's shared sky (petri/sky.mjs through astra/r6/crews.mjs). Same frozen pilot. Maps 29201-29248 for clear2_all.mjs, 29301-29348 for dark_all.mjs (tossdark, emptytossdark).
+- War with the hull on 34 or more of 48, without it under 12. More eyes means more chance fights too.
+- Middling hands: over - fight still above zero, about +15. It can fail. The Veil will see you AND the Shoal, and nothing says they pick the Shoal.
+- Best tenth: a tie again.
+Holds if over - fight for middling hands has its low end above 0. If it's positive but the interval crosses 0, I say "smaller, not certain" and pool nothing.

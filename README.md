@@ -55,7 +55,7 @@ What's wrong with it so far:
 - **Part of the killing was furniture, and isn't any more.** With nobody fighting, 60 of 192 Shoal used to die in 90 s, 49 of them on a dead hull, mostly by flying into their own pile. With the game's bump rule it's 2. If a dead hull hurts like a rock it's 41, so Shoal also need to learn to steer round wrecks.
 - **You can see what Shoal want in it, and not what the Veil want.** Somebody who knows nothing about this project looked at an unlabelled war. Shoal: "collect the dead ships and keep them in one pile", 85% sure. Veil: "attack the pinks, or drive them off the pile", 45% sure. They gave 35% to the player having caused it. They also said nobody sensible would keep going in one at a time and dying on the same spot.
 - It's a firework. The fight lasts about 19 s, two thirds of the ships in it die, and then the map is usually quiet for good.
-- Each crew is only told about one enemy at a time, the nearest it can see. Astra is fixing that, and it might change the result.
+- Each crew was only told about one enemy at a time, the nearest it can see. Astra has fixed that. The war still starts, and it's harder to live through (below).
 - **Towing it in yourself doesn't pay.** The job was to clear out both crews and live, on 48 maps, with realistic aim and the game's own rules:
 
 | | Best tenth of real aim | A middling run's aim |
@@ -64,9 +64,29 @@ What's wrong with it so far:
 | Start a war, wait, then fight what's left | 9 | 2 |
 | The same trip and the same wait, no hull | 9 | 2 |
 
-That's 44 points worse than fighting [25, 60]. An earlier version of this page called it a tie. That was measured with rocks that were too soft, and the player wasn't healed for every kill. What's being tested now is a way to start the war without going in: throw the hull over the Veil's fence from outside, then cut your engine.
+That's 44 points worse than fighting [25, 60]. An earlier version of this page called it a tie. That was measured with rocks that were too soft, and the player wasn't healed for every kill.
 
-You can fly it: "One sky" on the list, see *Fly it* below.
+### The good way: leave them on the doorstep
+
+You're towing a hull Shoal want, so they chase you and hook it too. Lead them to the edge of the Veil's patch, throw it, and **cut your engine**. The Veil go for whoever is still burning.
+
+![A hull, a doorstep and an engine switched off](lead/carry/doorstep_29401.png)
+
+Same job, clear out both crews and live, on 48 maps nobody had used, with the guesses written down first:
+
+| | Best tenth of real aim | A middling run's aim |
+|---|---|---|
+| Just fight them | 29 of 48 | 8 of 48 |
+| **Leave Shoal on the Veil's doorstep, then clean up** | 31 | **18** |
+| The same trip and the same wait, no hull | 23 | 4 |
+
+For a middling player that's 21 points better than fighting [4, 38]. For a good shot it's a tie. **So a war is what you start when you can't outshoot them.** It's the first tactic here where knowing what each faction wants beats shooting.
+
+It starts a war on 40 of 48 maps, against 6 for the same flight without a hull, and you live through 30 of those. You're not invisible while you drift: the Veil hit you at least once on 21 of 48. Throwing the hull beats just dropping it by 15 points [4, 27], but not because it flies far. A Shoal always has a line on it already.
+
+**Not settled:** those fights ran with each crew seeing only its nearest enemy. When everybody can see everybody, the war still starts (40 of 48 against 6), but you live less often, because Shoal shoot at you while you drift. Whether it's still worth it is running now. And only a simulated pilot has done any of this.
+
+You can fly it: *Two crews, one of you* and *One sky* on the list, see *Fly it* below.
 
 ## The short version
 
@@ -246,7 +266,7 @@ Wonder attacks all three. Earlier sketches are in `wonder/faction-sheets.md`.
 
 ## Fly it
 
-Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. **Start with *One sky***: all three new factions in one map, and a dead hull next to you that Shoal want. Then the three *Same job* fights and the *mystery* ones, which don't say whether you're facing the new factions or today's. E is the harpoon, F fires a missile at nobody. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Ordinary Shoal*, *Ordinary Bastion*, *Ordinary Veil*, *Shoal · Scrap Weld*, *Shoal · Three-Hull Scrap Boss*, *Shoal · Racing for Your Last Hull*, *Bastion pushes*, *Shoal tows*, *Veil repels*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
+Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. **Start with *Two crews, one of you***: clear out Shoal and the Veil, with a dead hull next to you that Shoal want. Then *One sky*, the same place with a different job. Then the three *Same job* fights and the *mystery* ones, which don't say whether you're facing the new factions or today's. E is the harpoon, F fires a missile at nobody. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Ordinary Shoal*, *Ordinary Bastion*, *Ordinary Veil*, *Shoal · Scrap Weld*, *Shoal · Three-Hull Scrap Boss*, *Shoal · Racing for Your Last Hull*, *Bastion pushes*, *Shoal tows*, *Veil repels*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
 
 ## Where things are
 

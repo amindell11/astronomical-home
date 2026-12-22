@@ -1,4 +1,4 @@
-import {GUNS} from '../../petri/core.mjs';
+import {GUNS,clamp,headingOf,wrap} from '../../petri/core.mjs';
 import {radius,add} from '../r4/rays.mjs';
 
 function barrel(p){
@@ -7,7 +7,7 @@ function barrel(p){
   const v=Math.hypot(dx,dy);
   const period=g.ammo?((g.ammo-1)*g.rate+Math.max(g.reload,g.rate))/g.ammo:
     g.charge?g.charge+g.rate:g.rate;
-  return {id:p.id,x:p.x+p.d.radius*nx,y:p.y+p.d.radius*ny,nx:dx/v,ny:dy/v,
+  return {p,id:p.id,x:p.x+p.d.radius*nx,y:p.y+p.d.radius*ny,nx:dx/v,ny:dy/v,
     reach:g.speed?g.range*v/g.speed:g.range,dps:g.dmg/period};
 }
 function entry(a,x,y,r){
@@ -18,20 +18,43 @@ function entry(a,x,y,r){
 export function service(w,s,c,B,positions){
   const guns=w.contacts(s).filter(p=>p.visible).map(barrel);
   const hp=s.hull+s.shield;
-  return (x,y,moved=null,bx=0,by=0)=>{
+  const held=c.lifetime===true;
+  function rate(x,y,moved,bx,by){
     let loss=0;
     for(const a of guns){
-      const d=entry(a,x,y,s.d.radius);
-      if(d>a.reach)continue;
+      const p=a.p;
+      let path=a,weight=1;
+      if(!held){
+        const dx=x-p.x,dy=y-p.y,L=Math.hypot(dx,dy);
+        if(L>=p.gun.range||L<1e-8)continue;
+        const err=wrap(headingOf(dx,dy)-p.yaw);
+        weight=Math.max(0,1-p.age/3)*clamp((60-L)/15,0,1)*Math.exp(-.5*(err/c.focus)**2);
+        if(weight<.002)continue;
+        path={x:p.x,y:p.y,nx:dx/L,ny:dy/L};
+      }
+      const d=entry(path,x,y,s.d.radius);
+      if(!Number.isFinite(d)||held&&d>a.reach)continue;
       let clear=true;
       for(let i=0;i<B.length;i++){
         const o=B[i],q=positions[i];
         if(o===s||o.id===a.id)continue;
-        if(entry(a,o===moved?bx:q.x,o===moved?by:q.y,radius(o))<d){clear=false;break;}
+        if(entry(path,o===moved?bx:q.x,o===moved?by:q.y,radius(o))<d){clear=false;break;}
       }
-      if(clear)loss+=a.dps;
+      if(clear)loss+=a.dps*weight;
     }
-    return loss>0?-Math.expm1(-hp/(loss*c.horizon)):1;
+    return loss;
+  }
+  return (x,y,moved=null,bx=0,by=0,elapsed=0)=>{
+    const loss=rate(x,y,moved,bx,by);
+    if(held||c.lifetime==='cone')return loss>0?-Math.expm1(-hp/(loss*c.horizon)):1;
+    const share=hp/(hp+c.horizon*loss);
+    if(!elapsed||c.lifetime==='chance')return share;
+    let hazard=0;
+    for(const t of [1/6,.5,5/6]){
+      const mx=moved?moved.x+t*(bx-moved.x):0,my=moved?moved.y+t*(by-moved.y):0;
+      hazard+=rate(s.x+t*(x-s.x),s.y+t*(y-s.y),moved,mx,my);
+    }
+    return share*Math.exp(-hazard*elapsed/(3*hp));
   };
 }
 

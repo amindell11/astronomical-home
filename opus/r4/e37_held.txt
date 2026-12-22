@@ -1,0 +1,25 @@
+48 maps 533401 to 533448
+  best10+  as it is        out  77%  died to guns 8, rocks 2, ran out of time 1  kills/min  9.0  hits/min  16  rocks took 79 a run  alive 2.3  35 degrees off your nose at 26 u  Veil killed by you/rocks/each other 507/0/0
+  best10+  live to finish  out  31%  died to guns 14, rocks 4, ran out of time 15  kills/min  7.6  hits/min  14  rocks took 119 a run  alive 2.9  42 degrees off your nose at 27 u  Veil killed by you/rocks/each other 627/5/0
+  best10+  nose backwards  out  77%  died to guns 7, rocks 4, ran out of time 0  kills/min  9.2  hits/min  16  rocks took 78 a run  alive 2.2  34 degrees off your nose at 26 u  Veil killed by you/rocks/each other 452/3/0
+    live to finish minus as it is: -46 [-65, -27]
+    live to finish minus nose backwards: -46 [-60, -31]
+  typical+ as it is        out   2%  died to guns 36, rocks 8, ran out of time 3  kills/min  6.6  hits/min  14  rocks took 72 a run  alive 3.1  42 degrees off your nose at 25 u  Veil killed by you/rocks/each other 279/2/0
+  typical+ live to finish  out   0%  died to guns 35, rocks 8, ran out of time 5  kills/min  4.9  hits/min  10  rocks took 64 a run  alive 3.9  51 degrees off your nose at 28 u  Veil killed by you/rocks/each other 252/3/0
+  typical+ nose backwards  out   6%  died to guns 35, rocks 9, ran out of time 1  kills/min  6.4  hits/min  13  rocks took 68 a run  alive 3.3  42 degrees off your nose at 25 u  Veil killed by you/rocks/each other 245/0/0
+    live to finish minus as it is: -2 [-6, +0]
+    live to finish minus nose backwards: -6 [-15, +0]
+  quiet5   as it is        out  56%  died to guns 21, rocks 0, ran out of time 0  kills/min  0.0  hits/min   0  rocks took 6 a run  alive 4.0  83 degrees off your nose at 30 u  Veil killed by you/rocks/each other 0/0/0
+  quiet5   live to finish  out  58%  died to guns 19, rocks 1, ran out of time 0  kills/min  0.0  hits/min   0  rocks took 7 a run  alive 4.0  89 degrees off your nose at 30 u  Veil killed by you/rocks/each other 0/1/0
+  quiet5   nose backwards  out  73%  died to guns 11, rocks 2, ran out of time 0  kills/min  0.0  hits/min   0  rocks took 8 a run  alive 4.0  77 degrees off your nose at 31 u  Veil killed by you/rocks/each other 0/2/0
+    live to finish minus as it is: +2 [-10, +15]
+    live to finish minus nose backwards: -15 [-31, +4]
+  quiet    as it is        out  77%  died to guns 8, rocks 1, ran out of time 2  kills/min  0.0  hits/min   0  rocks took 9 a run  alive 4.0  84 degrees off your nose at 32 u  Veil killed by you/rocks/each other 0/0/0
+  quiet    live to finish  out  85%  died to guns 6, rocks 0, ran out of time 1  kills/min  0.0  hits/min   0  rocks took 6 a run  alive 4.0  89 degrees off your nose at 32 u  Veil killed by you/rocks/each other 0/0/0
+  quiet    nose backwards  out  85%  died to guns 6, rocks 0, ran out of time 1  kills/min  0.0  hits/min   0  rocks took 6 a run  alive 4.1  82 degrees off your nose at 33 u  Veil killed by you/rocks/each other 0/3/0
+    live to finish minus as it is: +8 [-6, +23]
+    live to finish minus nose backwards: +0 [-15, +15]
+  against as it is: best10+ minus quiet5 +21 [+4, +38]
+  against as it is: typical+ minus quiet5 -54 [-69, -40]
+  against live to finish: best10+ minus quiet5 -27 [-46, -6]
+  against live to finish: typical+ minus quiet5 -58 [-71, -44]

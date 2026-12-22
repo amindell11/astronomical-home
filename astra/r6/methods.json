@@ -1,0 +1,23 @@
+{
+  "base": 440251,
+  "count": 16,
+  "arms": {
+    "all": {},
+    "life": {
+      "lifetime": true
+    },
+    "cone": {
+      "lifetime": "cone"
+    },
+    "chance": {
+      "lifetime": "chance"
+    },
+    "flight": {
+      "lifetime": "flight"
+    }
+  },
+  "config": {
+    "rules": "game",
+    "common": {}
+  }
+}

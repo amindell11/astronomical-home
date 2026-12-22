@@ -1,0 +1,10 @@
+{"seed":29243,"hands":"best10","arm":"fight","ok":true,"dead":false,"left":0,"leftAtGo":8,"go":0,"war":false,"t":55,"taken":206,"hits":21}
+{"seed":29243,"hands":"best10","arm":"over","ok":false,"dead":true,"left":3,"leftAtGo":7,"go":42,"war":false,"t":67,"taken":292,"hits":11}
+{"seed":29243,"hands":"best10","arm":"overwait","ok":true,"dead":false,"left":0,"leftAtGo":8,"go":33,"war":true,"t":65,"taken":147,"hits":14}
+{"seed":29243,"hands":"typical","arm":"fight","ok":false,"dead":true,"left":6,"leftAtGo":8,"go":0,"war":false,"t":24,"taken":203,"hits":6}
+{"seed":29243,"hands":"typical","arm":"over","ok":false,"dead":true,"left":5,"leftAtGo":7,"go":42,"war":false,"t":66,"taken":226,"hits":2}
+{"seed":29243,"hands":"typical","arm":"overwait","ok":false,"dead":true,"left":3,"leftAtGo":8,"go":33,"war":false,"t":109,"taken":354,"hits":16}
+{"seed":29244,"hands":"best10","arm":"fight","ok":true,"dead":false,"left":0,"leftAtGo":8,"go":0,"war":false,"t":40,"taken":108,"hits":18}
+{"seed":29244,"hands":"best10","arm":"over","ok":false,"dead":true,"left":5,"leftAtGo":8,"go":null,"war":true,"t":40,"taken":170,"hits":0}
+{"seed":29244,"hands":"best10","arm":"overwait","ok":false,"dead":true,"left":4,"leftAtGo":8,"go":33,"war":true,"t":59,"taken":172,"hits":12}
+{"seed":29244,"hands":"typical","arm":"fight","ok":false,"dead":true,"left":1,"leftAtGo":8,"go":0,"war":true,"t":49,"taken":250,"hits":21}

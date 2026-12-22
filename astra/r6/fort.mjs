@@ -71,13 +71,13 @@ function record(A,sky,s,t){
   const foe=sky?sky.target(s)?.id:A.seen[0]?.id;
   const assigned=foe===t.id;
   const contact=sky?sky.contacts(s).find(p=>p.id===t.id):null;
-  return {focus:+assigned,recognizes:+(sky?!!contact&&contact.age<3:assigned&&s.known&&A.w.t-s.known.t<3||false),
+  return {tick:A.w.tick,x:s.x,y:s.y,vx:s.vx,vy:s.vy,focus:+assigned,recognizes:+(sky?!!contact&&contact.age<3:assigned&&s.known&&A.w.t-s.known.t<3||false),
     line:+(sky?!!s.gunSources?.includes(t.id):assigned&&s.threat>.002),
     seen:+(sky?!!contact?.visible:assigned&&s.seesFoe),aware:+(s.threat>.02),
     home:+(range(s)<=8),marks:+!!s.mark?.body};
 }
 export function defend(seed,mode='all',rules='old',opts={},stride=0){
-  const {seconds=60,quiet=false,noS=false,...brain}=opts;
+  const {seconds=60,quiet=false,noS=false,witness,...brain}=opts;
   const A=wall(seed,{noS,quiet}),{w,B,S}=A;
   physics(w,rules);
   const sky=mode==='old'?null:install(A,mode,brain);
@@ -95,6 +95,7 @@ export function defend(seed,mode='all',rules='old',opts={},stride=0){
       w.prize.loose=!w.tethers.some(r=>r.b===w.prize);
       sky.act();prior(A);
     }else plan(A);
+    if(witness)witness.watch(A,sky);
     if(i%5===0)exposed(A,z,lines,5*DT);
     if(stride&&i%stride===0)frames.push(capture(A));
     const crew=B.filter(q=>q.alive),launch=new Map();
@@ -150,6 +151,7 @@ export function defend(seed,mode='all',rules='old',opts={},stride=0){
         z.focused+=view.focus;z.recognizes+=view.recognizes;z.inRay+=view.line;
         z.direct+=view.seen;z.danger+=view.aware;z.near+=view.home;z.assigned+=view.marks;
         if(onPost)z.atPostGun++;
+        if(witness)witness.impact(q,path[0],view,w.tick);
         death.view=view;
       }
       deaths.push(death);

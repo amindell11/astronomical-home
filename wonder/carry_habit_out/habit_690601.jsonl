@@ -1,0 +1,11 @@
+{"seed":690601,"arm":"carry","first":null,"hits":0,"you":1,"firstYou":15.1,"alive":true,"t":90,"taken":140,"at":14.799999999999773,"held":10.8,"left":{"x":-60,"y":21},"moved":67,"lost":[0,0,1]}
+{"seed":690601,"arm":"empty","first":{"t":22.6,"who":"shoal>veil"},"hits":21,"you":0,"firstYou":null,"alive":true,"t":90,"taken":40,"at":10.919999999999856,"held":0,"left":{"x":-122,"y":-86},"moved":63,"lost":[0,0,1]}
+{"seed":690601,"arm":"sit","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":0,"at":null,"held":0,"left":null,"moved":72,"lost":[0,0,0]}
+{"seed":690602,"arm":"carry","first":{"t":48.9,"who":"shoal>bastion"},"hits":8,"you":2,"firstYou":6.9,"alive":true,"t":90,"taken":188,"at":12.839999999999815,"held":12.2,"left":{"x":-58,"y":7},"moved":66,"lost":[1,2,0]}
+{"seed":690602,"arm":"empty","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":65,"at":9.059999999999896,"held":0,"left":{"x":-107,"y":-84},"moved":70,"lost":[1,0,0]}
+{"seed":690602,"arm":"sit","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":12,"at":null,"held":0,"left":null,"moved":75,"lost":[1,1,0]}
+{"seed":690603,"arm":"carry","first":{"t":23.3,"who":"veil>shoal"},"hits":89,"you":3,"firstYou":14.3,"alive":true,"t":90,"taken":163,"at":17.179999999999723,"held":12,"left":{"x":-56,"y":18},"moved":63,"lost":[4,0,3]}
+{"seed":690603,"arm":"empty","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":87,"at":10.519999999999865,"held":0,"left":{"x":-85,"y":-54},"moved":70,"lost":[0,0,0]}
+{"seed":690603,"arm":"sit","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":0,"at":null,"held":0,"left":null,"moved":77,"lost":[0,0,0]}
+{"seed":690604,"arm":"carry","first":{"t":25.1,"who":"veil>shoal"},"hits":7,"you":4,"firstYou":6.7,"alive":true,"t":90,"taken":64,"at":16.43999999999974,"held":13.2,"left":{"x":-55,"y":28},"moved":72,"lost":[0,0,1]}
+{"seed":690604,"arm":"empty","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":42,"at":8.779999999999902,"held":0,"left":{"x":-128,"y":-92},"moved":77,"lost":[0,0,0]}

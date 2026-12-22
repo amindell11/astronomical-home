@@ -1,0 +1,20 @@
+{
+  "base": 445301,
+  "count": 48,
+  "arms": {
+    "all": {},
+    "priced": {
+      "lifetime": "flight"
+    },
+    "plain": {
+      "lifetime": true
+    },
+    "today": {
+      "mode": "today"
+    }
+  },
+  "config": {
+    "rules": "game",
+    "seconds": 60
+  }
+}

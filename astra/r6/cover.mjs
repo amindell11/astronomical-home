@@ -102,7 +102,7 @@ export function improve(w,s,c,p){
       if((v.x-x)**2+(v.y-y)**2<rr*rr)return;
     }
     if(b&&shifted(b,x,y))return;
-    const future=duration?duration(px,py,b,x,y):1;
+    const future=duration?duration(px,py,b,x,y,elapsed):1;
     let delta=0,remaining=upper;
     for(let j=0;j<lines.length;j++){
       const l=lines[j];

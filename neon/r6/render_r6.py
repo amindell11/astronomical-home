@@ -1,8 +1,8 @@
 """Render Round 6 visuals (always run with python -B so no __pycache__):
-  1) neon/r6_point_sheet.png      — 24-panel blind nose-stare judging sheet (player omitted, Wonder/Lead format)
-  2) neon/r6_twocrew_tracks.png   — 12-panel unlabelled track-only two-crew sheet (no crew colors/labels)
-  3) neon/r6_leave_strip.png      — 200-px unlabelled 4-frame sequence showing Shoal visibly leaving vs kite49
-  4) neon/fig8_r6_summary.png     — concise 4-panel summary chart of Round 6 held-out blocks
+  1) neon/r6_point_sheet.png    : 24-panel blind nose-stare judging sheet (player omitted)
+  2) neon/r6_twocrew_tracks.png : 12-panel unlabelled track-only two-crew sheet (no crew colors/labels)
+  3) neon/r6_leave_strip.png    : 200-px unlabelled 4-frame sequence showing Shoal visibly leaving vs kite49
+  4) neon/fig8_r6_summary.png   : concise 4-panel summary chart of Round 6 held-out blocks
 """
 import json, math, os, sys
 import matplotlib
