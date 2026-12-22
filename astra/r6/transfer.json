@@ -1,0 +1,30 @@
+{
+  "base": 445601,
+  "count": 48,
+  "arms": {
+    "usual": {},
+    "priced": {
+      "lifetime": "flight"
+    },
+    "reserve": {
+      "lifetime": "flight",
+      "reserve": true
+    },
+    "look": {
+      "lifetime": "opus"
+    },
+    "fullLook": {
+      "lifetime": "opus",
+      "reserve": true
+    },
+    "wrongLook": {
+      "lifetime": "opus",
+      "reserve": true,
+      "reversePrice": true
+    }
+  },
+  "config": {
+    "rules": "game",
+    "common": {}
+  }
+}

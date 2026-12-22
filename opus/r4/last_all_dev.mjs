@@ -1,0 +1,6 @@
+// Practice, 530691..: does 'all' do to a good shot what `last: true` does? Plus: is `last: true` byte for byte what the lead is repeating (r4/veil4_before_all.mjs)?
+import now from '../brains/veil4.mjs'; import { run } from './why.mjs'; import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+writeFileSync('../brains/_old4.mjs', readFileSync('veil4_before_all.mjs')); const old = (await import('../brains/_old4.mjs')).default; rmSync('../brains/_old4.mjs');
+for (const s of [530691, 530692]) for (const last of [true, 'wrong']) { const f = b => JSON.stringify(run(s, 'veil', 'new', 'best10+', { brain: () => b('veil', { last, dodge: false }) })); console.log(s, last, f(now) === f(old) ? 'same as before' : 'DIFFERENT'); }
+const t = {}; for (let s = 530693; s < 530701; s++) for (const last of [false, true, 'all']) for (const p of ['best10+', 'quiet5']) { const r = run(s, 'veil', 'new', p, { brain: () => now('veil', { last, dodge: false }) }), k = `${p} ${last}`; (t[k] ??= []).push(r); }
+for (const [k, R] of Object.entries(t)) console.log(k.padEnd(16), `out ${R.filter(r => r.ok).length} of ${R.length}, dead ${R.filter(r => r.dead).length}, kills/min ${(60 * R.reduce((a, r) => a + r.theirs.you, 0) / R.reduce((a, r) => a + r.t, 0)).toFixed(1)}`);

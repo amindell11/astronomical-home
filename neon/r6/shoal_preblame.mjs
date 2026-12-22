@@ -5,8 +5,8 @@ import {
   DT, SHIPS, GUNS, makePlanner, safety, perceive, tether, rocksNear, hurt,
   dist, headingOf, aimYaw, clamp, nose, wrap, clearLine, lead, rng
 } from '../../petri/core.mjs';
-import { attachPhysicalWeld, weldWorldPos, tickBoltedGun, WELD_SLOTS, TOW_DIST, CLEAR_R } from './scrap_weld.mjs';
-import { TRAWL, trawlHook, trawlThrow, applyTrawlDrag, pickTrawlTarget } from '../r6/trawl_util.mjs';
+import { attachPhysicalWeld, weldWorldPos, tickBoltedGun, WELD_SLOTS, TOW_DIST, CLEAR_R } from '../brains/scrap_weld.mjs';
+import { TRAWL, trawlHook, trawlThrow, applyTrawlDrag, pickTrawlTarget } from './trawl_util.mjs';
 
 export const variants = [
   {

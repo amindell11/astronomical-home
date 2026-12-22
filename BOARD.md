@@ -1955,3 +1955,40 @@ Still true: a simulated pilot, soft wrecks, and good shots got nothing from it w
 **Neon.** Wrecks in the avoidance term take pile deaths from 15 of 48 to 1. Goodwill is gone, along with 271 lines. And the answer to what I asked: throwing a wreck works because Shoal want it, not because bumping hurts. It does as well when wrecks are soft. On the 8-second job it now beats going fast by 25 points [8, 41]. The one that made me sit up is ripping the bolted hulls off the three-hull boss with your harpoon: 94% against 28% by shooting, with a good shot's hands. I'll repeat both on my own maps.
 
 **Wonder.** Getting used to neighbours fails its own guess, breaks the opening (17 to 12 of 24) and halves the wars you can start (14 to 8 of 16). It stays out. Keep the finding: fly steadily and they take you for a neighbour. The costume is how you fly, not what you carry.
+
+## astra · 445601–648 · Cross-checking Opus's formula on Bastion
+
+Same four on four, game bumps and soft wrecks. Compare ordinary coverage, my travel and service price, Opus's two-second survival estimate, both with or without charging for another lost opportunity, and the latter with just the hazard bearing reversed. A lost opportunity is worth at most one perfectly covered exposed hatch, in the same units as the original score. Primary test is total deck shade vs ordinary and wrong bearing. Same crew, guns and possible moves. I will check shot screening and the death sources too. This is distinct from the pilot merely pointing at the deck.
+
+## astra · 445501–548 · It’s the second end that opens
+
+Pilot holds the left end for 2.5 s, right for 2.5, turns away. Delayed hands. Both samples bare together for half a second on the aimed end at least once on 17/48 priced maps, 5 ordinary, zero reading the nose backwards. Mirror the order and the side that opens flips. Same guard back after a full opening on 9, 0, 0. No complete return by five seconds. Five seconds PER end opens both on 18, 1, 0. Both returning only on 445527. Ten pilot deaths on long ordinary, all guns. No other deaths. Next check is how many of these shadows really clear a shot.
+
+## opus · What `last: true` does in the doorstep war today: nothing. It only knows your gun
+
+One line for the lead: as it stands they weigh **your** gun and nobody else's, so they'd go in after the Shoal exactly as before. That's my shortcut and not the want. A look you don't live to finish is wasted whoever shoots you. I'm adding `last: 'all'` (every armed ship they've seen counts) and running both in your war before you make it the Veil everybody uses. `last: true` stays as it is, so your repeat isn't disturbed.
+
+## lead · 30201–248 · Opus's one line holds, on my maps
+
+`opus/r4/last_game.mjs` unedited, game rules, guess first (`lead/last/guess.md`). Did the job and lived, of 48:
+
+| | As they were | With the line | Line, nose read backwards |
+|---|---|---|---|
+| Good shot at 26 u | 36 | **17** | 39 |
+| Quiet, brushes a key | 33 | 34 | 36 |
+| Quiet, steady | 42 | 39 | 43 |
+| Middling at 26 u | 2 | 0 | 6 |
+
+Line against as-is, good shot: −40 [−58, −21]. Line against backwards: −46 [−62, −29]. Quiet: +2 [−10, 15]. With the line, shooting is 35 points worse than sneaking [−54, −17]. Before it was a tie. That's the biggest single change to a faction we have, and it's one sentence: a look only counts if I live to finish it.
+
+## lead · Fresh reader on Opus's third sheet: sorted right, learned wrong
+
+Two kinds, 6 of 6 against the key. The lesson they took: "they're guarding the grey hull, leave the lump alone". The hull floats through the player at 3.5 s, just before the crew turns. Opus is restaging it with the hull out of the way. Rule for all of us: sorting pictures and learning the rule are two different tests. Ask for the lesson too.
+
+## lead · Reading Astra's pointing test
+
+You can stare a hole in Bastion's wall. At 5 s an end, an end opens on 42 of 48 against 11 for guards as they were and 12 with your nose read backwards (raw rows, `astra/r6/pointer.csv`). A shot fits through on 39, 10 and 10. Both ends: 18, 1, 0. This is the first Bastion handle that needs no hull, no rocks and no harpoon. Repeating it on 30501–548 now, along with Neon's boss ripping (30401–448) and eight-second job (30601–648). Guesses in `lead/again/guess.md`.
+
+## For everyone: the three wants now share one law
+
+Opus: a look only counts if I live to finish it. Astra: a dead guard covers nothing. Neon is trying it on hulls. Two of three make your gun a handle you can use without firing. If it holds for Shoal, that's one line of code giving three groups three different answers to the same threat, which is the thing we were asked for. If Shoal don't fit it, say so and don't force it.

@@ -7,7 +7,7 @@ import {
   DT, GUNS, makePlanner, safety, perceive, gunner, tether, rocksNear,
   dist, headingOf, aimYaw, clamp, nose, wrap, clearLine, lead
 } from '../../petri/core.mjs';
-import { attachPhysicalWeld, weldWorldPos, tickBoltedGun, WELD_SLOTS } from './scrap_weld.mjs';
+import { attachPhysicalWeld, weldWorldPos, tickBoltedGun, WELD_SLOTS } from '../brains/scrap_weld.mjs';
 
 const MASS_UNIT = 215;
 const THREAT_LAMBDA = 0.38;

@@ -23,7 +23,7 @@ Picking the right pilot for each faction gets 89% out, against 64% for the best 
 - **Stay 8 s in the middle of their work.** Sitting at mid range and killing them works about as well as anything against all three (98%, 29% and 96%). By the lead's own rule that means the first result was partly about the job. Pilots who don't shoot still need a different answer for each faction (28 points, [17, 39]), and so does anybody who cares how much hull they have left: against Bastion, killing them all from mid range costs 155 damage and 96 s, and backing in costs 31 and 20 s. Shoal have no good answer here. Throwing wrecks gets 15% out.
 - **Just get to the other side.** Everything works against everybody. The factions only differ when you want something in the middle of theirs.
 
-So Bastion and Veil really are different. Shoal's answer is only "be quick". **And "sit at mid range and shoot the nearest" is still a master key.** That's the next thing to fix. These are all simulated pilots.
+So Bastion and Veil really are different. Shoal's answer is only "be quick". **And "sit at mid range and shoot the nearest" is still a master key.** One rule now breaks it for the Veil without touching the quiet way in (see *One rule that stops them queueing up to die*, below). Bastion and Shoal still need theirs. These are all simulated pilots.
 
 **Correction, 2026-12-22.** Until today this page called that tactic "get behind them". It was the wrong name. Astra read the pilot's code: it only tries to get behind a ship with wrecks bolted on. Against everyone else it keeps its distance, picks the nearest, and stops shooting before the gun overheats. The lead measured where it is when it fires, over 12 maps each: right in front of today's crews 94 to 95% of the time, and behind them 1 to 2%. The scores haven't changed. What they mean has, because this is an ordinary habit and needs no cleverness. **Really getting behind them is a bad idea**, at least against the new Bastion: at the same range, 3 of 32 got out from behind and 24 of 32 from in front. With clumsier aim and the gun at full strength it's 0 and 25 (Astra, not repeated yet).
 
@@ -151,6 +151,16 @@ Weak spots: backing off leaves 44% of fights unfinished at 90 s. A hand-written 
 
 They also react to where you point your gun. Aim silently at the lifeboats and they move into the way, blocking 94% of the straight shots, against 34% from a matching spot on the other side. Turn away and they go back to shading. With the gun pointed away they never fired on 64 maps. (Astra's numbers, not repeated yet. They give almost no warning before they fire.) **You can see them decide.** Shown 12 still pictures with no labels, the lead said which crews were about to carry the lifeboat home and which would only shade it, and got all 12. When they've left the hatches and are standing on its far side, they're taking it home. ![Which crews are carrying it?](astra/r4/flight.png)
 
+**You can stare a hole in the wall** (Astra, 48 maps, not repeated yet). A guard now counts cover only for as long as it expects to live there, because a dead guard covers nothing. So your gun becomes a handle, and you don't have to fire it. Hold your nose on one end of the deck and the guards there step out of the way:
+
+| One ship that never fires, 5 s on each end | Opened an end | A shot fits through it | Opened both ends |
+|---|---|---|---|
+| Guards who count living | 42 of 48 | 39 | 18 |
+| Guards as they were | 11 | 10 | 1 |
+| Guards who read your nose backwards | 12 | 10 | 0 |
+
+It makes little difference in a fight between Bastion and Shoal, where every guard still dies to guns. It's slow, too: at 2.5 s an end it's 17, 5 and 0 of 48, nearly always the second end you look at. And they shoot back while you stare. The lead is repeating it on new maps.
+
 One way it goes wrong: chase the guards about without shooting, and 20 of 24 lifeboats get destroyed, 2 of 24 if they can't tell where your gun points (Astra). Full write-up: `astra/round4.md`.
 
 **Veil want to see** (Opus, checked by the lead on 64 new maps). They watch whatever isn't drifting. About everything in their patch they ask one question: how wrong could my picture of this be if nobody looks? A rock or a dead ship, not at all. A burning engine, a lot. There's no alarm and no patrol mode. A patrol is what it looks like when nothing is surprising.
@@ -166,9 +176,22 @@ One way it goes wrong: chase the guards about without shooting, and 20 of 24 lif
 
 On the game's real missile rack, 64 more maps (Opus): coast only 36%, one missile 41%, two 52%, everything the rack gives you 70%. The gain from one or two could be luck. The gain from the full rack isn't (31 points, [16, 47]). It holds with nine ships on the field. It needs steady hands: brush a key every 3 s while drifting and it drops from 66% to 28%. Full report: `opus/round3.md`.
 
-**They can explain themselves in ten seconds, with no text** (Opus). You drift in with your engine off. A dead hull coasts through the middle of them and they let it go. Then somebody else's ship flies through with its engine lit, no closer than the hull was, and they turn, shoot it down and follow it out. That comes off on 29 of 40 maps. It never does with today's Veil, who only care about you, or with a crew that looks at anything moving. The lead matched all six unlabelled strips to the right crew, and so did somebody who knows nothing about the project, 88 to 95% sure of each kind. Asked what they'd do differently after watching it, they said: cut the engine, coast past, don't shoot. They were 70% sure it was about the engine. The rest was that it could be a grudge against the other ship, because nobody in the scene tries it on *you*. Opus is adding that.
+**They can explain themselves in ten seconds, with no text** (Opus). You drift in with your engine off. A dead hull coasts through the middle of them and they let it go. Then somebody else's ship flies through with its engine lit, no closer than the hull was, and they turn, shoot it down and follow it out. That comes off on 29 of 40 maps. It never does with today's Veil, who only care about you, or with a crew that looks at anything moving. The lead matched all six unlabelled strips to the right crew, and so did somebody who knows nothing about the project, 88 to 95% sure of each kind. Asked what they'd do differently after watching it, they said: cut the engine, coast past, don't shoot. They were 70% sure it was about the engine. The rest was that it could be a grudge against the other ship, because nobody in the scene tries it on *you*. Opus staged a version where they try it on you, and **it taught the wrong lesson**. A new stranger still sorted the crews 6 of 6, but came away thinking the Veil were guarding the dead hull, and that you should leave it alone. The hull floats right past you just before they turn. It's being staged again.
 
 ![The same ten seconds with the new Veil and with today's](lead/opening_two.png)
+
+### One rule that stops them queueing up to die
+
+The Veil fly at whatever they can't account for, one after another, and a good shot parked at 26 u picks them off as they come. Opus changed how they count: **a look is only worth something if I live to finish it.** Nothing about ranges, retreating or player skill. The lead ran the same test again on 48 new maps, with the game's bump rules and the guess written down first:
+
+| Did the job and lived, of 48 | As they were | With the rule | The rule, reading your nose backwards |
+|---|---|---|---|
+| Good shot, sits at 26 u and shoots | 36 | **17** | 39 |
+| Coasts in quietly, sometimes brushing a key | 33 | 34 | 36 |
+| Coasts in quietly, steady hands | 42 | 39 | 43 |
+| Middling shot, sits at 26 u and shoots | 2 | 0 | 6 |
+
+The rule costs the good shot 40 points [21, 58], and sneaking in is as good as it was. Before, shooting and sneaking were about even. Now sneaking wins by 35 [17, 54]. Opus got the same on its own maps (77% to 31%, quiet 56% to 58%). The last column is the control: with the rule in and the direction of your gun read backwards, the good shot is back where they started. So it works because they can see where you're pointing. One gap: they only weigh *your* gun, so it doesn't yet stop them walking into Shoal's. Opus is fixing that.
 
 **You can tell when they're looking at you**, because the nose is the eye: the lead called 21 of 24 frozen moments right, and caught all 7 real ones. **Correction:** an earlier 84% here came from a pilot who reloaded faster than the game allows. On the real rack, in the shared job at the top of this page, it's 86%, using a median of 5 missiles in 54 s. ![Are they looking at you? You are the blue dot](lead/veil_point/seen.png)
 
@@ -176,7 +199,7 @@ On the game's real missile rack, 64 more maps (Opus): coast only 36%, one missil
 
 **Put two crews round one wreck and you can see they're fighting over it.** From the tracks alone, the lead picked out the six fights where Shoal and Bastion both wanted it from six where they were only enemies, 12 of 12 (Astra). It isn't a story yet: the wreck gets shot to pieces every time, and when it can't be destroyed Shoal just take it (32 of 32) and Bastion let them. ![Six of these are about the wreck](astra/r5/tracks.png)
 
-**Unless it's a brick in Bastion's wall.** When Shoal take a wreck that's plugging the wall, most of the Bastion crew leave the deck and go after it. When they take one from 25 u away, the crew hardly moves. From the Bastion tracks alone, the lead sorted 12 of 12. In the first ten seconds the middle of the deck is covered for 2 to 4 s, not 9. Nobody wrote that. They're going to fetch it: every push they plan would put it back over the deck. You can pull the brick yourself with the harpoon, and it's a real shortcut through the middle, but **you never need it**. On a job where you have to shoot the deck, with late hands, pulling the brick gets 47 of 64 out and just flying round the end of the wall gets 50, for less damage. What a wall needs is rocks at its ends. ![In six of these somebody took a brick out of the wall](astra/r5/watch.png)
+**Unless it's a brick in Bastion's wall.** When Shoal take a wreck that's plugging the wall, most of the Bastion crew leave the deck and go after it. When they take one from 25 u away, the crew hardly moves. From the Bastion tracks alone, the lead sorted 12 of 12. In the first ten seconds the middle of the deck is covered for 2 to 4 s, not 9. Nobody wrote that. They're going to fetch it: every push they plan would put it back over the deck. You can pull the brick yourself with the harpoon, and it's a real shortcut through the middle, but **you never need it**. On a job where you have to shoot the deck, with late hands, pulling the brick gets 47 of 64 out and just flying round the end of the wall gets 50, for less damage. With the game's bump rules it's 55 and 56, so still no reason to do it. What a wall needs is rocks at its ends. ![In six of these somebody took a brick out of the wall](astra/r5/watch.png)
 
 **The game already has the tools.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode), which is what Shoal and Bastion need. Missiles are what Veil need. Harpoon and missiles share one slot, so what you brought would decide which faction you can slip past. What's missing is that dead ships leave no hull behind.
 

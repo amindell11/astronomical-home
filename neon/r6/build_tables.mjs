@@ -136,3 +136,22 @@ if (g2?.results) {
     }
   }
 }
+
+const bh = load('blockH_blame.json');
+if (bh?.h1) {
+  console.log('\n=== BLOCK H: Per-Attacker Blame (628101..628132 shared sky; 628201..628224 solo) ===');
+  for (const [k, r] of Object.entries(bh.h1)) {
+    console.log(`  H1 ${k.padEnd(18)} wars=${r.wars}/${r.n} (${r.warsPct}%) alive=${r.alive}/${r.n} (${r.alivePct}%) warAlive=${r.warAlive} dead S/V/R=${r.deadByShoal}/${r.deadByVeil}/${r.deadByRock} dmg S=${r.shoalDmg} V=${r.veilDmg}`);
+  }
+  if (bh.h2) for (const [k, r] of Object.entries(bh.h2)) console.log('  H2', k, JSON.stringify(r));
+}
+
+const bi = load('blockI_live.json');
+if (bi?.results) {
+  console.log('\n=== BLOCK I: Live-to-Bring-Home vs As-Is & Backward Nose (628501..628548, n=48, game+soft) ===');
+  for (const [arm, pils] of Object.entries(bi.results)) {
+    for (const [pil, r] of Object.entries(pils)) {
+      console.log(`  ${arm.padEnd(10)} ${pil.padEnd(10)} ok=${r.okPct}% (${r.ok}/${r.n}) dead=${r.dead} to=${r.timeout} hull=${r.hull} off=${r.offDeg}deg >60u=${r.farPct}% h/m=${r.hm} k/m=${r.km} hDead=${JSON.stringify(r.heroDeathsBy)}`);
+    }
+  }
+}

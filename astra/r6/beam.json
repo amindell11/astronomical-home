@@ -1,0 +1,19 @@
+{
+  "base": 445501,
+  "count": 48,
+  "arms": [
+    "usual",
+    "priced",
+    "backwards",
+    "wrongCost",
+    "fullLook",
+    "mirrorPrice",
+    "cleanPrice",
+    "longUsual",
+    "longPrice",
+    "longWrong"
+  ],
+  "config": {
+    "which": "pointer"
+  }
+}
