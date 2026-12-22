@@ -495,9 +495,11 @@ namespace AI.Pilots
                     var id = scan.shipIds[i];
                     if (id == self || !registry.IsFriendly(self, id)
                         || !registry.TryGetShip(id, out var ally) || IsGone(ally)
-                        || (ally.Kinematics.pos - from).sqrMagnitude > sightSq
-                        || ally.Flight is not AIFlight flight || !flight || flight.Brain is not Pilot mate || !mate)
+                        || (ally.Kinematics.pos - from).sqrMagnitude > sightSq)
                         continue;
+                    var flight = ally.Flight as AIFlight;
+                    var mate = flight ? flight.Brain as Pilot : null;
+                    if (!mate) continue;
 
                     if (mate.circleCut.BlocksStart(now, tactics.cutCooldown)) return;
 
