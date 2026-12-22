@@ -31,11 +31,11 @@ for (let k = 0; k < 2200 && h.alive && foes(w).length; k++) {
     if (e.e === 'hero_wear_weld' && !loggedWear) {
       loggedWear = true;
       const wp = weldWorldPos(h, h.welds[0]);
-      console.log(`After wear @ t=${e.t.toFixed(2)}s: mass=${h.d.mass.toFixed(2)} t, I=${h.d.inertia.toFixed(3)}, comY=${(h._comY ?? 0).toFixed(3)} u, welds=${h.welds.length}, plateGun=${h.welds[0].gun.name}, wpOffset=${Math.hypot(wp.x - h.x, wp.y - h.y).toFixed(3)} u`);
+      console.log(`After wear @ t=${e.t.toFixed(2)}s: mass=${h.d.mass.toFixed(2)} t, I=${h.d.inertia.toFixed(3)}, comLy=${(h.comLy ?? 0).toFixed(3)} u, welds=${h.welds.length}, plateGun=${h.welds[0].gun.name}, wpOffset=${Math.hypot(wp.x - h.x, wp.y - h.y).toFixed(3)} u`);
     }
     if (e.e === 'shoal_rip_hero_hull' && loggedWear && !loggedRip) {
       loggedRip = true;
-      console.log(`After Shoal counter-rip @ t=${e.t.toFixed(2)}s: mass=${h.d.mass.toFixed(2)} t (err=${(h.d.mass - m0).toFixed(4)}), I=${h.d.inertia.toFixed(3)} (err=${(h.d.inertia - i0).toFixed(4)}), welds=${h.welds.length}`);
+      console.log(`After Shoal counter-rip @ t=${e.t.toFixed(2)}s: mass=${h.d.mass.toFixed(2)} t (err=${(h.d.mass - m0).toFixed(4)}), I=${h.d.inertia.toFixed(3)} (err=${(h.d.inertia - i0).toFixed(4)}), comLy=${(h.comLy ?? 0).toFixed(3)} u, welds=${h.welds.length}`);
     }
   }
 }

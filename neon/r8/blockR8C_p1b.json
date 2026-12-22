@@ -1,0 +1,87 @@
+{
+  "best10": {
+    "wear_full": {
+      "n": 48,
+      "a90": 11,
+      "a90Pct": 22.9,
+      "medT": 45.45,
+      "hm": 22.95,
+      "km": 4.72,
+      "k": 4.81,
+      "wears": 6.46,
+      "hBlk": 53.9,
+      "sHooks": 7.58,
+      "sRips": 5.58,
+      "flankPct": 40.1,
+      "farPct": 1.3
+    },
+    "wear_and_rip": {
+      "n": 48,
+      "a90": 27,
+      "a90Pct": 56.3,
+      "medT": 90.02,
+      "hm": 23.52,
+      "km": 4.97,
+      "k": 6.73,
+      "wears": 6.58,
+      "hBlk": 51.2,
+      "sHooks": 8,
+      "sRips": 5.92,
+      "flankPct": 32.7,
+      "farPct": 1.8
+    },
+    "wear_full_blind": {
+      "n": 48,
+      "a90": 12,
+      "a90Pct": 25,
+      "medT": 46.54,
+      "hm": 12.87,
+      "km": 3.05,
+      "k": 3.13,
+      "wears": 1,
+      "hBlk": 62,
+      "sHooks": 0,
+      "sRips": 0,
+      "flankPct": 29.5,
+      "farPct": 3
+    }
+  },
+  "v4_best10": {
+    "bare_guns": {
+      "n": 48,
+      "clr": 2,
+      "clrPct": 4.2,
+      "bankPct": 87.5,
+      "unfPct": 2.1,
+      "alivePct": 93.8,
+      "hBlk": 0,
+      "sHooks": 0,
+      "sRips": 0,
+      "farPct": 4.2
+    },
+    "wear_full": {
+      "n": 48,
+      "clr": 7,
+      "clrPct": 14.6,
+      "bankPct": 62.5,
+      "unfPct": 2.1,
+      "alivePct": 79.2,
+      "hBlk": 27.2,
+      "sHooks": 3.69,
+      "sRips": 2.83,
+      "farPct": 1
+    },
+    "wear_full_blind": {
+      "n": 48,
+      "clr": 4,
+      "clrPct": 8.3,
+      "bankPct": 60.4,
+      "unfPct": 2.1,
+      "alivePct": 70.8,
+      "hBlk": 25.9,
+      "sHooks": 0,
+      "sRips": 0,
+      "farPct": 2.1
+    }
+  }
+}

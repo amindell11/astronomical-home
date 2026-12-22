@@ -1,0 +1,49 @@
+{
+  "typical": {
+    "bare_guns": {
+      "n": 48,
+      "a90": 15,
+      "a90Pct": 31.3,
+      "medT": 69.37,
+      "hm": 9.07,
+      "km": 2.2,
+      "k": 2.46,
+      "wears": 0,
+      "hBlk": 0,
+      "sHooks": 0,
+      "sRips": 0,
+      "flankPct": 0,
+      "farPct": 1.7
+    },
+    "bare_rip": {
+      "n": 48,
+      "a90": 16,
+      "a90Pct": 33.3,
+      "medT": 65.25,
+      "hm": 9.56,
+      "km": 2.3,
+      "k": 2.48,
+      "wears": 0,
+      "hBlk": 0,
+      "sHooks": 0,
+      "sRips": 0,
+      "flankPct": 0,
+      "farPct": 2
+    },
+    "wear_shield": {
+      "n": 48,
+      "a90": 2,
+      "a90Pct": 4.2,
+      "medT": 38.55,
+      "hm": 8.78,
+      "km": 2.78,
+      "k": 2.29,
+      "wears": 4.44,
+      "hBlk": 37.8,
+      "sHooks": 5.08,
+      "sRips": 3.77,
+      "flankPct": 43.3,
+      "farPct": 1.4
+    }
+  }
+}

@@ -55,15 +55,15 @@ labs2 = ['guns', 'rip\nbase', 'scrap\nsnag', 'easy\nspin', 'easy\nrip', 'easy\ng
 v_r6 = [B['arms']['R6_' + k]['a90Pct'] for k in keys2]
 v_r7 = [B['arms']['R7_' + k]['a90Pct'] for k in keys2]
 x2 = np.arange(len(keys2))
-w2 = 0.36
+w2 = 0.38
 p1 = ax.bar(x2 - w2 / 2, v_r6, w2, label='R6 default (ordinary)', color='#3b82f6')
 p2 = ax.bar(x2 + w2 / 2, v_r7, w2, label='R7 option (homeSafe)', color='#f59e0b')
-for bars, pref in ((p1, 'R6_'), (p2, 'R7_')):
+for bars, pref, dx in ((p1, 'R6_', -0.04), (p2, 'R7_', 0.04)):
     for bar, k in zip(bars, keys2):
         h = bar.get_height()
         rec = B['arms'][pref + k]
-        sub = f"\n({rec['missPct']:.0f}%m)" if rec['hooks'] > 0 else ""
-        ax.text(bar.get_x() + bar.get_width() / 2, h + 1.2, f"{h:.0f}%{sub}", ha='center', va='bottom', fontsize=7.2, fontweight='bold')
+        sub = f"\n{rec['missPct']:.0f}%m" if rec['hooks'] > 0 else ""
+        ax.text(bar.get_x() + bar.get_width() / 2 + dx, h + 1.0, f"{h:.0f}%{sub}", ha='center', va='bottom', fontsize=6.8, fontweight='bold')
 ax.set_xticks(x2)
 ax.set_xticklabels(labs2, fontsize=8.5)
 ax.set_ylim(0, max(54, max(max(v_r6), max(v_r7)) + 18))
@@ -88,7 +88,7 @@ for bars, grp in ((c1, 'best10'), (c2, 'typical')):
         ax.text(bar.get_x() + bar.get_width() / 2, h + 1.2, f"{h:.0f}%\n({rec['k']:.1f}k)", ha='center', va='bottom', fontsize=7.0, fontweight='bold')
 ax.set_xticks(x3)
 ax.set_xticklabels(labs3, fontsize=8.3)
-ax.set_ylim(0, 114)
+ax.set_ylim(0, max(96, max(max(v_b10), max(v_typ)) + 18))
 ax.set_ylabel('90 s endless survival (%)')
 ax.set_title('Q3: Wearing dead Shoal on nose (n=48)', fontsize=11, fontweight='bold')
 ax.legend(frameon=False, fontsize=8.5, loc='upper right')

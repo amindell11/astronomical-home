@@ -1,0 +1,50 @@
+{
+  "best10": {
+    "bare_guns": {
+      "n": 48,
+      "a90": 27,
+      "a90Pct": 56.3,
+      "medT": 90.02,
+      "hm": 15.09,
+      "km": 5,
+      "k": 5.98,
+      "wears": 0,
+      "hBlk": 0,
+      "sHooks": 0,
+      "sRips": 0,
+      "flankPct": 0,
+      "farPct": 2.3
+    },
+    "bare_rip": {
+      "n": 48,
+      "a90": 37,
+      "a90Pct": 77.1,
+      "medT": 90.02,
+      "hm": 14.62,
+      "km": 5.19,
+      "k": 6.96,
+      "wears": 0,
+      "hBlk": 0,
+      "sHooks": 0,
+      "sRips": 0,
+      "flankPct": 0,
+      "farPct": 3
+    },
+    "wear_shield": {
+      "n": 48,
+      "a90": 10,
+      "a90Pct": 20.8,
+      "medT": 33.49,
+      "hm": 10.27,
+      "km": 3.81,
+      "k": 3.54,
+      "wears": 6.19,
+      "hBlk": 54.8,
+      "sHooks": 7.23,
+      "sRips": 5.44,
+      "flankPct": 40.8,
+      "farPct": 1
+    }
+  },
+  "v4_best10": {}
+}

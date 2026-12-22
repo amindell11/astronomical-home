@@ -204,6 +204,11 @@ if (part === 'p1a' || part === 'p1b') {
       wearShield_vs_bareGuns: newcombe(A.wear_shield.a90, 48, A.bare_guns.a90, 48),
     };
   }
+  ci.v4_best10 = {
+    wearFull_vs_bareGuns_clr: newcombe(v4_best10.wear_full.clr, 48, v4_best10.bare_guns.clr, 48),
+    wearFull_vs_blind_clr:    newcombe(v4_best10.wear_full.clr, 48, v4_best10.wear_full_blind.clr, 48),
+    wearFull_vs_bareGuns_bnk: newcombe(Math.round(v4_best10.wear_full.bankPct * 48 / 100), 48, Math.round(v4_best10.bare_guns.bankPct * 48 / 100), 48),
+  };
   console.log('Block R8-C CIs:', JSON.stringify(ci, null, 2));
   fs.writeFileSync(new URL('./blockR8C_wear.json', import.meta.url), JSON.stringify({ seeds: '643201..643248', best10, v4_best10, typical, ci }, null, 2));
   console.log('Saved blockR8C_wear.json');

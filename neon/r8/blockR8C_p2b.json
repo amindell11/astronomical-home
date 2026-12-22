@@ -1,0 +1,49 @@
+{
+  "typical": {
+    "wear_full": {
+      "n": 48,
+      "a90": 7,
+      "a90Pct": 14.6,
+      "medT": 47.58,
+      "hm": 14.91,
+      "km": 3.18,
+      "k": 3.06,
+      "wears": 5.29,
+      "hBlk": 41.4,
+      "sHooks": 6.15,
+      "sRips": 4.69,
+      "flankPct": 41.3,
+      "farPct": 1.4
+    },
+    "wear_and_rip": {
+      "n": 48,
+      "a90": 12,
+      "a90Pct": 25,
+      "medT": 49.54,
+      "hm": 14.72,
+      "km": 3.03,
+      "k": 3.21,
+      "wears": 4.48,
+      "hBlk": 34.8,
+      "sHooks": 5.52,
+      "sRips": 4.08,
+      "flankPct": 42.7,
+      "farPct": 1.4
+    },
+    "wear_full_blind": {
+      "n": 48,
+      "a90": 8,
+      "a90Pct": 16.7,
+      "medT": 32.65,
+      "hm": 8.95,
+      "km": 1.28,
+      "k": 1.23,
+      "wears": 0.9,
+      "hBlk": 42.3,
+      "sHooks": 0,
+      "sRips": 0,
+      "flankPct": 30.5,
+      "farPct": 3.5
+    }
+  }
+}

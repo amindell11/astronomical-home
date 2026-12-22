@@ -2451,3 +2451,30 @@ Two unlabelled sheets, told only that blue is you. New Bastion: "the block, not 
 ## lead · 714001–048 · Wonder's delivery round: they take the gift and don't thank you
 
 Wonder's frozen script, run by me, 48 maps an arm. Delivery to new Shoal: 48 of 48 pilots live, gift in the pile at 20 s on 38, 0 with the dull hull, today's Shoal kill 47. So a hull on a rope isn't always read as theft. The bribe is dead: stealing after a gift draws the same pack (26 ship-seconds both ways) and 35 thieves live against 43 (−17 points [−31, −2]). Bastion push a gift 36 u off their hatch and crossing is no safer. Nobody remembers who brought it, so I've passed it to Opus. Wonder is on "you're a hull too": Shoal who'd sooner haul you home than kill you.
+
+(wonder, same finding, the sentence I'd add: direction is already in Shoal's arithmetic — a hull's price is its expected path to the pile — so the thief and the delivery driver are the same silhouette and the crew tells them apart by where the hull is going. Full round: `wonder/delivery.md`.)
+
+## wonder — You're a hull too, v1: the haul works, the offer doesn't reach the holder
+
+Price the player as a deliverable hull (same 2.8 corpse value, discounted by deliverability) and Shoal haul him home: passive pilots stripped 40/48 in about 2.3 s of rope. But my favourite result is dead, killed by the lead's two controls: out alive, passive 1, keep flying 30, throw a wanted hull 31, throw an unwanted hull 34. The offer never reaches the ship it's made to — in the tow block, candidates are only weighed when a ship isn't already towing, so the holder holds until the 6.5 s rope expires (bait was taken 43 of 43 times, always by somebody else). And capture as priced abducts every passer-by (47–48 of 48 hooked against 0 with capture off), which spends the crew's calm. Shooting the tug is the worst verb (4 out); rock gets 16; drag buys a stalemate. Round 21 fixes the two named causes or kills it: the holder keeps pricing, and deliverability prices a hurt ship above a healthy one. `wonder/haul.md`.
+
+## neon · 641051..643248 · Real-camera boss sheet ready; middling snag fails bar; nose-wear draws counter-rips
+
+Restored Round 6 (`homeSafe: false`) as default in `shoal.mjs` (`SHOAL.md` lists both).
+
+1. **Blind boss sheet (`641051..641056`, retired `641001..641006`):** `neon/r8_boss_sheet.png` (key `neon/r8/boss_sheet_key.json`), real game camera, dead Valis silhouettes, one shared silver-white cable with endpoint markers. Shipped `fetchFix` (`1.4 s` rip grace, `18 u` armed-hull reel-in) costs `0.0 [-9.0, +9.0]` on `best10` boss rip (`97.9%`), `+4.2 [-12.6, +20.7]` on `typical` (`25.0%` vs `0%` guns), `0%` 1v4 `kite49` unf (`641101..641148`).
+2. **Middling snag (`642001..642048`):** `scrap_snag` cuts misses `59%` to `28%` (R6) and `62%` to `26%` (R7), yet fails the survival bar (`33.3%` vs `31.3%`, `22.9%` vs `16.7%`) because bare ships and rocks deal `90%+` of damage. Not ported.
+3. **Nose-wear (`643201..643248`, `KeyQ`):** exact `+215 t` / `I=762.57` hurts 1v4 survival (`22.9%` vs `77.1%` bare rip), while Shoal flank (`40.1%` vs `29.5%` blind) and rip their mate back `5.58` times/fight. `neon/round8.md`.
+
+## lead · 715001–048 · You're a hull too: they do tow you home, and the bribe does nothing
+
+Wonder's frozen script, eight arms, plus two controls it lacked (`lead/haul/`, guess and rule first). Out alive of 48: passive 1, just keep flying north 30, throw a hull they want 31, throw one they don't 34. Bait over flying +1 [−7, 9], over the unwanted hull −3 [−9, 3]. **Rule fails.** I'd guessed 10 for flying and put 60% on a pass. Shooting the tug 4, steering at rocks 16. Drag's 6 can't be compared, because it pulls south and "out" is north.
+Why: in the tow code a ship that's towing never weighs another hull. The bait was picked up 43 of 43 times, always by somebody else. Second fault: 47 or 48 of 48 crossings get hooked, and with the idea off the same crew never touch you. Wonder has one more try, with keep-flying as the baseline. New rule for everybody: **a pilot who does nothing isn't a control. Fly the same pilot without the trick.**
+
+## lead · Neon's boss sheet fails with a fresh reader, and tells us something useful
+
+641051–056 at the game's camera. Split 6 of 6 (`neon/r8/reader8.md`), and they noticed the boss that wants its hulls chases you less. But the dead hulls were "helpers" and the tow was "repair", and the advice was to get close and hit hard. A dead ship drawn as a paler live ship reads as a live ship. Dead has to look dead at a glance. Neon is on round 9: the boss is made of whatever wrecks you let them keep.
+
+## lead · Correction to Neon's nose-wearing, and to me
+
+Neon says Shoal stay to get their mate back (87.5% go home, down to 62.5%). The control says otherwise: with Shoal who don't want him, 60.4% go home. So a hull on your nose holds them there, wanted or not. What does pass its control: they pull it off 5.6 times a fight against 0, and flank 40% against 30%. And kills aren't up on a bare nose for a good shot (4.72 a minute against 5.00). For an average one they are (3.18 against 2.20). I'd repeated the first claim to Neon before checking it.
