@@ -34,6 +34,7 @@ export function test(seed,options={},save=0){
   let initialBumps=0,initialRimHits=0,turns=0;
   let early={},out=0,late=0,toward=0,away=0,home=0,mean=0,visits=0,depart=0,aligned=0;
   let last,first=0,oldHits=0,pressure=0,turned=0;
+  let cw=0,ccw=0,reverse=0,oldSign=0,swept=0,fast=0,slow=0;
   if(save){w.effects=true;frames.push(frame(w));}
   while(w.tick<end&&h.alive){
     act();
@@ -73,13 +74,23 @@ export function test(seed,options={},save=0){
       if(w.log.returned!==oldHits)pressure++;
       oldHits=w.log.returned;
       last=region;
-      if(Math.abs(d.v)>.02)turned++;
+      if(Math.abs(d.v)>.02){
+        turned++;if(d.v>0)ccw++;else cw++;
+        if(oldSign&&Math.sign(d.v)!==oldSign)reverse++;
+        oldSign=Math.sign(d.v);
+      }
+      swept+=Math.abs(d.v)*DT;
+      if(Math.abs(d.v)>.3)fast++;
+      if(Math.abs(d.v)<.08)slow++;
       mean+=s*p.y;
     }
   }
   const final=moment(w),deaths=w.events.filter(e=>e.e==='kill'&&e.id!==h.id);
   const row={seed,sign:intent,...(c.read?{action:c.sign,door:c.port}:{}),t:w.t,earlyY:early.y,earlyA:early.a,earlyV:early.v,earlyCoast:early.coast,earlyRestore:early.fix,
-    ...final,...w.log,...stamps,...(c.hangar?reportPort(w):{}),kills:deaths.filter(e=>e.by===0).length,dead:deaths.length,died:+!h.alive,
+    ...final,...w.log,...stamps,...(c.hangar?reportPort(w):{}),
+    ...(c.spinLog?{cw:cw*DT,ccw:ccw*DT,reverse,swept,fast:fast*DT,slow:slow*DT,
+      powerKills:deaths.filter(e=>e.by===0&&(w.ships[e.id].badge??w.ships[e.id].law)==='power').length,
+      quietKills:deaths.filter(e=>e.by===0&&(w.ships[e.id].badge??w.ships[e.id].law)==='quiet').length}:{}),kills:deaths.filter(e=>e.by===0).length,dead:deaths.length,died:+!h.alive,
     damage:h.taken,post:w.log.deadSquads-(early.dead??0),out:out*DT,first:(first-cut)*DT,toward:toward*DT,away:away*DT,
     home:home*DT,mean:mean/(late||1),visits,depart,aligned:aligned*DT,pressure,turned:turned*DT};
   if(save)return {seed,c,row,frames,events:w.events.filter(e=>e.e==='rim'||e.e==='sortie'||e.e==='kill'||e.e==='land'),died:w.died};

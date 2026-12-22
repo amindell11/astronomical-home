@@ -26,7 +26,7 @@ const seg = (q, A, B) => {
 const cross = (ax, ay, bx, by) => { const c = ax * by - ay * bx; return c * c / ((ax * ax + ay * ay) * (bx * bx + by * by) || 1); };
 const mindW = dSiteHero => Math.exp(-Math.max(0, dSiteHero - 12) / 16);
 
-export default function ordinary(arg = 'shoal-day', { mind = false, help = false } = {}) {
+export default function ordinary(arg = 'shoal-day', { mind = false, help = false, tolerate = false } = {}) {
   const faction = arg.split('-')[0];
   const state = { init: false, wrecks: [], pile: null, A: null, B: null, S: null, C: null, R: 20 };
   function init(w) {
@@ -65,9 +65,22 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
     }
   }
   const sitePoint = () => state.pile ?? (state.A ? { x: (state.A.x + state.B.x) / 2, y: (state.A.y + state.B.y) / 2 } : null) ?? state.S ?? state.C;
+  const discount = (w, p) => {
+    if (!tolerate) return 1;
+    if (arg === 'shoal-day') {
+      if (!w.tethers.some(r => r.a === w.hero && state.wrecks.includes(r.b))) return 1;
+      const P = state.pile, m = Math.hypot(P.x - p.x, P.y - p.y) || 1;
+      return 1 - 0.85 * clamp(((p.vx * (P.x - p.x) + p.vy * (P.y - p.y)) / m) / 8, 0, 1);
+    }
+    if (arg === 'bastion-day') {
+      const d = seg(p, state.A, state.B).d;
+      return 1 - 0.85 * Math.exp(-0.5 * (d / 3) ** 2) * (1 - clamp(Math.hypot(p.vx, p.vy) / 10, 0, 1));
+    }
+    return 1;
+  };
   const noseFn = mind ? (w, s, p) => {
     const C = sitePoint(); if (!C) return null;
-    const mw = mindW(Math.hypot(p.x - C.x, p.y - C.y));
+    const mw = mindW(Math.hypot(p.x - C.x, p.y - C.y)) * discount(w, p);
     const wx = C.x - s.x, wy = C.y - s.y, wm = Math.hypot(wx, wy) || 1;
     const hx = p.x - s.x, hy = p.y - s.y, hm = Math.hypot(hx, hy) || 1;
     const bx = (1 - mw) * wx / wm + mw * hx / hm, by = (1 - mw) * wy / wm + mw * hy / hm;
@@ -106,7 +119,7 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
           for (const v of sorted) J += 10 * Math.exp(-0.5 * (Math.hypot(q.x - v.x - v.vx * t, q.y - v.y - v.vy * t) / 3) ** 2);
           J += 1.2 * (Math.max(0, Math.hypot(q.x - P.x, q.y - P.y) - 30) / 9) ** 2;
           if (mind) {
-            const dSH = Math.hypot(ex - P.x, ey - P.y), mw = mindW(dSH);
+            const dSH = Math.hypot(ex - P.x, ey - P.y), mw = mindW(dSH) * discount(w, p);
             const L1 = { x: P.x + (ex - P.x) * 0.25, y: P.y + (ey - P.y) * 0.25 };
             const L2 = { x: P.x + (ex - P.x) * 0.55, y: P.y + (ey - P.y) * 0.55 };
             J += mw * 7 * (seg(q, L1, L2).d / 9) ** 2;
@@ -127,7 +140,7 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
           let J = lineCost(state.A, state.B);
           if (mind) {
             const C = { x: (state.A.x + state.B.x) / 2, y: (state.A.y + state.B.y) / 2 };
-            const hx = ex - C.x, hy = ey - C.y, hm = Math.hypot(hx, hy) || 1, mw = mindW(hm);
+            const hx = ex - C.x, hy = ey - C.y, hm = Math.hypot(hx, hy) || 1, mw = mindW(hm) * discount(w, p);
             const adv = Math.min(12, 0.3 * hm);
             const W = { x: C.x + hx / hm * adv, y: C.y + hy / hm * adv };
             const px = -hy / hm, py = hx / hm;

@@ -1,4 +1,5 @@
 import {DT,clamp,hurt} from '../../petri/core.mjs';
+import {profile,build,clip,sweep,surface} from './shape.mjs';
 import {before,transfer} from '../r2/pulse.mjs';
 
 const tau=2*Math.PI;
@@ -6,18 +7,27 @@ export function plates(d,a=d.a,spin=d.v){
   const p=[];
   for(let j=0;j<d.n;j++){
     const t=a+tau*j/d.n,x=d.R*Math.cos(t),y=d.R*Math.sin(t);
-    p.push({x,y,vx:-spin*y,vy:spin*x,r:d.r,j});
+    if(d.shape){
+      const cs=Math.cos(t),sn=Math.sin(t),X=d.shape.mean*cs,Y=d.shape.mean*sn;
+      p.push({x:X,y:Y,vx:-spin*Y,vy:spin*X,r:d.r,j,...build(d.shape,cs,sn)});
+    }else p.push({x,y,vx:-spin*y,vy:spin*x,r:d.r,j});
   }
   return p;
 }
 
-export function hinge({n,R,r,m,drag,angle}){
+export function hinge({n,R,r,m,drag,angle,shape,band}){
   const d={n,R,r,a:angle,v:0,I:n*m*(R*R+r*r/2),drag};
+  if(shape){
+    d.shape=profile(shape);
+    d.I=n*m*d.shape.inertia;
+    if(band)d.limit=d.shape.shade(band);
+  }
   d.p=plates(d);
   return d;
 }
 
 export function crosses(x,y,X,Y,p){
+  if(p.edges)return clip(p,x,y,X,Y)<=1;
   const dx=X-x,dy=Y-y;
   const u=clamp(((p.x-x)*dx+(p.y-y)*dy)/(dx*dx+dy*dy||1e-12),0,1);
   return (x+u*dx-p.x)**2+(y+u*dy-p.y)**2 < p.r*p.r;
@@ -30,10 +40,18 @@ export function advance(d){
 }
 
 export function contact(d,s,p){
-  const x=s.x-p.x,y=s.y-p.y,r=p.r+s.d.radius;
-  if(x*x+y*y>=r*r)return 0;
-  const L=Math.hypot(x,y)||1e-9,nx=x/L,ny=y/L,b=p.x*ny-p.y*nx;
-  s.x+=nx*(r-L);s.y+=ny*(r-L);
+  let nx,ny,b,depth;
+  if(p.edges){
+    const q=surface(s,p);
+    if(!q)return 0;
+    ({nx,ny,depth}=q);b=s.x*ny-s.y*nx;
+  }else{
+    const x=s.x-p.x,y=s.y-p.y,r=p.r+s.d.radius;
+    if(x*x+y*y>=r*r)return 0;
+    const L=Math.hypot(x,y)||1e-9;
+    nx=x/L;ny=y/L;b=p.x*ny-p.y*nx;depth=r-L;
+  }
+  s.x+=nx*depth;s.y+=ny*depth;
   const approach=b*d.v-nx*s.vx-ny*s.vy;
   if(approach<=0)return 0;
   const J=1.3*approach/(1/s.d.mass+b*b/d.I);
@@ -49,10 +67,15 @@ export function launch(w){
 // Same-tick ties go to Petri's ships and rocks. Sweep every surviving shot, including newly fired shots.
 export function intercept(b,old,d){
   const x=b.x-b.vx*DT,y=b.y-b.vy*DT;
-  const L=d.R+d.r+Math.max(Math.abs(b.vx),Math.abs(b.vy))*DT;
+  const L=(d.shape?.far??(d.R+d.r))+Math.max(Math.abs(b.vx),Math.abs(b.vy))*DT;
   if(Math.abs(x)>L||Math.abs(y)>L)return -1;
   let best=Infinity,j=-1;
   for(const p of old){
+    if(p.edges){
+      const t=sweep(p,d.p[p.j],x,y,b.x,b.y);
+      if(t<=1&&t<best){best=t;j=p.j;}
+      continue;
+    }
     const q=d.p[p.j],dx=b.vx*DT+p.x-q.x,dy=b.vy*DT+p.y-q.y;
     const rx=x-p.x,ry=y-p.y,c=rx*rx+ry*ry-p.r*p.r;
     let t=0;
@@ -94,7 +117,7 @@ export function settle(w,pre,cfg){
     if(w.effects)w.events.push({e:'rim',t:w.t,by:b.by.id,x:b.x,y:b.y,j,dw});
     return false;
   });
-  for(const s of w.ships)if(s.alive&&s!==w.cargo&&s.x*s.x+s.y*s.y<(d.R+d.r+s.d.radius)**2){
+  for(const s of w.ships)if(s.alive&&s!==w.cargo&&s.x*s.x+s.y*s.y<((d.shape?.far??(d.R+d.r))+s.d.radius)**2){
     for(const p of d.p){
       const before=d.v,approach=contact(d,s,p);
       if(approach<=0)continue;

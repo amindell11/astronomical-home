@@ -1,0 +1,65 @@
+{
+  "name": "sidestep",
+  "base": 425001,
+  "count": 128,
+  "plan": {
+    "hold": {
+      "returnAt": 54
+    },
+    "choose": {
+      "returnAt": 54,
+      "choose": true
+    },
+    "chooseRnd": {
+      "returnAt": 54,
+      "choose": true,
+      "shuffle": true
+    },
+    "free": {},
+    "freeRnd": {
+      "shuffle": true
+    },
+    "avoid": {
+      "dodge": true
+    },
+    "avoidRnd": {
+      "dodge": true,
+      "shuffle": true
+    },
+    "always": {
+      "probe": 0
+    },
+    "alwaysRnd": {
+      "probe": 0,
+      "shuffle": true
+    },
+    "move": {
+      "probe": 0,
+      "dodge": true
+    },
+    "moveRnd": {
+      "probe": 0,
+      "dodge": true,
+      "shuffle": true
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 71,
+    "angle": -0.7853981633974483,
+    "phi": -0.7853981633974483,
+    "offset": -45,
+    "hangar": true,
+    "read": true,
+    "station": 25,
+    "probe": 61.6
+  }
+}

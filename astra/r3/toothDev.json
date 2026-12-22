@@ -1,0 +1,59 @@
+{
+  "name": "toothDev",
+  "base": 420301,
+  "count": 48,
+  "plan": {
+    "round-head": {
+      "shape": null,
+      "seek": false
+    },
+    "round-gap": {
+      "shape": null,
+      "seek": true
+    },
+    "box-head": {
+      "shape": "box",
+      "seek": false
+    },
+    "box-gap": {
+      "shape": "box",
+      "seek": true
+    },
+    "fork-head": {
+      "shape": "fork",
+      "seek": false
+    },
+    "fork-gap": {
+      "shape": "fork",
+      "seek": true
+    },
+    "narrow-head": {
+      "shape": "narrow",
+      "seek": false
+    },
+    "narrow-gap": {
+      "shape": "narrow",
+      "seek": true
+    },
+    "open-head": {
+      "shape": "open",
+      "seek": false
+    },
+    "open-gap": {
+      "shape": "open",
+      "seek": true
+    },
+    "stub-head": {
+      "shape": "stub",
+      "seek": false
+    },
+    "stub-gap": {
+      "shape": "stub",
+      "seek": true
+    }
+  },
+  "common": {
+    "after": 8,
+    "tries": 1
+  }
+}

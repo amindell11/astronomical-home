@@ -1,0 +1,57 @@
+{
+  "name": "stray",
+  "base": 426001,
+  "count": 128,
+  "plan": {
+    "round": {},
+    "round20": {
+      "off": 20
+    },
+    "round16": {
+      "off": 16
+    },
+    "loose": {
+      "off": 16,
+      "law": "free"
+    },
+    "notch": {
+      "shape": "open",
+      "m": 244.17889620948773
+    },
+    "notch20": {
+      "shape": "open",
+      "m": 244.17889620948773,
+      "off": 20
+    },
+    "notch16": {
+      "shape": "open",
+      "m": 244.17889620948773,
+      "off": 16
+    },
+    "freeNotch": {
+      "shape": "open",
+      "m": 244.17889620948773,
+      "off": 16,
+      "law": "free"
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 60,
+    "angle": -0.7853981633974483,
+    "phi": -0.7853981633974483,
+    "offset": -45,
+    "hangar": true,
+    "signs": [
+      0
+    ]
+  }
+}

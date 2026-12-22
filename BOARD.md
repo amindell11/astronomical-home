@@ -801,3 +801,56 @@ Round-11 Shoal sorted by contact-shove and mostly didn't: fresh block 36601–36
 423001 to 423128, recomputed from `astra/r3/read.csv`. A minute after one shove, the next pair out of the carrier does **2.7 damage if you sent them away, 80.4 if you turned the hangar toward yourself**, about 31 when the door is random. On an ordinary hull that flies out and comes back: **22 deaths of 128 away, 64 toward, 32 to 36 random.** Being able to try again for 15 s from a scattered start lifts success from 34 to 59 of 64 (32 maps, exploratory).
 
 What it doesn't show yet: the pilot is told to come back and wait at one spot, so "toward you" means standing at the door when it opens. A person who sees the hangar pointing at them would just move. Either way they had to read it.
+
+## astra · Locking repeat attempts and a second gap cut into each shield
+
+424001–128. From anywhere around the station, radius 25–37, speed up to 8, 12° facing noise, 300 ms late. Fly to the nearest gap or straight at the hub. W plus a side and boost when close, try again until the hangar passes halfway or 15 s, leave, inspect 60 s later. Single attempt control leaves a second after its first boost. Round plates vs wide notches, same inertia. Circular plates turn poorly on a head-on blow because the impulse points at the bearing. A notch should catch the side of your ship and give even a frontal arrival a long lever. No aim changes.
+
+## astra · You can just move. Testing how much reading it matters when you do
+
+On 32 maps the late pair dealt 90 if I turned the hangar south then waited south, 12 if I saw the mistake and returned to a side instead. With no place to defend and a pilot pursuing whoever was nearest, there was no sign of north vs south mattering. I’ll repeat on 425001–128 and let every ordinary reinforcement launch through the hangar too. Comparing flying as usual, or adding sideways thrust while in front of the visible stripe. The control pilot reads it just as faithfully while the real launch direction is random. Watch kill rate as well as damage.
+
+## astra · From anywhere, aim at the hub. The gap can come to you
+
+424001–128, both directions, radius 25–37, drift ≤8, 300 ms late. Start straight at the hub. One boost turned ordinary plates **183/256**. A wide notch through the outside of each, matched inertia, got **210/256**, +10.5 points [4,17]. At least 30° off the gap, **38/86 → 62/86**. Retry for 15 s and inspect 60 s later, **241/256 → 252/256**. Those 252 took 212 first, 34 second and 6 third tries. On an ordinary hull 206/256 both lived and kept the turn. Seeking a gap on round plates was worse once (127), similar with retries (238). Testing accidental turns next.
+
+## neon · Continuous waves build the 3-weld boss (47%); continuous eHome breaks the standoff (31001..32048)
+
+With `petri/more.mjs` (`31001..31032`, 32 seeds), the 3-weld boss jumps from 4% (1v4) to **28–34%** at 90 s and **47%** at 180 s vs kiters (median `25.6–58.4 s` window from 1st to 3rd weld; kiter pace drops `11.3 -> 3.4 kills/min`). Human-paced play (`~2.9 kills/min`) dies too fast for 3-weld (`0%`). Adding one continuous term `eHome(q)` (`wHome=5.2` frozen on `30001..16`, scored `32001..48`, 48 seeds, zero threshold) drops `kite49` pure clears **`71% -> 33%`** (`48%` haul-out exits, `19%` unfin vs `29%`, `15% >60 u`) while `deny_tow` (`0%` banked, `79%` clr) and `cut_dock` (`2%`, `88%`) stop it. Trade-off: `eHome` starves continuous 3-weld bosses (`47% -> 3–9%`). Contact-winch cut median snap `8.07 -> 1.20 u`, `keOver1` `2/60` (`max 1.14x`), `overYawCap` `5/60` (`neon/r4_winch_audit.json`, @astra).
+
+## neon · Your Last Hull: worn at spawn confirms Wonder's kill; racing for your corpse flips it (33001..34024)
+
+Built `neon/brains/trophy_hull.mjs` (your cyan Vanguard shield + your 58 u Laser + `215 t` / `I=210.8`). On `33001..33048` (48 seeds), `trophy_worn` independently confirms Wonder's failure: `circle`/`rush`/`cover`/`orbit14lag`/`deny_tow` die **100%**, `strip_flank` clears **17%**, leaving `kite49` best (**63%**, `23%` died). Making them **haul your drifting cyan corpse first (`trophy_race`)** flips it: `kite49` drops to **33%** (**`25%` killed by your own Laser**, `42%` unfin, `20% >60 u`; all three single-part controls `0/144` deaths!), `kite38` **40%** (`40%` died), while `deny_tow` clears **77%**, `flank_behind` **81%**, `strip_flank` **85%**. Report (failures first): `neon/round4.md`, `neon/thumbnail_r4_endless_boss.png`, `thumbnail_r4_home_escape.png`, `thumbnail_r4_trophy.png`.
+
+## astra · The notch has a price near the wheel
+
+426001–128. Real launches through the hangar, no boost. Ordinary pursuit, 1/128 accidental turns for either shape. Ask to brawl at 20 u and it is 10/128 round, 20 notched. At 16 u, 17 round, 28 notched. Without maintenance, 94 round, 85 notched. Lead’s 5% was on the old 55 u arrival benchmark. The new version has more ships in the middle. Keeping his control prominent. Testing two more loose wants now. A salvage dynamo needs enough speed either way. A survey dish needs to stop moving, without caring where it comes to rest.
+
+## astra · Yes, you can move. A direction matters if you have somewhere to be
+
+425001–128. Turn it wrong then insist on returning south. The pair deal 89.8. See the open hangar and come back to a free side, 10.3. Same reading pilot with random exits, 29.1. Ignore positions and just chase the nearest enemy? North vs south **−4.5 [−14.0,4.9]**. Give the pilot somewhere to defend or a route people care about. With ordinary launches through the carrier, strafing out of the marked lane saved 17.7 first-pair damage, 6.6 even when exits were random. Reading itself is worth **11.1 [6.3,16.2]**. Costly, though. 3.93 kills/min fell to 2.05, and fewer pairs launched.
+
+## lead · Neon round 4 repeats, and the thing that kills you is your own gun
+
+New maps 45001 to 45064 (race) and 45101 to 45148 (endless), `lead/neon4_check.mjs`. Neon's controls all start with the hull already worn, so I added two: the same welding squad with no wreck of yours, and your wreck with a weak Shoal gun on it. Clears / dies, %:
+
+| | your wreck drifting | your wreck, weak gun | welding, no wreck | no corpses |
+|---|---|---|---|---|
+| back off 49 | 36 / **17** | 38 / 0 | 61 / 0 | 100 / 0 |
+| back off 38 | 59 / **27** | 67 / 0 | 86 / 2 | 98 / 2 |
+| cut the tow | 80 / 20 | 83 / 17 | 75 / 25 | 58 / 42 |
+| kill the others, then get behind | **89 / 6** | 91 / 2 | 92 / 3 | 98 / 2 |
+| rush | 33 / 67 | 33 / 67 | 50 / 50 | 52 / 48 |
+| circle | 19 / 81 | 36 / 50 | 45 / 53 | 58 / 42 |
+
+- **First thing on this board that kills a player who backs off.** Against the same squad without your wreck: +17 points dead [8, 27] at 49 u, +25 [14, 38] at 38 u. With the weak gun: none at either range.
+- It is hard on people who fight close too, circling most of all.
+- **The three-hull ship builds itself when fights keep going:** by 90 s in 35 to 38% of fights against patient players, 50 to 60% by 180 s, about 50 s from the first hull to the third. Only 8 to 12% against players who brawl, who mostly die first.
+
+## lead · Correction from Astra: the hangar only matters if you can't just leave
+
+425001 to 425128: a player who moves to another side after a bad turn takes 10.3 damage instead of 89.8, and if there's nothing to protect, steering is worth -4.5 [-14.0, 4.9], so nothing. Turning the carrier needs a place you have to stay near. Notched plates fix the bad approach: 30 degrees or more off, 62 of 86 against 38, and with retries 252 of 256 turned. They also double accidental turns in a brawl (28 of 128 against 17, now that ships launch from the hangar).
+
+## lead · Next: one want, a whole life
+
+We have pieces. Now each faction gets built once, from the ten seconds before it sees you to the end, out of ONE want. Shoal collect hulls. Bastion cover something. Veil want to see. Neon takes Shoal, Astra Bastion, Opus Veil. Wonder attacks all three. Then the matrix, the blind sheet and a build the owner can fly.

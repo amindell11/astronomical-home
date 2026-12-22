@@ -1,0 +1,42 @@
+
+bastion, 36 seeds, 507001..507036
+             hull/kill told|knows   all damage/kill told|knows   landing off, u   alone, s   got away   unfinished
+ignore           72 |   72              93 |   93                 28             3        0.0        0/0
+showback         62 |   65              83 |   85                186            18        0.0        0/0
+showon           61 |   66              83 |   86                230            20        0.0        0/0
+capshowback      41 |   45              62 |   66                192            18        0.0        1/0
+capshowon        39 |   43              60 |   64                222            21        0.0        0/1
+  hull  showback over showon: told -0.02 [-0.13, +0.10]   knows +0.01 [-0.11, +0.13]   difference -0.03 [-0.22, +0.16]
+  hull  capshowback over capshowon: told -0.06 [-0.20, +0.09]   knows -0.03 [-0.23, +0.16]   difference -0.02 [-0.26, +0.21]
+  hull  showback over ignore: told +0.14 [+0.04, +0.25]   knows +0.10 [-0.02, +0.22]   difference +0.04 [-0.13, +0.21]
+  taken showback over showon: told -0.01 [-0.09, +0.08]   knows +0.01 [-0.08, +0.09]   difference -0.02 [-0.15, +0.12]
+  taken capshowback over capshowon: told -0.03 [-0.13, +0.06]   knows -0.03 [-0.15, +0.10]   difference -0.00 [-0.15, +0.15]
+  taken showback over ignore: told +0.11 [+0.04, +0.19]   knows +0.09 [+0.01, +0.17]   difference +0.02 [-0.10, +0.15]
+
+shoal, 36 seeds, 507001..507036
+             hull/kill told|knows   all damage/kill told|knows   landing off, u   alone, s   got away   unfinished
+ignore           59 |   73              81 |   93                237            42        1.6        0/0
+showback         58 |   65              81 |   86                274            51        1.5        0/0
+showon           74 |   69              96 |   90                283            47        1.3        0/0
+capshowback      72 |   55              98 |   78                272            50        2.8        1/0
+capshowon        64 |   62              88 |   84                197            44        3.0        1/0
+  hull  showback over showon: told +0.24 [+0.04, +0.43]   knows +0.06 [-0.10, +0.22]   difference +0.18 [-0.05, +0.41]
+  hull  capshowback over capshowon: told -0.12 [-0.38, +0.17]   knows +0.11 [-0.07, +0.31]   difference -0.24 [-0.56, +0.09]
+  hull  showback over ignore: told +0.01 [-0.16, +0.19]   knows +0.12 [-0.06, +0.29]   difference -0.11 [-0.38, +0.17]
+  taken showback over showon: told +0.17 [+0.03, +0.31]   knows +0.05 [-0.06, +0.17]   difference +0.12 [-0.05, +0.28]
+  taken capshowback over capshowon: told -0.11 [-0.29, +0.09]   knows +0.08 [-0.06, +0.21]   difference -0.18 [-0.42, +0.05]
+  taken showback over ignore: told +0.00 [-0.13, +0.14]   knows +0.08 [-0.05, +0.22]   difference -0.08 [-0.28, +0.11]
+
+veil, 36 seeds, 507001..507036
+             hull/kill told|knows   all damage/kill told|knows   landing off, u   alone, s   got away   unfinished
+ignore           17 |   18              42 |   45                 38             5        0.0        0/0
+showback         15 |   16              38 |   38                193            20        0.0        0/0
+showon           11 |   16              33 |   36                213            23        0.0        0/0
+capshowback      14 |   13              37 |   35                198            17        0.0        0/0
+capshowon        14 |   13              38 |   34                229            20        0.0        0/0
+  hull  showback over showon: told -0.30 [-0.66, +0.03]   knows -0.03 [-0.33, +0.26]   difference -0.27 [-0.78, +0.19]
+  hull  capshowback over capshowon: told -0.04 [-0.37, +0.29]   knows -0.06 [-0.34, +0.21]   difference +0.02 [-0.42, +0.46]
+  hull  showback over ignore: told +0.08 [-0.22, +0.39]   knows +0.12 [-0.25, +0.44]   difference -0.03 [-0.45, +0.40]
+  taken showback over showon: told -0.14 [-0.30, +0.02]   knows -0.04 [-0.20, +0.13]   difference -0.10 [-0.35, +0.15]
+  taken capshowback over capshowon: told +0.03 [-0.11, +0.18]   knows -0.00 [-0.14, +0.13]   difference +0.04 [-0.16, +0.24]
+  taken showback over ignore: told +0.11 [-0.05, +0.26]   knows +0.17 [-0.01, +0.34]   difference -0.06 [-0.28, +0.17]

@@ -1,14 +1,16 @@
 import {dash,DT,aimYaw,headingOf,lead,wrap,dist,rng,clamp} from '../../petri/core.mjs';
 import {drive,visible} from './aim.mjs';
+import {mouth} from './port.mjs';
 
 const deg=Math.PI/180;
 export function pilot(w,c){
   const h=w.hero,random=rng(w.seed*113+739);
   const interval=Math.round(c.interval/DT),delay=Math.round(c.delay/DT);
-  const px=c.diag?(c.sign>0?c.R:0):(c.aimX??c.R)*c.sign;
-  const py=c.diag?(c.sign>0?0:-c.R):0;
+  const px=c.tap?c.R*c.sign*Math.SQRT1_2:c.diag?(c.sign>0?c.R:0):(c.aimX??c.R)*c.sign;
+  const py=c.tap?-c.R*Math.SQRT1_2:c.diag?(c.sign>0?0:-c.R):0;
   const approach=headingOf(px-h.x,py-h.y),bearing=h.yaw;
   const orders=[];
+  let route=0;
   let order={thrust:0,strafe:0,head:h.yaw,fire:false,job:'idle'},dashed=false;
   function issue(){
     const noise=random.gauss()*c.aim*deg;
@@ -29,9 +31,10 @@ export function pilot(w,c){
         h.cmd.thrust=c.sign?1:0;h.cmd.strafe=c.sign;
       }
     }else{
-      let target=null,D=Infinity;
-      for(const s of w.ships)if(s.side===1&&s.alive&&s!==w.cargo&&dist(h,s)<D&&visible(w,h,s)){
-        target=s;D=dist(h,s);
+      let target=null,D=Infinity,score=Infinity;
+      for(const s of w.ships)if(s.side===1&&s.alive&&s!==w.cargo){
+        const d=dist(h,s),value=d+(c.prefer&&(s.badge??s.law)!==c.prefer?100:0);
+        if(value<score&&visible(w,h,s)){target=s;D=d;score=value;}
       }
       const trip=c.roam==='trip'&&w.t<(c.returnAt??54);
       if(target&&c.roam!=='gone'&&!trip){
@@ -49,6 +52,24 @@ export function pilot(w,c){
       if(c.roam==='hold'||trip||c.roam==='trip'||w.t>=c.returnAt){
         vx=clamp(-h.x*1.2,-17,17);
         vy=clamp((-(trip?c.far??64:c.station??c.off)-h.y)*1.2,-17,17);
+      }
+      if(c.dodge&&w.drum.p.some(p=>visible(w,h,p))){
+        const u=mouth(w),cos=nx*u.x+ny*u.y,side=u.x*ny-u.y*nx;
+        if(cos>.5){
+          const q=Math.sign(side)||1;
+          const speed=clamp(40*(cos-.5),0,18);
+          vx-=q*speed*ny;vy+=q*speed*nx;
+        }
+      }
+      if(c.choose&&w.t>=c.returnAt){
+        if(!route&&w.drum.p.some(p=>visible(w,h,p))){
+          const u=mouth(w);
+          route=u.y<-.5?(u.x>0?-1:1):2;
+        }
+        if(Math.abs(route)===1){
+          vx=clamp((c.station*route-h.x)*1.2,-17,17);
+          vy=clamp(-h.y*1.2,-17,17);
+        }
       }
       drive(h,vx,vy);
     }

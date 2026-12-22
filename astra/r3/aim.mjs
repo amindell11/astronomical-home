@@ -30,11 +30,16 @@ export function watch(w,s){
 }
 
 export function utility(law,d,phi,a,v,band=0){
+  if(law==='quiet'){
+    const error=Math.max(0,Math.abs(v)-phi);
+    return -error*error;
+  }
   if(law==='spin')return -((v-phi)**2);
+  if(law==='power')return -((Math.abs(v)-phi)**2);
   const k=law==='any'?d.n:1;
   const delta=k*(a+v/d.drag-phi);
   if(!band)return Math.cos(delta)/(k*k);
-  const miss=Math.max(0,Math.abs(wrap(delta))/k-Math.asin((d.r-band)/d.R));
+  const miss=Math.max(0,Math.abs(wrap(delta))/k-(d.limit??Math.asin((d.r-band)/d.R)));
   return -(miss*miss);
 }
 

@@ -6,8 +6,26 @@ export const shapes={
   wide:[7.9,4.25,15,4.25]
 };
 
+const rails={
+  fork:[8.1,12.4,15.4,3.75,2.4],
+  open:[8.1,12.15,15.3,4,3.15],
+  narrow:[8.2,12.5,15.45,3.3,1.8],
+  stub:[8.5,13.0,15.4,3.8,2.2]
+};
 export function profile(name){
-  const [x,b,X,B]=shapes[name],v=[[x,-b],[X,-B],[X,B],[x,b]];
+  if(rails[name]){
+    const [a,x,X,b,t]=rails[name];
+    const box=(u,v,p,q)=>polygon([[u,p],[v,p],[v,q],[u,q]]);
+    const parts=[box(a,x,-b,b),box(x,X,t,b),box(x,X,-b,-t)];
+    const sum=f=>parts.reduce((s,p)=>s+p.area*f(p),0);
+    const mass=sum(()=>1);
+    return {parts,mean:sum(p=>p.mean)/mass,inertia:sum(p=>p.inertia)/mass,
+      far:Math.hypot(X,b),shade:w=>parts[0].shade(w)};
+  }
+  const [x,b,X,B]=shapes[name];
+  return polygon([[x,-b],[X,-B],[X,B],[x,b]]);
+}
+function polygon(v){
   let S=0,M=0,I=0;
   const edges=[];
   for(let j=0;j<v.length;j++){
@@ -17,12 +35,16 @@ export function profile(name){
     const dx=h-a,dy=t-u,L=Math.hypot(dx,dy);
     edges.push({x:a,y:u,dx,dy,L,nx:dy/L,ny:-dx/L});
   }
-  return {v,edges,mean:M/(3*S),inertia:I/(6*S),far:Math.hypot(X,B),shade(w){
+  return {v,edges,area:S/2,mean:M/(3*S),inertia:I/(6*S),far:Math.max(...v.map(([x,y])=>Math.hypot(x,y))),shade(w){
     return Math.max(...v.map(([x,y])=>Math.atan2(y,x)-Math.asin(w/Math.hypot(x,y))));
   }};
 }
 
 export function build(shape,cs,sn){
+  if(shape.parts){
+    const parts=shape.parts.map(p=>build(p,cs,sn));
+    return {parts,cs,sn,edges:parts[0].edges};
+  }
   const v=shape.v.map(([x,y])=>[x*cs-y*sn,x*sn+y*cs]);
   const edges=shape.edges.map(e=>({x:e.x*cs-e.y*sn,y:e.x*sn+e.y*cs,
     dx:e.dx*cs-e.dy*sn,dy:e.dx*sn+e.dy*cs,L:e.L,nx:e.nx*cs-e.ny*sn,ny:e.nx*sn+e.ny*cs}));
@@ -30,6 +52,11 @@ export function build(shape,cs,sn){
 }
 
 export function clip(poly,x,y,X,Y){
+  if(poly.parts){
+    let t=Infinity;
+    for(const p of poly.parts)t=Math.min(t,clip(p,x,y,X,Y));
+    return t;
+  }
   let enter=0,exit=1;
   for(const e of poly.edges){
     const d=(x-e.x)*e.nx+(y-e.y)*e.ny,d2=(X-e.x)*e.nx+(Y-e.y)*e.ny;
@@ -49,6 +76,14 @@ export function sweep(p,q,x,y,X,Y){
 }
 
 export function surface(s,poly){
+  if(poly.parts){
+    let q;
+    for(const p of poly.parts){
+      const t=surface(s,p);
+      if(t&&(!q||q.depth<t.depth))q=t;
+    }
+    return q;
+  }
   let D=Infinity,best=-Infinity,rx,ry,outward;
   const r=s.d.radius;
   for(const e of poly.edges){

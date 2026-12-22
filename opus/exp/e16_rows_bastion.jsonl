@@ -191,3 +191,10 @@
 {"faction":"bastion","how":"ignore","seed":506039,"taken":754,"kills":9,"early":69.2,"errs":[42,33,29],"blanked":0,"t":177.3,"done":true}
 {"faction":"bastion","how":"read","seed":506039,"taken":532,"kills":9,"early":67.2,"errs":[70,70,67],"blanked":0,"t":142.5,"done":true}
 {"faction":"bastion","how":"misread","seed":506039,"taken":898.7,"kills":9,"early":8.4,"errs":[69,69,65],"blanked":0,"t":194.4,"done":true}
+{"faction":"bastion","how":"shove","seed":506039,"taken":777.6,"kills":9,"early":0,"errs":[94,123,157],"blanked":0,"t":181.8,"done":true}
+{"faction":"bastion","how":"blank","seed":506039,"taken":724.9,"kills":9,"early":38.9,"errs":[19,70,175],"blanked":4,"t":162.7,"done":true}
+{"faction":"bastion","how":"ignore","seed":506040,"taken":949,"kills":9,"early":50.4,"errs":[25,31,3],"blanked":0,"t":174.5,"done":true}
+{"faction":"bastion","how":"read","seed":506040,"taken":742,"kills":9,"early":93,"errs":[69,68,72],"blanked":0,"t":158.5,"done":true}
+{"faction":"bastion","how":"misread","seed":506040,"taken":631.6,"kills":9,"early":25.2,"errs":[68,58,68],"blanked":0,"t":162.4,"done":true}
+{"faction":"bastion","how":"shove","seed":506040,"taken":641.5,"kills":9,"early":33.6,"errs":[99,136,52],"blanked":0,"t":169.2,"done":true}
+{"faction":"bastion","how":"blank","seed":506040,"taken":817.9,"kills":9,"early":37.9,"errs":[24,12,20],"blanked":6,"t":169.3,"done":true}

@@ -1,0 +1,60 @@
+{
+  "name": "driveDev",
+  "base": 420451,
+  "count": 24,
+  "plan": {
+    "power": {},
+    "hard": {
+      "phi": 0.55
+    },
+    "slow": {
+      "phi": 0.18
+    },
+    "until": {
+      "speed": 0.35
+    },
+    "stop": {
+      "law": "spin",
+      "phi": 0
+    },
+    "spin": {
+      "law": "spin"
+    },
+    "free": {
+      "law": "free"
+    },
+    "spinQuiet": {
+      "law": "spin",
+      "roam": "gone",
+      "off": 60
+    },
+    "powerQuiet": {
+      "roam": "gone",
+      "off": 60
+    },
+    "stopQuiet": {
+      "law": "spin",
+      "phi": 0,
+      "roam": "gone",
+      "off": 60
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 60,
+    "angle": -0.7853981633974483,
+    "phi": 0.35,
+    "offset": -45,
+    "hangar": true,
+    "law": "power",
+    "spinLog": true
+  }
+}

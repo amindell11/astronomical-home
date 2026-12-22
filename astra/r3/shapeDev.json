@@ -1,0 +1,58 @@
+{
+  "name": "shapeDev",
+  "base": 420241,
+  "count": 36,
+  "plan": {
+    "round-head": {
+      "shape": null,
+      "seek": false
+    },
+    "round-gap": {
+      "shape": null,
+      "seek": true
+    },
+    "box-head": {
+      "shape": "box",
+      "seek": false
+    },
+    "box-gap": {
+      "shape": "box",
+      "seek": true
+    },
+    "flare-head": {
+      "shape": "flare",
+      "seek": false
+    },
+    "flare-gap": {
+      "shape": "flare",
+      "seek": true
+    },
+    "taper-head": {
+      "shape": "taper",
+      "seek": false
+    },
+    "taper-gap": {
+      "shape": "taper",
+      "seek": true
+    },
+    "thin-head": {
+      "shape": "thin",
+      "seek": false
+    },
+    "thin-gap": {
+      "shape": "thin",
+      "seek": true
+    },
+    "wide-head": {
+      "shape": "wide",
+      "seek": false
+    },
+    "wide-gap": {
+      "shape": "wide",
+      "seek": true
+    }
+  },
+  "common": {
+    "after": 8
+  }
+}

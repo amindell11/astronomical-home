@@ -97,16 +97,29 @@
       },
       "strip_flank": {
         "n": 48,
-        "cleared": 0,
-        "died": 0.521,
-        "unfinished": 0.479,
-        "dmg": 228.9,
-        "tShots": 17.1,
-        "blocks": 0.5,
+        "cleared": 0.167,
+        "died": 0.542,
+        "unfinished": 0.292,
+        "dmg": 233.8,
+        "tShots": 16.6,
+        "blocks": 13,
         "reclaimed": 0,
         "raceWelded": 0,
-        "sec": 58.7,
+        "sec": 54.5,
         "far60": 0.002
+      },
+      "flank_behind": {
+        "n": 48,
+        "cleared": 0.125,
+        "died": 0.646,
+        "unfinished": 0.229,
+        "dmg": 213.3,
+        "tShots": 16.2,
+        "blocks": 9.2,
+        "reclaimed": 0,
+        "raceWelded": 0,
+        "sec": 42.3,
+        "far60": 0.007
       }
     },
     "trophy_race": {
@@ -203,16 +216,29 @@
       },
       "strip_flank": {
         "n": 48,
-        "cleared": 0.792,
-        "died": 0.125,
-        "unfinished": 0.083,
-        "dmg": 92.9,
-        "tShots": 4.8,
-        "blocks": 0.7,
+        "cleared": 0.854,
+        "died": 0.083,
+        "unfinished": 0.063,
+        "dmg": 76.1,
+        "tShots": 3.6,
+        "blocks": 4.5,
         "reclaimed": 0,
         "raceWelded": 0.646,
-        "sec": 27.4,
-        "far60": 0.081
+        "sec": 22.2,
+        "far60": 0.107
+      },
+      "flank_behind": {
+        "n": 48,
+        "cleared": 0.813,
+        "died": 0.125,
+        "unfinished": 0.063,
+        "dmg": 99.1,
+        "tShots": 6.1,
+        "blocks": 7.5,
+        "reclaimed": 0.146,
+        "raceWelded": 0.792,
+        "sec": 31.9,
+        "far60": 0.13
       }
     },
     "trophy_shield_only": {
@@ -309,16 +335,29 @@
       },
       "strip_flank": {
         "n": 48,
-        "cleared": 0,
-        "died": 0.042,
-        "unfinished": 0.958,
-        "dmg": 135.6,
+        "cleared": 0.354,
+        "died": 0.021,
+        "unfinished": 0.625,
+        "dmg": 130.3,
         "tShots": 0,
-        "blocks": 0.6,
+        "blocks": 20,
         "reclaimed": 0,
         "raceWelded": 0,
-        "sec": 87.9,
+        "sec": 79.7,
         "far60": 0.002
+      },
+      "flank_behind": {
+        "n": 48,
+        "cleared": 0.333,
+        "died": 0,
+        "unfinished": 0.667,
+        "dmg": 139.8,
+        "tShots": 0,
+        "blocks": 19,
+        "reclaimed": 0,
+        "raceWelded": 0,
+        "sec": 79.6,
+        "far60": 0.021
       }
     },
     "trophy_gun_only": {
@@ -415,16 +454,29 @@
       },
       "strip_flank": {
         "n": 48,
-        "cleared": 0,
-        "died": 0.479,
-        "unfinished": 0.521,
-        "dmg": 233.4,
-        "tShots": 17.5,
+        "cleared": 0.771,
+        "died": 0.229,
+        "unfinished": 0,
+        "dmg": 123.8,
+        "tShots": 8.8,
         "blocks": 0,
         "reclaimed": 0,
         "raceWelded": 0,
-        "sec": 63.1,
-        "far60": 0.002
+        "sec": 19.5,
+        "far60": 0.005
+      },
+      "flank_behind": {
+        "n": 48,
+        "cleared": 0.563,
+        "died": 0.438,
+        "unfinished": 0,
+        "dmg": 147.9,
+        "tShots": 11.3,
+        "blocks": 0,
+        "reclaimed": 0.042,
+        "raceWelded": 0,
+        "sec": 18.9,
+        "far60": 0.021
       }
     },
     "trophy_minion": {
@@ -521,16 +573,29 @@
       },
       "strip_flank": {
         "n": 48,
-        "cleared": 0,
-        "died": 0.167,
-        "unfinished": 0.833,
-        "dmg": 207.3,
+        "cleared": 0.167,
+        "died": 0.125,
+        "unfinished": 0.708,
+        "dmg": 182.8,
         "tShots": 0,
-        "blocks": 0.4,
+        "blocks": 12.4,
         "reclaimed": 0,
         "raceWelded": 0,
-        "sec": 80.6,
+        "sec": 75.5,
         "far60": 0.002
+      },
+      "flank_behind": {
+        "n": 48,
+        "cleared": 0.208,
+        "died": 0.208,
+        "unfinished": 0.583,
+        "dmg": 205.1,
+        "tShots": 0,
+        "blocks": 10.9,
+        "reclaimed": 0.021,
+        "raceWelded": 0,
+        "sec": 70.6,
+        "far60": 0.027
       }
     },
     "combat_only": {
@@ -637,6 +702,19 @@
         "raceWelded": 0,
         "sec": 9,
         "far60": 0.012
+      },
+      "flank_behind": {
+        "n": 48,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "dmg": 56.9,
+        "tShots": 0,
+        "blocks": 0,
+        "reclaimed": 0,
+        "raceWelded": 0,
+        "sec": 9.6,
+        "far60": 0.018
       }
     }
   },

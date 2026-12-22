@@ -148,8 +148,12 @@ def draw_pair_strip(traces, out_name, frame_px=200, view_r=44, show_dock=False, 
             # Focus on trophy carrier / welded ship / dock midpoint
             if show_dock and dock and c_idx >= 2:
                 e_q = next((x for x in foes_q if len(x) > 4 and len(x[4]) > 0), None)
-                cx = 0.5 * (dock['x'] + (e_q[0] if e_q else hq[0]))
-                cy = 0.5 * (dock['y'] + (e_q[1] if e_q else hq[1]))
+                if e_q is not None:
+                    cx = 0.55 * dock['x'] + 0.45 * e_q[0]
+                    cy = 0.55 * dock['y'] + 0.45 * e_q[1]
+                else:
+                    cx = 0.65 * dock['x'] + 0.35 * hq[0]
+                    cy = 0.65 * dock['y'] + 0.35 * hq[1]
             else:
                 e_q = next((x for x in foes_q if len(x) > 4 and len(x[4]) > 0), None)
                 if e_q is None and foes_q:
@@ -198,10 +202,10 @@ def draw_pair_strip(traces, out_name, frame_px=200, view_r=44, show_dock=False, 
                     is_tr = (len(wld) > 3 and wld[3] == 1)
                     ax.plot([q[0], wx], [q[1], wy], color='#ffb454', lw=2.2, zorder=7)
                     shape = HERO_HULL if is_tr else VAL_HULL
-                    fcol = '#ffffff' if fl else ('#58d5ff' if is_tr else '#7c6a9c')
-                    ax.add_patch(Polygon(hull_poly(wx, wy, q[2], 1.15 if is_tr else 0.98, shape), closed=True,
+                    fcol = '#ffffff' if fl else ('#38e8ff' if is_tr else '#7c6a9c')
+                    ax.add_patch(Polygon(hull_poly(wx, wy, q[2], 1.45 if is_tr else 0.98, shape), closed=True,
                                          facecolor=fcol, edgecolor='#ffffff' if fl else '#ffb454',
-                                         linewidth=2.0 if is_tr else 1.3, zorder=8))
+                                         linewidth=1.1 if is_tr else 1.2, zorder=8))
                     if fl:
                         ax.scatter([wx], [wy], s=72, marker='*', color='#ffffff', zorder=10)
                 spoly = hull_poly(q[0], q[1], q[2], 1.15 if (is_hero or is_rival) else 0.95, HERO_HULL if is_hero else VAL_HULL)

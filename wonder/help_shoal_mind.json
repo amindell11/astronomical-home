@@ -1,0 +1,275 @@
+{
+ "faction": "shoal",
+ "arm": "mind",
+ "seeds": "37011-37022",
+ "result": {
+  "helper": [
+   {
+    "seed": 37011,
+    "closed": 7.59,
+    "sorted": 3,
+    "deliveries": 11,
+    "tHit": 1.499999999999968,
+    "dmg": 1916,
+    "dmgJob": 506,
+    "dmgFree": 1409,
+    "tJob": 11.2
+   },
+   {
+    "seed": 37012,
+    "closed": -4.29,
+    "sorted": 1,
+    "deliveries": 9,
+    "tHit": 0.8599999999999817,
+    "dmg": 1652,
+    "dmgJob": 219,
+    "dmgFree": 1433,
+    "tJob": 6.9
+   },
+   {
+    "seed": 37013,
+    "closed": 4.18,
+    "sorted": 3,
+    "deliveries": 14,
+    "tHit": 1.359999999999971,
+    "dmg": 1671,
+    "dmgJob": 487,
+    "dmgFree": 1184,
+    "tJob": 13.3
+   },
+   {
+    "seed": 37014,
+    "closed": 2.01,
+    "sorted": 2,
+    "deliveries": 10,
+    "tHit": 1.5399999999999672,
+    "dmg": 1921,
+    "dmgJob": 364,
+    "dmgFree": 1556,
+    "tJob": 8.1
+   },
+   {
+    "seed": 37015,
+    "closed": -0.81,
+    "sorted": 2,
+    "deliveries": 9,
+    "tHit": 2.019999999999957,
+    "dmg": 1678,
+    "dmgJob": 422,
+    "dmgFree": 1256,
+    "tJob": 11.1
+   },
+   {
+    "seed": 37016,
+    "closed": -1.17,
+    "sorted": 3,
+    "deliveries": 15,
+    "tHit": 1.4599999999999689,
+    "dmg": 2089,
+    "dmgJob": 422,
+    "dmgFree": 1668,
+    "tJob": 9.5
+   },
+   {
+    "seed": 37017,
+    "closed": 1.26,
+    "sorted": 2,
+    "deliveries": 7,
+    "tHit": 1.6599999999999646,
+    "dmg": 748,
+    "dmgJob": 133,
+    "dmgFree": 614,
+    "tJob": 8
+   },
+   {
+    "seed": 37018,
+    "closed": 2.27,
+    "sorted": 3,
+    "deliveries": 6,
+    "tHit": 1.739999999999963,
+    "dmg": 2526,
+    "dmgJob": 193,
+    "dmgFree": 2333,
+    "tJob": 3.6
+   },
+   {
+    "seed": 37019,
+    "closed": 2.21,
+    "sorted": 3,
+    "deliveries": 9,
+    "tHit": 2.199999999999953,
+    "dmg": 2074,
+    "dmgJob": 275,
+    "dmgFree": 1800,
+    "tJob": 7.6
+   },
+   {
+    "seed": 37020,
+    "closed": 4.66,
+    "sorted": 2,
+    "deliveries": 8,
+    "tHit": 1.6999999999999638,
+    "dmg": 2284,
+    "dmgJob": 185,
+    "dmgFree": 2100,
+    "tJob": 4.8
+   },
+   {
+    "seed": 37021,
+    "closed": 4,
+    "sorted": 3,
+    "deliveries": 7,
+    "tHit": 1.739999999999963,
+    "dmg": 2021,
+    "dmgJob": 207,
+    "dmgFree": 1814,
+    "tJob": 6.2
+   },
+   {
+    "seed": 37022,
+    "closed": 14.12,
+    "sorted": 3,
+    "deliveries": 3,
+    "tHit": 2.0399999999999565,
+    "dmg": 2715,
+    "dmgJob": 238,
+    "dmgFree": 2477,
+    "tJob": 2.9
+   }
+  ],
+  "park": [
+   {
+    "seed": 37011,
+    "closed": -26.06,
+    "sorted": 1,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37012,
+    "closed": -12.2,
+    "sorted": 1,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37013,
+    "closed": -13.23,
+    "sorted": 0,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37014,
+    "closed": -19.46,
+    "sorted": 1,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37015,
+    "closed": -6.26,
+    "sorted": 1,
+    "deliveries": 0,
+    "tHit": 20.19999999999957,
+    "dmg": 8,
+    "dmgJob": 0,
+    "dmgFree": 8,
+    "tJob": 0
+   },
+   {
+    "seed": 37016,
+    "closed": -16.09,
+    "sorted": 1,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37017,
+    "closed": -18.12,
+    "sorted": 1,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37018,
+    "closed": -4.85,
+    "sorted": 1,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37019,
+    "closed": -29.04,
+    "sorted": 0,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37020,
+    "closed": -25.4,
+    "sorted": 0,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37021,
+    "closed": -1.16,
+    "sorted": 2,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37022,
+    "closed": 6.41,
+    "sorted": 1,
+    "deliveries": 0,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   }
+  ]
+ }
+}

@@ -1,0 +1,74 @@
+race race          rush          clears 28% dies 72% unfinished 0% they got your wreck 53%
+race race          rush          clears 38% dies 63% unfinished 0% they got your wreck 38%
+race race          deny_tow      clears 75% dies 25% unfinished 0% they got your wreck 28%
+race race          deny_tow      clears 84% dies 16% unfinished 0% they got your wreck 13%
+race race          flank_behind  clears 84% dies 13% unfinished 3% they got your wreck 94%
+race race          circle        clears 22% dies 78% unfinished 0% they got your wreck 91%
+race race          strip_flank   clears 94% dies 6% unfinished 0% they got your wreck 78%
+race race          circle        clears 16% dies 84% unfinished 0% they got your wreck 97%
+race race          strip_flank   clears 84% dies 6% unfinished 9% they got your wreck 91%
+race race          orbit14lag    clears 63% dies 38% unfinished 0% they got your wreck 100%
+race race          flank_behind  clears 75% dies 13% unfinished 13% they got your wreck 94%
+race race          orbit14lag    clears 41% dies 50% unfinished 9% they got your wreck 91%
+race race          kite38        clears 63% dies 31% unfinished 6% they got your wreck 97%
+race race_weakgun  rush          clears 28% dies 72% unfinished 0% they got your wreck 53%
+race race_weakgun  rush          clears 38% dies 63% unfinished 0% they got your wreck 38%
+race race          kite38        clears 56% dies 22% unfinished 22% they got your wreck 97%
+race race_weakgun  deny_tow      clears 91% dies 9% unfinished 0% they got your wreck 13%
+race race_weakgun  flank_behind  clears 88% dies 9% unfinished 3% they got your wreck 94%
+race race_weakgun  strip_flank   clears 94% dies 0% unfinished 6% they got your wreck 78%
+race race_weakgun  deny_tow      clears 75% dies 25% unfinished 0% they got your wreck 28%
+race race_weakgun  strip_flank   clears 88% dies 3% unfinished 9% they got your wreck 91%
+race race_weakgun  flank_behind  clears 81% dies 3% unfinished 16% they got your wreck 94%
+race race          kite49        clears 44% dies 16% unfinished 41% they got your wreck 100%
+race race          kite49        clears 28% dies 19% unfinished 53% they got your wreck 100%
+race race_weakgun  kite49        clears 44% dies 0% unfinished 56% they got your wreck 100%
+race race_weakgun  circle        clears 34% dies 56% unfinished 9% they got your wreck 97%
+race race_weakgun  kite49        clears 31% dies 0% unfinished 69% they got your wreck 100%
+race race_weakgun  kite38        clears 75% dies 0% unfinished 25% they got your wreck 97%
+race weld          deny_tow      clears 78% dies 22% unfinished 0% they got your wreck 0%
+race weld          deny_tow      clears 72% dies 28% unfinished 0% they got your wreck 0%
+race race_weakgun  circle        clears 38% dies 44% unfinished 19% they got your wreck 91%
+race race_weakgun  kite38        clears 59% dies 0% unfinished 41% they got your wreck 97%
+race weld          strip_flank   clears 94% dies 3% unfinished 3% they got your wreck 0%
+race race_weakgun  orbit14lag    clears 69% dies 25% unfinished 6% they got your wreck 100%
+race weld          strip_flank   clears 91% dies 3% unfinished 6% they got your wreck 0%
+race weld          flank_behind  clears 97% dies 0% unfinished 3% they got your wreck 0%
+race weld          rush          clears 53% dies 47% unfinished 0% they got your wreck 0%
+race weld          rush          clears 47% dies 53% unfinished 0% they got your wreck 0%
+race race_weakgun  orbit14lag    clears 41% dies 38% unfinished 22% they got your wreck 91%
+race weld          kite38        clears 88% dies 3% unfinished 9% they got your wreck 0%
+race weld          flank_behind  clears 97% dies 0% unfinished 3% they got your wreck 0%
+race weld          kite38        clears 84% dies 0% unfinished 16% they got your wreck 0%
+race weld          circle        clears 34% dies 63% unfinished 3% they got your wreck 0%
+race weld          orbit14lag    clears 66% dies 31% unfinished 3% they got your wreck 0%
+race weld          kite49        clears 78% dies 0% unfinished 22% they got your wreck 0%
+race weld          circle        clears 56% dies 44% unfinished 0% they got your wreck 0%
+race combat        strip_flank   clears 100% dies 0% unfinished 0% they got your wreck 0%
+race weld          orbit14lag    clears 47% dies 44% unfinished 9% they got your wreck 0%
+race combat        strip_flank   clears 97% dies 3% unfinished 0% they got your wreck 0%
+race combat        rush          clears 50% dies 50% unfinished 0% they got your wreck 0%
+race combat        deny_tow      clears 56% dies 44% unfinished 0% they got your wreck 0%
+race combat        rush          clears 53% dies 47% unfinished 0% they got your wreck 0%
+race combat        flank_behind  clears 100% dies 0% unfinished 0% they got your wreck 0%
+race combat        flank_behind  clears 97% dies 3% unfinished 0% they got your wreck 0%
+race combat        deny_tow      clears 59% dies 41% unfinished 0% they got your wreck 0%
+race combat        kite49        clears 100% dies 0% unfinished 0% they got your wreck 0%
+race combat        kite49        clears 100% dies 0% unfinished 0% they got your wreck 0%
+race combat        kite38        clears 97% dies 3% unfinished 0% they got your wreck 0%
+race combat        kite38        clears 100% dies 0% unfinished 0% they got your wreck 0%
+race combat        orbit14lag    clears 56% dies 44% unfinished 0% they got your wreck 0%
+race combat        orbit14lag    clears 66% dies 34% unfinished 0% they got your wreck 0%
+race combat        circle        clears 50% dies 50% unfinished 0% they got your wreck 0%
+race weld          kite49        clears 44% dies 0% unfinished 56% they got your wreck 0%
+race combat        circle        clears 66% dies 34% unfinished 0% they got your wreck 0%
+endless weld          circle        three-hull ship by 90 s 13% by 180 s 13%, player alive at 180 s 0%
+endless weld          circle        three-hull ship by 90 s 13% by 180 s 13%, player alive at 180 s 0%
+endless weld          orbit14lag    three-hull ship by 90 s 8% by 180 s 8%, player alive at 180 s 8%
+endless weld          orbit14lag    three-hull ship by 90 s 8% by 180 s 8%, player alive at 180 s 13%
+endless weld          kite49        three-hull ship by 90 s 33% by 180 s 50%, player alive at 180 s 100%
+endless weld          kite49        three-hull ship by 90 s 38% by 180 s 50%, player alive at 180 s 100%
+endless weld          kite38        three-hull ship by 90 s 38% by 180 s 58%, player alive at 180 s 100%
+endless weld          kite38        three-hull ship by 90 s 38% by 180 s 63%, player alive at 180 s 96%
+endless weld          flank_behind  three-hull ship by 90 s 46% by 180 s 58%, player alive at 180 s 67%
+endless weld          flank_behind  three-hull ship by 90 s 25% by 180 s 63%, player alive at 180 s 83%

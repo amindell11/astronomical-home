@@ -19,7 +19,7 @@ function controls(w,c,z){
       const u=mouth(w);known=Math.atan2(u.y,u.x);
       if(z.half<0&&c.sign*known>=Math.PI/4)z.half=t;
     }
-    if(z.stop<0&&(z.half>=0||t>=c.watch-1e-6))z.stop=t;
+    if(z.stop<0&&(z.half>=0||t>=c.watch-1e-6||(c.retire&&z.tries>0&&t>=z.try0+c.retire-1e-6)))z.stop=t;
     let head=face,boost=false;
     if(z.stop<0){
       const err=wrap(4*(bearing-known))/4;
@@ -29,7 +29,7 @@ function controls(w,c,z){
       drive(h,x*f,y*f);
       const aligned=!c.seek||Math.abs(err)<c.tolerance*rad;
       if(see&&L<c.trigger&&aligned&&Math.abs(wrap(h.yaw-face))<.45&&
-        h.dash<=0&&t-last>1&&z.tries<c.tries){
+        h.dash<=0&&t-last>(c.noBoost?5:1)&&z.tries<c.tries){
         last=t;boost=true;
       }
       if(t-last<c.leave-1e-6){h.cmd.thrust=1;h.cmd.strafe=c.sign;}

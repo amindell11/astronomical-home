@@ -1,0 +1,69 @@
+{
+  "name": "retries",
+  "base": 424001,
+  "count": 128,
+  "plan": {
+    "seek": {},
+    "once": {
+      "tries": 1,
+      "retire": 1
+    },
+    "direct": {
+      "seek": false
+    },
+    "headOnce": {
+      "seek": false,
+      "tries": 1,
+      "retire": 1
+    },
+    "lethal": {
+      "lethal": true
+    },
+    "onceLive": {
+      "lethal": true,
+      "tries": 1,
+      "retire": 1
+    },
+    "sharp": {
+      "delay": 0,
+      "aim": 0,
+      "interval": 0.02,
+      "keys": false
+    },
+    "shapeOnce": {
+      "seek": false,
+      "shape": "open",
+      "m": 244.17889620948773,
+      "tries": 1,
+      "retire": 1
+    },
+    "shape": {
+      "seek": false,
+      "shape": "open",
+      "m": 244.17889620948773
+    },
+    "shapeLive": {
+      "seek": false,
+      "shape": "open",
+      "m": 244.17889620948773,
+      "lethal": true
+    },
+    "shapeAim": {
+      "shape": "open",
+      "m": 244.17889620948773
+    },
+    "shapeLight": {
+      "seek": false,
+      "shape": "open"
+    },
+    "shapeLiveOnce": {
+      "seek": false,
+      "lethal": true,
+      "shape": "open",
+      "m": 244.17889620948773,
+      "tries": 1,
+      "retire": 1
+    }
+  },
+  "common": {}
+}

@@ -10,3 +10,4 @@ bastion  seen+trail+ahead  straight 33/44 s 31% 14u | weave 75/117 s 15% 118u | 
 shoal    today             straight 11/12 s 85% 0u | weave 11/12 s 82% 0u | ignore 12/12 s 71% 0u
 shoal    seen              straight 84/110 s 45% 818u | weave 94/110 s 33% 535u | ignore 21/30 s 62% 198u
 shoal    seen+trail        straight 50/76 s 59% 199u | weave 58/83 s 55% 205u | ignore 19/27 s 61% 245u
+shoal    seen+trail+ahead  straight 12/27 s 82% 20u | weave 47/108 s 52% 622u | ignore 23/31 s 59% 246u

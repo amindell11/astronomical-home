@@ -9,6 +9,7 @@ export const defaults={n:4,R:11.4,r:4.25,m:170,drag:.7,angle:0,density:.5,aimLoo
   leave:5,after:60,sign:1,delay:.3,aim:5,keys:true,interval:.1,off:35,roam:'duel'};
 
 export function roster(c){
+  if(c.even)return Array(c.N).fill(['minion','BulwarkMinion','LightLasers']);
   return {faction:c.faction,minions:c.N-1,rivals:1};
 }
 function seat(w,s,cfg){
@@ -17,11 +18,20 @@ function seat(w,s,cfg){
 }
 function recruit(w,rows,cfg){
   for(const s of rows)seat(w,s,cfg);
+  if(cfg.mix){
+    const start=rng(w.seed*5197+13*w.cohorts.length+61)()<.5?0:1;
+    rows.forEach((s,i)=>{
+      const part=cfg.mix[(start+i)%cfg.mix.length];
+      s.badge=part[0];
+      if(!cfg.shared){s.law=part[0];s.phi=part[1];}
+    });
+  }
   w.cohorts.push(rows);
 }
 export function setup(w,cfg){
   const h=w.hero;
   w.drum=hinge(cfg);
+  if(cfg.speed)w.drum.v=cfg.speed;
   w.hullsStopShots=true;
   h.y=cfg.startY??-23;h.x=cfg.startX??0;
   const initial=foes(w);
@@ -46,7 +56,7 @@ export function setup(w,cfg){
   w.cargo=hub;w.pin={x:0,y:0,r:hub.d.radius};w.ships.push(hub);
   w.cohorts=[];
   recruit(w,initial,cfg);
-  w.more=reinforce(w,cfg.faction,{ring:cfg.ring,keep:cfg.keep??2,gap:cfg.gap??2,size:cfg.size??2,max:cfg.max??Infinity});
+  w.more=reinforce(w,cfg.faction,{ring:cfg.ring,keep:cfg.keep??2,gap:cfg.gap??2,size:cfg.size??2,max:cfg.max??Infinity,rivalEach:cfg.even?1e6:3});
   w.metrics={blue:{shots:0,hullShots:0,gunX:0,gunY:0}};
   w.log={fired:0,hit:0,push:0,returned:0,attempts:0,restore:0,wild:0,stray:0,deflect:0,deflected:0,
     bumps:0,bump:0,heroBumps:0,heroBump:0,deadSquads:0,clears:0,resets:0,added:0};
