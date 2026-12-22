@@ -1,0 +1,34 @@
+{
+ "faction": "shoal",
+ "seeds": "20001-20001",
+ "team": {
+  "faction": "shoal",
+  "rivals": 1,
+  "minions": 3
+ },
+ "metric": "hero alive and enemy objective not achieved at cap",
+ "result": {
+  "attackcarrier": {
+   "success": 1,
+   "enemyGot": 0,
+   "died": 0,
+   "cleared": 1,
+   "timeout": 0,
+   "taken": 126,
+   "kills": 4,
+   "t": 11.7,
+   "verdicts": {}
+  },
+  "guardthing": {
+   "success": 0,
+   "enemyGot": 1,
+   "died": 0,
+   "cleared": 1,
+   "timeout": 0,
+   "taken": 148,
+   "kills": 4,
+   "t": 19.6,
+   "verdicts": {}
+  }
+ }
+}

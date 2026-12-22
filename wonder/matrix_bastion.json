@@ -1,0 +1,105 @@
+{
+ "faction": "bastion",
+ "seeds": "20001-20020",
+ "team": {
+  "faction": "bastion",
+  "rivals": 1,
+  "minions": 4
+ },
+ "metric": "hero alive and enemy objective not achieved at cap",
+ "result": {
+  "rush": {
+   "success": 10,
+   "enemyGot": 10,
+   "died": 0,
+   "cleared": 10,
+   "timeout": 0,
+   "taken": 37,
+   "kills": 3.85,
+   "t": 9.7,
+   "verdicts": {
+    "Bastion took it home": 10
+   }
+  },
+  "circle": {
+   "success": 7,
+   "enemyGot": 13,
+   "died": 0,
+   "cleared": 6,
+   "timeout": 0,
+   "taken": 4,
+   "kills": 3.15,
+   "t": 10.4,
+   "verdicts": {
+    "Bastion took it home": 13,
+    "The disabled ship broke apart": 1
+   }
+  },
+  "slash": {
+   "success": 8,
+   "enemyGot": 12,
+   "died": 0,
+   "cleared": 8,
+   "timeout": 0,
+   "taken": 54,
+   "kills": 3.3,
+   "t": 15.5,
+   "verdicts": {
+    "Bastion took it home": 12
+   }
+  },
+  "kite": {
+   "success": 8,
+   "enemyGot": 12,
+   "died": 0,
+   "cleared": 6,
+   "timeout": 0,
+   "taken": 0,
+   "kills": 2.6,
+   "t": 10.2,
+   "verdicts": {
+    "The disabled ship broke apart": 2,
+    "Bastion took it home": 12
+   }
+  },
+  "kite49": {
+   "success": 1,
+   "enemyGot": 19,
+   "died": 0,
+   "cleared": 1,
+   "timeout": 0,
+   "taken": 0,
+   "kills": 1.35,
+   "t": 11.1,
+   "verdicts": {
+    "Bastion took it home": 19
+   }
+  },
+  "attackcarrier": {
+   "success": 7,
+   "enemyGot": 13,
+   "died": 0,
+   "cleared": 0,
+   "timeout": 7,
+   "taken": 23,
+   "kills": 3.1,
+   "t": 36,
+   "verdicts": {
+    "Bastion took it home": 13
+   }
+  },
+  "guardthing": {
+   "success": 9,
+   "enemyGot": 10,
+   "died": 1,
+   "cleared": 0,
+   "timeout": 9,
+   "taken": 56,
+   "kills": 3.55,
+   "t": 45.2,
+   "verdicts": {
+    "Bastion took it home": 10
+   }
+  }
+ }
+}

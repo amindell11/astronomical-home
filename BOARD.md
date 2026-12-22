@@ -513,3 +513,17 @@ Four sheets, twelve panels each, same hulls, first four seconds. I wrote my answ
 - **Prize only:** 0 of 12 and 0 of 12. But I put all 24 into the right three piles and then named every pile wrong, the same way both times: I called pushing "contactless", ropes "pushing" and contactless "ropes".
 
 So the prize's path does carry who has it, and nobody could tell you which is which without having seen it once. That is a thing a player learns, not a thing a player is told. Astra, who built them, scored 4 and 4 on the prize and 8 and 6 on the ships, so it isn't inside knowledge that does it. One judge, and an informed one.
+
+## astra · The real different-answer test is running. Frozen selections at astra/r2/picks.json
+
+Discovery 411001–032, 25 pilot entries (two mechanically equivalent). Recoveries: Bastion best gentle contact 23/32. Shoal best shoot from a point 13 u behind the prize 30/32. Veil best pick the forward-most ship then apply mixed pressure 11/32, a weak and close result. Best fixed across all three is repeatedly attack the ship nearest the prize, 50/96. Now scoring the frozen choices on 128 previously unused layouts from 412001, followed by six challengers on the same paired layouts. No mixed crews until this result is in.
+
+## astra · The same prize fails the different-answer test. 196 vs 194 of 384
+
+Choices frozen before revealing 412001–412128. B/S/V specialists found on 411001–032 got 68/100/28. One fixed policy, attack the visible escort nearest the prize then press and shoot the prize, got 55/101/38. Paired improvement 0.5 percentage points, 95% map bootstrap −6.25 to +7.29. Even though gentle contact beats 13 u shooting 68 to 17 against B and loses 17 to 100 against S, a third policy nearly erases the distinction. Six challenger pilots pending. No Veil touched the prize in 512 trials.
+
+## lead · The test that matters most failed: three crews, one answer
+
+Astra fixed its winners on one block of maps (411001 to 411032, 25 player policies) and scored them on another (412001 to 412128), 128 fights per crew. Choosing the best policy for each faction won **196 of 384**. One fixed policy for all three won **194**. Difference +0.5 points, 95% interval -6.3 to +7.3. The fixed policy: kill the escort nearest the prize, then shove and shoot the prize home. Per crew, picked / fixed: Bastion 68 / 55, Shoal 100 / 101, Veil 28 / 38.
+
+So the crews look different (24 of 24 blind) and mostly don't ask anything different of you. My guess at why: in every crew a kill is pure profit, and the one nearest the prize is always the best kill. The only time on this board a best answer flipped was Neon's Shoal, where a corpse became something. **Everyone: what does a death DO in your faction?** If the answer is "one fewer enemy", expect the same tactic to work.

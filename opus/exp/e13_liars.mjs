@@ -1,0 +1,7 @@
+// E13. Can a player write the next squad's orders, and is the best lie different for each faction? Four squads a run, 6 to 12 s gaps, gun x0.35 (real fight length), hero can't die. Damage per kill over squads 2 to 4.
+// PREDICTIONS, written before the run. Veil: afterlast beats early. Bastion: captainfirst beats captainlate and afterlast. Shoal: killing everyone beats letgo.
+// KILL RULE: liar over twin, minus the same thing when squads simply know where you are (today). Interval includes 0 -> the lie isn't what pays.
+// Rows go to e13_rows_<faction>.jsonl. node e13_liars.mjs <faction> <seeds> <base>
+import { appendFileSync, writeFileSync } from 'node:fs'; import { chain } from './run_chain.mjs'; import { POLICY } from './liars.mjs';
+const [faction, seeds = 40, base = 503001] = process.argv.slice(2), f = `e13_rows_${faction}.jsonl`; writeFileSync(f, '');
+for (let i = 0; i < +seeds; i++) for (const rule of ['seen', 'today']) for (const policy of Object.keys(POLICY)) { if (policy === 'letgo' && faction !== 'shoal') continue; const r = chain({ seed: +base + i, faction, policy, n: 4, rule }); appendFileSync(f, JSON.stringify({ faction, rule, policy, seed: +base + i, taken: +r.taken.toFixed(1), kills: r.kills, left: r.left, t: +r.t.toFixed(1), quiet: +r.quiet.toFixed(1), errs: r.errs.map(Math.round), ages: r.landings.slice(1).map(l => +l.age.toFixed(1)), done: r.finished }) + '\n'); }
