@@ -155,7 +155,9 @@ namespace AI
                 ? new AimReference(Cost.WrapRadians(aim.heading + effectiveSentence.aim.offsetRad), aim.rate)
                 : aim;
             var servoOwnsYaw = forcedAim || handover.ServoOwnsYaw(in servoAim);
-            costAimReference = servoOwnsYaw ? servoAim : AimReference.None;
+            costAimReference = forcedAim
+                ? new AimReference(servoAim.heading, servoAim.rate, followsAnchor: false)
+                : servoOwnsYaw ? servoAim : AimReference.None;
 
             var shieldPct = Mathf.Clamp01(context.ShieldPct);
             var healthPct = Mathf.Clamp01(context.HealthPct);

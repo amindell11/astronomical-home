@@ -617,33 +617,14 @@ namespace AI.Navigation.MPC
             if (rs.peekRevealed != 0)
                 exposureScale = math.min(exposureScale, 1f / stepRamp);
 
-            // Recompute live servo yaw using post-fire, post-keystone stepDynamics (except during live RamDash).
             var ramLocksHeading = pack.keystone.seeksContact != 0 && rs.keystoneActive > 0f;
-            if (input.aimReference.live && !ramLocksHeading)
+            var servoAim = AimReference.None;
+            if (input.aimReference.live && (!ramLocksHeading || evaluateCosts))
             {
-                var aimHeading = input.aimReference.heading + input.aimReference.rate * stepTime;
-                var aimRate = input.aimReference.rate;
-                var aimTau = cfg.aimServoTau;
-                var aimKp = cfg.aimServoKp;
-                if (hasEnemy && pack.primary.active != 0 && pack.primary.chargeTime > 0f
-                    && pack.primary.projectileSpeed <= 0f)
-                {
-                    var toEnemy = ePos - current.pos;
-                    var rangeSq = math.lengthsq(toEnemy);
-                    if (step > 0 && rangeSq > 0.01f)
-                    {
-                        var aimOffset = input.aimReference.heading - (input.initialBearingRad + math.PI * 0.5f);
-                        aimHeading = math.atan2(-toEnemy.x, toEnemy.y) + aimOffset;
-                        var relativeVel = eVel - current.vel;
-                        aimRate = (toEnemy.x * relativeVel.y - toEnemy.y * relativeVel.x) / rangeSq;
-                    }
-                    // The coarse rollout steps require slower feedback than live physics ticks.
-                    aimTau = math.max(aimTau, 2f * stepDt);
-                    aimKp = math.min(aimKp, 0.5f / stepDt);
-                }
-                appliedControl.yawTorque = YawServo.YawTorque(current.yaw, current.yawRate,
-                    aimHeading, aimRate, in stepDynamics,
-                    cfg.aimServoAccelFraction, aimTau, aimKp);
+                servoAim = Cost.AimReferenceAt(in current, in input, stepTime, hasEnemy, ePos, eVel);
+                if (!ramLocksHeading)
+                    appliedControl.yawTorque = Cost.RolloutYawTorque(in current, in servoAim, in stepDynamics,
+                        in cfg, stepDt, hasEnemy);
             }
 
             // 5. Incoming-threat cost (enemy nose cone with clear LOS within 32u).
@@ -735,6 +716,7 @@ namespace AI.Navigation.MPC
                 primaryOverheated = rs.primaryOverheated != 0 || rs.primaryVenting != 0,
                 concealed = rs.concealed != 0,
                 exemptEnemyCollision = exemptEnemyCollision,
+                servoAim = servoAim,
             };
 
             if (rs.keystoneActive > 0f)

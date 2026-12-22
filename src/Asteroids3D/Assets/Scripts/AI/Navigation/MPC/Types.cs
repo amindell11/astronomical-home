@@ -166,7 +166,7 @@ namespace AI.Navigation.MPC
         public float enemyYaw;
         /// <summary>Enemy yaw rate in radians/second for projection over the horizon.</summary>
         public float enemyYawRate;
-        /// <summary>Projectile speed for computing lead-target facing angle. 0 = no dynamic facing.</summary>
+        /// <summary>Projectile speed for computing lead-target facing angle. 0 = pure bearing.</summary>
         public float projectileSpeed;
 
         /// <summary>Pre-rolled enemy trajectory over the horizon. If valid, overrides linear extrapolation.</summary>
@@ -179,8 +179,9 @@ namespace AI.Navigation.MPC
         /// <summary>The decision's intent sentence; default = nothing armed (legacy path, bit-unchanged).</summary>
         public IntentSentence sentence;
 
-        /// <summary>Live only while the aim servo owns yaw: the armed AIM slot then faces it instead of the anchor's lead.</summary>
+        /// <summary>Live only while the aim servo owns yaw. An armed AIM slot scores against its predicted heading.</summary>
         public AimReference aimReference;
+        internal float anchorAimOffset;
 
         /// <summary>Flattened 1-tick-lagged predicted planar trajectories of nearby friendly squadmates (mateIndex * squadPlanHorizon + step).</summary>
         public NativeArray<float2> squadPlans;

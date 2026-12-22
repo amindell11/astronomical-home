@@ -1,3 +1,4 @@
+using Movement;
 using Unity.Mathematics;
 
 namespace AI.Navigation.MPC
@@ -11,13 +12,51 @@ namespace AI.Navigation.MPC
             => FacingCost(s.yaw, ctx.facingTarget, cfg.facingWidth) * cfg.wFacing * ctx.facingWeightScale;
 
         /// <summary>Yaw to a first-order intercept point, or the pure bearing for hitscan (no projectile speed).</summary>
-        private static float AnchorYaw(float2 shipPos, float2 targetPos, float2 targetVel, float projectileSpeed)
+        internal static float AnchorYaw(float2 shipPos, float2 targetPos, float2 targetVel, float projectileSpeed)
         {
             var toTarget = targetPos - shipPos;
-            var dist = math.length(toTarget);
-            if (projectileSpeed > 0f && dist >= 1e-4f)
-                toTarget = targetPos + targetVel * (dist / projectileSpeed) - shipPos;
+            if (projectileSpeed > 0f)
+            {
+                var dist = math.length(toTarget);
+                if (dist >= 1e-4f)
+                    toTarget = targetPos + targetVel * (dist / projectileSpeed) - shipPos;
+            }
             return math.atan2(-toTarget.x, toTarget.y);
+        }
+
+        internal static AimReference AimReferenceAt(in State ship, in CostInput input, float stepTime,
+            bool hasEnemy, float2 enemyPos, float2 enemyVel)
+        {
+            var reference = input.aimReference;
+
+            if (stepTime > 0f && hasEnemy && reference.followsAnchor)
+            {
+                var toEnemy = enemyPos - ship.pos;
+                var rangeSq = math.lengthsq(toEnemy);
+                if (rangeSq > 0.01f)
+                {
+                    var heading = AnchorYaw(ship.pos, enemyPos, enemyVel, input.projectileSpeed);
+                    var relativeVel = enemyVel - ship.vel;
+                    // Bearing rate avoids differentiating projectile lead at every candidate step.
+                    var rate = (toEnemy.x * relativeVel.y - toEnemy.y * relativeVel.x) / rangeSq;
+                    return new AimReference(WrapRadians(heading + input.anchorAimOffset), rate);
+                }
+            }
+
+            // A fast bearing rate can unwind past one turn.
+            var linearHeading = reference.heading + reference.rate * stepTime;
+            return new AimReference(linearHeading - TwoPi * math.round(linearHeading / TwoPi),
+                reference.rate, reference.followsAnchor);
+        }
+
+        internal static float RolloutYawTorque(in State ship, in AimReference reference, in Dynamics dynamics,
+            in Config cfg, float stepDt, bool hasEnemy)
+        {
+            // Live gains can oscillate at coarse rollout steps.
+            var tau = hasEnemy ? math.max(cfg.aimServoTau, 2f * stepDt) : cfg.aimServoTau;
+            var kp = hasEnemy ? math.min(cfg.aimServoKp, 0.5f / stepDt) : cfg.aimServoKp;
+            return YawServo.YawTorque(ship.yaw, ship.yawRate, reference.heading, reference.rate,
+                in dynamics, cfg.aimServoAccelFraction, tau, kp);
         }
 
         /// <summary>Velocity-aligned facing prior — the weight-0 delegation floor (nose eases toward the direction of travel instead of drifting). Speed-gated so a near-rest ship's nose is free. Ramped alongside the facing term. An aim released to zero authority hands the prior the full facing weight, so a free nose flies nose-first.</summary>
