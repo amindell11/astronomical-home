@@ -21,6 +21,7 @@ namespace UI.Hangar.Displays
         private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
         private static readonly int EmissionStrengthId = Shader.PropertyToID("_EmissionStrength");
         private static readonly int EmissionTintId = Shader.PropertyToID("_EmissionTint");
+        private static readonly int DisplayIgnitionId = Shader.PropertyToID("_DisplayIgnition");
 
         [SerializeField] private Camera displayCamera;
         [SerializeField] private Canvas canvas;
@@ -40,13 +41,15 @@ namespace UI.Hangar.Displays
         private Color lightColor;
         private float glitchAt = float.NegativeInfinity;
         private float powerDownAt = float.NegativeInfinity;
+        private float powerUpAge = float.PositiveInfinity;
 
         public Camera DisplayCamera => displayCamera;
         public Canvas Canvas => canvas;
         public Vector2Int Resolution => resolution;
         internal float Level { get; private set; } = 1f;
+        internal float PowerUpLight => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.035f, .39f, powerUpAge));
         internal HangarLight Light => new(glass.transform.TransformPoint(lightPosition),
-            lightColor * (spillIntensity() * Level), lightRange);
+            lightColor * (spillIntensity() * Level * PowerUpLight), lightRange);
         internal bool PoweringDown => !float.IsNegativeInfinity(powerDownAt);
 
         private void Awake()
@@ -84,6 +87,15 @@ namespace UI.Hangar.Displays
         }
 
         public void Glitch() => glitchAt = Time.unscaledTime;
+
+        internal void SetPowerUpAge(float age)
+        {
+            powerUpAge = age;
+            glass.GetPropertyBlock(block);
+            var scanning = age < .68f;
+            block.SetVector(DisplayIgnitionId, scanning ? new Vector4(age, 1f, 0f, 0f) : Vector4.zero);
+            glass.SetPropertyBlock(block);
+        }
 
         public void PowerDown()
         {
