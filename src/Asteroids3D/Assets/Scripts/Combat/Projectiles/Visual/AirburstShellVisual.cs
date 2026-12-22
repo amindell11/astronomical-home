@@ -44,13 +44,7 @@ namespace Combat.Projectiles.Visual
         {
             armingRing.enabled = shell.AirburstArmed;
             if (!shell.AirburstArmed) return;
-            var radius = 0.48f + 0.11f * Mathf.Sin(Time.time * 23f);
-            for (var i = 0; i < armingRing.positionCount; i++)
-            {
-                var angle = i * 2f * Mathf.PI / armingRing.positionCount;
-                armingRing.SetPosition(i, transform.position - GamePlane.Normal * 0.2f +
-                    GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius));
-            }
+            armingRing.DrawCircle(transform.position - GamePlane.Normal * 0.2f, 0.48f + 0.11f * Mathf.Sin(Time.time * 23f));
         }
 
         private void Burst() => PooledVFX.Play(burstFlash, transform.position, transform.rotation, 2.5f);

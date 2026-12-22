@@ -287,7 +287,7 @@ namespace Tests.EditMode
             var input = enemy ?? Enemy();
             input = InputFor(input, plans, rocks, hurt, bearing);
             var ctx = Cost.EvalContext.Create(state, input, cfg, step);
-            return Cost.Squad(state, ctx, input, cfg, step);
+            return Cost.Squad(state, ctx, input, cfg, step, 0f, Cost.StageEffects.None);
         }
 
         private static CostInput InputFor(CostInput enemy, NativeArray<float2> plans, NativeArray<ObstacleData> rocks,

@@ -6,8 +6,6 @@ using Ships.Command;
 using Ships.Weapons;
 using UI.Screens.Windows;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace UI.Screens
 {
@@ -24,9 +22,6 @@ namespace UI.Screens
         public const int Skip = -1;
 
         private static readonly Color ChipFill = new(1f, 1f, 1f, .2f);
-        private static readonly string[] Keys = { "<Keyboard>/1", "<Keyboard>/2", "<Keyboard>/3" };
-        private static readonly string[] PadButtons =
-            { "<Gamepad>/buttonWest", "<Gamepad>/buttonNorth", "<Gamepad>/buttonEast" };
         private const float CardWidth = 333f;
         private const float CardHeight = 267f;
         private const float CardGap = 29f;
@@ -34,7 +29,6 @@ namespace UI.Screens
         private const float Inset = 16f;
         private const float ChipHeight = 20f;
 
-        private readonly List<InputAction> actions = new();
         private ScreenFonts fonts;
         private ScreenLayers layers;
         private IReadOnlyList<WeaponComponent> offers;
@@ -60,7 +54,7 @@ namespace UI.Screens
             screen.secondary = secondary;
             screen.mods = mods ?? throw new ArgumentNullException(nameof(mods));
             screen.Build();
-            screen.BindKeys();
+            go.AddComponent<ScreenKeys>().ListenForPick(offers.Count, screen.ChooseOffer, screen.ChooseSkip);
             return screen;
         }
 
@@ -74,12 +68,6 @@ namespace UI.Screens
         public void ChooseSkip() => Choice ??= Skip;
 
         private void Awake() => fonts = ScreenFonts.Load();
-
-        private void OnDestroy()
-        {
-            foreach (var action in actions) action.Dispose();
-            actions.Clear();
-        }
 
         private void Build()
         {
@@ -109,12 +97,7 @@ namespace UI.Screens
             var body = window.Body;
             var width = CardWidth - 2f * Inset;
 
-            var icon = ScreenKit.Box(body, "Icon", Inset, 12f, 44f, 44f).gameObject.AddComponent<Image>();
-            icon.sprite = weapon.HudIcon;
-            icon.enabled = weapon.HudIcon;
-            icon.preserveAspect = true;
-            icon.color = WindowKit.Ink;
-            icon.raycastTarget = false;
+            WindowKit.Icon(body, "Icon", Inset, 12f, 44f, weapon.HudIcon);
             WindowKit.Label(body, "Name", weapon.DisplayName, Inset + 53f, 12f, width - 53f, 44f, 24, WindowKit.Ink,
                 fonts.Heading);
             WindowKit.Captioned(body, "Replaces", "REPLACES",
@@ -165,30 +148,6 @@ namespace UI.Screens
             }
 
             return line + ChipHeight;
-        }
-
-        private void BindKeys()
-        {
-            for (var i = 0; i < Keys.Length; i++)
-            {
-                var action = new InputAction($"Key{i + 1}", InputActionType.Button, Keys[i]);
-                action.AddBinding(PadButtons[i]);
-                var index = i;
-                action.performed += _ => PressKey(index);
-                action.Enable();
-                actions.Add(action);
-            }
-
-            var skip = new InputAction("Skip", InputActionType.Button, "<Keyboard>/escape");
-            skip.AddBinding("<Gamepad>/buttonSouth");
-            skip.performed += _ => ChooseSkip();
-            skip.Enable();
-            actions.Add(skip);
-        }
-
-        private void PressKey(int index)
-        {
-            if (index < offers.Count) ChooseOffer(index);
         }
     }
 }

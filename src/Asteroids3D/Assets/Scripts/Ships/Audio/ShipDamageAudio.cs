@@ -1,6 +1,5 @@
 using Damage;
 using FMODUnity;
-using Ships;
 using Ships.Damage;
 using Ships.Presentation;
 using UnityEngine;
@@ -12,8 +11,6 @@ namespace Ships.Audio
     /// A ship's damage one-shots: shield hits, hull hits, and a death sound chosen by the killing
     /// blow's kind. Each one-shot plays at the ship's position with the ship's velocity at that
     /// moment, not attached: the ship deactivates in the same call that reports its death.
-    /// The damage surface is injected via <see cref="Bind"/>
-    /// (see <see cref="IShipVisual"/>).
     /// </summary>
     public sealed class ShipDamageAudio : MonoBehaviour, IShipVisual
     {
@@ -28,7 +25,6 @@ namespace Ships.Audio
 
         private IDamageEvents damage;
         private Rigidbody body;
-        private bool subscribed;
 
         public void Bind(in ShipView view)
         {
@@ -37,29 +33,24 @@ namespace Ships.Audio
             if (isActiveAndEnabled) Subscribe();
         }
 
-        private void OnEnable()
-        {
-            if (damage != null) Subscribe();
-        }
+        private void OnEnable() => Subscribe();
 
         private void OnDisable() => Unsubscribe();
 
         private void Subscribe()
         {
-            if (subscribed || damage == null) return;
+            if (damage == null) return;
             damage.Shield.OnValueChanged += HandleShieldChanged;
             damage.Health.OnValueChanged += HandleHealthChanged;
             damage.OnDeath += HandleDeath;
-            subscribed = true;
         }
 
         private void Unsubscribe()
         {
-            if (!subscribed || damage == null) return;
+            if (damage == null) return;
             damage.Shield.OnValueChanged -= HandleShieldChanged;
             damage.Health.OnValueChanged -= HandleHealthChanged;
             damage.OnDeath -= HandleDeath;
-            subscribed = false;
         }
 
         private void HandleShieldChanged(float current, float previous, float max)

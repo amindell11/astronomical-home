@@ -24,7 +24,6 @@ namespace Combat.Weapons.Conditions
         private bool hasFired;
         private bool wasOnCooldown;
 
-        public event Action OnCooldownStart;
         public event Action OnCooldownReady;
 
         // Prefab assets skip Awake, so a disabled spin-up reads the authored rate.
@@ -83,7 +82,6 @@ namespace Combat.Weapons.Conditions
             StartsNewCadence = !hasFired || clock > nextFireTime + Time.fixedDeltaTime;
             nextFireTime = (StartsNewCadence ? clock : nextFireTime) + SecondsBetweenShots;
             hasFired = true;
-            OnCooldownStart?.Invoke();
             wasOnCooldown = true;
         }
 

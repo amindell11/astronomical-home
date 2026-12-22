@@ -89,41 +89,29 @@ namespace Combat.Weapons.Arsenal
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { rounds, cooldown };
         public float Damage => projectilePrefab.Damage;
         public float SpreadDegrees => spreadDegrees;
-        public float? ShotsPerSecond =>
-            cooldown && cooldown.SecondsBetweenShots > 0f ? 1f / cooldown.SecondsBetweenShots : (float?)null;
 
         protected override void Awake()
         {
             base.Awake();
-            if (!rounds) rounds = GetComponent<Rounds>();
-            if (!cooldown) cooldown = GetComponent<Cooldown>();
             suppressing = new SuppressingFire(suppressionHits, suppressionWindow, suppressionHold);
             arcHit = OnArcWebHit;
-            if (plasmaBubblePrefab) SimplePool<PlasmaBubble>.Warm(plasmaBubblePrefab);
-            if (arcWebNodePrefab) SimplePool<ArcWebNode>.Warm(arcWebNodePrefab);
+            SimplePool<PlasmaBubble>.Warm(plasmaBubblePrefab);
+            SimplePool<ArcWebNode>.Warm(arcWebNodePrefab);
         }
 
         private void OnDisable() => ReleaseArcNodes();
 
-        public override ProjectileBase Fire(Vector3 targetPoint, IProjectileService projectiles)
+        protected override ProjectileBase Shoot(Vector3 targetPoint, IProjectileService projectiles, float damageMultiplier)
         {
-            if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
-            if (!TrySpendFireConditions()) return null;
-
             arcProjectiles = projectiles;
             var yaw = ((float)spreadRandom.NextDouble() - 0.5f) * spreadDegrees;
-            ProjectileBase shot;
-            if (plasmaLoom && Behaviours.Holds(plasmaLoom))
-            {
-                var bubble = Ready(plasmaBubblePrefab, Muzzles[0], targetPoint, projectiles, yaw, 1f, out var direction);
-                HookArcWeb(bubble);
-                bubble.Launch(direction, targetPoint);
-                shot = bubble;
-            }
-            else
-                shot = Launch(Muzzles[0], targetPoint, projectiles, yaw);
-            InvokeOnFire();
-            return shot;
+            if (!plasmaLoom || !Behaviours.Holds(plasmaLoom))
+                return Launch(Muzzles[0], targetPoint, projectiles, yaw, damageMultiplier);
+
+            var bubble = Ready(plasmaBubblePrefab, Muzzles[0], targetPoint, projectiles, yaw, damageMultiplier, out var direction);
+            HookArcWeb(bubble);
+            bubble.Launch(direction, targetPoint);
+            return bubble;
         }
 
         public override void Reset()
@@ -166,9 +154,7 @@ namespace Combat.Weapons.Arsenal
             if (hull)
             {
                 ship = hull.Ship;
-                var attacker = shooter as Ship;
-                if (!ship || ship == attacker || (attacker && attacker.teamNumber == ship.teamNumber)) return;
-                if (hull.BlocksHitEffect(ArcHit(0f, point))) return;
+                if (!IsFoe(ship) || hull.BlocksHitEffect(ArcHit(0f, point))) return;
             }
             else if (!rock) return;
 
@@ -188,7 +174,7 @@ namespace Combat.Weapons.Arsenal
                 oldest.ReturnToPoolImmediate();
             }
             var node = SimplePool<ArcWebNode>.Get(arcWebNodePrefab, point, GamePlane.Rotation);
-            node.Attach(ship, ship ? null : rock, point, arcNodeDuration);
+            node.Attach(ship, rock, point, arcNodeDuration);
             arcProjectiles.Register(node, node.ReturnToPoolImmediate);
             arcNodes.Add(new LiveNode { Node = node, Serial = node.Serial });
         }
@@ -217,13 +203,10 @@ namespace Combat.Weapons.Arsenal
 
         private void Fence(ArcWebNode from, ArcWebNode to, float amount)
         {
-            var mask = LayerIds.Mask(LayerIds.Ship);
-            var count = Physics.OverlapCapsuleNonAlloc(from.Position, to.Position, arcBeamRadius, arcBuffer, mask, QueryTriggerInteraction.Collide);
-            while (count == arcBuffer.Length)
-            {
-                Array.Resize(ref arcBuffer, arcBuffer.Length * 2);
-                count = Physics.OverlapCapsuleNonAlloc(from.Position, to.Position, arcBeamRadius, arcBuffer, mask, QueryTriggerInteraction.Collide);
-            }
+            int count;
+            while ((count = Physics.OverlapCapsuleNonAlloc(from.Position, to.Position, arcBeamRadius, arcBuffer,
+                       LayerIds.Mask(LayerIds.Ship), QueryTriggerInteraction.Collide)) == arcBuffer.Length)
+                arcBuffer = new Collider[arcBuffer.Length * 2];
 
             arcCrossed.Clear();
             for (var i = 0; i < count; i++)
@@ -237,18 +220,11 @@ namespace Combat.Weapons.Arsenal
 
         private void Shock(Ship target, float amount, Vector3 point)
         {
-            if (!target || !target.Damage) return;
-            var attacker = shooter as Ship;
-            if (target == attacker || (attacker && attacker.teamNumber == target.teamNumber)) return;
-            target.Damage.TakeDamage(ArcHit(amount, point));
+            if (IsFoe(target) && target.Damage) target.Damage.TakeDamage(ArcHit(amount, point));
         }
 
-        private DamageInfo ArcHit(float amount, Vector3 point)
-        {
-            var attacker = shooter as Ship;
-            return new DamageInfo(amount, DamageKind.Laser, shooter?.Id ?? ShipId.Invalid, 0f, Vector3.zero, point,
-                attacker: attacker ? attacker : null);
-        }
+        private DamageInfo ArcHit(float amount, Vector3 point) =>
+            new(amount, DamageKind.Laser, shooter?.Id ?? ShipId.Invalid, 0f, Vector3.zero, point, attacker: shooter as Ship);
 
         private void PruneArcNodes()
         {
@@ -275,14 +251,11 @@ namespace Combat.Weapons.Arsenal
             HookArcWeb(slug);
         }
 
-        public override bool InEnvelope(in TargetingContext context) =>
-            context.Within(fireDistance, fireAngleTolerance);
-
         public override bool HoldTrigger(TargetingContext context) =>
-            Rounds && Rounds.CanFire() && InEnvelope(in context);
+            rounds.CanFire() && InEnvelope(in context);
 
         internal float BaseDamage => Damage * BaseShotDamageFactor;
-        internal float FireAngleTolerance => fireAngleTolerance;
+        internal override float FireAngleTolerance => fireAngleTolerance;
         internal Cooldown CooldownCondition => cooldown;
     }
 }

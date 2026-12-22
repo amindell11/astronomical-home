@@ -40,8 +40,6 @@ namespace UI.Hangar.Displays
         private Color lightColor;
         private float glitchAt = float.NegativeInfinity;
         private float powerDownAt = float.NegativeInfinity;
-        private bool started;
-        private bool wired;
 
         public Camera DisplayCamera => displayCamera;
         public Canvas Canvas => canvas;
@@ -73,11 +71,6 @@ namespace UI.Hangar.Displays
         public void Initialize(Camera host, MeshRenderer glass, Func<CanopySettings> settings,
             Func<float> spillIntensity, Func<Color> backing)
         {
-            if (!host) throw new ArgumentNullException(nameof(host));
-            if (!glass) throw new ArgumentNullException(nameof(glass));
-            if (settings == null) throw new ArgumentNullException(nameof(settings));
-            if (spillIntensity == null) throw new ArgumentNullException(nameof(spillIntensity));
-            if (backing == null) throw new ArgumentNullException(nameof(backing));
             this.host = host;
             this.glass = glass;
             this.settings = settings;
@@ -88,7 +81,6 @@ namespace UI.Hangar.Displays
             // Glass-local so the light follows the console's later move.
             lightPosition = glass.transform.InverseTransformPoint(placed);
             lightColor = glass.sharedMaterial.GetColor(EmissionTintId).linear;
-            if (started) WireImage();
         }
 
         public void Glitch() => glitchAt = Time.unscaledTime;
@@ -100,18 +92,7 @@ namespace UI.Hangar.Displays
         }
 
         // Start, so CanopyImage.Awake has run and its OnEnable did not bind.
-        private void Start()
-        {
-            started = true;
-            WireImage();
-        }
-
-        private void WireImage()
-        {
-            if (wired || !host) return;
-            wired = true;
-            image.Initialize(host, () => texture, settings, Footprint, TransitionAge);
-        }
+        private void Start() => image.Initialize(host, () => texture, settings, Footprint, TransitionAge);
 
         private void LateUpdate()
         {
@@ -160,9 +141,7 @@ namespace UI.Hangar.Displays
             if (displayCamera) displayCamera.targetTexture = null;
             if (!texture) return;
             texture.Release();
-            if (Application.isPlaying) Destroy(texture);
-            else DestroyImmediate(texture);
-            texture = null;
+            Destroy(texture);
         }
 
         internal static void Configure(Camera camera, Canvas canvas, CanvasScaler scaler, Vector2Int resolution)

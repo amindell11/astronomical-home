@@ -20,66 +20,47 @@ namespace UI.Weapons
         [Tooltip("Widget instantiated per lock readout.")]
         [SerializeField] internal LockReadoutUI lockWidgetPrefab;
 
-        internal readonly struct BoundReadout
-        {
-            public readonly WeaponSlot Slot;
-            public readonly IWeaponReadout Readout;
-            public readonly MonoBehaviour Widget;
-
-            public BoundReadout(WeaponSlot slot, IWeaponReadout readout, MonoBehaviour widget)
-            {
-                Slot = slot;
-                Readout = readout;
-                Widget = widget;
-            }
-        }
-
         private readonly List<WeaponReadoutPanel> panels = new();
-        private readonly List<BoundReadout> built = new();
+        private readonly List<IWeaponReadout> built = new();
 
         internal IReadOnlyList<WeaponReadoutPanel> Panels => panels;
-        internal IReadOnlyList<BoundReadout> Built => built;
+        internal IReadOnlyList<IWeaponReadout> Built => built;
 
         public void Build(IWeaponReadouts weapons)
         {
             Clear();
             if (weapons == null) return;
 
-            var slots = weapons.Slots;
-            for (var i = 0; i < slots.Count; i++)
-                BuildPanel(weapons, slots[i]);
+            foreach (var slot in weapons.Slots)
+                BuildPanel(weapons.Readouts(slot));
         }
 
         public T FirstReadout<T>() where T : class
         {
             foreach (var readout in built)
-                if (readout.Readout is T typed)
+                if (readout is T typed)
                     return typed;
             return null;
         }
 
-        private void BuildPanel(IWeaponReadouts weapons, WeaponSlot slot)
+        private void BuildPanel(IReadOnlyList<IWeaponReadout> readouts)
         {
-            if (!panelPrefab) return;
-
             WeaponReadoutPanel panel = null;
-            var readouts = weapons.Readouts(slot);
-            for (var i = 0; i < readouts.Count; i++)
+            foreach (var readout in readouts)
             {
-                if (readouts[i] is IHeatReadout or IAmmoReadout or IChargeReadout)
+                if (readout is IHeatReadout or IAmmoReadout or IChargeReadout)
                 {
-                    built.Add(new BoundReadout(slot, readouts[i], null));
+                    built.Add(readout);
                     continue;
                 }
-                if (readouts[i] is not ILockStateSource lockSource || !lockWidgetPrefab) continue;
+                if (readout is not ILockStateSource lockSource) continue;
                 if (!panel)
                 {
                     panel = Instantiate(panelPrefab, transform);
                     panels.Add(panel);
                 }
-                var widget = Instantiate(lockWidgetPrefab, panel.Container);
-                widget.Initialize(lockSource);
-                built.Add(new BoundReadout(slot, readouts[i], widget));
+                Instantiate(lockWidgetPrefab, panel.Container).Initialize(lockSource);
+                built.Add(readout);
             }
         }
 

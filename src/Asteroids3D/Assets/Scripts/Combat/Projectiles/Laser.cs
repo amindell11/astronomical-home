@@ -18,7 +18,7 @@ namespace Combat.Projectiles
         [Stat, SerializeField] private float laserSpeed = 20f;
 
         private bool banks;
-        private float bankedDamageScale = 1f;
+        private float bankedDamageScale;
         private Collider bankedOff;
         private bool intercepts;
         private SuppressingFire suppressing;
@@ -29,7 +29,7 @@ namespace Combat.Projectiles
         private FlakCloud flakPrefab;
         private float flakDistance;
         private float flakDuration;
-        private float flakRadiusScale = 1f;
+        private float flakRadiusScale;
 
         public event Action<MonoBehaviour, Action> Spawned;
         public bool AirburstArmed { get; private set; }
@@ -95,7 +95,7 @@ namespace Combat.Projectiles
 
         public override bool DeflectOutward(Vector3 origin, IShooter by, Color? tint)
         {
-            if (Dead || !rb) return false;
+            if (Dead) return false;
 
             var outward = OutwardOnPlane(origin);
             var speed = Mathf.Max(rb.linearVelocity.magnitude, LaserSpeed);
@@ -177,7 +177,6 @@ namespace Combat.Projectiles
         protected override void OnReturnToPool()
         {
             banks = false;
-            bankedDamageScale = 1f;
             bankedOff = null;
             HasBanked = false;
             Tint = null;
@@ -187,7 +186,6 @@ namespace Combat.Projectiles
             pierceMass = 0f;
             piercedRock = null;
             flakPrefab = null;
-            flakRadiusScale = 1f;
             AirburstArmed = false;
         }
     }

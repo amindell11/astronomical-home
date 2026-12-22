@@ -130,9 +130,11 @@ namespace AI.Navigation.MPC
             }
         }
 
-        public void SetHazard(int index, in TacticalHazard hazard)
+        /// <summary>Takes the first <see cref="MaxHazards"/>; later ones are left out.</summary>
+        public void AddHazard(in TacticalHazard hazard)
         {
-            switch (index)
+            if (hazardCount == MaxHazards) return;
+            switch (hazardCount++)
             {
                 case 0: hazard0 = hazard; break;
                 case 1: hazard1 = hazard; break;

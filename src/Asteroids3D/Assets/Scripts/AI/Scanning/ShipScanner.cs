@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using AI.Scanning.Sensors;
+using System;
 using Ships;
 using UnityEngine;
 using Ships.Registry;
@@ -11,11 +10,9 @@ namespace AI.Scanning
     {
         public ShipId[] shipIds;
         public int count;
-        public static ShipScanResult Empty => new() { shipIds = System.Array.Empty<ShipId>(), count = 0 };
 
         public readonly ShipId NearestEnemy(ShipId self, Vector3 pos, IShipRegistry registry)
         {
-            if (registry == null) return ShipId.Invalid;
             var nearestId = ShipId.Invalid;
             var nearestDist = float.MaxValue;
             for (var i = 0; i < count; i++)
@@ -34,41 +31,38 @@ namespace AI.Scanning
 
     public class ShipScanner
     {
+        private const int BufferSize = 32;
+
+        private readonly Transform origin;
+        private readonly float scanRadius;
         private readonly ShipId selfId;
         private readonly IShipRegistry registry;
-        private readonly SphereSensor sensor;
-        private readonly ShipId[] shipIdBuffer;
+        private readonly int shipMask = LayerIds.Mask(LayerIds.Ship);
+        private readonly Collider[] hits = new Collider[BufferSize];
+        private readonly ShipId[] shipIdBuffer = new ShipId[BufferSize];
 
         public ShipScanResult LastResult { get; private set; }
 
-        public ShipScanner(Transform origin, float scanRadius, ShipId selfId, IShipRegistry registry, int bufferSize = 32)
+        public ShipScanner(Transform origin, float scanRadius, ShipId selfId, IShipRegistry registry)
         {
+            this.origin = origin;
+            this.scanRadius = scanRadius;
             this.selfId = selfId;
             this.registry = registry;
-            sensor = new SphereSensor(origin, scanRadius, LayerIds.Mask(LayerIds.Ship), bufferSize);
-            shipIdBuffer = new ShipId[bufferSize];
-            LastResult = new ShipScanResult { shipIds = shipIdBuffer, count = 0 };
         }
 
-        public ShipScanResult Scan()
+        public void Scan()
         {
-            if (!selfId.IsValid || registry == null) { LastResult = ShipScanResult.Empty; return LastResult; }
-            var hitCount = sensor.Detect();
+            var hitCount = Physics.OverlapSphereNonAlloc(origin.position, scanRadius, hits, shipMask,
+                QueryTriggerInteraction.Ignore);
             var shipCount = 0;
-            for (var i = 0; i < hitCount && shipCount < shipIdBuffer.Length; i++)
+            for (var i = 0; i < hitCount; i++)
             {
-                var col = sensor.Buffer[i];
-                if (!col) continue;
-                if (!registry.TryGetShipId(col, out var id) || id == selfId) continue;
+                if (!registry.TryGetShipId(hits[i], out var id) || id == selfId) continue;
                 // One ship, several colliders; keep the first id.
-                var j = 0;
-                for (; j < shipCount; j++)
-                    if (shipIdBuffer[j] == id) break;
-                if (j < shipCount) continue;
-                shipIdBuffer[shipCount++] = id;
+                if (Array.IndexOf(shipIdBuffer, id, 0, shipCount) < 0) shipIdBuffer[shipCount++] = id;
             }
             LastResult = new ShipScanResult { shipIds = shipIdBuffer, count = shipCount };
-            return LastResult;
         }
     }
 }

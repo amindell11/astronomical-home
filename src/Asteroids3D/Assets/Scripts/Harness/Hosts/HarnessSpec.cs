@@ -8,7 +8,6 @@ using System.Text.RegularExpressions;
 using Combat.Weapons;
 using Ships;
 using Ships.Loadout;
-using AI.Pilots;
 using Harness.Probes;
 
 namespace Harness.Hosts
@@ -31,33 +30,12 @@ namespace Harness.Hosts
             enabled && (all || (episodes != null && Array.IndexOf(episodes, episode) >= 0));
     }
 
-    /// <summary>One block's opponent label: the matchup the block names, else the archetype's name.</summary>
-    public struct OpponentSpec
-    {
-        public OpponentArchetype archetype;
-        public string labelOverride;
-
-        public string Label => !string.IsNullOrEmpty(labelOverride) ? labelOverride : archetype.ToString();
-    }
-
-    /// <summary>One selected probe with its parsed params — parallel key/value arrays because Dictionary is not Unity-serializable.</summary>
     [Serializable]
     public struct ProbeSpec
     {
         public string name;
-        public string[] keys;
-        public float[] values;
 
-        public static ProbeSpec Named(string name) =>
-            new() { name = name, keys = Array.Empty<string>(), values = Array.Empty<float>() };
-
-        internal IReadOnlyDictionary<string, float> ToParameters()
-        {
-            if (keys == null || keys.Length == 0) return null;
-            var parameters = new Dictionary<string, float>(keys.Length);
-            for (var i = 0; i < keys.Length; i++) parameters[keys[i]] = values[i];
-            return parameters;
-        }
+        public static ProbeSpec Named(string name) => new() { name = name };
     }
 
     /// <summary>A harness run's fully-resolved configuration, parsed from the environment ONCE at the batch boundary — before play mode — so a malformed value fails there instead of inside a running episode loop. Carried into play mode as a serialized field on <see cref="HarnessHost"/>.</summary>
@@ -97,25 +75,26 @@ namespace Harness.Hosts
         /// <summary>Visuals and audio exist iff the session records plain footage — profile rule: GizmoCaptureProfiles.PresentationFor.</summary>
         public bool Presentation => record.enabled && GizmoCaptureProfiles.PresentationFor(gizmoProfile);
 
-        // Each retired name carries its replacement, or null when it was removed with no successor.
         private static readonly (string name, string replacement)[] RetiredNames =
         {
             ("RL_EVAL_SEEDS", "RL_HARNESS_SEEDS"),
             ("RL_EVAL_EPISODES_PER_SEED", "RL_HARNESS_EPISODES_PER_SEED"),
             ("RL_EVAL_PROBES", "RL_HARNESS_PROBES"),
             ("RL_EVAL_OUT_DIR", "RL_HARNESS_OUT_DIR"),
-            ("RL_HARNESS_PAINTERS", null),
         };
 
-        // The trained-agent lanes' variables: a stale script setting one must not run a matrix in its place.
-        private static readonly string[] RemovedWithRl =
+        // A stale script setting one of these must not run a matrix in its place.
+        private static readonly string[] RemovedNames =
         {
             "RL_EVAL_ONNX", "RL_EVAL_DENSITY", "RL_EVAL_OPPONENT",
             "RL_HARNESS_ONNX", "RL_HARNESS_OPPONENT", "RL_HARNESS_DENSITY", "RL_HARNESS_BUNDLE",
-            "RL_HARNESS_SENTENCE", "RL_HARNESS_DUEL",
+            "RL_HARNESS_SENTENCE", "RL_HARNESS_DUEL", "RL_HARNESS_PAINTERS",
         };
 
-        private static readonly string[] RemovedLanes = { "eval", "capture", "sentence", "duel" };
+        private static readonly string[] RosterOnlyNames =
+        {
+            "RL_HARNESS_MATRIX_KITS", "RL_HARNESS_MATRIX_ENEMIES", "RL_HARNESS_MATRIX_REFERENCE_BREAKOFF",
+        };
 
         // Graphics detection is injected for tests.
         public static HarnessSpec Parse(Func<string, string> getEnv, Func<IReadOnlyList<WeaponComponent>> catalogWeapons,
@@ -130,23 +109,18 @@ namespace Harness.Hosts
             var matrixKits = getEnv("RL_HARNESS_MATRIX_KITS");
             var matrixEnemies = getEnv("RL_HARNESS_MATRIX_ENEMIES");
             var matrixBreakOff = getEnv("RL_HARNESS_MATRIX_REFERENCE_BREAKOFF");
-            var rosterMatrix = matrixReference != null || matrixRoster != null;
-            if (rosterMatrix && matrix != null)
+            if (matrix != null
+                    ? matrixReference != null || matrixRoster != null
+                    : matrixReference == null || matrixRoster == null)
                 throw new ArgumentException(
-                    $"{(matrixReference != null ? "RL_HARNESS_MATRIX_REFERENCE" : "RL_HARNESS_MATRIX_ROSTER")} and RL_HARNESS_MATRIX select different matrix modes; set one.");
-            if (matrixKits != null)
-                ThrowIfMatrixKits(matrixKits, matrix, matrixReference, matrixRoster);
-            if (matrixEnemies != null)
-                ThrowIfRosterOnly("RL_HARNESS_MATRIX_ENEMIES", matrix, matrixReference, matrixRoster);
-            if (matrixBreakOff != null)
-                ThrowIfRosterOnly("RL_HARNESS_MATRIX_REFERENCE_BREAKOFF", matrix, matrixReference, matrixRoster);
-            if (matrix == null && !rosterMatrix)
+                    "The matrix lane needs either RL_HARNESS_MATRIX, or RL_HARNESS_MATRIX_REFERENCE with RL_HARNESS_MATRIX_ROSTER.");
+            if (matrix != null && Array.Find(RosterOnlyNames, name => getEnv(name) != null) is { } rosterOnly)
                 throw new ArgumentException(
-                    "The matrix lane needs RL_HARNESS_MATRIX, or RL_HARNESS_MATRIX_REFERENCE with RL_HARNESS_MATRIX_ROSTER.");
+                    $"{rosterOnly} is valid only with RL_HARNESS_MATRIX_REFERENCE and RL_HARNESS_MATRIX_ROSTER.");
             var spec = new HarnessSpec
             {
                 lane = lane,
-                episodesPerSeed = ParseEpisodes(getEnv("RL_HARNESS_EPISODES_PER_SEED")),
+                episodesPerSeed = ParseCount(getEnv, "RL_HARNESS_EPISODES_PER_SEED", DefaultEpisodesPerSeed),
                 probes = ParseProbes(getEnv("RL_HARNESS_PROBES")),
                 gizmoProfile = ParseGizmoProfile(getEnv("RL_HARNESS_GIZMOS")),
                 outDir = getEnv("RL_HARNESS_OUT_DIR"),
@@ -154,23 +128,24 @@ namespace Harness.Hosts
             spec.seeds = ParseSeeds(getEnv("RL_HARNESS_SEEDS"), out var tag);
             if (matrix != null)
             {
-                spec.matrixWeapons = ParseWeapons("RL_HARNESS_MATRIX", matrix, catalogWeapons());
+                spec.matrixWeapons = ParseWeapons(matrix, catalogWeapons());
                 spec.tag = "matrix-" + tag;
             }
             else
             {
-                if (matrixReference == null || matrixRoster == null)
-                    throw new ArgumentException(
-                        "RL_HARNESS_MATRIX_REFERENCE and RL_HARNESS_MATRIX_ROSTER select a roster matrix together; set both.");
+                if (matrixKits != null && !Matches(matrixKits, "off"))
+                    throw new ArgumentException($"RL_HARNESS_MATRIX_KITS='{matrixKits}' is not \"off\".");
                 var chassis = catalogChassis();
                 var pilots = catalogPilots();
                 var weapons = catalogWeapons();
                 var shields = catalogShields();
-                spec.matrixReference = ParseSide("RL_HARNESS_MATRIX_REFERENCE", matrixReference.Trim(),
-                    chassis, pilots, weapons, shields);
-                spec.matrixRoster = ParseRoster(matrixRoster, chassis, pilots, weapons, shields);
+                MatrixSide Side(string variable, string token) =>
+                    ParseSide(variable, token.Trim(), chassis, pilots, weapons, shields);
+                spec.matrixReference = Side("RL_HARNESS_MATRIX_REFERENCE", matrixReference);
+                spec.matrixRoster = ParseRoster(matrixRoster, Side);
                 spec.matrixKitsOff = matrixKits != null;
-                spec.matrixEnemies = matrixEnemies == null ? 1 : ParseMatrixEnemies(matrixEnemies);
+                spec.matrixEnemies = matrixEnemies == null
+                    ? 1 : ParseCount("RL_HARNESS_MATRIX_ENEMIES", matrixEnemies, max: 3);
                 spec.matrixReferenceBreakOffSet = matrixBreakOff != null;
                 if (spec.matrixReferenceBreakOffSet)
                     spec.matrixReferenceBreakOff = ParseBreakOff(matrixBreakOff);
@@ -183,16 +158,14 @@ namespace Harness.Hosts
                 if (spec.captureCommit == null || !Regex.IsMatch(spec.captureCommit, "^[0-9a-fA-F]{40}$"))
                     throw new ArgumentException("RL_HARNESS_CAPTURE_COMMIT must name the launcher's 40-character hexadecimal SHA when recording.");
             }
-            spec.ValidateCaptureSelector();
+            else if (spec.gizmoProfile != GizmoCaptureProfile.None)
+                throw new ArgumentException("RL_HARNESS_GIZMOS needs RL_HARNESS_RECORD to select filmed episodes.");
             return spec;
         }
 
         private static HarnessLane ParseLane(string value)
         {
             if (string.IsNullOrEmpty(value) || Matches(value, MatrixLaneToken)) return HarnessLane.Matrix;
-            if (RemovedLanes.Any(removed => Matches(value, removed)))
-                throw new ArgumentException(
-                    $"RL_HARNESS_LANE='{value}': that lane was removed with the RL training stack; only \"{MatrixLaneToken}\" remains.");
             throw new ArgumentException($"RL_HARNESS_LANE='{value}' is not \"{MatrixLaneToken}\".");
         }
 
@@ -204,13 +177,6 @@ namespace Harness.Hosts
             if (Matches(value, "everything")) return GizmoCaptureProfile.Everything;
             throw new ArgumentException(
                 $"RL_HARNESS_GIZMOS='{value}' is not a capture profile (steering, combat, everything).");
-        }
-
-        private void ValidateCaptureSelector()
-        {
-            if (gizmoProfile == GizmoCaptureProfile.None) return;
-            if (!record.enabled)
-                throw new ArgumentException("RL_HARNESS_GIZMOS needs RL_HARNESS_RECORD to select filmed episodes.");
         }
 
         private static RecordPlan ParseRecord(Func<string, string> getEnv, int episodesPerSeed,
@@ -230,7 +196,7 @@ namespace Harness.Hosts
             else plan.episodes = ParseRecordIndices(value, episodesPerSeed);
 
             ParseRecordSize(getEnv("RL_HARNESS_RECORD_SIZE"), ref plan);
-            plan.everyFixedSteps = ParseRecordEvery(getEnv("RL_HARNESS_RECORD_EVERY"));
+            plan.everyFixedSteps = ParseCount(getEnv, "RL_HARNESS_RECORD_EVERY", DefaultRecordEvery);
 
             // Offscreen capture needs a real camera render; -nographics leaves the device Null and would film nothing.
             if (!hasGraphicsDevice())
@@ -276,28 +242,31 @@ namespace Harness.Hosts
             plan.height = height;
         }
 
-        private static int ParseRecordEvery(string value)
+        private static int ParseCount(Func<string, string> getEnv, string variable, int fallback)
         {
-            if (string.IsNullOrEmpty(value)) return DefaultRecordEvery;
-            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var every) || every <= 0)
-                throw new ArgumentException($"RL_HARNESS_RECORD_EVERY='{value}' is not a positive step cadence.");
-            return every;
+            var value = getEnv(variable);
+            return string.IsNullOrEmpty(value) ? fallback : ParseCount(variable, value, int.MaxValue);
+        }
+
+        private static int ParseCount(string variable, string value, int max)
+        {
+            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
+                || count < 1 || count > max)
+                throw new ArgumentException($"{variable}='{value}' is not a whole number from 1 to {max}.");
+            return count;
         }
 
         /// <summary>Grammar: "all" (the item catalog's weapons, in catalog order) or comma-separated distinct catalog weapon names.</summary>
-        private static WeaponComponent[] ParseWeapons(string variable, string token,
-            IReadOnlyList<WeaponComponent> catalogWeapons)
+        private static WeaponComponent[] ParseWeapons(string token, IReadOnlyList<WeaponComponent> catalogWeapons)
         {
+            const string variable = "RL_HARNESS_MATRIX";
             if (Matches(token, "all")) return catalogWeapons.ToArray();
             var weapons = new List<WeaponComponent>();
             foreach (var raw in token.Split(','))
             {
                 var name = raw.Trim();
                 if (name.Length == 0) continue;
-                var weapon = catalogWeapons.FirstOrDefault(w => Matches(w.name, name));
-                if (!weapon)
-                    throw new ArgumentException(
-                        $"{variable}='{token}': '{name}' is not \"all\" or one of {string.Join(", ", catalogWeapons.Select(w => w.name))}.");
+                var weapon = ResolveNamed(variable, token, name, catalogWeapons);
                 if (weapons.Contains(weapon))
                     throw new ArgumentException($"{variable}='{token}': duplicate weapon '{name}'.");
                 weapons.Add(weapon);
@@ -355,9 +324,7 @@ namespace Harness.Hosts
             return value;
         }
 
-        private static MatrixSide[] ParseRoster(string token, IReadOnlyList<Ship> chassis,
-            IReadOnlyList<AIFlight> pilots, IReadOnlyList<WeaponComponent> weapons,
-            IReadOnlyList<ShieldModule> shields)
+        private static MatrixSide[] ParseRoster(string token, Func<string, string, MatrixSide> parseSide)
         {
             const string variable = "RL_HARNESS_MATRIX_ROSTER";
             var sides = new List<MatrixSide>();
@@ -365,8 +332,8 @@ namespace Harness.Hosts
             {
                 var piece = raw.Trim();
                 if (piece.Length == 0) continue;
-                var side = ParseSide(variable, piece, chassis, pilots, weapons, shields);
-                if (sides.Exists(existing => SameSide(existing, side)))
+                var side = parseSide(variable, piece);
+                if (sides.Contains(side))
                     throw new ArgumentException($"{variable}='{token}': duplicate side '{piece}'.");
                 sides.Add(side);
             }
@@ -386,37 +353,6 @@ namespace Harness.Hosts
             return found;
         }
 
-        private static bool SameSide(MatrixSide a, MatrixSide b) =>
-            a.chassis == b.chassis && a.pilot == b.pilot && a.weapon == b.weapon && a.shield == b.shield
-            && a.shieldNumbers == b.shieldNumbers && a.shieldCapacity == b.shieldCapacity
-            && a.shieldDelay == b.shieldDelay && a.shieldRate == b.shieldRate;
-
-        private static void ThrowIfMatrixKits(string value, string matrix, string reference, string roster)
-        {
-            const string which = "RL_HARNESS_MATRIX_KITS";
-            if (!Matches(value, "off"))
-                throw new ArgumentException($"{which}='{value}' is not \"off\".");
-            ThrowIfRosterOnly(which, matrix, reference, roster);
-        }
-
-        private static void ThrowIfRosterOnly(string which, string matrix, string reference, string roster)
-        {
-            if (matrix != null)
-                throw new ArgumentException($"{which} and RL_HARNESS_MATRIX select different matrix modes; set one.");
-            if (reference == null || roster == null)
-                throw new ArgumentException(
-                    $"{which} is valid only with RL_HARNESS_MATRIX_REFERENCE and RL_HARNESS_MATRIX_ROSTER.");
-        }
-
-        private static int ParseMatrixEnemies(string value)
-        {
-            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
-                || count < 1 || count > 3)
-                throw new ArgumentException(
-                    $"RL_HARNESS_MATRIX_ENEMIES='{value}' is not an integer from 1 to 3.");
-            return count;
-        }
-
         private static float ParseBreakOff(string value)
         {
             if (!float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
@@ -426,27 +362,14 @@ namespace Harness.Hosts
             return number;
         }
 
-        // A stale script setting a retired name would otherwise silently reshape the session.
         private static void ThrowOnRetiredNames(Func<string, string> getEnv)
         {
             foreach (var (name, replacement) in RetiredNames)
                 if (getEnv(name) != null)
-                    throw new ArgumentException(replacement != null
-                        ? $"{name} is retired; set {replacement} instead."
-                        : $"{name} is retired and removed with no replacement.");
-            foreach (var name in RemovedWithRl)
+                    throw new ArgumentException($"{name} is retired; set {replacement} instead.");
+            foreach (var name in RemovedNames)
                 if (getEnv(name) != null)
-                    throw new ArgumentException(
-                        $"{name} was removed with the RL training stack; only the matrix lane remains — unset it.");
-        }
-
-        private static int ParseEpisodes(string value)
-        {
-            if (string.IsNullOrEmpty(value)) return DefaultEpisodesPerSeed;
-            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var episodes)
-                || episodes < 1)
-                throw new ArgumentException($"RL_HARNESS_EPISODES_PER_SEED='{value}' is not a positive episode count.");
-            return episodes;
+                    throw new ArgumentException($"{name} was removed; only the matrix lane remains — unset it.");
         }
 
         private static int[] ParseSeeds(string selector, out string tag)
@@ -462,69 +385,22 @@ namespace Harness.Hosts
             }
         }
 
-        /// <summary>Grammar: comma-separated `name` or `name(key=value,…)` tokens — the split is paren-aware, so commas inside parens separate params, not probes. Unset selects the matrix probe.</summary>
+        /// <summary>Grammar: comma-separated probe names. Unset selects the matrix probe; "" selects none.</summary>
         private static ProbeSpec[] ParseProbes(string value)
         {
             if (value == null) return new[] { ProbeSpec.Named(MatrixProbe.ProbeName) };
             var entries = new List<ProbeSpec>();
-            var depth = 0;
-            var start = 0;
-            for (var i = 0; i <= value.Length; i++)
+            foreach (var raw in value.Split(',', StringSplitOptions.RemoveEmptyEntries))
             {
-                if (i < value.Length && value[i] == '(') depth++;
-                else if (i < value.Length && value[i] == ')' && --depth < 0)
-                    throw ProbeError(value, "unbalanced ')'");
-                if (i < value.Length && (value[i] != ',' || depth > 0)) continue;
-                if (i > start) AddProbeToken(entries, value.Substring(start, i - start));
-                start = i + 1;
+                var entry = ProbeSpec.Named(raw.Trim());
+                if (!HarnessProbes.IsRegistered(entry.name))
+                    throw new ArgumentException($"RL_HARNESS_PROBES='{value}': '{entry.name}' is not one of {HarnessProbes.RegisteredNames}.");
+                if (entries.Contains(entry))
+                    throw new ArgumentException($"RL_HARNESS_PROBES='{value}': duplicate probe '{entry.name}'.");
+                entries.Add(entry);
             }
-            if (depth != 0) throw ProbeError(value, "unbalanced '('");
             return entries.ToArray();
         }
-
-        private static void AddProbeToken(List<ProbeSpec> entries, string rawToken)
-        {
-            var entry = ParseProbeToken(rawToken);
-            foreach (var existing in entries)
-                if (existing.name == entry.name)
-                    throw ProbeError(rawToken, $"duplicate probe '{entry.name}'");
-            entries.Add(entry);
-        }
-
-        private static ProbeSpec ParseProbeToken(string rawToken)
-        {
-            var token = rawToken.Trim();
-            var open = token.IndexOf('(');
-            var name = (open < 0 ? token : token.Substring(0, open)).Trim();
-            if (!HarnessProbes.IsRegistered(name))
-                throw ProbeError(rawToken, $"registered probes: {HarnessProbes.RegisteredNames}");
-            if (open < 0) return ProbeSpec.Named(name);
-            if (token[token.Length - 1] != ')')
-                throw ProbeError(rawToken, "expected 'name(key=value,…)'");
-            var knownKeys = HarnessProbes.KnownKeys(name);
-            var keys = new List<string>();
-            var values = new List<float>();
-            foreach (var parameter in token.Substring(open + 1, token.Length - open - 2).Split(','))
-            {
-                var eq = parameter.IndexOf('=');
-                var key = (eq < 0 ? parameter : parameter.Substring(0, eq)).Trim();
-                if (eq < 0 || key.Length == 0)
-                    throw ProbeError(rawToken, "expected 'key=value'");
-                if (Array.IndexOf(knownKeys, key) < 0)
-                    throw ProbeError(rawToken, $"'{name}' takes "
-                        + (knownKeys.Length == 0 ? "no params" : $"keys: {string.Join(", ", knownKeys)}"));
-                var valueText = parameter.Substring(eq + 1).Trim();
-                if (!float.TryParse(valueText, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
-                    || !float.IsFinite(parsed))
-                    throw ProbeError(rawToken, $"'{key}={valueText}' is not a finite number");
-                keys.Add(key);
-                values.Add(parsed);
-            }
-            return new ProbeSpec { name = name, keys = keys.ToArray(), values = values.ToArray() };
-        }
-
-        private static ArgumentException ProbeError(string token, string reason) =>
-            new($"RL_HARNESS_PROBES token '{token.Trim()}': {reason}.");
 
         private static bool Matches(string token, string keyword) =>
             string.Equals(token, keyword, StringComparison.OrdinalIgnoreCase);

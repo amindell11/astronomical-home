@@ -40,10 +40,7 @@ namespace Game.Runs
             Last = last;
         }
 
-        public static PastRuns Read(string path)
-        {
-            return FromRuns(Scoreboard.ReadRuns(path));
-        }
+        public static PastRuns Read(string path) => FromRuns(Scoreboard.ReadRuns(path));
 
         internal static PastRuns FromRuns(List<(RunRecord Record, Scoreboard.Row Row)> runs)
         {

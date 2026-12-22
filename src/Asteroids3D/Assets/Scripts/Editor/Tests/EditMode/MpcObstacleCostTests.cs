@@ -43,7 +43,7 @@ namespace Tests.EditMode
             try
             {
                 for (var i = 0; i < positions.Length; i++)
-                    obstacles[i] = new ObstacleData { position = positions[i], radius = radius, weight = 1f };
+                    obstacles[i] = new ObstacleData { position = positions[i], radius = radius };
                 assert(obstacles);
             }
             finally

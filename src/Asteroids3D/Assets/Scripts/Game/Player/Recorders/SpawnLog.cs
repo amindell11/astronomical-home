@@ -92,8 +92,6 @@ namespace Game.Player.Recorders
             public string FactionId;
         }
 
-        private const string CloneSuffix = "(Clone)";
-
         private readonly List<Spawn> spawns = new();
         private int sectorStart;
         private IUnitService units;
@@ -155,27 +153,12 @@ namespace Game.Player.Recorders
             return kills;
         }
 
-        public int KillsSinceSectorStart()
-        {
-            var kills = 0;
-            for (var i = sectorStart; i < spawns.Count; i++)
-                if (spawns[i].KilledByPlayer) kills++;
-            return kills;
-        }
+        public int KillsSinceSectorStart() => KilledShips(currentSector: true).Count;
 
-        public bool EliteMet(int sectorIndex)
-        {
-            foreach (var spawn in spawns)
-                if (spawn.Elite && spawn.SectorIndex == sectorIndex) return true;
-            return false;
-        }
+        public bool EliteMet(int sectorIndex) => spawns.Exists(s => s.Elite && s.SectorIndex == sectorIndex);
 
-        public bool EliteBeaten(int sectorIndex)
-        {
-            foreach (var spawn in spawns)
-                if (spawn.Elite && spawn.SectorIndex == sectorIndex && spawn.KilledByPlayer) return true;
-            return false;
-        }
+        public bool EliteBeaten(int sectorIndex) =>
+            spawns.Exists(s => s.Elite && s.SectorIndex == sectorIndex && s.KilledByPlayer);
 
         public bool IsElite(ShipId ship) => spawns.FindLast(s => s.Id == ship) is { Elite: true };
 
@@ -278,7 +261,6 @@ namespace Game.Player.Recorders
 
         private void OnDeath(ShipId victim, DamageInfo killingBlow) => MarkDead(victim, killingBlow, Time.time);
 
-        internal static string NameOf(Object part) =>
-            part ? part.name.Replace(CloneSuffix, string.Empty) : string.Empty;
+        internal static string NameOf(Object part) => part ? StatHash.AssetName(part) : string.Empty;
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Ships;
 using Substrate;
 using Substrate.Services.Projectiles;
@@ -30,9 +31,7 @@ namespace Capture.Views
             foreach (var subject in subjects)
                 if (!subject) throw new ArgumentException("Diagnostic view received a missing subject.");
             positions = new Vector2[subjects.Count];
-            BuildSelection();
-            select(appliedSelection, subjects[0].gameObject);
-            FrameCamera();
+            LateUpdate();
         }
 
         private void Awake()
@@ -69,8 +68,7 @@ namespace Capture.Views
             foreach (var subject in subjects) AddHierarchy(subject.transform);
             projectiles.ForEachLive(projectile => AddHierarchy(projectile.transform));
             selection.Sort((left, right) => left.GetInstanceID().CompareTo(right.GetInstanceID()));
-            if (SameSelection()) return;
-            appliedSelection = selection.ToArray();
+            if (!appliedSelection.SequenceEqual(selection)) appliedSelection = selection.ToArray();
         }
 
         private void AddHierarchy(Transform root)
@@ -78,14 +76,5 @@ namespace Capture.Views
             selection.Add(root.gameObject);
             for (var i = 0; i < root.childCount; i++) AddHierarchy(root.GetChild(i));
         }
-
-        private bool SameSelection()
-        {
-            if (appliedSelection.Length != selection.Count) return false;
-            for (var i = 0; i < appliedSelection.Length; i++)
-                if (appliedSelection[i] != selection[i]) return false;
-            return true;
-        }
-
     }
 }

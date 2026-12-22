@@ -44,7 +44,7 @@ namespace Tests.EditMode.Harness
             "RL_HARNESS_MATRIX_ROSTER", "vanguard:aggressorpilot:lasers",
         }.Concat(keyValuePairs).ToArray());
 
-        private static string Label(HarnessSpec spec) => MatrixLane.RosterBlockLabel(spec.matrixReference,
+        private static string Label(HarnessSpec spec) => MatrixLane.Block(spec.matrixReference,
             spec.matrixRoster[0], spec.matrixKitsOff, spec.matrixEnemies, spec.matrixReferenceBreakOffSet,
             spec.matrixReferenceBreakOff);
 

@@ -16,22 +16,13 @@ namespace Combat.Projectiles.Visual
             missile = GetComponent<Missile>();
         }
 
-        private void OnEnable()
-        {
-            missile.OnDetonated += HandleDetonated;
-        }
+        private void OnEnable() => missile.OnDetonated += HandleDetonated;
 
-        private void OnDisable()
-        {
-            missile.OnDetonated -= HandleDetonated;
-        }
+        private void OnDisable() => missile.OnDetonated -= HandleDetonated;
 
         public void ApplyPresentation(bool visible) => enabled = visible;
 
-        private void HandleDetonated(Vector3 position)
-        {
-            if (!explosionPrefab) return;
+        private void HandleDetonated(Vector3 position) =>
             SimplePool<PooledVFX>.Get(explosionPrefab, position, Quaternion.identity);
-        }
     }
 }

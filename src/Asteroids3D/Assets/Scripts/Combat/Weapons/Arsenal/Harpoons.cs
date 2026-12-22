@@ -225,9 +225,9 @@ namespace Combat.Weapons.Arsenal
         public event Action PinFormed;
 
         public HarpoonMode Mode => mode;
-        public HarpoonMode EffectiveMode => anchorPin && Behaviours.Holds(anchorPin) ? HarpoonMode.Pin : mode;
-        private bool HoldsBoulderSling => boulderSling && Behaviours.Holds(boulderSling);
-        public bool HoldsCableScythe => cableScythe && Behaviours.Holds(cableScythe);
+        public HarpoonMode EffectiveMode => Behaviours.Holds(anchorPin) ? HarpoonMode.Pin : mode;
+        private bool HoldsBoulderSling => Behaviours.Holds(boulderSling);
+        public bool HoldsCableScythe => Behaviours.Holds(cableScythe);
         public bool ScytheActive => HoldsCableScythe && tether != null;
         public Rounds Rounds => rounds;
         public Tether Tether => tether;
@@ -238,7 +238,7 @@ namespace Combat.Weapons.Arsenal
         public override bool IsOrdnance => true;
         public override bool AutoFire => false;
         public override bool Supports(WeaponModField field) => field != WeaponModField.Damage && base.Supports(field);
-        public override float ProjectileSpeed => projectilePrefab ? projectilePrefab.LaunchSpeed : 0f;
+        public override float ProjectileSpeed => projectilePrefab.LaunchSpeed;
         public override float FireRange => fireDistance;
         internal Harpoon ProjectilePrefab => projectilePrefab;
         internal float YankDelaySeconds => yankDelaySeconds;
@@ -248,22 +248,12 @@ namespace Combat.Weapons.Arsenal
         internal float TrawlThrowSpeed => trawlThrowSpeed;
         internal float TrawlThrowMaxImpulse => trawlThrowMaxImpulse;
         internal float TrawlThrowEnginesOutSeconds => trawlThrowEnginesOutSeconds;
-        internal float FireAngleTolerance => fireAngleTolerance;
+        internal override float FireAngleTolerance => fireAngleTolerance;
         internal Cooldown CooldownCondition => cooldown;
-
-        public override bool InEnvelope(in TargetingContext context) =>
-            context.Within(fireDistance, fireAngleTolerance);
 
         // False while a shot is busy, so the gunner's press edge re-arms.
         public override bool HoldTrigger(TargetingContext context) =>
             CanFire() && !inFlight && pendingYank == null && tether == null && InEnvelope(in context);
-
-        protected override void Awake()
-        {
-            base.Awake();
-            if (!rounds) rounds = GetComponent<Rounds>();
-            if (!cooldown) cooldown = GetComponent<Cooldown>();
-        }
 
         public override void HandleTrigger(in WeaponCommand cmd, IProjectileService projectiles)
         {
@@ -274,7 +264,6 @@ namespace Combat.Weapons.Arsenal
             {
                 case HarpoonMode.Yank:
                     if (inFlight || pendingYank != null) return;
-                    Fire(cmd.targetPoint, projectiles);
                     break;
                 case HarpoonMode.Trawl:
                     if (tether != null)
@@ -283,7 +272,6 @@ namespace Combat.Weapons.Arsenal
                         return;
                     }
                     if (inFlight || pendingYank != null) return;
-                    Fire(cmd.targetPoint, projectiles);
                     break;
                 case HarpoonMode.Whip:
                     if (tether != null)
@@ -292,41 +280,34 @@ namespace Combat.Weapons.Arsenal
                         return;
                     }
                     if (inFlight) return;
-                    Fire(cmd.targetPoint, projectiles);
                     break;
                 case HarpoonMode.Pin:
                     if (inFlight) return;
-                    if (pinAnchor != null)
+                    if (pinAnchor == null) break;
+                    if (pinAnchor.Target.Alive)
                     {
-                        if (!pinAnchor.Target.Alive)
-                            pinAnchor = null;
-                        else
-                        {
-                            FireFreeAnchorShot(cmd.targetPoint, projectiles);
-                            return;
-                        }
+                        FireFreeAnchorShot(cmd.targetPoint, projectiles);
+                        return;
                     }
-                    Fire(cmd.targetPoint, projectiles);
+                    pinAnchor = null;
                     break;
             }
+            Fire(cmd.targetPoint, projectiles);
         }
 
         public override ProjectileBase Fire(Vector3 targetPoint, IProjectileService projectiles)
         {
-            if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
-            if (!TrySpendFireConditions()) return null;
-            var harpoon = Launch(Muzzles[0], targetPoint, projectiles, AimYawDegrees(targetPoint));
-            if (!harpoon) return null;
-            InvokeOnFire();
-            Track(harpoon);
+            var harpoon = (Harpoon)base.Fire(targetPoint, projectiles);
+            if (harpoon) Track(harpoon, freePin: false);
             return harpoon;
         }
 
+        protected override ProjectileBase Shoot(Vector3 targetPoint, IProjectileService projectiles, float damageMultiplier) =>
+            Launch(Muzzles[0], targetPoint, projectiles, AimYawDegrees(targetPoint), damageMultiplier);
+
         private void FireFreeAnchorShot(Vector3 targetPoint, IProjectileService projectiles)
         {
-            if (projectiles == null) throw new ArgumentNullException(nameof(projectiles));
-            var harpoon = Launch(Muzzles[0], targetPoint, projectiles, AimYawDegrees(targetPoint));
-            if (!harpoon) return;
+            var harpoon = (Harpoon)Shoot(targetPoint, projectiles, 1f);
             InvokeOnFire();
             Track(harpoon, freePin: true);
         }
@@ -346,64 +327,52 @@ namespace Combat.Weapons.Arsenal
             switch (EffectiveMode)
             {
                 case HarpoonMode.Yank:
-                {
-                    var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
-                    pendingYank = new PendingAnchor(target, target.Body.transform.InverseTransformPoint(point), yankDelaySeconds,
-                        Vector3.Distance(from, target.CenterOfMass));
+                    PlantYank(target, point);
                     break;
-                }
                 case HarpoonMode.Trawl:
-                {
-                    var grabRock = target.IsAsteroid && !target.Body.isKinematic && HoldsBoulderSling;
-                    if (target.IsAsteroid && !grabRock && HoldsCableScythe)
-                        Retether(new Tether(new HookTarget(shooter.Body, null, shooter as Ship),
-                            shooter.Body.worldCenterOfMass, true, target, point, false, WhipSpec));
-                    else if (target.IsAsteroid && !grabRock)
-                    {
-                        var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
-                        pendingYank = new PendingAnchor(target, target.Body.transform.InverseTransformPoint(point), yankDelaySeconds,
-                            Vector3.Distance(from, target.CenterOfMass));
-                    }
+                    var anchorsRock = target.IsAsteroid && (target.Body.isKinematic || !HoldsBoulderSling);
+                    if (anchorsRock && HoldsCableScythe)
+                        RopeToShooter(target, point, false, WhipSpec);
+                    else if (anchorsRock)
+                        PlantYank(target, point);
                     else
                     {
-                        Retether(new Tether(new HookTarget(shooter.Body, null, shooter as Ship),
-                            shooter.Body.worldCenterOfMass, true, target, point, true, TrawlSpec));
+                        RopeToShooter(target, point, true, TrawlSpec);
                         MarkSlamAttribution(target.Ship);
                     }
                     break;
-                }
                 case HarpoonMode.Whip:
-                    var shooterTarget = new HookTarget(shooter.Body, null, shooter as Ship);
-                    Retether(new Tether(shooterTarget, shooter.Body.worldCenterOfMass, true, target, point, false, WhipSpec));
+                    RopeToShooter(target, point, false, WhipSpec);
                     MarkSlamVulnerable(target.Ship);
                     break;
                 case HarpoonMode.Pin:
                     var anchorLive = pinAnchor != null && pinAnchor.Target.Alive;
-                    if (!anchorLive)
+                    if (!anchorLive && inFlightFreePin) return;
+                    // Same body keeps the anchor; a second body is what gets roped.
+                    if (!anchorLive || pinAnchor.Target.Body == target.Body)
                     {
-                        if (inFlightFreePin) return;
-                        pinAnchor = new PendingAnchor(target, target.Body.transform.InverseTransformPoint(point), pinWindowSeconds, 0f);
+                        pinAnchor = new PendingAnchor(target, point, pinWindowSeconds, 0f);
+                        return;
                     }
-                    else if (pinAnchor.Target.Body == target.Body)
-                    {
-                        // Same body keeps the anchor; a second body is what gets roped.
-                        pinAnchor = new PendingAnchor(target, target.Body.transform.InverseTransformPoint(point), pinWindowSeconds, 0f);
-                    }
-                    else
-                    {
-                        Retether(new Tether(pinAnchor.Target, pinAnchor.WorldPoint, false, target, point, false, PinSpec));
-                        MarkSlamVulnerable(pinAnchor.Target.Ship);
-                        MarkSlamVulnerable(target.Ship);
-                        pinAnchor = null;
-                        PinFormed?.Invoke();
-                    }
+                    Retether(new Tether(pinAnchor.Target, pinAnchor.WorldPoint, false, target, point, false, PinSpec));
+                    MarkSlamVulnerable(pinAnchor.Target.Ship);
+                    MarkSlamVulnerable(target.Ship);
+                    pinAnchor = null;
+                    PinFormed?.Invoke();
                     break;
             }
         }
 
+        private void PlantYank(HookTarget target, Vector3 point) =>
+            pendingYank = new PendingAnchor(target, point, yankDelaySeconds,
+                Vector3.Distance(GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass), target.CenterOfMass));
+
+        private void RopeToShooter(HookTarget target, Vector3 point, bool pullTargetCentre, in TetherSpec spec) =>
+            Retether(new Tether(new HookTarget(shooter.Body, null, shooter as Ship),
+                shooter.Body.worldCenterOfMass, true, target, point, pullTargetCentre, spec));
+
         private void ReleaseWhip()
         {
-            if (tether == null) return;
             MarkSlamVulnerable(tether.EndB.Ship);
             if (tether.EndA.Alive && tether.EndB.Alive && whipReleaseKick > 0f &&
                 tether.EndB.Body.mass <= tether.EndA.Body.mass * 2f)
@@ -419,129 +388,126 @@ namespace Combat.Weapons.Arsenal
 
         private void ReleaseTrawl(Vector3 targetPoint)
         {
-            if (tether == null) return;
-            if (!tether.EndB.IsAsteroid && HookedShipBlocks(tether.EndB.Ship))
+            var held = tether.EndB;
+            if (!HookedShipBlocks(held.Ship) && tether.EndA.Alive && held.Alive)
             {
-                Retether(null);
-                return;
-            }
-            if (tether.EndA.Alive && tether.EndB.Alive)
-            {
-                if (tether.EndB.IsAsteroid)
-                {
-                    if (HoldsBoulderSling && !tether.EndB.Body.isKinematic && boulderThrowSpeed > 0f)
-                    {
-                        var delta = TetherLaw.WebThrowVelocityChange(tether.EndB.CenterOfMass, tether.EndB.Body.linearVelocity,
-                            tether.EndA.CenterOfMass, targetPoint, boulderThrowSpeed, tether.EndB.Body.mass, boulderThrowMaxImpulse);
-                        if (delta.sqrMagnitude > 0f)
-                            tether.EndB.Body.AddForce(delta, ForceMode.VelocityChange);
-                        if (tether.EndB.Asteroid && shooter is Ship shooterShip && shooterShip && slamWindowSeconds > 0f)
-                            tether.EndB.Asteroid.MarkHarpoonThrown(shooterShip, slamWindowSeconds, slamDamageMultiplier);
-                    }
-                }
-                else if (trawlThrowSpeed > 0f)
-                {
-                    var delta = TetherLaw.WebThrowVelocityChange(tether.EndB.CenterOfMass, tether.EndB.Body.linearVelocity,
-                        tether.EndA.CenterOfMass, targetPoint, trawlThrowSpeed, tether.EndB.Body.mass, trawlThrowMaxImpulse);
-                    if (delta.sqrMagnitude > 0f)
-                        tether.EndB.Body.AddForce(delta, ForceMode.VelocityChange);
-                    MarkSlamAttribution(tether.EndB.Ship);
-                    if (tether.EndB.Ship && trawlThrowEnginesOutSeconds > 0f)
-                        tether.EndB.Ship.Status.Apply(StatusEffect.EnginesOut, trawlThrowEnginesOutSeconds);
-                }
+                if (!held.IsAsteroid) ThrowShip(held, targetPoint);
+                else if (CanThrowRock(held)) ThrowRock(held, targetPoint);
             }
             Retether(null);
+        }
+
+        private void ThrowShip(HookTarget held, Vector3 targetPoint)
+        {
+            if (trawlThrowSpeed <= 0f) return;
+            Throw(held, targetPoint, trawlThrowSpeed, trawlThrowMaxImpulse);
+            MarkSlamAttribution(held.Ship);
+            if (held.Ship && trawlThrowEnginesOutSeconds > 0f)
+                held.Ship.Status.Apply(StatusEffect.EnginesOut, trawlThrowEnginesOutSeconds);
+        }
+
+        private bool CanThrowRock(HookTarget held) =>
+            HoldsBoulderSling && !held.Body.isKinematic && boulderThrowSpeed > 0f;
+
+        private void ThrowRock(HookTarget held, Vector3 targetPoint)
+        {
+            Throw(held, targetPoint, boulderThrowSpeed, boulderThrowMaxImpulse);
+            var shooterShip = shooter as Ship;
+            if (held.Asteroid && shooterShip && slamWindowSeconds > 0f)
+                held.Asteroid.MarkHarpoonThrown(shooterShip, slamWindowSeconds, slamDamageMultiplier);
+        }
+
+        private void Throw(HookTarget held, Vector3 targetPoint, float speed, float maxImpulse)
+        {
+            var delta = TetherLaw.WebThrowVelocityChange(held.CenterOfMass, held.Body.linearVelocity,
+                tether.EndA.CenterOfMass, targetPoint, speed, held.Body.mass, maxImpulse);
+            if (delta.sqrMagnitude > 0f)
+                held.Body.AddForce(delta, ForceMode.VelocityChange);
         }
 
         private void FixedUpdate()
         {
             var dt = Time.fixedDeltaTime;
-            if (pendingYank != null)
+            if (pendingYank != null) StepYank(dt);
+            if (pinAnchor != null) StepPinAnchor(dt);
+            if (tether != null) StepTether(dt);
+        }
+
+        private void StepYank(float dt)
+        {
+            var target = pendingYank.Target;
+            if (!shooter.Body || !target.Alive || HookedShipBlocks(target.Ship))
             {
-                if (shooter == null || !shooter.Body || !pendingYank.Target.Alive || HookedShipBlocks(pendingYank.Target.Ship))
-                    pendingYank = null;
-                else
-                {
-                    var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
-                    var to = pendingYank.Target.CenterOfMass;
-                    var dist = Vector3.Distance(from, to);
-                    if (TetherLaw.Overloaded(dist, pendingYank.InitialDistance, yankMaxStretch))
-                        pendingYank = null;
-                    else
-                    {
-                        pendingYank.Remaining -= dt;
-                        if (pendingYank.Remaining <= 0f)
-                        {
-                            if (pendingYank.Target.IsAsteroid)
-                            {
-                                var dir = TetherLaw.SlingshotDirection(from, shooter.Body.linearVelocity, to,
-                                    pendingYank.WorldPoint, pendingYank.Target.Radius, yankRockClearance);
-                                if (dir.sqrMagnitude > 1e-6f)
-                                {
-                                    shooter.Body.AddForce(dir * yankImpulse, ForceMode.Impulse);
-                                    pendingYank.Target.Body.AddForce(-dir * yankImpulse, ForceMode.Impulse);
-                                }
-                            }
-                            else
-                            {
-                                var offset = to - from;
-                                if (offset.sqrMagnitude > 1e-6f)
-                                {
-                                    var dir = offset.normalized;
-                                    shooter.Body.AddForce(dir * yankImpulse, ForceMode.Impulse);
-                                    pendingYank.Target.Body.AddForce(-dir * yankImpulse, ForceMode.Impulse);
-                                }
-                                MarkSlamAttribution(pendingYank.Target.Ship);
-                                if (pendingYank.Target.Ship && yankEnginesOutSeconds > 0f)
-                                    pendingYank.Target.Ship.Status.Apply(StatusEffect.EnginesOut, yankEnginesOutSeconds);
-                            }
-                            pendingYank = null;
-                            YankCompleted?.Invoke();
-                        }
-                    }
-                }
+                pendingYank = null;
+                return;
+            }
+            var from = GamePlane.WorldPointOnPlane(shooter.Body.worldCenterOfMass);
+            var to = target.CenterOfMass;
+            if (TetherLaw.Overloaded(Vector3.Distance(from, to), pendingYank.InitialDistance, yankMaxStretch))
+            {
+                pendingYank = null;
+                return;
+            }
+            pendingYank.Remaining -= dt;
+            if (pendingYank.Remaining > 0f) return;
+
+            var offset = to - from;
+            var dir = target.IsAsteroid
+                ? TetherLaw.SlingshotDirection(from, shooter.Body.linearVelocity, to, pendingYank.WorldPoint, target.Radius,
+                    yankRockClearance)
+                : offset.sqrMagnitude > 1e-6f ? offset.normalized : Vector3.zero;
+            if (dir.sqrMagnitude > 1e-6f)
+            {
+                shooter.Body.AddForce(dir * yankImpulse, ForceMode.Impulse);
+                target.Body.AddForce(-dir * yankImpulse, ForceMode.Impulse);
+            }
+            MarkSlamAttribution(target.Ship);
+            if (target.Ship && yankEnginesOutSeconds > 0f)
+                target.Ship.Status.Apply(StatusEffect.EnginesOut, yankEnginesOutSeconds);
+            pendingYank = null;
+            YankCompleted?.Invoke();
+        }
+
+        private void StepPinAnchor(float dt)
+        {
+            pinAnchor.Remaining -= dt;
+            if (pinAnchor.Remaining <= 0f || !pinAnchor.Target.Alive
+                || (pinMaxAnchorRange > 0f && Vector3.Distance(FireOrigin, pinAnchor.WorldPoint) > pinMaxAnchorRange))
+                pinAnchor = null;
+        }
+
+        private void StepTether(float dt)
+        {
+            if (TetheredTargetBlocks())
+            {
+                Retether(null);
+                return;
+            }
+            var targetShip = tether.EndB.Ship;
+            switch (EffectiveMode)
+            {
+                case HarpoonMode.Whip:
+                    MarkSlamVulnerable(targetShip);
+                    break;
+                case HarpoonMode.Pin:
+                    MarkSlamVulnerable(tether.EndA.Ship);
+                    MarkSlamVulnerable(targetShip);
+                    break;
+                case HarpoonMode.Trawl:
+                    MarkSlamAttribution(targetShip);
+                    if (targetShip && trawlThrustScale < 1f)
+                        targetShip.Status.ApplyThrustDrag(trawlThrustScale, dt * 2f);
+                    break;
             }
 
-            if (pinAnchor != null)
-            {
-                pinAnchor.Remaining -= dt;
-                if (pinAnchor.Remaining <= 0f || !pinAnchor.Target.Alive
-                    || (pinMaxAnchorRange > 0f && Vector3.Distance(FireOrigin, pinAnchor.WorldPoint) > pinMaxAnchorRange))
-                    pinAnchor = null;
-            }
-
-            if (tether != null)
-            {
-                if (TetheredTargetBlocks())
-                    Retether(null);
-                else
-                {
-                    if (EffectiveMode == HarpoonMode.Whip)
-                        MarkSlamVulnerable(tether.EndB.Ship);
-                    else if (EffectiveMode == HarpoonMode.Pin)
-                    {
-                        MarkSlamVulnerable(tether.EndA.Ship);
-                        MarkSlamVulnerable(tether.EndB.Ship);
-                    }
-                    else if (EffectiveMode == HarpoonMode.Trawl)
-                    {
-                        var targetShip = tether.EndB.Ship;
-                        MarkSlamAttribution(targetShip);
-                        if (targetShip && trawlThrustScale < 1f)
-                            targetShip.Status.ApplyThrustDrag(trawlThrustScale, dt * 2f);
-                    }
-
-                    if (tether.Step(dt) != TetherEnd.None)
-                        Retether(null);
-                    else if (ScytheActive)
-                        SweepScythe(dt);
-                }
-            }
+            if (tether.Step(dt) != TetherEnd.None)
+                Retether(null);
+            else if (HoldsCableScythe)
+                SweepScythe(dt);
         }
 
         private void SweepScythe(float dt)
         {
-            if (shooter == null || !shooter.Body) return;
             var shooterShip = shooter as Ship;
             var count = Physics.OverlapCapsuleNonAlloc(tether.PointA, tether.PointB, scytheHalfWidth, scytheBuffer,
                 LayerIds.Mask(LayerIds.Ship, LayerIds.Asteroid), QueryTriggerInteraction.Ignore);
@@ -554,16 +520,15 @@ namespace Combat.Weapons.Arsenal
                 if (!DamageableColliders.TryGet(collider, out var target) || !scytheStruck.Add(target)) continue;
                 var rock = target as Asteroids.AsteroidDamage;
                 var amount = scytheDps * dt;
+                var point = ClosestOnCable(GamePlane.WorldPointOnPlane(collider.bounds.center));
                 if (rock)
                     amount *= scytheAsteroidMultiplier;
                 else
                 {
                     var hull = target as Ships.Damage.DamageController;
-                    if (!hull || !hull.Ship || hull.Ship == shooterShip) continue;
-                    if (shooterShip && hull.Ship.teamNumber == shooterShip.teamNumber) continue;
-                    SliceEntry(hull, ClosestOnCable(GamePlane.WorldPointOnPlane(collider.bounds.center)), shooterShip);
+                    if (!hull || !IsFoe(hull.Ship)) continue;
+                    SliceEntry(hull, point, shooterShip);
                 }
-                var point = ClosestOnCable(GamePlane.WorldPointOnPlane(collider.bounds.center));
                 target.TakeDamage(new DamageInfo(amount, DamageKind.Laser, shooter.Id, 0f, Vector3.zero, point,
                     attacker: shooterShip));
             }
@@ -604,7 +569,7 @@ namespace Combat.Weapons.Arsenal
             if (EffectiveMode != HarpoonMode.Trawl || tether == null || !tether.EndA.Alive || !tether.EndB.Alive)
                 return false;
             var throwable = tether.EndB.IsAsteroid
-                ? HoldsBoulderSling && !tether.EndB.Body.isKinematic && boulderThrowSpeed > 0f
+                ? CanThrowRock(tether.EndB)
                 : trawlThrowSpeed > 0f;
             if (!throwable) return false;
             targetCenter = tether.EndB.CenterOfMass;
@@ -629,7 +594,7 @@ namespace Combat.Weapons.Arsenal
                 return false;
             aimOrigin = FireOrigin;
             aimPoint = lastAimPoint;
-            reach = projectilePrefab ? projectilePrefab.MaxDistance : fireDistance;
+            reach = projectilePrefab.MaxDistance;
             shooterBody = shooterShip.Body;
             return true;
         }
@@ -660,50 +625,36 @@ namespace Combat.Weapons.Arsenal
         public override void Reset()
         {
             base.Reset();
-            hasAimPoint = false;
             ClearState();
         }
 
-        private void OnDisable()
-        {
-            hasAimPoint = false;
-            ClearState();
-        }
+        private void OnDisable() => ClearState();
 
-        private void Track(Harpoon harpoon, bool freePin = false)
+        private void Track(Harpoon harpoon, bool freePin)
         {
-            if (inFlight)
-            {
-                inFlight.Hooked -= OnHooked;
-                inFlight.ReturnedToPool -= OnShotReturned;
-            }
+            Untrack();
             inFlight = harpoon;
             inFlightFreePin = freePin;
             harpoon.Hooked += OnHooked;
-            harpoon.ReturnedToPool += OnShotReturned;
+            harpoon.ReturnedToPool += Untrack;
         }
 
-        private void OnShotReturned()
+        private void Untrack()
         {
             if (!inFlight) return;
             inFlight.Hooked -= OnHooked;
-            inFlight.ReturnedToPool -= OnShotReturned;
+            inFlight.ReturnedToPool -= Untrack;
             inFlight = null;
             inFlightFreePin = false;
         }
 
         private void ClearState()
         {
-            if (inFlight)
-            {
-                var flying = inFlight;
-                flying.Hooked -= OnHooked;
-                flying.ReturnedToPool -= OnShotReturned;
-                inFlight = null;
-                if (flying.gameObject.activeSelf)
-                    flying.ReturnToPoolImmediate();
-            }
-            inFlightFreePin = false;
+            hasAimPoint = false;
+            var flying = inFlight;
+            Untrack();
+            if (flying && flying.gameObject.activeSelf)
+                flying.ReturnToPoolImmediate();
             Retether(null);
             scytheSlicedAt.Clear();
             pendingYank = null;
@@ -765,10 +716,10 @@ namespace Combat.Weapons.Arsenal
             private readonly Vector3 localPoint;
             public float Remaining;
 
-            public PendingAnchor(HookTarget target, Vector3 localPoint, float remaining, float initialDistance)
+            public PendingAnchor(HookTarget target, Vector3 worldPoint, float remaining, float initialDistance)
             {
                 Target = target;
-                this.localPoint = localPoint;
+                localPoint = target.Body.transform.InverseTransformPoint(worldPoint);
                 Remaining = remaining;
                 InitialDistance = initialDistance;
             }

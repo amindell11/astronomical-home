@@ -38,12 +38,7 @@ namespace Combat.Projectiles.Visual
             ring.widthMultiplier = 0.11f * Mathf.Lerp(1f, 1.8f, heavy) * Mathf.Lerp(0.3f, 1f, remaining);
             ring.startColor = ring.endColor = Color.Lerp(new Color(1f, 0.42f, 0.08f), new Color(1f, 0.82f, 0.4f), heavy)
                                               * new Color(1f, 1f, 1f, remaining);
-            for (var i = 0; i < ring.positionCount; i++)
-            {
-                var angle = 2f * Mathf.PI * i / ring.positionCount;
-                ring.SetPosition(i, transform.position - GamePlane.Normal * 0.08f +
-                    GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius));
-            }
+            ring.DrawCircle(transform.position - GamePlane.Normal * 0.08f, radius);
         }
     }
 }

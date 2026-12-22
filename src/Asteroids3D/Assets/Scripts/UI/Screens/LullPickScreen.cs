@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using Loot;
 using UI.Screens.Windows;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace UI.Screens
 {
@@ -19,9 +17,6 @@ namespace UI.Screens
         public const int MaxOffers = 3;
         public const int Skip = -1;
 
-        private static readonly string[] Keys = { "<Keyboard>/1", "<Keyboard>/2", "<Keyboard>/3" };
-        private static readonly string[] PadButtons =
-            { "<Gamepad>/buttonWest", "<Gamepad>/buttonNorth", "<Gamepad>/buttonEast" };
         private const float CardWidth = 333f;
         internal const float CardStagger = .3f;
         private const float CardHeight = 215f;
@@ -32,11 +27,9 @@ namespace UI.Screens
         private const float LandingY = 156f;
         private const float LandingHeight = 20f;
 
-        private readonly List<InputAction> actions = new();
         private readonly List<RectTransform> cardRects = new();
         private ScreenFonts fonts;
         private ScreenLayers layers;
-        private int offerCount;
 
         /// <summary>Null until answered; then the picked offer's index, or <see cref="Skip"/>.</summary>
         public int? Choice { get; private set; }
@@ -64,28 +57,20 @@ namespace UI.Screens
             var layers = ScreenLayers.Create(go, cameras);
             var screen = go.AddComponent<LullPickScreen>();
             screen.layers = layers;
-            screen.offerCount = offers.Count;
             screen.Build(offers, landing, landingIcon);
-            screen.BindKeys();
+            go.AddComponent<ScreenKeys>().ListenForPick(offers.Count, screen.Choose, () => screen.Choose(Skip));
             return screen;
         }
 
         /// <summary>Answers the screen with an offer's index or <see cref="Skip"/>; the first answer stands.</summary>
         public void Choose(int choice)
         {
-            if (choice != Skip && (choice < 0 || choice >= offerCount))
+            if (choice != Skip && (choice < 0 || choice >= cardRects.Count))
                 throw new ArgumentOutOfRangeException(nameof(choice), choice, "Not an offered card.");
-            if (Choice.HasValue) return;
-            Choice = choice;
+            Choice ??= choice;
         }
 
         private void Awake() => fonts = ScreenFonts.Load();
-
-        private void OnDestroy()
-        {
-            foreach (var action in actions) action.Dispose();
-            actions.Clear();
-        }
 
         private void Build(IReadOnlyList<LullMod> offers, Func<LullMod, string> landing,
             Func<LullMod, Sprite> landingIcon)
@@ -124,38 +109,14 @@ namespace UI.Screens
             var landingX = Inset;
             if (landingIcon)
             {
-                var icon = ScreenKit.Box(body, "LandingIcon", Inset,
-                        LandingY + (LandingHeight - IconSize) / 2f, IconSize, IconSize).gameObject
-                    .AddComponent<Image>();
-                icon.sprite = landingIcon;
-                icon.preserveAspect = true;
-                icon.color = WindowKit.Ink;
-                icon.raycastTarget = false;
+                WindowKit.Icon(body, "LandingIcon", Inset, LandingY + (LandingHeight - IconSize) / 2f, IconSize,
+                    landingIcon);
                 landingX += IconSize + 8f;
             }
             WindowKit.Captioned(body, "Landing", "ON", landing.ToUpperInvariant(), landingX, LandingY,
                 CardWidth - Inset - landingX, 16, fonts.Label);
             ScreenKit.Button((RectTransform)window.transform, () => Choose(index), WindowKit.Lit(layers, ScreenKit.Hover));
             window.Play(index * CardStagger);
-        }
-
-        private void BindKeys()
-        {
-            for (var i = 0; i < offerCount; i++)
-            {
-                var action = new InputAction($"Pick{i + 1}", InputActionType.Button, Keys[i]);
-                action.AddBinding(PadButtons[i]);
-                var index = i;
-                action.performed += _ => Choose(index);
-                action.Enable();
-                actions.Add(action);
-            }
-
-            var skip = new InputAction("Skip", InputActionType.Button, "<Keyboard>/escape");
-            skip.AddBinding("<Gamepad>/buttonSouth");
-            skip.performed += _ => Choose(Skip);
-            skip.Enable();
-            actions.Add(skip);
         }
     }
 }

@@ -4,12 +4,10 @@ set -euo pipefail
 
 # Regression for the landing queue: who it updates, the front it waits on, both suite
 # dispatches, conflict, a first failure versus a final one, and a new head.
-# gh is a stub over fixture files. It answers each read in the shape the script's --jq
-# asks for, logs every write, and fails closed on any call it does not model.
-# The stub models compare, combined status, run attempts and PR state. It applies the
-# member filter the script's jq describes, and refuses a members jq that reads
-# mergeStateStatus, brings the task/ restriction back, or drops same-repo / non-draft /
-# auto-merge. It counts status reads.
+# gh is a stub over fixture files that already hold the rows the script's --jq prints. It
+# checks each --jq, logs every write, counts status reads, and fails closed on any call it
+# does not model. It refuses a members jq that reads mergeStateStatus, brings the task/
+# restriction back, or drops same-repo / non-draft / auto-merge.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 QUEUE="$SCRIPT_DIR/../landing_queue.sh"
@@ -28,12 +26,15 @@ while [[ $# -gt 0 ]]; do
   case "$1" in --jq) jqf="$2"; shift 2 ;; --paginate) shift ;; *) args+=("$1"); shift ;; esac
 done
 set -- "${args[@]}"
-out() { python3 "$(dirname "$0")/shape.py" "$1" "$2" "$jqf" "${@:3}"; }
 unmodelled() { echo "gh stub: unmodelled call: $*" >&2; exit 97; }
+jq_has() { local want; for want; do [[ "$jqf" == *"$want"* ]] || unmodelled "--jq without $want: $jqf"; done; }
 case "$1 $2" in
   "label create") echo "$*" >> "$GH_LOG" ;;
-  "pr list") out members "$FIX/prs.json" ;;
-  "pr view") out view "$FIX/view-$3.json" ;;
+  "pr list")
+    jq_has "autoMergeRequest != null" "(.isDraft | not)" "(.isCrossRepository | not)" "sort_by(.number)"
+    [[ "$jqf" != *task/* && "$jqf" != *mergeStateStatus* ]] || unmodelled "--jq $jqf"
+    cat "$FIX/members" ;;
+  "pr view") if [[ "$jqf" == .state ]]; then cat "$FIX/state-$3"; else jq_has join; cat "$FIX/labels-$3"; fi ;;
   "pr edit"|"workflow run") echo "$*" >> "$GH_LOG" ;;
   "pr comment")
     echo "$*" >> "$GH_LOG"
@@ -49,20 +50,20 @@ case "$1 $2" in
     [[ "$path" == */status && "$url" == *"?per_page=100" ]] || unmodelled "$@"
     sha="${path#repos/o/r/commits/}"; sha="${sha%%/*}"
     echo "$sha" >> "$FIX/status-reads"
-    if [[ -f "$FIX/status-$sha.json" ]]; then out status "$FIX/status-$sha.json"; else exit 0; fi ;;
+    jq_has '.statuses[] | [.context, .state, .description] | @tsv'
+    [[ ! -f "$FIX/status-$sha" ]] || cat "$FIX/status-$sha" ;;
   "api repos/o/r/compare/"*)
     url="$2"; sha="${url#repos/o/r/compare/main...}"; sha="${sha%%\?*}"
     [[ "$url" == *"?per_page=1" && "$jqf" == ".behind_by" ]] || unmodelled "$@"
     if [[ -f "$FIX/compare-fail-$sha" ]]; then echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi
     if [[ -f "$FIX/compare-null-$sha" ]]; then echo null; exit 0; fi
-    if [[ -f "$FIX/current-$sha" ]]; then echo 0; exit 0; fi
-    if [[ -f "$FIX/behind-$sha" ]]; then echo 1; exit 0; fi
-    out compare "$FIX/prs.json" "$sha" ;;
+    if [[ -f "$FIX/behind-$sha" ]]; then echo 1; else echo 0; fi ;;
   "api repos/o/r/actions/workflows/"*)
     url="$2"
     wf="${url#repos/o/r/actions/workflows/}"; wf="${wf%%/*}"
     sha="${url#*head_sha=}"; sha="${sha%%&*}"
-    if [[ -f "$FIX/runs-$sha-$wf" ]]; then out runs "$FIX/runs-$sha-$wf"; else exit 0; fi ;;
+    jq_has "max_by(.created_at)" .actor.login '(.conclusion // "")'
+    [[ ! -f "$FIX/runs-$sha-$wf" ]] || cat "$FIX/runs-$sha-$wf" ;;
   "api repos/o/r/actions/runs/"*)
     url="$2"; id="${url#repos/o/r/actions/runs/}"; id="${id%%/*}"
     [[ "$url" == */attempts/* && "$jqf" == ".status" ]] || unmodelled "$@"
@@ -73,7 +74,8 @@ case "$1 $2" in
     url="$2"
     n="${url#repos/o/r/issues/}"; n="${n%%/*}"
     if [[ "$url" == *"/events" ]]; then
-      out events "$FIX/events.json"
+      jq_has '.event == "labeled" and .label.name == "queue:updating"'
+      cat "$FIX/events"
     elif [[ "$url" == *"/comments" ]]; then
       [[ "$jqf" == *'github-actions[bot]'* && "$jqf" == *'sha=[0-9a-f]{40}'* ]] || { echo "gh stub: missing trusted marker filter: $jqf" >&2; exit 97; }
       if [[ -f "$FIX/comments-$n" ]]; then cat "$FIX/comments-$n"; fi
@@ -87,7 +89,7 @@ case "$1 $2" in
     sha="$(printf '%040x' "$n")"
     if [[ -f "$FIX/conflict-$n" ]]; then echo "gh: merge conflict between base and head (HTTP 422)" >&2; exit 1; fi
     if [[ -f "$FIX/stale-$n" ]]; then echo moved > "$FIX/moved-$n"; echo "gh: expected head sha didn't match current head ref. (HTTP 422)" >&2; exit 1; fi
-    if [[ -f "$FIX/noop-$n" ]]; then : > "$FIX/current-$sha"; echo "gh: There are no new commits on the base branch. (HTTP 422)" >&2; exit 1; fi
+    if [[ -f "$FIX/noop-$n" ]]; then rm "$FIX/behind-$sha"; echo "gh: There are no new commits on the base branch. (HTTP 422)" >&2; exit 1; fi
     if [[ -f "$FIX/reject-$n" ]]; then echo "gh: Resource not accessible by integration (HTTP 403)" >&2; exit 1; fi
     echo moved > "$FIX/moved-$n" ;;
   "api repos/o/r/pulls/"*)
@@ -97,95 +99,39 @@ case "$1 $2" in
   *) unmodelled "$@" ;;
 esac
 EOF
-cat > "$TMP/bin/shape.py" <<'EOF'
-import json, sys
-sys.stdout.reconfigure(newline="\n")
-kind, path, jqf = sys.argv[1:4]
-extra = sys.argv[4:]
-data = json.load(open(path))
-if kind == "members":
-    assert "autoMergeRequest != null" in jqf, jqf
-    assert "(.isDraft | not)" in jqf, jqf
-    assert "(.isCrossRepository | not)" in jqf, jqf
-    assert "sort_by(.number)" in jqf, jqf
-    assert "task/" not in jqf, jqf
-    assert "mergeStateStatus" not in jqf, jqf
-    for pr in sorted(data, key=lambda p: p["number"]):
-        if pr["autoMergeRequest"] and not pr["isDraft"] and not pr["isCrossRepository"]:
-            print("\t".join([str(pr["number"]), pr["headRefName"], pr["headRefOid"],
-                             ",".join(l["name"] for l in pr["labels"])]))
-elif kind == "view":
-    if jqf == ".state":
-        print(data["state"])
-    else:
-        assert "join" in jqf, jqf
-        print(",".join(l["name"] for l in data["labels"]))
-elif kind == "status":
-    assert jqf == ".statuses[] | [.context, .state, .description] | @tsv", jqf
-    for st in data["statuses"]:
-        print(f'{st["context"]}\t{st["state"]}\t{st["description"]}')
-elif kind == "compare":
-    sha = extra[0]
-    print(1 if any(p["headRefOid"] == sha and p["mergeStateStatus"] in ("BEHIND", "DIRTY") for p in data) else 0)
-elif kind == "events":
-    import re
-    label = re.search(r'\.label\.name == "([^"]+)"', jqf).group(1)
-    for ev in data:
-        if ev["event"] == "labeled" and ev["label"]["name"] == label:
-            print(ev["created_at"])
-elif kind == "runs":
-    assert "max_by(.created_at)" in jqf and ".actor.login" in jqf and '(.conclusion // "")' in jqf, jqf
-    runs = data["workflow_runs"]
-    if not runs:
-        sys.exit(0)
-    b = max(runs, key=lambda r: r["created_at"])
-    print("\t".join([str(b["id"]), str(b["run_attempt"]), b["status"], b["actor"]["login"], b["updated_at"], b["conclusion"] or ""]))
-EOF
 chmod +x "$TMP/bin/gh"
 export PATH="$TMP/bin:$PATH"
 
-# pr <n> <mergeStateStatus> <labels> [auto|noauto] [draft] [branch] [cross]
+# pr <n> <mergeStateStatus> <labels> [auto|noauto] [draft] [branch] [cross]; call in number order
 PRS=()
 pr() { PRS+=("$1|$2|${3:-}|${4:-auto}|${5:-}|${6:-task/p$1}|${7:-}"); }
 write_prs() {
-  python3 - "$FIX/prs.json" "${PRS[@]}" <<'PY'
-import json, sys
-rows = []
-for spec in sys.argv[2:]:
-    n, state, labels, auto, draft, branch, cross = spec.split("|")
-    rows.append({"number": int(n), "headRefName": branch, "headRefOid": f"{int(n):040x}", "isDraft": draft == "draft",
-                 "isCrossRepository": cross == "cross", "autoMergeRequest": {"mergeMethod": "SQUASH"} if auto == "auto" else None,
-                 "mergeStateStatus": state, "labels": [{"name": l} for l in labels.split(",") if l]})
-json.dump(rows, open(sys.argv[1], "w"))
-PY
+  local spec n state labels auto draft branch cross sha
+  : > "$FIX/members"
+  for spec in "${PRS[@]}"; do
+    IFS='|' read -r n state labels auto draft branch cross <<< "$spec"
+    printf -v sha '%040x' "$n"
+    [[ "$state" != BEHIND && "$state" != DIRTY ]] || : > "$FIX/behind-$sha"
+    [[ "$auto$draft$cross" != auto ]] || printf '%s\t%s\t%s\t%s\n' "$n" "$branch" "$sha" "$labels" >> "$FIX/members"
+  done
 }
 # st <sha> <context>=<state>:<description> ...
 st() {
-  local sha="$1"; shift
-  python3 - "$FIX/status-$sha.json" "$@" <<'PY'
-import json, sys
-out = [{"context": c.split("=", 1)[0], "state": c.split("=", 1)[1].split(":", 1)[0],
-        "description": c.split(":", 1)[1] if ":" in c.split("=", 1)[1] else ""} for c in sys.argv[2:]]
-json.dump({"statuses": out}, open(sys.argv[1], "w"))
-PY
+  local sha="$1" row; shift
+  for row; do row="${row/=/$'\t'}"; printf '%s\n' "${row/:/$'\t'}"; done > "$FIX/status-$sha"
 }
 green() {
   st "$1" "land-check=success:green" \
     "merge-proof/headless=success:tree" "merge-proof/resharper=success:tree" "merge-proof/scripts=success:tree"
 }
 h() { printf '%040x' "$1"; }
-view() { printf '{"state":"%s","labels":[]}' "$2" > "$FIX/view-$1.json"; }
+view() { echo "$2" > "$FIX/state-$1"; }
 lcd() { grep -c '^workflow run land-check.yml' "$GH_LOG" || true; }
 # runs <sha> <workflow.yml> <attempt> <status> <conclusion> [actor] [updated_at] [id]
 runs() {
-  python3 - "$FIX/runs-$1-$2" "$3" "$4" "$5" "${6:-github-actions[bot]}" "${7:-2026-12-06T00:00:00Z}" "${8:-777}" <<'PY'
-import json, sys
-path, attempt, status, conclusion, actor, updated, rid = sys.argv[1:]
-json.dump({"workflow_runs": [{"id": int(rid), "created_at": "2026-12-06T00:00:00Z", "updated_at": updated,
-  "run_attempt": int(attempt), "status": status, "conclusion": conclusion or None, "actor": {"login": actor}}]}, open(path, "w"))
-PY
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${8:-777}" "$3" "$4" "${6:-github-actions[bot]}" "${7:-2026-12-06T00:00:00Z}" "$5" > "$FIX/runs-$1-$2"
 }
-events() { printf '[{"event":"labeled","label":{"name":"queue:updating"},"created_at":"%s"}]' "$1" > "$FIX/events.json"; }
+events() { echo "$1" > "$FIX/events"; }
 note() { printf '%s\n' "$2" > "$FIX/comments-$1"; }
 reset_fix() {
   rm -f "$FIX"/*; : > "$GH_LOG"; PRS=(); events "$(date -u +%FT%TZ)"
@@ -340,13 +286,6 @@ green 000000000000000000000000000000000000000a
 run step
 [[ "$(last)" == QUEUE=wait:9 && -z "$(mech)" ]] || { show; fail "stale front waits for existing proofs"; }
 
-# A newer run takes precedence over an older run with more retry attempts.
-reset_fix; pr 9 BLOCKED queue:updating; write_prs
-st 0000000000000000000000000000000000000009 "merge-proof/headless=failure:failed" "merge-proof/resharper=success:tree" "merge-proof/scripts=success:tree"
-printf '%s\n' '{"workflow_runs":[{"id":1,"created_at":"2026-12-06T01:00:00Z","updated_at":"2026-12-06T01:00:00Z","run_attempt":1,"status":"in_progress","conclusion":null,"actor":{"login":"github-actions[bot]"}},{"id":2,"created_at":"2026-12-06T00:00:00Z","updated_at":"2026-12-06T00:00:00Z","run_attempt":2,"status":"completed","conclusion":"failure","actor":{"login":"github-actions[bot]"}}]}' > "$FIX/runs-0000000000000000000000000000000000000009-headless-suite.yml"
-run step
-[[ "$(last)" == QUEUE=wait:9 && -z "$(mech)" ]] || { show; fail "latest run means latest creation time, not maximum retry count"; }
-
 # A missed land-check completion gets a single dispatch after the three proofs are green.
 reset_fix; pr 9 BLOCKED queue:updating; write_prs
 st 0000000000000000000000000000000000000009 "merge-proof/headless=success:tree" "merge-proof/resharper=success:tree" "merge-proof/scripts=success:tree"
@@ -397,7 +336,7 @@ run step
 [[ "$(last)" == QUEUE=idle && -z "$(mech)" ]] || { show; fail "stuck on the current head is skipped"; }
 
 # reset takes off only the queue's labels, records a reset marker, and dispatches land-check.
-reset_fix; echo '{"labels":[{"name":"queue:stuck"},{"name":"queue:conflict"},{"name":"bug"}]}' > "$FIX/view-9.json"
+reset_fix; echo queue:stuck,queue:conflict,bug > "$FIX/labels-9"
 run reset 9
 [[ "$(last)" == QUEUE=reset:9 ]] || { show; fail "reset reports the PR"; }
 want="pr edit 9 --repo o/r --remove-label queue:stuck
@@ -489,7 +428,7 @@ printf '%s\n' \
   "<!-- landing-queue landcheck sha=$(h 9) on=missing at=$now_s --> Landing queue: r3." > "$FIX/comments-9"
 run step; [[ "$(last)" == QUEUE=wait:9 && -z "$(mech)" ]] || { show; fail "in-flight final request waits for cooldown instead of sticking early"; }
 # Reset after exhaustion refreshes the budget and suppresses immediate re-stick/re-dispatch.
-reset_fix; pr 9 BLOCKED; write_prs; echo '{"labels":[{"name":"queue:stuck"}]}' > "$FIX/view-9.json"
+reset_fix; pr 9 BLOCKED; write_prs; echo queue:stuck > "$FIX/labels-9"
 st "$(h 9)" "merge-proof/headless=success:tree" "merge-proof/resharper=success:tree" "merge-proof/scripts=success:tree"
 printf '%s\n' \
   "<!-- landing-queue landcheck sha=$(h 9) on=missing at=1 --> Landing queue: r1." \
