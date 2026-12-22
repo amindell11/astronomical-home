@@ -1,0 +1,6 @@
+veil     circle  player clears 100%  damage  72  14s  you are running 48% of the fight
+veil     rush    player clears  86%  damage  96  13s  you are running 31% of the fight
+veil     kite    player clears 100%  damage  29  19s  you are running 69% of the fight
+veil     kite49  player clears 100%  damage  11  23s  you are running 80% of the fight
+veil     cover   player clears 100%  damage  75  15s  you are running 46% of the fight
+veil     slash   player clears  95%  damage 101  24s  you are running 38% of the fight

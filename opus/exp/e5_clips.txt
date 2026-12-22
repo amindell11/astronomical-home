@@ -1,0 +1,27 @@
+shoal seconds (of 4) the hero spends within 7 u of the chosen point
+circle  here 0.16   line 0.40   clips 0.18   stranger 0.21   truth 1.42   n 300
+weave   here 0.09   line 0.40   clips 0.18   stranger 0.13   truth 1.35   n 300
+con     here 0.17   line 0.37   clips 0.27   stranger 0.17   truth 1.56   n 300
+rush    here 0.24   line 0.37   clips 0.32   stranger 0.20   truth 1.95   n 300
+kite    here 0.11   line 0.25   clips 0.23   stranger 0.20   truth 1.54   n 300
+cover   here 0.05   line 0.36   clips 0.22   stranger 0.17   truth 1.23   n 300
+slash   here 0.19   line 0.09   clips 0.26   stranger 0.17   truth 1.35   n 300
+mix     here 0.13   line 0.29   clips 0.14   stranger 0.15   truth 1.49   n 300
+bastion seconds (of 4) the hero spends within 7 u of the chosen point
+circle  here 0.28   line 0.40   clips 0.57   stranger 0.40   truth 2.02   n 300
+weave   here 0.31   line 0.38   clips 0.35   stranger 0.25   truth 2.06   n 300
+con     here 0.34   line 0.43   clips 0.45   stranger 0.33   truth 2.27   n 300
+rush    here 0.50   line 0.70   clips 0.58   stranger 0.36   truth 2.43   n 300
+kite    here 0.88   line 1.12   clips 0.80   stranger 0.50   truth 1.97   n 300
+cover   here 0.18   line 0.40   clips 0.27   stranger 0.13   truth 1.78   n 300
+slash   here 0.23   line 0.07   clips 0.27   stranger 0.21   truth 1.24   n 300
+mix     here 0.21   line 0.34   clips 0.22   stranger 0.21   truth 1.73   n 300
+veil seconds (of 4) the hero spends within 7 u of the chosen point
+circle  here 0.06   line 0.35   clips 0.27   stranger 0.16   truth 1.17   n 300
+weave   here 0.18   line 0.34   clips 0.24   stranger 0.17   truth 1.61   n 300
+con     here 0.02   line 0.25   clips 0.20   stranger 0.17   truth 0.97   n 300
+rush    here 0.07   line 0.24   clips 0.20   stranger 0.12   truth 1.37   n 300
+kite    here 0.00   line 0.28   clips 0.20   stranger 0.10   truth 0.61   n 300
+cover   here 0.12   line 0.27   clips 0.17   stranger 0.13   truth 1.37   n 300
+slash   here 0.26   line 0.11   clips 0.25   stranger 0.20   truth 1.32   n 300
+mix     here 0.08   line 0.24   clips 0.12   stranger 0.12   truth 1.39   n 300

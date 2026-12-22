@@ -1,0 +1,16 @@
+density 0.35 shoal  circle  rocks: a ship is blind 11% | whole group 0.1%, spells over 1 s per min 0.0    cone: a ship is blind 11% | whole group 0.1%, spells over 1 s per min 0.0
+density 0.35 shoal  cover   rocks: a ship is blind 12% | whole group 0.0%, spells over 1 s per min 0.0    cone: a ship is blind 12% | whole group 0.0%, spells over 1 s per min 0.0
+density 0.35 shoal  kite    rocks: a ship is blind 19% | whole group 0.3%, spells over 1 s per min 0.0    cone: a ship is blind 19% | whole group 0.4%, spells over 1 s per min 0.0
+density 0.35 shoal  slash   rocks: a ship is blind 13% | whole group 0.2%, spells over 1 s per min 0.0    cone: a ship is blind 16% | whole group 0.4%, spells over 1 s per min 0.0
+density 0.35 veil   circle  rocks: a ship is blind 31% | whole group 1.9%, spells over 1 s per min 0.0    cone: a ship is blind 31% | whole group 1.9%, spells over 1 s per min 0.0
+density 0.35 veil   cover   rocks: a ship is blind 22% | whole group 0.2%, spells over 1 s per min 0.0    cone: a ship is blind 22% | whole group 0.2%, spells over 1 s per min 0.0
+density 0.35 veil   kite    rocks: a ship is blind 22% | whole group 0.2%, spells over 1 s per min 0.0    cone: a ship is blind 23% | whole group 0.2%, spells over 1 s per min 0.0
+density 0.35 veil   slash   rocks: a ship is blind 9% | whole group 0.1%, spells over 1 s per min 0.0    cone: a ship is blind 11% | whole group 0.1%, spells over 1 s per min 0.0
+density 0.7 shoal  circle  rocks: a ship is blind 22% | whole group 0.4%, spells over 1 s per min 0.0    cone: a ship is blind 23% | whole group 0.4%, spells over 1 s per min 0.0
+density 0.7 shoal  cover   rocks: a ship is blind 23% | whole group 0.4%, spells over 1 s per min 0.0    cone: a ship is blind 23% | whole group 0.5%, spells over 1 s per min 0.0
+density 0.7 shoal  kite    rocks: a ship is blind 30% | whole group 0.9%, spells over 1 s per min 0.0    cone: a ship is blind 31% | whole group 1.0%, spells over 1 s per min 0.0
+density 0.7 shoal  slash   rocks: a ship is blind 15% | whole group 0.2%, spells over 1 s per min 0.0    cone: a ship is blind 18% | whole group 0.3%, spells over 1 s per min 0.0
+density 0.7 veil   circle  rocks: a ship is blind 26% | whole group 0.6%, spells over 1 s per min 0.0    cone: a ship is blind 26% | whole group 0.6%, spells over 1 s per min 0.0
+density 0.7 veil   cover   rocks: a ship is blind 30% | whole group 0.4%, spells over 1 s per min 0.0    cone: a ship is blind 31% | whole group 0.4%, spells over 1 s per min 0.0
+density 0.7 veil   kite    rocks: a ship is blind 45% | whole group 3.5%, spells over 1 s per min 0.0    cone: a ship is blind 45% | whole group 3.5%, spells over 1 s per min 0.0
+density 0.7 veil   slash   rocks: a ship is blind 13% | whole group 0.1%, spells over 1 s per min 0.0    cone: a ship is blind 14% | whole group 0.1%, spells over 1 s per min 0.0

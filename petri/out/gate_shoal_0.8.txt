@@ -1,0 +1,1 @@
+shoal    chases beyond 80% of gun range    | circle  60% 141dmg nose away  6% | rush  40% 153dmg nose away  9% | kite 100%  21dmg nose away  7% | slash  65% 168dmg nose away 25%

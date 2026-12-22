@@ -1,0 +1,23 @@
+bastion  circle  player clears 100%  damage 116  19s  you are running 49% of the fight
+bastion  rush    player clears  79%  damage 130  15s  you are running 36% of the fight
+bastion  kite    player clears 100%  damage  14  20s  you are running 66% of the fight
+bastion  kite49  player clears 100%  damage   1  22s  you are running 73% of the fight
+bastion  cover   player clears  93%  damage  74  17s  you are running 47% of the fight
+bastion  slash   player clears 100%  damage  89  22s  you are running 32% of the fight
+node:fs:2427
+    return binding.writeFileUtf8(
+                   ^
+
+Error: ENOENT: no such file or directory, open 'lead\out\tell_fightchase_bastion.json'
+    at writeFileSync (node:fs:2427:20)
+    at lead/chase_fight.mjs:18:22
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'lead\\out\\tell_fightchase_bastion.json'
+}
+
+Node.js v24.13.0

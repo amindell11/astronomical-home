@@ -1,7 +1,7 @@
 // E4a. Does courage have authority? Same objective, fixed fear: value of my hull against his.
 import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
 import { createWorld, fight } from '../../petri/core.mjs';
-import lever from '../brains/lever.mjs';
+import lever from '../dead/lever.mjs';
 import { PLAYERS } from './bots2.mjs';
 import { mean, sem } from './lib.mjs';
 const [faction = 'shoal', seeds = 10, bots = 'circle,rush,kite,cover,slash,mix'] = process.argv.slice(2), N = +seeds;

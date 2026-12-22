@@ -2,7 +2,7 @@
 
 Opus seat, round 1, 2026-12-22. How to read the marks: **read** means I read the page or paper myself, **snippet** means I only saw a search summary, **memory** means I am recalling it and nobody should lean on it. "Petri" is the council's small 2D copy of the game.
 
-The question I was given: can enemies hold beliefs about this particular player, act on them, and be wrong? The first two veins below are about the "act on them" part and mostly explain why it failed. The third is about being wrong, and that is where I ended up.
+The question I was given: can enemies hold beliefs about this particular player, act on them, and be wrong? The first two veins below are about the "act on them" part and mostly explain why it failed. The third is about being wrong, which turned out to pay only between squads.
 
 ---
 
@@ -73,7 +73,7 @@ I asked how far off you'd be, as a share of how far they could possibly have mov
 
 ### The best tests I ran against my own ideas
 
-All in Petri, with seeds in the output files.
+All in Petri, seeds in the scripts and output files. The brains that lost are in `dead/` so they don't clutter the arena's menu. `exp/e1_ceiling.mjs` no longer runs, because the arena's core changed under it; its 8-seed Shoal output is saved.
 
 | Idea | Result |
 |---|---|
@@ -124,7 +124,25 @@ Checked in the code, after the lead corrected me:
 - `Sees` has no facing. Ships see all round. A clear line works both ways, so **if you can shoot it, it can see you.** Fooling a ship can never get you a free shot, at most a head start.
 - The nose belongs to the gun and the gun follows the target (`AIFlight.cs:214-217`, the lead's find). So a ship that believed something false would *show* it: it would be pointing at nothing.
 
-That last line is the best thing I found. We already have a readable display of every pilot's belief, mounted on the front of each ship. It is only boring because the belief is always right.
+So we already have a readable display of every pilot's belief, mounted on the front of each ship. It is only boring because the belief is always right.
+
+### Then I tested being wrong, and mid-fight it is worth nothing
+
+Fight files: `exp/e9b_*.txt`, `e9d_slip_veil.txt`, `e9f_*.txt`. The kill rule was written into the script before the run.
+
+I flew six knowledge rules on the same ships: the shipped one, own eyes only, word passed between neighbours, and then forward-only eyes with own eyes, with word passed on, and with the gaze-copying rule from the street study. The player was a "ghost" who goes for whoever isn't looking. The control was the same pilot reading the *wrong* ship's nose. Across three factions and an extra-rocky field, 48 seeds each, the ghost never gained more than it does under the shipped rule. A pilot built only to break sightlines gained nothing either (24 seeds, Veil).
+
+The reason was in the table all along. These fights last about 13 seconds, and between 71% and 100% of the time a ship's news of you is under a second old. Two ships being wrong together for a full second almost never happened. My detector for that is strict, and I checked it can fire (`e9e_check.txt`), but only in a few of the runs where I made the player vanish, so read "almost never" and not "never".
+
+One thing looked promising and wasn't. Forward-only eyes seemed to reward flanking Bastion, who turn slowest. On 96 fresh seeds the effect was 0.08 [-0.15, 0.27].
+
+### Where ignorance does last: between squads
+
+`exp/e10_*.txt`, picture in `arrival.png`. Every wave in the game appears on a ring around your true position, facing you, with you as its target. I changed the centre of that ring to the last place the dead squad saw you. Then moving on after a kill paid: 21 to 27% less damage per kill, against -17 to 9% today. Only Bastion clears the bar I set by itself.
+
+The control says be careful about why. Arriving equally far off in a random direction pays about as well. The last sighting isn't what makes it work, it is what makes it make sense.
+
+That fits vein 1. An arrival is the snake's strike: a big act, committed on a belief, that can't be steered once it starts.
 
 ---
 
@@ -149,4 +167,5 @@ That last line is the best thing I found. We already have a readable display of 
 17. **Waiting on your worn paths.** Tested. Dead.
 18. **Hearing your gun go quiet.** Tested. Readable, worthless.
 19. **You bluffing an empty gun.** Tested with the same machinery. No premium.
-20. **Looking where your mates look.** Kept. It's the bet.
+20. **Looking where your mates look.** Tested. No use mid-fight.
+21. **Arriving where you were last seen.** Kept. It's the bet.

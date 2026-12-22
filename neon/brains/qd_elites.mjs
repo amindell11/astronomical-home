@@ -170,32 +170,32 @@ const ARCHIVE = {
 export const variants = [
   {
     "arg": "kite_hunter",
-    "label": "Neon · QD Kite-Hunter (2,1 seed 1337)",
-    "note": "Seed 1337 Cell (2,1) CF=0.393 R=0.246 | vs circle=25% kite=88% rush=0% cover*=75%",
+    "label": "Shoal · Harpoon Chasers",
+    "note": "Pack that closes hard with slip-harpoons and orbits close to stop retreating ships.",
     "ships": "shoal"
   },
   {
     "arg": "pincer",
-    "label": "Neon · QD Crossfire-Pincer (1,0)",
-    "note": "Seed 42 Cell (1,0) CF=0.503 R=0.166 | vs circle=25% kite=100% rush=13% cover*=50%",
+    "label": "Shoal · Flanking Pincer",
+    "note": "Splits onto opposite sides of you so one ship shoots your back while you aim at the other.",
     "ships": "shoal"
   },
   {
     "arg": "anvil_hammer",
-    "label": "Neon · QD Sprint-Cover & Relay (4,0)",
-    "note": "Seed 42 Cell (4,0) CF=0.494 R=0.233 | vs circle=38% kite=100% rush=13% cover*=63%",
+    "label": "Shoal · Cover Relay",
+    "note": "Leader holds your front while smaller ships dart through rock cover to strike from the flank.",
     "ships": "shoal"
   },
   {
     "arg": "bait_hook",
-    "label": "Neon · QD Mate-in-Nose Rock-Dragger (2,2)",
-    "note": "Seed 42 Cell (2,2) CF=0.313 R=0.395 | vs circle=38% kite=100% rush=25% cover*=75%",
+    "label": "Shoal · Rock Draggers",
+    "note": "Hooks you with harpoons and tries to drag you around asteroids while mates shoot from the side.",
     "ships": "shoal"
   },
   {
     "arg": "pure_guns",
-    "label": "Neon · QD Pure-Guns Standoff (0,3 No Harpoon)",
-    "note": "Seed 42 Cell (0,3) CF=0.267 R=0.532 | vs circle=63% kite=100% rush=88% cover*=100%",
+    "label": "Shoal · Standoff Gunners",
+    "note": "Keeps range and fights behind rock cover on guns alone, without harpoons.",
     "ships": "shoal"
   }
 ];

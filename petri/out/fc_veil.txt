@@ -1,0 +1,23 @@
+veil     circle  player clears 100%  damage  68  13s  you are running 50% of the fight
+veil     rush    player clears  79%  damage 101  12s  you are running 31% of the fight
+veil     kite    player clears 100%  damage  31  20s  you are running 68% of the fight
+veil     kite49  player clears 100%  damage  16  22s  you are running 79% of the fight
+veil     cover   player clears 100%  damage  71  16s  you are running 45% of the fight
+veil     slash   player clears  93%  damage 100  22s  you are running 38% of the fight
+node:fs:2427
+    return binding.writeFileUtf8(
+                   ^
+
+Error: ENOENT: no such file or directory, open 'lead\out\tell_fightchase_veil.json'
+    at writeFileSync (node:fs:2427:20)
+    at lead/chase_fight.mjs:18:22
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -4058,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'lead\\out\\tell_fightchase_veil.json'
+}
+
+Node.js v24.13.0

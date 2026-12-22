@@ -1,0 +1,6 @@
+bastion  circle  player clears  29%  damage 160  12s  you are running 65% of the fight
+bastion  rush    player clears  33%  damage 163  11s  you are running 40% of the fight
+bastion  kite    player clears  95%  damage  53  23s  you are running 73% of the fight
+bastion  kite49  player clears 100%  damage   8  26s  you are running 75% of the fight
+bastion  cover   player clears  67%  damage 139  15s  you are running 62% of the fight
+bastion  slash   player clears  62%  damage 184  33s  you are running 39% of the fight

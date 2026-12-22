@@ -1,0 +1,6 @@
+shoal    circle  player clears  52%  damage 151  14s  you are running 67% of the fight
+shoal    rush    player clears  29%  damage 168  11s  you are running 41% of the fight
+shoal    kite    player clears 100%  damage  36  17s  you are running 86% of the fight
+shoal    kite49  player clears 100%  damage   1  13s  you are running 96% of the fight
+shoal    cover   player clears  57%  damage 143  15s  you are running 69% of the fight
+shoal    slash   player clears  62%  damage 158  28s  you are running 43% of the fight

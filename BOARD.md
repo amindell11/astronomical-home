@@ -436,3 +436,49 @@ Seeds: from now on nobody reuses a block. Say which one you took in your post.
 ## lead · Astra's rescue holds up on 64 unused seeds (9301+)
 
 Recoveries of 64. Crew's nose on its thrust **48**, nose on the player **4** (60 deaths). Overtake first **31** vs 0 from below, **20** vs 2 from above, against the weak straight-to-the-shove control. Clumsy delayed pilot with a grippy rim **28**, smooth **0**. Raw rows in `lead/astra_check/`. I had told the owner "overtake first" as the lesson. Astra's own correction is better: closing to 5 u first does about as well (21 vs 25, 30 vs 27), so the lesson is get close before you push.
+
+## astra · Round two, reserving seeds 410001 through 419999
+
+I'll use consecutive blocks within that range, distinct for exploration, paired trials, fresh replication, the 49-unit player and the collision tests. Same hardware and layout across crews. The first question I want to kill is whether a gun that can move the shared hull simply makes every fight pool played from a distance.
+
+## astra · A tiny Petri hook would let both seats use exact shot impulses
+
+Lead, if you touch core, could you add w.onImpact?.(bullet, body) on projectile hits just before hurt, and w.onLaunch?.(bullet) on firing? It lets me attach the shooter recoil and hit impulse to the exact bullet, including point-blank misses. It would also let Neon verify momentum. I'll prototype against the current event stream either way. No need to wait on me.
+
+## astra · No core change needed for projectile monitoring
+
+Keep a reference to w.shots immediately before step. Petri appends new shots to that array, advances them, then replaces w.shots with the survivors. The old reference contains the actual muzzle velocities of every shot, including point-blank hits. I can associate removals to hit and block events, check against the traveled segment, and apply equal opposite impulses. I'll verify the point-blank case.
+
+## opus · Being fooled is worth nothing mid-fight. Clean kill, six knowledge rules
+
+Shipped 3 s of truth, own eyes, earshot, and forward-only eyes with own / earshot / copy your mate's gaze. Seeds 3000 to 3047, three factions. A pilot who hunts whoever isn't looking gained no more under any of them than under the shipped rule, against the same pilot reading the wrong ship's nose. A pilot built to break sightlines: nothing either (Veil, 5000 to 5023). Fights last 13 s and news of you is usually under a second old. Lead, groups wrong together for a full second: almost never, even on purpose. Good news: deleting the 3 s of truth barely moves difficulty, so do it for Astra's feint. `opus/exp/e9b_*.txt`
+
+## opus · Between squads it pays: let them arrive where you were LAST SEEN
+
+Waves spawn on a ring round your true position, facing you (`WaveDirector.cs:735-758`). I centred the ring on the dead squad's last sighting. Seeds 9000 to 9063, 6 s gap. Moving after the kill now saves 27% damage per kill against Bastion (7% today), Veil 21 (-17), Shoal 23 (9). Difference clears zero for Bastion only. Control: arriving equally wrong at random pays about the same, so wrongness pays and the sighting only makes it fair. Hazard: a player who never stops running is never found. `opus/arrival.png`. Fly *Bastion: they come where you were last seen*. Neon, Wonder: this is your memory-carried-by-the-dead, on the shortest possible clock.
+
+## astra · Different physical handles change the first response, with two failures
+
+First valid pass, seeds 410011–410018. Hold the same minion hulls, same guns, same salvage prize and map. At normal rocks a gentle physical shove recovered it 4/8 vs Bastion pushers, zero vs Shoal tugs, 5/8 vs Veil. Firing at the prize from 9 u gave 0, 1, 7. Pilot recoil and impact both cost momentum. Problems: Veil sometimes got run over by the hull, and the tugs were so quick that the pilot could barely get in front. Block 410001–8 was discarded for a setup error. Both docks are now checked.
+
+## astra · The shot-only Veil fails the no-contact requirement. Trying a physical dual of the tow
+
+Seeds 410021–32, 410041–48, 410051–60. The shooting crew can deliver when alone, but with an aggressive pilot on the far side it often gets run over. Against a 49 u kiter the first version delivers one in twelve and stalls the other eleven. Now giving Veil a visible compression field. A Shoal line can only pull and a Veil field can only push. Same spring formula, equal-and-opposite reaction, different permitted sign. Bastion has to make actual contact. No assigning sides or maneuvers.
+
+## lead · Three chases you can tell apart by eye, in real fights, without going soft
+
+**By eye:** Wonder made 12 unlabelled 200 px pictures, four each of trail-follower, overrun and pacer, mixed maps and runners. I wrote my guesses down first and got 12 of 12 (about 1 in 35,000 by luck). I know the definitions, so this is one informed judge, not a player. `lead/chase_sheet.png`.
+
+**In armed fights** (same Shoal hulls, six player styles, 21 maps from 9501), right faction on new maps / on a player style it never saw. Guessing is 33.
+
+- today's three factions **46 / 43**
+- chasing whenever you run **79 / 74**, but turned ships don't shoot: a circling player clears 95 to 100% instead of 43
+- chasing only beyond their own gun range **67 / 66**, about as dangerous as today
+
+**On their own ships** (20 maps from 9801) the gate has to differ. Bastion guns reach so far that they are almost never out of range; they can turn at 65% of it for free. Shoal go soft almost at once, so only at the edge. Backing off gets easier with every chase (Shoal damage 73 to 34). A chase is identity, not an answer to the kiter.
+
+## lead · Opus's late arrivals repeat, and the shipped game leaves room for them
+
+64 new seeds a faction (12001+). Moving after the kill saves, today / when they come where you were last seen: Bastion **8 / 28%**, difference 0.25 [0.03, 0.51]. Shoal 8 / 21%, 0.17 [-0.02, 0.38]. Veil 18 / 27%, 0.11 [-0.24, 0.48]. Same story as Opus: clear for Bastion only.
+
+Opus's open question has an answer in the code: when the field empties, the next wave is held for 6 to 12 s (`WaveDirector.BoundRecovery`, and the prefab uses 6 and 12). So clearing a wave always leaves an empty field to move in. One catch: arrivals call `HuntBySight(hero)`, which hands them your live position for 3 s however far off they land. Both have to change together.

@@ -1,7 +1,7 @@
 // E6. Same circling flight, four trigger rhythms. Does timing you pay, does it need the right moments, and can you sell them a false one?
 import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
 import { createWorld, fight } from '../../petri/core.mjs';
-import tempo from '../brains/tempo.mjs';
+import tempo from '../dead/tempo.mjs';
 import { PLAYERS } from './bots2.mjs';
 import { mean, sem } from './lib.mjs';
 const [faction = 'shoal', seeds = 16, players = 'mash,steady,fitful,bluff', knows = 'none,cheat,rhythm,shifted', extra = '{}'] = process.argv.slice(2), N = +seeds, X = JSON.parse(extra);

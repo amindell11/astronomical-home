@@ -1,0 +1,92 @@
+import {createWorld,dist,step,foes,clearLine,DT} from '../../petri/core.mjs';
+import {scatter,installGoal} from '../dipole.mjs';
+import {resolve,install} from '../collar.mjs';
+import {attach,minds} from './agents.mjs';
+import {before,transfer} from './pulse.mjs';
+
+export const factions=['bastion','shoal','veil'];
+export const defaults={crew:'bastion',N:4,model:'BulwarkMinion',gun:'LightLasers',density:.35,aimLoose:1.8,
+  armor:50000,kick:80,mu:.25,depth:3,shape:'disk',push:9,life:6.5,snap:3.5,ropeLength:9,latch:5.3,
+  stretch:2,pullGain:3,pull:17,pullLead:1.5,stand:20,glide:15,shotLead:1.5};
+export function roster(cfg){
+  return [['rival','BulwarkRival','LightLasers'],...Array(cfg.N).fill(['minion',cfg.model,cfg.gun])];
+}
+const stat=()=>({shots:0,hullShots:0,gunX:0,gunY:0,ropeX:0,ropeY:0,strays:0,ties:0,contacts:0,active:0,work:0});
+export function setup(w,cfg){
+  const mixed=cfg.crew==='both';
+  const h=w.hero;
+  scatter(w,{bot:'test',x:cfg.x??(mixed?0:28),y:cfg.y??(mixed?-29:-25)});
+  w.recovery=installGoal(w,-50);
+  if(w.home.x!==50||w.recovery.x!==-50)throw Error('Receiver layout changed');
+  w.goals={bastion:w.home,shoal:mixed?w.recovery:w.home,veil:w.home};
+  if(mixed)w.recovery={x:0,y:50,r:5};
+  const c=w.cargo;
+  if(cfg.plate)c.d={...c.d,radius:cfg.plate,inertia:c.d.mass*cfg.plate**2/2};
+  w.hullsStopShots=true;
+  if(cfg.armor>0) {
+    c.hull=cfg.armor;c.shield=0;
+    c.d={...c.d,hull:cfg.armor,shield:0,regenRate:0};
+  }
+  w.metrics=Object.fromEntries([...factions,'blue'].map(f=>[f,stat()]));
+  w.factions=mixed?['bastion','shoal']:[cfg.crew];
+  if(cfg.shape)install(w,cfg);
+  for(const s of foes(w))if(s!==c){
+    s.crew=mixed?((s.id%2===0)!==!!cfg.swap?'bastion':'shoal'):cfg.crew;
+    if(s.crew==='shoal'&&cfg.preTie!==false&&clearLine(w,s,c))attach(w,s,cfg);
+  }
+  w.summary={cross:0,crossHits:0,heroShots:0,rockHits:0,snaps:0,breaks:0,expired:0,contactDamage:0,firstCross:null};
+  w.intent=minds(cfg);
+}
+
+export function create(cfg){
+  const w=createWorld({seed:cfg.seed,team:roster(cfg),density:cfg.density,aimLoose:cfg.aimLoose,heroGun:cfg.heroGun??'Lasers'});
+  setup(w,cfg);
+  return w;
+}
+export function plan(w,cfg){
+  const crew=foes(w).filter(s=>s!==w.cargo);
+  w.intent.act(w,crew);
+  return {...before(w),ropes:w.tethers.slice(),vx:w.cargo.vx,vy:w.cargo.vy};
+}
+export function settle(w,snap,cfg){
+  const c=w.cargo;
+  transfer(w,snap,cfg);
+  const touches=cfg.shape?resolve(w,cfg):new Set(w.ships.filter(s=>s!==c&&s.alive&&dist(s,c)<s.d.radius+c.d.radius+.005).map(s=>s.id));
+  for(const id of touches){
+    const a=w.ships[id],z=w.metrics[a.crew??'blue'];
+    z.contacts++;
+  }
+  for(const a of snap.ropes) {
+    const z=w.metrics[a.a.crew??'blue'];
+    if(w.tethers.includes(a)){
+      z.ropeX-=a.a.pullX*a.a.d.mass*DT;z.ropeY-=a.a.pullY*a.a.d.mass*DT;
+      if(a.pull>0)z.active++;
+    }else{
+      w.summary.snaps++;
+      if(a.left<=0)w.summary.expired++;
+      else if(a.a.alive&&a.b.alive)w.summary.breaks++;
+    }
+  }
+  for(let i=snap.events;i<w.events.length;i++){
+    const e=w.events[i];
+    if(e.e!=='hit')continue;
+    const s=w.ships[e.id],b=w.ships[e.by];
+    if(e.by===-1){w.summary.rockHits++;continue;}
+    if(e.by===0&&s!==c)w.summary.heroShots++;
+    if(s===c&&e.dmg!==b.gun.dmg)w.summary.contactDamage+=e.dmg;
+    if(b.crew&&s.crew&&b.crew!==s.crew){
+      w.summary.cross+=e.dmg;w.summary.crossHits++;
+      w.summary.firstCross??=e.t;
+    }
+  }
+  if(!c.alive)return 'wreck';
+  if(!w.hero.alive)return 'death';
+  if(dist(w.recovery,c)<=w.recovery.r)return 'blue';
+  for(const f of w.factions)if(dist(w.goals[f],c)<=w.goals[f].r)return f;
+  return null;
+}
+export function frame(w) {
+  return {t:w.t,s:w.ships.map(s=>s.alive?[s.x,s.y,s.yaw,+s.cmd.fire,s.hull,s.shield,s.vx,s.vy]:null),
+    ropes:w.tethers.map(r=>[r.a.id,r.b.id,r.pull]),shots:w.shots.map(b=>[b.x,b.y,b.by.id])};
+}
+

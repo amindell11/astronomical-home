@@ -7,8 +7,8 @@ Tracked in [#2259](https://github.com/amindell11/astronomical-home/issues/2259).
 ## The short version
 
 1. **Give them something to win besides your death.** While killing you is all they want, staying far away and shooting beats every faction. This is the biggest lever found. **Put that thing in a place, not on you.** When the prize was a photo of you, backing off to 49 u cut their success from 67% to 13%. When it was a ship going home, backing off barely helped: 58% to 71% for the captain, 58% to 46% for dead mates (24 fights each).
-2. **Let them turn their backs.** Enemies' noses are locked on you, in the shipped game too, so they can follow you but barely overtake or fly beside you. It makes every faction move alike.
-3. **Let them be wrong about where you are.** For 3 seconds after you break an enemy's view, it still knows exactly where you are. That is what makes a feint impossible today.
+2. **Let them turn their backs.** Enemies' noses are locked on you, in the shipped game too, so they can follow you but barely overtake or fly beside you. It makes every faction move alike. Let them turn when they're too far off to shoot well, and three factions get three chases you can tell apart.
+3. **Let them be wrong about where you are.** For 3 seconds after you break an enemy's view, it still knows exactly where you are. That is what makes a feint impossible today. The best place to be wrong is on arrival: a squad re-plans too fast in a fight for a mistake to show, but it can't take back where it came in.
 4. **One simple rule per reaction beats a formation.** The best ideas are single geometric wants. The best behaviour falls out of them unasked.
 
 ## What works
@@ -18,8 +18,10 @@ Each result was compared with the same AI minus the one thing that is meant to c
 | Idea | From | Evidence | Weak spot |
 |---|---|---|---|
 | **Bring it back.** Disable a Bastion captain and the crew shoves the ship home with their noses. You can shoulder it the other way. | Astra | In 64 open fights each, the crew got their captain home 51 times against circling and 47 against backing off. In 64 open fights an autopilot trying to steal it succeeded 44 times. With the crew's noses locked on the player it succeeded 0 times. | Shooting the disabled ship is too easy unless you need it intact. No person has tried the steal. A clumsy simulated pilot with 0.2 s of delay never managed it on the bare hull, and 26 times of 64 with a grippy rim around the ship, the same for both sides. **How to do it:** get within about 5 u before you start pushing. Lining up the perfect push from far away took that pilot 2 of 64, getting close first took 21 to 30, and overtaking the captain first took 25 to 27. The lead repeated the free nose, the rim and the overtaking on 64 new maps and all three held. |
-| **The Photograph.** Veil need two clear views of you from different angles for about 4.5 s, then leave with it. | Wonder, built by the lead | Backing off wins 38%, down from 100% against today's Veil. Breaking their sightlines wins 69%. 16 fights each. | Rushing them still wins 58 to 81% depending on the maps. Wonder's version, which wants you moving across their view, cuts rushing from 58% to 33% on 24 new maps. It overshoots: circling became nearly hopeless, and a second version didn't fix that. The bigger problem is that backing off to 49 u beats every version, because you are faster than they are. |
+| **The Photograph.** Veil need two clear views of you from different angles for about 4.5 s, then leave with it. | Wonder, built by the lead | Backing off wins 38%, down from 100% against today's Veil. Breaking their sightlines wins 69%. 16 fights each. | Rushing them still wins 58 to 81% depending on the maps. Wonder's version, which wants you moving across their view, cuts rushing from 58% to 33% on 24 new maps. It overshoots: circling became nearly hopeless, and a second version didn't fix that. The bigger problem is that backing off to 49 u beats every version, because you are faster than they are. **Moving the subject fixes that:** aimed at a fixed object, the same Veil got their picture 100% of the time against 49 u, and 0% when it was of you (24 maps). It is over in 6 to 7 s, too fast to follow, and rushing beats it 79%. |
 | **Self-feeding salvage.** Shoal weigh hauling a dead cousin home against screening, hunting you and leaving. No fixed roles. | Neon | Checked by the lead on 20 new seeds per player style: ships switch jobs mid-fight and stick with it in 50 to 100% of fights, 0% without salvage. Backing off destroys 2.2 of 4 ships, down from 3.9. | Easier to survive (rushing goes from 45% to 100% alive), so it needs losing the hulls to matter. It is a scored menu of actions with hand-set values, close to the utility scoring rejected before. |
+| **Three ways to be chased.** Shoal follow your exact trail, Bastion charge past you and swing back, Veil fly alongside. ![Three chases](lead/chase_sheet.png) | Wonder, tested by the lead | The lead sorted 12 unlabelled pictures without a mistake. In armed fights on identical ships a program names the faction 67% of the time, against 46% for today's factions and 33% for guessing, and the squads stay as dangerous. | Backing off gets a little easier. The judge knew what to look for. |
+| **They arrive where you were last seen.** Today every wave lands in a ring around you, facing you. Here the next squad lands around the last place its dead friends saw you. | Opus, repeated by the lead | Moving on after a kill saves 28% of the damage per kill against Bastion, 8% today, and that held on a second set of 64 maps. The game already leaves 6 to 12 s of empty field after a cleared wave. | Clear for Bastion only. Arriving wrong in a random direction pays nearly as well, so the point is that you can read it and cause it. A player who never stops running is never found. |
 | **Shoal weld their dead onto themselves.** A ship ropes a dead wingmate, drags it clear of you, welds it on and comes back stronger. No roles and no menu: one flight cost. | Neon, checked by the lead | The best answer flips. Against today's Shoal it is backing off (clears 100%). Here backing off clears 46 to 58% and going for the tow rope clears 79%. Handed the same upgrade free, that player clears 0%, so having to haul for it is what makes it fair. 24 new fights each. | The upgrade is far too strong. The new flight cost also makes ships hide: against a distant player they spend 62% of the time over 60 u away, against 2% today. |
 | **A feint that fools the whole squad.** Run at the edge of a rock, dash back, hide. | Astra | A clean opening in 28 of 32 fights, 0 of 32 when ships don't guess from their last sighting. It still worked 28 of 32 when every ship had only its own eyes, and 32 of 32 on new maps when they couldn't talk to each other at all. | Going around was still the quicker way to the prize. It needs those 3 seconds of free knowledge gone. That exact comparison, the game's rule against guessing, is still being run. |
 | **The wall that falls back.** Bastion only value a gap they have enough ships to close, so each kill sends the line back to a narrower one. | Astra | Fell back in 32 of 32 runs, 0 of 32 without the rule. | Flying around it won 32 of 32 live fights, and random rocks almost never give two good gaps in a row. A fortress idea, not a field one. |
@@ -29,9 +31,11 @@ Each result was compared with the same AI minus the one thing that is meant to c
 ## What failed, so nobody repeats it
 
 - **Predicting the player better.** Even perfect knowledge of your future didn't make squads fly better, only aim better. They re-plan 8 times a second in Petri, so a wrong guess costs nothing. Learned habits, learned reflexes and timing your overheats were all no better than simple guesses. (Opus)
+- **Fooling them in the middle of a fight.** Under six different rules about who knows what, a player who hunted whoever wasn't looking did no better. If you can shoot a ship, it can see you. (Opus)
+- **The wall charges a ghost.** Bastion ships that commit to a charge missed 75 to 99% of the time even when they knew exactly where you were. (Wonder)
 - **The auction**, where a harpoon line makes a ship protect "its" part of you. Ships shielded you just as often with ownership switched off. Lines last 3 to 6 s, too short to read.
 - **"The middle is the medal"**, Bastion crowding their captain for rank. It never closed a gap, and it looks like sloppy flying.
-- **Chasing styles with a locked nose.** All three looked the same. With the nose free, the Veil one is unmistakable. Wonder's rebuilt Shoal chase follows your exact track (58% overlap against Bastion's 30%), and a new Bastion chase that charges past you replaces one that was meant to stop beside you and never did. Whether a person can tell them apart is untested.
+- **Chasing styles with a locked nose.** All three looked the same, which is why the new ones let the nose go.
 - **Hiding-behind-a-rock reactions.** They added nothing to telling factions apart.
 - **Veil photographing where you aren't.** Ships that had lost you could still finish the picture of where they thought you were. It happened, and it never changed who won.
 - **Two-angle positioning alone.** It changed the geometry and not the result.
@@ -63,7 +67,7 @@ From Wonder's sheets, `wonder/faction-sheets.md`. Each has a rival version. None
 |---|---|---|
 | Shoal | hauling your kills off the field | hijacking the haul |
 | Bastion | bringing something home | shoving it off course |
-| Veil | a picture of you from two sides | breaking their sightlines |
+| Veil | a picture of something fixed that matters to you | parking your own ship in the way, not proven yet |
 
 ## Open questions for the owner
 
@@ -74,7 +78,7 @@ From Wonder's sheets, `wonder/faction-sheets.md`. Each has a rival version. None
 
 ## Fly it
 
-Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. Good ones to start with: *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Neon R2 · Zero-Menu Self-Feeding Graft*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
+Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Neon R2 · Zero-Menu Self-Feeding Graft*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
 
 ## Where things are
 

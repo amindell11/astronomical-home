@@ -82,26 +82,26 @@ const GENOMES = {
 export const variants = [
   {
     "arg": "clan_kite",
-    "label": "Neon R2 · Shoal Clan K (15 Live Gens vs Kite)",
-    "note": "Descended from shared Gen-0 ancestor after 15 real generations fighting kite (identical Shoal hulls, no harpoons): flank(lead=1.6s, lat=13u) | sprint(out>38u, hold>30u, commit=0.30s) | noseEvade=off reloadSprint=ON sync=off | combat(R=15u, cut=-3.0, sp=-0.0, ex=-0.2, vT=10, rock=1.4)",
+    "label": "Shoal · Raised vs Back-Off",
+    "note": "Pack trained over fifteen generations against a retreating pilot; sprints during reloads and chases wide.",
     "ships": "shoal"
   },
   {
     "arg": "clan_rush",
-    "label": "Neon R2 · Shoal Clan R (15 Live Gens vs Rush)",
-    "note": "Descended from exact same Gen-0 ancestor after 15 real generations fighting rush: flank(lead=1.9s, lat=17u) | sprint(out>28u, hold>20u, commit=1.17s) | noseEvade=off reloadSprint=off sync=ON | combat(R=13u, cut=-2.5, sp=-2.1, ex=1.2, vT=1, rock=0.3)",
+    "label": "Shoal · Raised vs Rush",
+    "note": "Pack trained over fifteen generations against a charging pilot; waits for mates to bunch up before diving in.",
     "ships": "shoal"
   },
   {
     "arg": "clan_circle",
-    "label": "Neon R2 · Shoal Clan C (15 Live Gens vs Circle)",
-    "note": "Descended from exact same Gen-0 ancestor after 15 real generations fighting circle: flank(lead=1.7s, lat=28u) | sprint(out>29u, hold>20u, commit=0.47s) | noseEvade=off reloadSprint=ON sync=off | combat(R=9u, cut=2.0, sp=-2.9, ex=2.8, vT=4, rock=3.4)",
+    "label": "Shoal · Raised vs Orbit",
+    "note": "Pack trained over fifteen generations against an orbiting pilot; ducks around rocks and cuts wide across your turn.",
     "ships": "shoal"
   },
   {
     "arg": "nosefree_kite",
-    "label": "Neon R2 · Nose-Free Evolved vs Kite (Pure Guns)",
-    "note": "Best pure-combat nose-free Shoal evolved directly vs kite (20 unseen seeds: kite win 100%, taken 33.7).",
+    "label": "Shoal · Sprint Chargers (No Harpoons)",
+    "note": "Turns nose into thrust to chase retreating ships on guns alone, without harpoons.",
     "ships": "shoal"
   }
 ];

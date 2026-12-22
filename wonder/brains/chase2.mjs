@@ -10,12 +10,12 @@ export const variants = [
   { arg: 'overrun', label: 'Chase 8: Bastion overrun (through and loop back)', note: 'sell it a line, then turn after it passes', ships: 'bastion' },
 ];
 const OF = { trailer2: 'shoal', shoulder2: 'bastion', overrun: 'bastion' };
-export default function chase2(arg = 'trailer2', { base, pull = 2.2 } = {}) {
+export default function chase2(arg = 'trailer2', { base, pull = 2.2, when = () => true } = {}) {
   const aim = new Map(), hist = new Map(), on = new Map(), locked = new Map();
   const b = today(base ?? OF[arg] ?? 'shoal', {
     extra: (w, s, team, p) => {
       const sp = Math.hypot(p.vx, p.vy), mx = team.reduce((a, o) => a + o.x, 0) / team.length, my = team.reduce((a, o) => a + o.y, 0) / team.length, D = Math.hypot(p.x - mx, p.y - my) || 1;
-      const run = sp > 6 && ((p.x - mx) * p.vx + (p.y - my) * p.vy) / (sp * D) > 0.35; on.set(s.id, run); if (!run) { aim.delete(s.id); locked.delete(s.id); return null; }
+      const run = when(w, s, p) && sp > 6 && ((p.x - mx) * p.vx + (p.y - my) * p.vy) / (sp * D) > 0.35; on.set(s.id, run); if (!run) { aim.delete(s.id); locked.delete(s.id); return null; }
       let H = hist.get(s.id); if (!H) hist.set(s.id, H = []);
       if (!H.length || Math.hypot(p.x - H[H.length - 1].x, p.y - H[H.length - 1].y) > 0.8) { H.push({ x: p.x, y: p.y }); if (H.length > 240) H.shift(); }
       if (arg === 'trailer2') {

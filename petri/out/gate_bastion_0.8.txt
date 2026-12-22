@@ -1,0 +1,1 @@
+bastion  chases beyond 80% of gun range    | circle  30% 160dmg nose away  9% | rush  35% 173dmg nose away 10% | kite 100%  43dmg nose away 20% | slash  35% 171dmg nose away 19%

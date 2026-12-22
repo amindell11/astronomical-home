@@ -1,0 +1,44 @@
+[
+  {
+    "count": 1,
+    "cx": 0,
+    "cy": 1.025,
+    "polar": 651.76875,
+    "computed": 516.238125,
+    "expectedPx": 2150,
+    "computedPx": 4300,
+    "expectedVx": 5,
+    "computedVx": 10,
+    "expectedSpin": 3.381183893827374,
+    "computedSpin": 0,
+    "radius": 1
+  },
+  {
+    "count": 2,
+    "cx": -0.65,
+    "cy": 1,
+    "polar": 1297.6,
+    "computed": 970.289375,
+    "expectedPx": 2150,
+    "computedPx": 6450,
+    "expectedVx": 3.3333333333333335,
+    "computedVx": 10,
+    "expectedSpin": 1.6569050554870532,
+    "computedSpin": 0,
+    "radius": 1
+  },
+  {
+    "count": 3,
+    "cx": 0,
+    "cy": 0.9875,
+    "polar": 2488.053125,
+    "computed": 1424.3406249999998,
+    "expectedPx": 2150,
+    "computedPx": 8600,
+    "expectedVx": 2.5,
+    "computedVx": 10,
+    "expectedSpin": 0.8533278404173946,
+    "computedSpin": 0,
+    "radius": 1
+  }
+]

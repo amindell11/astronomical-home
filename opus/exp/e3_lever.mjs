@@ -3,7 +3,7 @@ import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
 import { createWorld, fight } from '../../petri/core.mjs';
 import { BOTS } from '../../petri/bots/index.mjs';
 import today from '../../petri/brains/today.mjs';
-import lever from '../brains/lever.mjs';
+import lever from '../dead/lever.mjs';
 import { mean, sem } from './lib.mjs';
 const [faction = 'shoal', seeds = 12, kinds = 'today,line,hold,book,lever,stranger', bots = 'circle,rush,kite,cover,slash', extra = '{}'] = process.argv.slice(2), X = JSON.parse(extra), N = +seeds;
 const world = i => createWorld({ seed: 500 + i, team: { faction, minions: 3, rivals: 1 } });

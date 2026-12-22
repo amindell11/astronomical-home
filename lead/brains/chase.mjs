@@ -7,11 +7,11 @@ export const variants = [
   { arg: 'pacer', label: 'Chase: Veil, the pacer', note: 'run from them and turn into one', ships: 'veil' },
 ];
 const OF = { trailer: 'shoal', shoulder: 'bastion', pacer: 'veil' };
-export default function chase(arg = 'trailer', { base, pull = 1.6, free = true } = {}) {
+export default function chase(arg = 'trailer', { base, pull = 1.6, free = true, when = () => true } = {}) {
   const sides = new Map(), on = new Map(), aim = new Map();
   const b = today(base ?? OF[arg] ?? 'shoal', { extra: arg === 'none' ? undefined : (w, s, team, p) => {
     const sp = Math.hypot(p.vx, p.vy), mx = team.reduce((a, o) => a + o.x, 0) / team.length, my = team.reduce((a, o) => a + o.y, 0) / team.length, D = Math.hypot(p.x - mx, p.y - my) || 1;
-    const run = sp > 6 && ((p.x - mx) * p.vx + (p.y - my) * p.vy) / (sp * D) > 0.35; on.set(s.id, run); if (!run) { aim.delete(s.id); return null; }
+    const run = when(w, s, p) && sp > 6 && ((p.x - mx) * p.vx + (p.y - my) * p.vy) / (sp * D) > 0.35; on.set(s.id, run); if (!run) { aim.delete(s.id); return null; }
     const ux = p.vx / sp, uy = p.vy / sp, far = Math.hypot(s.x - p.x, s.y - p.y), tau = clamp(far / 22, 0.6, 2.2);
     if (!sides.has(s.id)) sides.set(s.id, (s.x - p.x) * -uy + (s.y - p.y) * ux > 0 ? 1 : -1); const k = sides.get(s.id);
     const at = arg === 'trailer' ? (t, ex, ey) => { const a = p.yaw + p.yawRate * Math.min(t, 0.4); return [ex + Math.sin(a) * 12, ey - Math.cos(a) * 12]; }
