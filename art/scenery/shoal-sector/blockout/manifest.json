@@ -9,7 +9,7 @@
       "y": 37.7848,
       "z": 16.3231
     },
-    "triangles": 58146,
+    "triangles": 85354,
     "round1_triangles": 11250
   },
   {
@@ -165,7 +165,7 @@
       "y": 2.275,
       "z": 1.587
     },
-    "triangles": 5644,
+    "triangles": 6624,
     "round1_triangles": 2604
   },
   {
@@ -175,10 +175,10 @@
     "group": "ships",
     "dimensions": {
       "x": 7.0,
-      "y": 1.688,
-      "z": 1.257
+      "y": 2.25,
+      "z": 1.31
     },
-    "triangles": 5986,
+    "triangles": 8282,
     "round1_triangles": 1416
   },
   {
@@ -191,7 +191,7 @@
       "y": 2.03,
       "z": 1.177
     },
-    "triangles": 4212,
+    "triangles": 5004,
     "round1_triangles": 1212
   },
   {

@@ -9,7 +9,7 @@ import tempfile
 import bpy
 from mathutils import Vector,Matrix,Quaternion
 import build as kit
-from style_test import ROOT,baseline,SUBJECTS
+from style_test import ROOT,baseline,SUBJECTS,ROUND_THREE
 from working_modules import MODULES,X,Y,Z
 
 OUT=ROOT/'renders/style-test'
@@ -123,7 +123,7 @@ def render(comparison_only=False):
         pair_heights={}
         for i in SUBJECTS:
             row=rows[i]
-            baseline(row,work/'prior.blend')
+            baseline(row,work/'prior.blend',ROUND_THREE)
             bpy.ops.wm.open_mainfile(filepath=str(work/'prior.blend'))
             pair_heights[i]=max(kit.measure()[0].y,row['dimensions']['y'])
             pack(work/f'before-{i}.blend')
@@ -163,7 +163,7 @@ def render(comparison_only=False):
             key='modules-'+angle
             photo(work/f'{key}.png',(0,0,0),rot,11.4,1600,914)
             output.append((key,'Habitat and utility modules',angle,11.4,labels))
-            for station,title in [('dock','Lantern Rock  /  east docking terrace'),('plant','Lantern Rock  /  power and water terrace')]:
+            for station,title in [('main','Lantern Rock  /  west residential district'),('dock','Lantern Rock  /  freight wharf'),('plant','Lantern Rock  /  power and water bench')]:
                 ox,oy,z,az=stations[station]
                 normal=Vector((-sin(radians(az)),cos(radians(az)),0))
                 center=Vector((ox,oy,z+.32))+normal*.52
@@ -171,22 +171,24 @@ def render(comparison_only=False):
                 view=OVER if angle=='overhead' else (-normal*.93+Z*.96).to_track_quat('Z','Y')
                 clear()
                 instance(work/'after-1.blend')
-                vpos=Vector((ox,oy,z+.2))-normal*2.95
+                width={'main':17.2,'dock':12.7,'plant':11.7}[station]
+                side=.35 if station=='main' else -.35
+                vpos=center+(view@X)*width*side-(view@Y)*width*.18+(view@Z)*4.3
                 instance(work/'vanguard.blend',vpos,az+3)
                 key=f'lantern-{station}-{angle}'
-                width=10.5
                 photo(work/f'{key}.png',center,view,width,1600,1060)
                 sx=.5+(vpos-center).dot(view@X)/width
                 sy=.5-(vpos-center).dot(view@Y)/width*1600/1060
-                label_x=max(.10,sx-.02) if station=='dock' and angle=='overhead' else min(.90,sx+.155)
-                label_y=min(.956,sy+.18) if station=='dock' and angle=='overhead' else min(.956,sy+.04)
+                label_x=sx
+                label_y=min(.956,sy+.15)
                 output.append((key,title,angle,width,[(label_x,label_y,'Vanguard  /  2 u')]))
-        clear()
-        instance(work/'after-1.blend')
-        instance(work/'after-13.blend',(20,-1.8,.7),-12)
-        instance(work/'after-14.blend',(-.45,.35,1.5),10)
-        instance(work/'after-15.blend',(10.1,.50,2.3),-20)
-        instance(work/'vanguard.blend',(4.95,-2.5,4),-15)
-        photo(work/'game-frame.png',(2.8,-.05,0),OVER,30*1920/1080,1920,1080)
+        for frame,center in [('game-frame',(2.8,-.05,0)),('game-frame-main',stations['main'][:3])]:
+            clear()
+            instance(work/'after-1.blend')
+            instance(work/'after-13.blend',(20,-1.8,.7),-12)
+            instance(work/'after-14.blend',(-.45,.35,1.5),10)
+            instance(work/'after-15.blend',(10.1,.50,2.3),-20)
+            instance(work/'vanguard.blend',(4.95,-2.5,4),-15)
+            photo(work/f'{frame}.png',center,OVER,30*1920/1080,1920,1080)
         (work/'captions.json').write_text(json.dumps(output),encoding='utf-8')
         subprocess.run([shutil.which('python'),str(ROOT/'style_sheets.py'),str(work)],check=True)

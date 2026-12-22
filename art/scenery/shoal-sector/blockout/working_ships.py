@@ -52,18 +52,44 @@ def scrap_hauler():
     # Open well between two box girders. Both crane feet run on the well coamings.
     for s in [-1,1]:
         with at(0,s*.89,0):
-            hull("Cargo well box girder",[(-3.04,.17,.26),(-2.75,.20,.28),(2.96,.20,.28),(3.54,.15,.22)],-.04)
+            stations=[(-3.04,.17,.26),(-2.75,.20,.28),(2.96,.20,.28),(3.54,.15,.22)]
+            if s<0:
+                hull("Aft section of repaired cargo girder",stations[:2]+[(-1.64,.20,.28)],-.04)
+                hull("Forward section of repaired cargo girder",[(-.37,.20,.28)]+stations[2:],-.04)
+                for y in [-.145,.145]:
+                    for z in [-.25,.18]:
+                        beam("Splice chord",(-1.77,y,z),(-.24,y,z),.055,.077,IRON)
+                for j in range(4):
+                    xx=-1.65+j*.42
+                    beam("Exposed cargo frame",(xx,-.15,-.25),(xx,.15,.18),.056,.064,HULL)
+                    beam("Exposed cargo frame",(xx,.15,-.25),(xx,-.15,.18),.056,.064,HULL)
+                for z in [-.14,.0]:
+                    line("Exposed runway power and coolant",[(-1.68,-.04,z),(-1.46,-.08,z+.04),(-.53,-.08,z+.04),(-.33,-.03,z)],.033,PATCH)
+            else:hull("Cargo well box girder",stations,-.04)
             beam("Crane runway",(-2.33,0,.24),(2.90,0,.24),.066,.08,PATCH)
-            side_plates(-2.48,s*.19,-.07,4.77,5)
+            if s>0:side_plates(-2.48,s*.19,-.07,4.77,5)
+            else:
+                side_plates(-2.48,-.19,-.07,.85,2)
+                side_plates(-.39,-.19,-.07,2.69,3)
+            for x,l in [(-2.21,.63),(.06,.78),(1.83,.90)]:
+                fishplate("Runway flange doubler",x,s*.12,.214,l,.17,.048,PATCH)
+                fishplate("Doubler lap",x+l*.32,s*.12,.257,l*.27,.14,.032,HULL)
     for j in range(8):
         x=-2.57+j*.79
         beam("Cargo floor transverse",(x,-.91,-.23),(x,.91,-.23),.105,.14,IRON)
     for s in [-1,1]:beam("Cargo skidway",(-2.57,s*.42,-.12),(3.04,s*.42,-.12),.085,.09,HULL)
     hull("Aft machinery room",[(-3.22,.80,.30),(-3.03,.995,.38),(-2.58,1,.38),(-2.23,.84,.32)],.04)
     for s in [-1,1]:
-        nozzle(-3.20,s*.55,.01,.25,.80)
-        panel("Engine access hood",-2.83,s*.51,.416,.66,.68,.095,HULL)
-        vent(-2.83,s*.51,.478,.46,.40,6)
+        nozzle(-3.20,s*.55,.01,.25 if s<0 else .31,.80 if s<0 else .64)
+        if s>0:
+            cylinder("Replacement drive adapter",(-3.40,.55,.01),(-3.14,.55,.01),.31,HULL,20)
+            for dx in [-3.32,-3.21]:band("Adapter reinforcement",dx,.55,.01,.313,.05,PATCH)
+        if s>0:
+            service_bay(-2.83,s*.51,.422,.80,.62)
+            fishplate("Cut-down donor cowling",-2.81,.22,.456,.81,.27,.055,PATCH)
+        else:
+            panel("Engine access hood",-2.83,s*.51,.416,.66,.68,.095,HULL)
+            vent(-2.83,s*.51,.478,.46,.40,6)
         line("Engine coolant return",[(-3.06,s*.70,.33),(-2.89,s*.84,.34),(-2.48,s*.84,.34),(-2.29,s*.72,.30)],.024,PATCH)
     freight_case(-1.45,-.25,.205)
     for j in range(3):
@@ -100,12 +126,6 @@ def scrap_hauler():
         panel("Forward mooring cleat",3.80,s*.63,.269,.20,.09,.08,IRON)
         panel("Lamp bracket",2.93,s*.79,.297,.14,.11,.090,IRON)
         worklight(2.93,s*.79,.349)
-    for a,b in [(-2.36,.43),(1.17,2.73)]:
-        for h in [.115,.23]:
-            line("Runway access guard",[(a,-1.065,.25+h),(b,-1.065,.25+h)],.0045,PATCH)
-        for j in range(ceil((b-a)/.51)+1):
-            xx=a+(b-a)*j/ceil((b-a)/.51)
-            beam("Access stanchion",(xx,-1.065,.22),(xx,-1.065,.48),.013,.013)
     for x in [-2.31,-1.81,-1.30,-.79,-.28,.23,.72]:
         line("Festoon cable loop",[(x,.986,.25),(x+.07,1.01,.14),(x+.24,1.02,.09),(x+.42,1.01,.15),(x+.50,.986,.25)],.012,DARK)
     panel("Travel drive motor",.69,.90,.411,.42,.16,.14,HULL)
@@ -115,6 +135,17 @@ def scrap_hauler():
     cylinder("Runway power reel",(2.97,-.55,.42),(2.97,-.27,.42),.12,HULL,20)
     for y in [-.55,-.27]:cylinder("Reel flange",(2.97,y-.012,.42),(2.97,y+.012,.42),.155,IRON,20)
     line("Reel supply",[(2.97,-.53,.46),(2.84,-.70,.36),(2.82,-.90,.28)],.018)
+    for k in range(2):
+        fishplate("Recovered shields on cargo case",-1.48+k*.12,-.24,.496+k*.047,1.13-k*.18,.46,.045,HULL if k else PATCH)
+    for xx in [-1.85,-1.03]:
+        line("Shield bundle tie",[(xx,-.54,.26),(xx,-.49,.582),(xx,-.01,.582),(xx,.06,.27)],.02,IRON)
+    for k in range(3):
+        with at(1.60,.12,.26+k*.045,3 if k==1 else 0):
+            fishplate("Recovered plate offcut",0,0,0,1.17-k*.13,.71-k*.085,.045,[IRON,PATCH,HULL][k])
+    for x in [1.27,1.86]:
+        line("Offcut bundle strap",[(x,-.32,-.065),(x,-.25,.405),(x,.43,.405),(x,.52,-.04)],.025,IRON)
+    fishplate("Forepeak collision repair",3.60,-.42,.337,.54,.56,.051,HULL)
+    fishplate("Forepeak welded doubler",3.74,-.38,.38,.31,.35,.036,PATCH)
     beam("Cab radio whip",(3.05,.48,.65),(3.05,.48,.95),.012,.012,PATCH)
 
 
@@ -124,22 +155,31 @@ def family_freighter():
         beam("Longitudinal mounting rail",(-2.74,y,-.08),(3.02,y,-.08),.09,.14,HULL)
     hull("Engineering compartment",[(-2.91,.48,.29),(-2.71,.67,.38),(-1.86,.67,.38),(-1.69,.51,.30)],.025)
     nozzle(-2.90,0,-.022,.32,.60)
+    band("Donor drive reaction flange",-2.91,0,-.022,.354,.11,PATCH)
     for s in [-1,1]:
         cylinder("Attitude jet casing",(-2.68,s*.59,.01),(-2.32,s*.59,.01),.12,HULL,16)
         nozzle(-2.67,s*.59,.01,.095,.24)
     radiator_pair(-2.34,0,.408,.92,1.44)
     with at(-.44,0,-.12):
-        pressure_shell("Family accommodation barrel",0,0,.49,2.52,.47,HULL,32)
+        pressure_shell("Accommodation pressure vessel",0,0,.49,2.52,.47,IRON,32)
+        for x,l,a,b,mat in [(-.74,.82,-86,22,PATCH),(-.72,.88,21,82,HULL),(.14,.94,5,84,PATCH),
+                              (.73,.51,-81,-18,HULL),(.91,.48,4,70,HULL)]:
+            shell_patch("Second-hand thermal armour",x,0,.49,l,.472,a,b,mat,.036)
+        for x in [-.25,.48]:
+            band("Exposed thermal frame",x,0,.49,.478,.048,HULL)
+        line("Cabin line under missing insulation",[(-.30,-.43,.72),(-.18,-.38,.80),(.34,-.38,.80),(.47,-.42,.72)],.023,PATCH)
+        line("Cabin line under missing insulation",[(-.31,-.38,.80),(-.18,-.30,.88),(.33,-.30,.88),(.48,-.37,.80)],.019,HULL)
         for x in [-.94,.94]:
             band("Accommodation mounting band",x,0,.49,.47,.053)
             panel("Spine saddle",x,0,.135,.20,.77,.20,IRON)
-        hatch(-.83,0,.959)
+        hatch(-.83,0,1.000)
         ports(-.32,-.307,.845,-1)
         panel("Galley air exchanger",.75,.12,.906,.48,.32,.13,HULL)
         vent(.78,.12,.982,.30,.20,5)
     with at(1.61,0,0):
         panel("Freight and stores module",0,0,.15,1.46,.94,.69,HULL,.044,.009)
         for x in [-.64,.64]:panel("Container end frame",x,0,.15,.074,.98,.72,IRON,.01,.003)
+        panel("Grafted stores roof kerb",-.34,-.32,.53,.65,.19,.070,IRON,.014)
         for y in [-.35,.35]:beam("Container lid runner",(-.59,y,.505),(.59,y,.505),.035,.035,PATCH)
         panel("Replacement lid panel",-.18,0,.51,.74,.62,.03,PATCH,.016)
         hatch(.36,.0,.508)
@@ -158,7 +198,8 @@ def family_freighter():
         cylinder("Transfer collar",(.28,0,0),(.35,0,0),.18,PATCH,24)
     # Bottles, regulator and the short transfer staging share the service side of the spine.
     for y in [-.56,-.72]:
-        pressure_shell("Reserve breathing gas",1.53,y,.18,1.16,.080,PATCH,16)
+        r=.106 if y<-.6 else .080
+        pressure_shell("Reserve breathing gas",1.53,y,.18,1.16,r,PATCH if y<-.6 else IRON,16)
         for x in [1.14,1.93]:
             band("Gas bottle clamp",x,y,.18,.081,.035)
         cylinder("Bottle isolation neck",(2.08,y,.18),(2.20,y,.18),.044,HULL,12)
@@ -174,18 +215,65 @@ def family_freighter():
         ladder(.08,0,-.01,.34)
     panel("Navigation transceiver",2.59,-.34,.343,.29,.19,.084,IRON,.009)
     beam("Comms whip",(2.57,-.34,.385),(2.57,-.34,.71),.011,.012,PATCH)
-    with at(-.23,-.33,.80):
-        panel("Galley herb tray",0,0,0,.39,.18,.07,IRON,.012)
-        for x in [-.12,0,.12]:panel("Planter cover",x,0,.039,.095,.13,.024,PATCH,.008)
+    # A donor cabin keeps its old end wall and mates through a new side trunk.
+    with at(-.72,.82,.0):
+        hull("Grafted mail-courier sleeping section",[(-.90,.23,.23),(-.74,.31,.29),(.48,.31,.29),(.86,.235,.23)],.27)
+        panel("Insulated roof on donor cabin",-.11,.02,.561,.97,.41,.041,PATCH,.026)
+        fishplate("Patch over redundant cabin hatch",-.32,.06,.581,.45,.28,.029,HULL)
+        for x in [-.61,.43]:
+            beam("Welded cabin saddle",(x,-.44,-.06),(x,.23,-.06),.092,.08)
+            beam("Saddle knee",(x,-.40,-.19),(x,.16,-.029),.057,.064,HULL)
+        ports(-.51,.18,.535,1,1)
+    cylinder("Pressurised side connection",(-.66,.31,.31),(-.66,.61,.31),.19,IRON,20)
+    shell_patch("Cabin shroud overlap",-1.15,0,.37,.37,.501,-83,-11,HULL,.025)
+    shell_patch("Welded strip across shroud split",-1.25,0,.37,.16,.523,-75,-26,PATCH,.024)
+    shell_patch("Aft insulation joint cover",.20,0,.37,.28,.482,-67,-29,PATCH,.023)
+    with at(1.51,-.66,.29):
+        panel("Provision locker",0,-.23,.04,.71,.36,.40,PATCH,.018)
+        panel("Insulated locker lid",0,-.23,.251,.70,.36,.034,HULL)
+        for x in [-.25,.25]:
+            beam("Stores rack bearer",(x,-.46,-.16),(x,.24,-.16),.052,.059)
+            line("Locker restraint",[(x,-.42,-.13),(x,-.42,.27),(x,-.04,.27),(x,-.04,-.14)],.017,IRON)
+    with at(-2.12,-.77,.08):
+        service_bay(0,0,0,.83,.35)
+        beam("External bay mount",(-.29,.27,-.05),(-.29,-.16,.01),.070,.075)
+        beam("External bay mount",(.29,.27,-.05),(.29,-.16,.01),.070,.075)
+    line("Replacement cabin fresh-water feed",[(1.13,-.47,.24),(.95,-.55,.28),(.64,-.55,.44),
+         (.47,-.46,.50),(.38,-.32,.69),(.38,.15,.81),(.30,.40,.59),(.08,.64,.48)],.027,PATCH)
+    with at(1.24,.14,.54):
+        panel("Family dry stores chest",0,0,.12,.56,.34,.25,IRON,.024)
+        fishplate("Stores chest lid",0,0,.242,.56,.34,.028,PATCH)
+        for dx in [-.20,.20]:
+            line("Chest brackets",[(dx,-.20,-.021),(dx,-.173,.273),(dx,.173,.273),(dx,.20,-.021)],.018,HULL)
+    with at(-.22,-.38,.79):
+        panel("Planter saddle",0,.065,-.037,.66,.36,.118,HULL,.024)
+        panel("Galley planter plenum",0,0,.037,.64,.28,.09,IRON,.012)
+        for x in [-.17,0,.17]:
+            panel("Recessed planting tray",x,0,.093,.152,.21,.037,DARK,.008)
+            for j in range(3):
+                with at(x-.037+j*.033,-.047+j*.040,.115,32*j):
+                    fishplate("Kitchen greens",0,0,0,.069,.026,.013,HULL,fall=.30)
+            for y in [-.046,.037]:beam("Tray lid separator",(x-.051,y,.106),(x+.051,y,.106),.013,.014,IRON)
+        line("Planter feed",[(-.24,-.09,.052),(-.30,-.10,.048),(-.32,-.074,-.01),(-.32,.067,-.057)],.012,HULL)
 
 
 def tug():
     hull("Ballasted machinery hull",[(-1.68,.51,.26),(-1.49,.69,.34),(-.70,.74,.37),(.31,.71,.36),(1.16,.49,.29)],0)
     for s in [-1,1]:
-        nozzle(-1.64,s*.39,-.035,.196,.61)
-        panel("Drive access trunk",-1.16,s*.36,.352,.76,.51,.095,HULL)
-        vent(-1.23,s*.36,.409,.43,.32,6)
-        beam("Push girder",(.39,s*.54,-.11),(1.98,s*.80,-.11),.19,.30,HULL)
+        nozzle(-1.64,s*.39,-.035,.196 if s<0 else .235,.61 if s<0 else .47)
+        if s>0:service_bay(-1.15,.365,.348,.81,.48)
+        else:
+            panel("Drive access trunk",-1.16,s*.36,.352,.76,.51,.095,HULL)
+            vent(-1.23,s*.36,.409,.43,.32,6)
+        if s<0:
+            for dy in [-.082,.082]:
+                for zz in [-.22,.015]:
+                    beam("Replacement lattice push chord",(.38,s*.54+dy,zz),(1.98,s*.80+dy,zz),.062,.058,HULL)
+            for j in range(5):
+                x=.42+j*.30;y=-.54-j*.049
+                beam("Open push arm knee",(x,y-.08,-.21),(x+.28,y-.115,.01),.05,.049,PATCH)
+                beam("Open push arm crossweb",(x,y-.09,-.20),(x,y+.09,.01),.048,.059,IRON)
+        else:beam("Push girder",(.39,s*.54,-.11),(1.98,s*.80,-.11),.19,.30,HULL)
         beam("Diagonal push brace",(.82,s*.24,-.13),(1.78,s*.79,-.13),.083,.12,IRON)
     beam("Fender crosshead",(1.94,-1.00,-.09),(1.94,1.00,-.09),.25,.29,IRON)
     for s in [-1,1]:
@@ -217,6 +305,27 @@ def tug():
         for k in range(3):
             panel("Fender backing lamina",1.987+.032*k,s*.70,-.06,.030,.63,.42,IRON,.012)
         beam("Clamp jaw seat",(.44,s*.54,-.25),(.96,s*.67,-.25),.23,.056,PATCH)
+    with at(1.14,-.664,.032,-9):
+        fishplate("Push arm crack arrestor",-.14,0,0,.64,.24,.052,PATCH)
+        fishplate("Overlapping arm reinforcement",-.22,0,.045,.33,.18,.040,HULL)
+    with at(-1.14,-.68,.03):
+        fishplate("Repair to thruster sill",0,0,0,.74,.30,.051,IRON)
+        fishplate("Reinforced sill lap",.23,0,.041,.28,.26,.045,PATCH)
+    with at(-.77,.72,.15):
+        for k in range(3):
+            panel("Stowed fender laminations",0,0,k*.055,.55,.22,.058,DARK if k!=1 else HULL,.022)
+        for dx in [-.19,.19]:
+            beam("Fender rack bearer",(dx,-.20,-.034),(dx,.14,-.034),.055,.07,IRON)
+            line("Fender spares binding",[(dx,-.12,-.04),(dx,-.12,.151),(dx,.12,.151),(dx,.12,-.04)],.017,PATCH)
+    for x in [-.15,.38]:
+        fishplate("Weld-on winch bed repair",x,.58,.34,.42,.29,.039,PATCH)
+    with at(-.66,-.72,.04):
+        pressure_shell("Strapped spare hydraulic ram",0,-.05,.04,.96,.089,HULL,16)
+        for x in [-.31,.31]:
+            band("Spare ram retention band",x,-.05,.04,.092,.04,IRON)
+            beam("Ram rack tab",(x,.13,-.02),(x,-.14,-.02),.055,.08,PATCH)
+    line("Return bypass around split side panel",[(-.39,.49,.49),(-.47,.60,.44),(-.75,.67,.39),
+         (-1.01,.65,.37),(-1.14,.51,.415)],.026,PATCH)
     for y in [-.09,.09]:
         panel("Fairlead bearing block",1.80,y,.11,.24,.062,.30,HULL,.014)
     cylinder("Forward fairlead sheave",(1.79,-.105,.16),(1.79,.105,.16),.093,IRON,20)

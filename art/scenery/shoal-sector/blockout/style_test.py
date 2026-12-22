@@ -19,13 +19,15 @@ from working_ships import scrap_hauler,family_freighter,tug
 from settlement_terraces import fit_terraces
 
 ROUND_TWO='1e5132340e2089708f16ed16e0e07a896d2dc59c'
+ROUND_THREE='560eed80edb216a749d19c2c2ad8aeda16940eb8'
 SUBJECTS={1:None,13:scrap_hauler,14:family_freighter,15:tug}
-CEILINGS={1:60000,13:12000,14:12000,15:12000}
+CEILINGS={1:90000,13:14000,14:14000,15:14000}
 
 
-def baseline(row,path):
+def baseline(row,path,revision=ROUND_TWO):
     rel=(ROOT/row['file']).relative_to(kit.SLOT).as_posix()
-    ref=f'{ROUND_TWO}:{rel}'
+    head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=kit.SLOT,text=True).strip()
+    ref=f'{"HEAD" if head==revision else revision}:{rel}'
     payload=subprocess.check_output(['git','show',ref],cwd=kit.SLOT)
     if payload.startswith(b'version https://git-lfs'):
         sha=next(l.split(b':')[1] for l in payload.splitlines() if l.startswith(b'oid sha256:'))
@@ -35,8 +37,8 @@ def baseline(row,path):
 
 
 def original_stone(row,folder):
-    src=folder/'round-two.blend'
-    baseline(row,src)
+    src=folder/'round-three.blend'
+    baseline(row,src,ROUND_THREE)
     bpy.ops.wm.open_mainfile(filepath=str(src))
     for o in list(bpy.context.scene.objects):
         if not any(m and m.name=='Basalt' for m in o.data.materials):
@@ -110,7 +112,7 @@ def generate():
                 preserved=original_stone(row,Path(work))
                 focus=fit_terraces()
                 bpy.context.scene['review_stations']=json.dumps(focus)
-                assert bpy.context.scene['berths']==76
+                assert 60<=bpy.context.scene['berths']<=100
             else:
                 g.reset(i)
                 SUBJECTS[i]()

@@ -5,10 +5,10 @@
     "berths": 6,
     "dimensions": {
       "x": 3.351,
-      "y": 0.82,
+      "y": 0.8368,
       "z": 0.964
     },
-    "triangles": 1884
+    "triangles": 1844
   },
   {
     "name": "Crew container",
@@ -19,7 +19,7 @@
       "y": 0.692,
       "z": 0.771
     },
-    "triangles": 900
+    "triangles": 736
   },
   {
     "name": "Cut fuselage section",
@@ -30,7 +30,7 @@
       "y": 0.91,
       "z": 0.887
     },
-    "triangles": 788
+    "triangles": 684
   },
   {
     "name": "Tank and pump",
@@ -41,7 +41,7 @@
       "y": 0.784,
       "z": 0.7095
     },
-    "triangles": 1572
+    "triangles": 1632
   },
   {
     "name": "Reactor and radiator",
@@ -52,7 +52,7 @@
       "y": 1.2276,
       "z": 0.846
     },
-    "triangles": 848
+    "triangles": 792
   },
   {
     "name": "Airlock and docking node",
@@ -63,6 +63,6 @@
       "y": 0.7448,
       "z": 0.844
     },
-    "triangles": 972
+    "triangles": 872
   }
 ]

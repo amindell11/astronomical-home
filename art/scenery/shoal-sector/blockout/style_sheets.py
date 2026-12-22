@@ -74,7 +74,7 @@ d=ImageDraw.Draw(sheet)
 d.text((36,14),'SHOAL  /  STYLE TEST',font=meta,fill=mid)
 d.text((34,40),'Settlement and working vessels',font=title,fill=fg)
 d.text((1564,55),'Equal overhead scale within each pair',font=label,fill=mid,anchor='ra')
-for x,name in [(409,'ROUND 2'),(1191,'ROUND 3')]:d.text((x,102),name,font=meta,anchor='ma',fill=mid)
+for x,name in [(409,'ROUND 3'),(1191,'ROUND 4')]:d.text((x,102),name,font=meta,anchor='ma',fill=mid)
 y=142
 for i,pair in rows:
     d.line((36,y,1564,y),fill=rule)
@@ -83,4 +83,6 @@ for i,pair in rows:
     for x,im in zip([38,820],pair):sheet.paste(im,(x,y+51))
     y+=pair[0].height+62
 sheet.save(out/'before-after.png',optimize=True)
-if not comparison_only:render('game-frame').save(out/'game-frame.png',optimize=True)
+if not comparison_only:
+    for frame in ['game-frame','game-frame-main']:
+        render(frame).save(out/f'{frame}.png',optimize=True)
