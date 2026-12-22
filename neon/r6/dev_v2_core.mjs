@@ -33,7 +33,7 @@ function runClockAndNose(seeds) {
       const b = shoalR6('shoal', {}), h = w.hero;
       h.hull = 1e6; h.x = 400; h.y = 400; w.briefing = { t: 0, x: 400, y: 400, vx: 0, vy: 0, yaw: 0, yawRate: 0 };
       while (w.t < 10) {
-        for (const s of foes(w)) { s.seen.length = 0; s.known = { t: w.t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, yaw: s.yaw, yawRate: 0 }; }
+        for (const s of foes(w)) { s.seen.length = 0; s.known = null; s.seesFoe = false; }
         h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false }; b.act(w, foes(w)); for (const s of foes(w)) s.cmd.fire = false; step(w);
       }
       for (const s of foes(w)) { s.seen.length = 0; s.known = null; s.seesFoe = false; }

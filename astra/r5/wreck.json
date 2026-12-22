@@ -1,0 +1,32 @@
+{
+  "base": 436401,
+  "count": 32,
+  "plan": {
+    "both": {},
+    "bastion": {
+      "mode": "bastion"
+    },
+    "shoal": {
+      "mode": "shoal"
+    },
+    "neither": {
+      "mode": "neither"
+    },
+    "war": {
+      "mode": "war"
+    },
+    "noFire": {
+      "prevent": true
+    },
+    "nearest": {
+      "swap": "nearest"
+    },
+    "contest": {
+      "freeCable": true
+    }
+  },
+  "common": {
+    "seconds": 90,
+    "hp": 1000000
+  }
+}

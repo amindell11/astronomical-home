@@ -1,0 +1,3 @@
+all                          128 runs,  267 minutes with an enemy alive: laser hits a minute 13.5 overall, by run 1 / 5 / 12 / 19 / 23 (10, 25, 50, 75, 90%), damage a hit 21.0, kills a minute 3.2
+builds marked as playtests    89 runs,  191 minutes with an enemy alive: laser hits a minute 12.0 overall, by run 2 / 5 / 11 / 16 / 20 (10, 25, 50, 75, 90%), damage a hit 21.1, kills a minute 3.4
+no weapon mods                54 runs,   75 minutes with an enemy alive: laser hits a minute 10.2 overall, by run 0 / 2 / 7 / 14 / 22 (10, 25, 50, 75, 90%), damage a hit 19.7, kills a minute 2.2

@@ -2,7 +2,7 @@ import json,glob,matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as 
 from matplotlib.colors import LinearSegmentedColormap; from matplotlib.patches import FancyBboxPatch
 plt.rcParams['font.family']='Segoe UI'; INK,SUB,BG='#191919','#666666','#ffffff'
 cm=LinearSegmentedColormap.from_list('b',['#eef4fc','#cde2fb','#86b6ef','#3987e5','#1c5cab','#0d366b'])
-P=[('behind','Get behind\nand fight'),('backoff','Back off\nand fight'),('shoot','Shoot on\nthe way'),('burn','Just go\nfast'),('throw','Go fast,\nthrow wrecks'),('noseaway','Go in with\nnose away'),('coast','Cut engines\nwhen watched'),('missile','The same, plus\na wasted missile')]
+P=[('behind','Mid range,\nshoot nearest'),('backoff','Back off\nand fight'),('shoot','Shoot on\nthe way'),('burn','Just go\nfast'),('throw','Go fast,\nthrow wrecks'),('noseaway','Go in with\nnose away'),('coast','Cut engines\nwhen watched'),('missile','The same, plus\na wasted missile')]
 F=[('bastion','Bastion'),('shoal','Shoal'),('veil','Veil')]
 def load(tag,kind):
     D={}
@@ -22,5 +22,5 @@ for y0,(tag,kind,title) in ((0,('realtoday','today','Today: one tactic is the be
             ax.text(j+.5,y0+i+.5,f'{x:.0f}%',fontsize=13 if x==top else 11.5,weight='bold' if x==top else 'normal',color='#ffffff' if x>52 else INK,ha='center',va='center')
 for j,(p,l) in enumerate(P): ax.text(j+.5,3.55,l,fontsize=9.5,color=SUB,ha='center',va='center',linespacing=1.15)
 ax.text(-1.2,-1.28,'How often a simulated pilot does the job and gets out alive',fontsize=11,color=SUB,va='center')
-ax.text(-1.2,8.2,'The job: stop at three places around their work for 3 s each, then leave. Outline marks the best in each row. Same ships, same pilots, same new squads landing.\nTwo close calls: Bastion is 100 against 92 to 94 for the fast pilots, Shoal is 53 against 39. Against the Veil, getting behind them means killing about eight of them.',fontsize=9,color=SUB,va='center',linespacing=1.4)
+ax.text(-1.2,8.2,'The job: stop at three places around their work for 3 s each, then leave. Outline marks the best in each row. Same ships, same pilots, same new squads landing.\nTwo close calls: Bastion is 100 against 92 to 94 for the fast pilots, Shoal is 53 against 39. Against the Veil, the mid-range pilot has to kill about eight of them.',fontsize=9,color=SUB,va='center',linespacing=1.4)
 fig.subplots_adjust(0.01,0.01,0.99,0.99); fig.savefig('table_chart.png',facecolor=BG)

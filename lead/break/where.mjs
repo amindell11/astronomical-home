@@ -1,0 +1,5 @@
+// Where does the "behind" pilot really sit when it pulls the trigger? node where.mjs <faction> <kind> <n> <base>
+import { fly } from '../table.mjs'; import { dist, foes } from '../../petri/core.mjs';
+const [f, kind, n, base] = process.argv.slice(2); let N = 0, rear = 0, front = 0, R = [], weld = 0, ok = 0;
+for (let i = 0; i < +n; i++) { const r = fly(+base + i, f, kind, 'behind', S => { const h = S.w.hero; if (!h.cmd?.fire) return; const T = foes(S.w).filter(e => e.alive).sort((a, b) => dist(a, h) - dist(b, h))[0]; if (!T) return; const d = dist(T, h) || 1, nx = -Math.sin(T.yaw), ny = Math.cos(T.yaw), c = ((h.x - T.x) * nx + (h.y - T.y) * ny) / d; N++; R.push(d); if (c < 0) rear++; if (c > .707) front++; if (T.welds?.length) weld++; }); ok += r.ok; }
+R.sort((a, b) => a - b); const q = p => R[Math.floor(p * R.length)]?.toFixed(0); console.log(f, kind, `ok ${ok}/${n} ticks ${N} inFront45 ${(100 * front / N).toFixed(0)}% behindWings ${(100 * rear / N).toFixed(0)}% welded ${(100 * weld / N).toFixed(0)}% range ${q(.1)}/${q(.5)}/${q(.9)}`);

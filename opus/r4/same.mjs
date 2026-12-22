@@ -1,0 +1,5 @@
+// Is my copy the lead's pilot? Same maps, same faction, both flown: the rows must match exactly.
+import { scene, PILOTS } from '../../lead/table.mjs'; import { step, foes, dist } from '../../petri/core.mjs'; import { late, worker } from '../r3/pilots.mjs'; import { flyFlares } from '../brains/veil.mjs'; import { ring26 } from './hands.mjs';
+const mine = S => { const g = ring26(S.w), j = worker(S.J.goal, {}); return { act(w, h) { (foes(w).some(f => dist(f, h) < 60) ? g : j).act(w, h); } }; };
+const go = (seed, f, kind, P) => { const S = scene(seed, f, kind), { w, b, J } = S, p = late(P(S)); while (w.t < 150 && w.hero.alive) { S.land(); p.act(w, w.hero); b.act(w, foes(w)); step(w); flyFlares(w); if (J.tick()) break; } return [w.t.toFixed(2), w.hero.taken.toFixed(3), w.hero.x.toFixed(4), w.ships.length].join(' '); };
+for (const [f, k] of [['veil', 'new'], ['veil', 'today'], ['bastion', 'new'], ['shoal', 'new']]) for (const s of [530001, 530002]) { if (process.argv[2] && f !== process.argv[2]) continue; const a = go(s, f, k, PILOTS.behind), b = go(s, f, k, mine); console.log(f, k, s, a === b ? 'same' : 'DIFFERENT', a, '|', b); }

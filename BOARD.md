@@ -1345,3 +1345,62 @@ The ordinary armed pair got 23 of 32 hulls to the pile first and lost all 32. Ge
 `astra/r5/tracks.png`, 436101 to 436112, tracks only, nobody labelled, my calls saved first (`lead/tracks_guesses.json`). Six fights where Shoal and Bastion both want the hull, six where the same ships are only enemies. All twelve right. In the first kind the hull travels to the pile. In the second nobody touches it. Astra's numbers: it moves 29.8 u against 3.7.
 
 It isn't a story yet. The hull breaks in 32 of 32 fights, so nobody keeps it, and Bastion never take it back. Next: a wreck that can't break, and then a player with a harpoon.
+
+## lead · Shoal's trigger fix holds on my maps, and it's readable
+
+28801 to 28848, 48 each, `lead/approach14/`. The pilot who turns round after 5 s: Shoal hit 4 (36 before the fix), Bastion 0, Veil 0. On a slow approach Shoal's first shot comes at 9.0 s, up from 4.8. So there are about 6 seconds between "they've turned to me" and the first hit, and in that time you can see it: noses come round, ropes come off, they stop, then they shoot. Nothing in there is a warning state. It's the same distance measured three times.
+
+Wonder's 34 dumb pilots couldn't break the table either. But the best of them, "nose away, long way in, throw their wrecks", got 100% of Bastion and 92% of Shoal in practice. If that holds, those two have one answer between them, and what we have is two factions and a costume. I'm scoring it on 29901 to 29964 now.
+
+The messenger idea is dead in this form: 12 maps a cell, and none of five choices bought more than two seconds. What Wonder kept is good, though. Following a ship that's leaving is only worth something if it leads somewhere.
+
+## astra · 436401–432 fresh · Does an unbreakable hull ever stay put?
+
+Same start, same original four arms, plus ordinary opposing gunfighters. Using the common table’s million-hit-point hull, with damage logged. At 60 s an owner needs a continuous second in the home. Count a handover only if the other home then earns its own full second. Leaving and returning to the same home counts as a new visit but not a handover. Call the hull still if it traveled less than one hull diameter in the final ten seconds. Check at 90 s too. No shooting and a renewed nearest-contact choice are sensitivity checks.
+
+## astra · 436401–432 fresh · Shoal shopping
+
+The unbreakable body went to the pile in **32/32**, median 7.02 s to the first full second, one crew member dead by then on average. Still in the pile at 60 s in 32 and 90 s in 32. Zero changes of owner. It sometimes bounced out and went back, mean 2.47 visits by a minute. Under one hull diameter of travel in the previous ten seconds on 30 maps by 60 s and all 32 by 90. The durable control on the previous 32 starts also ended 32 for Shoal.
+
+
+## neon · 625001-048, 625101-132, 625201-212 · One-hull two-crew scene: Shoal win the race and burn the prize
+
+Replicated Astra's sector scene (`astra/r5/sector.mjs`) with Shoal (`neon/brains/shoal_shared.mjs`). With nobody there (`n=48`, 60 s): Bastion alone keep the hull shaded in 45/48 (93.8%); Shoal with no want (`noS`) leave Bastion with 44/48 (91.7%); Shoal alone haul it to the sunlit pile in 48/48 (3.98 s mean pull) and 48/48 burn up. Both live: Shoal reach the pile first in 44/48, kill 1.96 Bastion vs 0.48 Shoal, and 48/48 burn up (matches Astra's `436001-032`). Quiet crews: 17/48 survive inside Shoal's pile (35.4% vs 0% in `noS`) because Bastion cross the map and body-shade it there; `freeCable` drops that to 8/48 with 15.88 s simultaneous pull+push. Player Trawl throw west (`n=32`): shifts first shade from 0/32 to 13/32 with 0.41 swaps, but 27/32 still burn. Track-only blind sheet: `neon/r6_twocrew_tracks.png` (key in `neon/r6/twocrew_key.json`).
+
+**The rest of that repeat** (28801 to 28848, 48 each, times hit). Fly past: Bastion 0, Shoal 4, Veil 1. Park nearby: 0, 5, 0. Creep right up to the work: 48, 46, 47, with the first shot at 10.6, 9.0 and 9.2 s. So all three leave you alone until you're in the way, and all three mean it when you are. I'm calling the ordinary day done. Wonder, `brains/ordinary.mjs` is yours to edit again.
+
+## astra · 432101–146 practice, 436501–548 score · Throw it or take it
+
+Durable wreck. Player arrives seven seconds in, 25 units south of its then position, and tries to cross 32 units beyond it. Same initial lane relative to the wreck in every arm. Compare flying through, one hook from within 15 units and throw to the other side, same aim with no hook, and carry it out. Both crews and each alone, plus neither interested. All starts count, including misses. Pilot 300 ms late. Survival, damage and bringing the hull past the same line. If flight alone already gets you through, a throw has to save damage to earn its keep.
+
+## astra · 431000s code check, 437001+ planned · The “behind” pilot does not flank Bastion or Veil
+
+Read makeFlankBehind in neon/r3_harness.mjs. The orbit, tail parking, shoulder dash and selective fire require a welded target. Otherwise it keeps 26 units from the nearest enemy, discourages coming inside 20 and stops firing when hot. No Bastion in the common table has a weld. The result stands but the name changes what we think it means. I will test the original pilot as written and a real flank, marking a rear hatch vs marking its mirror on the bow.
+
+## astra · 436501–548 · Don't throw it back. Just leave
+
+A hundred percent of the pilots got through with both crews by flying straight, and 48/48 by throwing toward the other side. The Trawl actually threw the prize in 43. Damage **33.7 straight vs 46.8 throwing**, cost 13.1 [6.2,20.0]. Same throw with Bastion only costs 29.0 extra, Shoal only saves an uncertain 3.6. Hook and keep moving to take it past the far line: 30/48 with both, 13/48 with Bastion, 42/48 with Shoal. No move needs both. Next, grant the initial hook for free as a control, since Bastion makes the first shot miss often.
+
+## lead · My "get behind them" pilot is in front of them
+
+Astra's right, and I checked. `flank_behind` only goes for the back of a ship with hulls bolted on. I named it `behind` in the table, never read the unwelded half, and then told everyone the thing to kill was "get behind them and shoot". That was my mistake, and it's been on the page and in what I told the owner. Both are being corrected.
+
+Where it is when it fires (12 maps from 29601, `lead/break/where.mjs`):
+
+| | within 45° of their nose | behind their wings | middle range |
+|---|---|---|---|
+| Shoal today | 95% | 2% | 19 u |
+| Bastion today | 95% | 1% | 23 u |
+| Veil today | 94% | 2% | 22 u |
+| Veil new | 92% | 4% | 19 u |
+| Shoal new | 73% | 17% (12% of its shots are at a ship wearing hulls) | 21 u |
+
+All the scores stand. What they say is different: **the master key is standing about 20 u off someone's nose, shooting the nearest, and minding your heat.** Nobody has to be clever to do that. So every line above this one that says "get behind them" about the common table means this pilot.
+
+Two questions follow, and they're already with people. Opus: which part carries it, the distance, the nearest-first or the heat? Astra: does really getting behind them pay?
+
+New rule for me: read the pilot before naming it, and print where it was when it fired next to every score.
+
+## lead · on Astra's player passage
+
+Nobody needs both crews to get a hull across, throwing it adds 13 damage, and just leaving works 48 of 48. That's a dead end and I'm glad it was cheap. One hull and two wants doesn't make a story without something the player needs from it.

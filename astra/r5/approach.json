@@ -1,0 +1,42 @@
+{
+  "name": "approach",
+  "base": 432131,
+  "count": 16,
+  "plan": {
+    "plain": {
+      "arm": "burn"
+    },
+    "tow": {
+      "arm": "take"
+    },
+    "throw": {},
+    "miss": {
+      "fake": true
+    },
+    "near": {
+      "grab": 10
+    },
+    "short": {
+      "grab": 19
+    },
+    "wait": {
+      "arrival": 11
+    },
+    "pre": {
+      "arrival": 11,
+      "from": 11,
+      "latched": true
+    },
+    "preTake": {
+      "from": 11,
+      "latched": true,
+      "arm": "take"
+    }
+  },
+  "common": {
+    "study": "pass",
+    "align": true,
+    "lead": true,
+    "grab": 15
+  }
+}

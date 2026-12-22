@@ -18,11 +18,15 @@ function siteOf(b, w) {
   return F.length ? { x: F.reduce((a, s) => a + s.x, 0) / F.length, y: F.reduce((a, s) => a + s.y, 0) / F.length } : { x: 0, y: 0 };
 }
 
-function peace(w, b, h) {
+function peace(w, b, h, keepSelfKnown = false) {
   h.hull = 1e6; h.x = 400; h.y = 400;
   w.briefing = { t: 0, x: 400, y: 400, vx: 0, vy: 0, yaw: 0, yawRate: 0 };
   while (w.t < 10) {
-    for (const s of foes(w)) { s.seen.length = 0; s.known = { t: w.t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, yaw: s.yaw, yawRate: 0 }; }
+    for (const s of foes(w)) {
+      s.seen.length = 0;
+      s.seesFoe = false;
+      s.known = keepSelfKnown ? { t: w.t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, yaw: s.yaw, yawRate: 0 } : null;
+    }
     h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
     b.act(w, foes(w));
     for (const s of foes(w)) s.cmd.fire = false;
@@ -41,7 +45,7 @@ function runArm(seeds, armName, mkBrain) {
       const seed = seeds[i];
       const w = createWorld({ seed, density: 0.35, aimLoose: 1.8, heals: true, team: { faction: 'shoal', minions: 3, rivals: 1 }, range: 20 });
       const b = mkBrain(), h = w.hero;
-      peace(w, b, h);
+      peace(w, b, h, armName === 'today');
       const C = siteOf(b, w), ang = (i * 2.39996) % (2 * Math.PI);
       const dir = { x: Math.cos(ang), y: Math.sin(ang) };
       const start = mode === 'passby' ? { x: C.x - dir.x * 70 - dir.y * 45, y: C.y - dir.y * 70 + dir.x * 45 }
@@ -120,7 +124,7 @@ function buildBlindSheet() {
     let ctl = { thrust: 0, strafe: 0 }, shot = false;
     const tr = [];
     while (w.t < 40) {
-      if (!K.near) for (const s of foes(w)) { s.seen.length = 0; s.known = { t: w.t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, yaw: s.yaw, yawRate: 0 }; }
+      if (!K.near) for (const s of foes(w)) { s.seen.length = 0; s.known = null; s.seesFoe = false; }
       const dx = C.x - h.x, dy = C.y - h.y, m = Math.hypot(dx, dy) || 1;
       const want = K.near && m > 3 ? { x: dx / m * 8, y: dy / m * 8 } : { x: 0, y: 0 };
       if (w.tick % 5 === 0) ctl = plan.solve(w, h, (q, k) => ((q.vx - want.x) ** 2 + (q.vy - want.y) ** 2) / 60 + safety(q, k, h, rocksNear(w, h, 40), []), () => headingOf(dx, dy));

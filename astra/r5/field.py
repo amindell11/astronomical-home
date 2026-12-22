@@ -1,7 +1,7 @@
 from pathlib import Path
 import numpy as np,csv,sys
 from stats import ci
-strings={'variant','first','last','end'}
+strings={'variant','first','last','end','end90','owner35','priorOwner','priorFirst','firstLook'}
 def load(name):
     with open(name+'.csv')as f:rows=list(csv.DictReader(f))
     assert all(None not in r for r in rows)

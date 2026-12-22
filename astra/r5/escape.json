@@ -1,0 +1,73 @@
+{
+  "name": "escape",
+  "base": 436501,
+  "count": 48,
+  "plan": {
+    "both_burn": {
+      "arm": "burn",
+      "mode": "both"
+    },
+    "both_throw": {
+      "mode": "both"
+    },
+    "both_fake": {
+      "fake": true,
+      "mode": "both"
+    },
+    "both_tow": {
+      "arm": "take",
+      "mode": "both"
+    },
+    "bastion_burn": {
+      "arm": "burn",
+      "mode": "bastion"
+    },
+    "bastion_throw": {
+      "mode": "bastion"
+    },
+    "bastion_fake": {
+      "fake": true,
+      "mode": "bastion"
+    },
+    "bastion_tow": {
+      "arm": "take",
+      "mode": "bastion"
+    },
+    "shoal_burn": {
+      "arm": "burn",
+      "mode": "shoal"
+    },
+    "shoal_throw": {
+      "mode": "shoal"
+    },
+    "shoal_fake": {
+      "fake": true,
+      "mode": "shoal"
+    },
+    "shoal_tow": {
+      "arm": "take",
+      "mode": "shoal"
+    },
+    "neither_burn": {
+      "arm": "burn",
+      "mode": "neither"
+    },
+    "neither_throw": {
+      "mode": "neither"
+    },
+    "neither_fake": {
+      "fake": true,
+      "mode": "neither"
+    },
+    "neither_tow": {
+      "arm": "take",
+      "mode": "neither"
+    }
+  },
+  "common": {
+    "study": "pass",
+    "align": true,
+    "lead": true,
+    "grab": 15
+  }
+}

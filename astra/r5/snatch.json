@@ -1,0 +1,45 @@
+{
+  "name": "snatch",
+  "base": 432101,
+  "count": 12,
+  "plan": {
+    "center": {
+      "lane": 0
+    },
+    "centerFly": {
+      "lane": 0,
+      "arm": "burn"
+    },
+    "centerTake": {
+      "lane": 0,
+      "arm": "take"
+    },
+    "switch": {},
+    "burn": {
+      "arm": "burn"
+    },
+    "sham": {
+      "fake": true
+    },
+    "take": {
+      "arm": "take"
+    },
+    "bank": {
+      "lane": 21
+    },
+    "bankFly": {
+      "lane": 21,
+      "arm": "burn"
+    },
+    "back": {
+      "arrival": 2
+    },
+    "backFly": {
+      "arrival": 2,
+      "arm": "burn"
+    }
+  },
+  "common": {
+    "study": "pass"
+  }
+}

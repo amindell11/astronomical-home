@@ -1,0 +1,48 @@
+{
+  "name": "attached",
+  "base": 436501,
+  "count": 48,
+  "plan": {
+    "both_throw": {
+      "mode": "both"
+    },
+    "both_fake": {
+      "mode": "both",
+      "fake": true
+    },
+    "both_tow": {
+      "mode": "both",
+      "arm": "take"
+    },
+    "bastion_throw": {
+      "mode": "bastion"
+    },
+    "bastion_fake": {
+      "mode": "bastion",
+      "fake": true
+    },
+    "bastion_tow": {
+      "mode": "bastion",
+      "arm": "take"
+    },
+    "shoal_throw": {
+      "mode": "shoal"
+    },
+    "shoal_fake": {
+      "mode": "shoal",
+      "fake": true
+    },
+    "shoal_tow": {
+      "mode": "shoal",
+      "arm": "take"
+    }
+  },
+  "common": {
+    "study": "pass",
+    "align": true,
+    "lead": true,
+    "grab": 15,
+    "from": 11,
+    "latched": true
+  }
+}
