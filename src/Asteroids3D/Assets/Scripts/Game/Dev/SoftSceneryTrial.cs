@@ -11,7 +11,7 @@ namespace Game.Dev
     {
         private const string SolidBowName = "Bastioned Bow · solid";
         private const string ContourShader = "Astronomical/Drawn/Contour";
-        private static readonly Vector3 CopyDirection = Vector3.right;
+        private static readonly Vector3 CopyOffset = new(-2f, 15f, 0f);
         private static readonly Color LitShadow = new(0.80f, 0.80f, 0.88f);
         private static readonly int ShadowColor = Shader.PropertyToID("_ShadowColor");
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -107,7 +107,7 @@ namespace Game.Dev
                 var target = renderer.gameObject;
                 if ((renderer is MeshRenderer || renderer is SpriteRenderer) && on &&
                     target.layer != LayerIds.Sky && renderer.bounds.min.z >= 4.5f &&
-                    !renderer.GetComponentInParent<Rigidbody>())
+                    InWreckField(target.transform))
                 {
                     originalLayers.TryAdd(target, target.layer);
                     target.layer = LayerIds.FlyOver;
@@ -195,8 +195,15 @@ namespace Game.Dev
             }
 
             if (!hasBounds) return;
-            var hullWidth = Vector3.Dot(bounds.size, new Vector3(Mathf.Abs(CopyDirection.x), Mathf.Abs(CopyDirection.y), 0f));
-            copy.transform.position += 2f * hullWidth * CopyDirection + (6.5f - bounds.min.z) * Vector3.forward;
+            copy.transform.position += CopyOffset + (6.5f - bounds.min.z) * Vector3.forward;
+        }
+
+        // Stations spin through the scenery depth, so only the authored wreck field qualifies.
+        private static bool InWreckField(Transform target)
+        {
+            for (; target; target = target.parent)
+                if (target.name.Contains("Wreck Field")) return true;
+            return false;
         }
 
         private static bool IsContour(Material material) => material && material.shader.name == ContourShader;
@@ -258,8 +265,9 @@ namespace Game.Dev
             if (!panelVisible) return;
 
             var previousMatrix = GUI.matrix;
-            GUI.matrix = Matrix4x4.Scale(Vector3.one * (Screen.height / 1080f));
-            GUILayout.BeginArea(new Rect(12f, 12f, 340f, 190f), GUI.skin.box);
+            var scale = Screen.height / 1080f;
+            GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
+            GUILayout.BeginArea(new Rect(Screen.width / scale - 432f, 12f, 420f, 240f), GUI.skin.box);
             GUILayout.Label("Soft scenery trial");
             var locale = localeName();
             if (!string.IsNullOrEmpty(locale)) GUILayout.Label(locale);

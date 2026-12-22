@@ -130,7 +130,8 @@ namespace Game.Dev
         {
             private readonly ShipLoadout loadout;
 
-            private int localeIndex;
+            // Shoal lists its darker locale first; the trial opens in the bright one.
+            private int localeIndex = 1;
 
             internal DealtSector Visit { get; }
             internal LullMod StartingMod { get; }
@@ -147,7 +148,7 @@ namespace Game.Dev
             internal DealtSector NextVisit()
             {
                 var layout = Visit.Layout;
-                var visit = localeIndex == 0 ? Visit : SectorRun.Stage(layout, 0, layout.Locales[localeIndex]);
+                var visit = SectorRun.Stage(layout, 0, layout.Locales[localeIndex % layout.Locales.Count]);
                 localeIndex = (localeIndex + 1) % layout.Locales.Count;
                 return visit;
             }
