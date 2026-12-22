@@ -47,10 +47,10 @@ namespace Ships.Visuals
         [Tooltip("How far the Last Stand plume shifts toward its tint. 0 keeps the livery colour and 1 reaches the full tint.")]
         [SerializeField, Range(0f, 1f)] private float lastStandTintMix = 0.8f;
 
-        [Tooltip("Dimmest point of the Last Stand pulse, from 0 for black to 1 for full colour brightness. Lower values deepen the dips.")]
+        [Tooltip("Dimmest point of the Last Stand pulse, as a fraction of full colour brightness. 0 leaves only the pale core lit. Lower values deepen the dips.")]
         [SerializeField, Range(0f, 1f)] private float lastStandPulseFloor = 0.65f;
 
-        [Tooltip("Brightest point of the Last Stand pulse, from 0 for black to 1 for full colour brightness. Raise it to make the flashes brighter.")]
+        [Tooltip("Brightest point of the Last Stand pulse, as a fraction of full colour brightness. 0 leaves only the pale core lit. Raise it for brighter flashes.")]
         [SerializeField, Range(0f, 1f)] private float lastStandPulsePeak = 1f;
 
         [Tooltip("Last Stand brightness pulses per second. 0 holds peak brightness. Higher values make the pulse faster.")]
@@ -59,7 +59,7 @@ namespace Ships.Visuals
         [Tooltip("Withdrawing plume length as a fraction of the normal length at the same thrust. 0 hides it and 1 keeps the normal length. Raise it for a longer plume.")]
         [SerializeField, Range(0f, 1f)] private float withdrawingLengthScale = 0.6f;
 
-        [Tooltip("Withdrawing plume brightness as a fraction of the livery colour brightness. 0 is black and 1 keeps full brightness. Raise it for a brighter plume.")]
+        [Tooltip("Withdrawing plume brightness as a fraction of the livery colour's. 0 leaves only the pale core lit and 1 keeps full brightness. Raise it for a brighter plume.")]
         [SerializeField, Range(0f, 1f)] private float withdrawingBrightness = 0.45f;
 
         [Tooltip("Peak length of the flare on entering Pressing or Last Stand, as a multiple of full thrust length. 1 is full length. Higher values make the entry flare longer.")]

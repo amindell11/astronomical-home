@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Ships;
@@ -69,17 +70,24 @@ namespace Tests.PlayMode.Presentation
 
             yield return new WaitForSeconds(1f);
             var steady = Drawn();
+            var colours = new List<Color> { steady.Colour };
             foreach (Posture shown in Enum.GetValues(typeof(Posture)))
             {
                 if (shown == Posture.Steady) continue;
                 posture = shown;
                 yield return new WaitForSeconds(1f);
                 Assert.That(Drawn().Length, Is.Not.EqualTo(steady.Length).Within(0.01f), $"{shown} changes the plume's length");
-                Assert.That(Drawn().Colour, Is.Not.EqualTo(steady.Colour), $"{shown} changes the plume's colour");
+                var colour = Drawn().Colour;
+                Assert.That(colours, Has.No.Member(colour), $"{shown} has its own colour");
+                colours.Add(colour);
             }
 
-            applied = default;
             posture = Posture.Steady;
+            yield return new WaitForSeconds(1f);
+            Assert.That(Drawn().Length, Is.EqualTo(steady.Length).Within(1e-4f));
+            Assert.That(Drawn().Colour, Is.EqualTo(steady.Colour), "steady again, nothing sticks");
+
+            applied = default;
             yield return new WaitForSeconds(1f);
             var idle = Drawn();
             posture = Posture.Pressing;

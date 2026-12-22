@@ -109,7 +109,7 @@ namespace Ships.Presentation
                 () => ship.Movement.Applied,
                 ship.Status,
                 ship.Collisions,
-                () => ship.Flight ? ship.Flight.Posture : Posture.Steady));
+                () => ship.Flight && !ship.Lock.IsConcealed ? ship.Flight.Posture : Posture.Steady));
         }
 
         public void Bind(in ShipView view)

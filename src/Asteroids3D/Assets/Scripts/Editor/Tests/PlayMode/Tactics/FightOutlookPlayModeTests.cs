@@ -6,7 +6,9 @@ using AI.Tactics;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
+using Ships.Visuals;
 using Substrate;
+using Substrate.Presentation;
 using Substrate.Sectors.Factions;
 using Substrate.Services;
 using Substrate.Services.Units;
@@ -246,6 +248,13 @@ namespace Tests.PlayMode.Tactics
             hero.Lock.Reveal();
             yield return Until(hero, () => senses.Target == hero, 2f, "it takes the target back");
             Assert.AreEqual(TacticalStance.LastStand, pilot.CurrentStance);
+
+            PresentationApplier.Apply(enemy.gameObject, true);
+            yield return new WaitForSeconds(0.5f);
+            var flame = enemy.VisualRig.GetComponentInChildren<EngineFlame>();
+            var block = new MaterialPropertyBlock();
+            flame.GetComponentInChildren<MeshRenderer>().GetPropertyBlock(block);
+            Assert.That(block.GetColor("_BaseColor"), Is.Not.EqualTo(flame.Colour), "its plume shows the last stand");
         }
 
         [UnityTest]

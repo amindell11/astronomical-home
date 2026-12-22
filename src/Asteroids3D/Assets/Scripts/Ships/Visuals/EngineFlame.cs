@@ -69,7 +69,7 @@ namespace Ships.Visuals
             frame = random.Next(feel.Frames);
         }
 
-        public void Tick(bool thrusting, float thrustLength, float deltaTime, Posture posture = Posture.Steady)
+        public void Tick(bool thrusting, float thrustLength, float deltaTime, Posture posture)
         {
             if (posture != lastPosture)
             {
@@ -97,7 +97,7 @@ namespace Ships.Visuals
                 frame = random.Next(feel.Frames);
             }
 
-            var drawnScale = Mathf.Max(current, look.MinimumLength);
+            var drawnScale = current;
             if (look.Flares && postureSeconds < feel.EntryFlareTime)
             {
                 var flare = Mathf.SmoothStep(feel.EntryFlareLength, drawnScale, postureSeconds / feel.EntryFlareTime);
