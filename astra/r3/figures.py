@@ -38,8 +38,9 @@ def window(rec,t,x,y,width,height,span=57,mid=(0,0),tail=1.3,crew=True,contact=F
     z=min(width,height)/span;X=lambda u:width/2+z*(u-mid[0]);Y=lambda v:height/2-z*(v-mid[1])
     point=lambda a,b:(X(a),Y(b))
     F=rec['frames'];f=min(F,key=lambda f:abs(f['t']-t));t=f['t']
-    new=set()
-    if not contact and t>61.6:new={s[0] for s in f['s'] if s[0] not in [q[0] for q in min(F,key=lambda f:abs(f['t']-61.6))['s']]}
+    new=set();boat='carried' in rec['row']
+    if boat:new={6,7}
+    elif not contact and t>61.6:new={s[0] for s in f['s'] if s[0] not in [q[0] for q in min(F,key=lambda f:abs(f['t']-61.6))['s']]}
     for a in range(-50,51,5):
         for b in range(-50,51,5):dot(point(a,b),.9,'#25384C')
     for k in rec['rocks']:
@@ -50,7 +51,7 @@ def window(rec,t,x,y,width,height,span=57,mid=(0,0),tail=1.3,crew=True,contact=F
     h=f['a'];g=h+pi*.25+pi*.5*f['i']
     if crew:
         for s in f['s']:
-            if s[0] and s[0] not in new:chip(*point(*s[1:3]),max(3.6,1.08*z),s[3],muted)
+            if s[0] and s[6]!='hero' and s[0] not in new:chip(*point(*s[1:3]),max(3.6,1.08*z),s[3],muted)
     for j in range(4):
         a=h+pi*.5*j;u=cos(a);v=sin(a)
         def proj(i,q):return point(i*u-q*v,i*v+q*u)
@@ -73,6 +74,15 @@ def window(rec,t,x,y,width,height,span=57,mid=(0,0),tail=1.3,crew=True,contact=F
     dot(point(0,0),1.65*z,ink,steel,1.2);dot(point(0,0),.77*z,gold)
     if not contact:
         for j in range(6):line(gp(12+j*1.6,0),gp(12.81+j*1.6,0),blend(gold,panel,j/8+.16),1.35)
+    if boat:
+        dock=point(0,-20)
+        dot(dock,2.45*z,None,'#70ADA5',1.1)
+        path=[point(*s[1:3]) for g0 in F if g0['t']<=t for s in g0['s'] if s[0]!=0 and s[6]=='hero']
+        for j in range(1,len(path)):line(path[j-1],path[j],blend(panel,prize,.55+.40*j/len(path)),2.3)
+        if path:
+            u0,v0=path[-1];R=max(5.3,1.38*z)
+            polygon([(u0-R,v0),(u0,v0-R),(u0+R,v0),(u0,v0+R)],prize,ink,1)
+            dot((u0,v0),R*.35,ink)
     for shot in f['b']:
         dot(point(shot[0],shot[1]),1.6,hero if shot[2]==0 else fire)
     hist=[k for k in F if t-tail<=k['t']<=t]
@@ -153,5 +163,36 @@ def notch():
     label(31,854,'Example 424041. The gold opening starts on the right. Each square stands for one approach in the held-out maps.',15,dim)
     save('notch.png')
 
-if __name__=='__main__':regret();notch()
 
+
+def berth():
+    setup(1326,953)
+    label(30,19,'You can leave. The disabled ship can’t.',35,white,True)
+    label(31,74,'One boost, then chase the nearest enemy. The reinforcements launch on their usual schedule.',20,data)
+    x=34
+    for text,col,step in [('Pilot',hero,84),('Hangar',gold,109),('First pair',fire,117),('Disabled ship',prize,159),('Other ships',muted,140)]:
+        dot((x,128),5.2,col);label(x+13,115,text,17,data);x+=step
+    for j,txt in enumerate(['The shove','First launch','After the fight moves on']):
+        label(165+j*382,158,txt,18,white,True)
+        label(531+j*382,158,['0.6 s','20.6 s','72.6 s'][j],16,data,False,'ra')
+    for i,key in enumerate(['safe','swept']):
+        r=trace[key];y=192+i*283
+        label(31,y+10,['Open north','Open south'][i],20,white,True)
+        label(31,y+43,['W + D','W + A'][i],17,hero)
+        label(31,y+136,'Displaced',16,data)
+        label(30,y+162,['0 u','35.7 u'][i],33,[prize,fire][i],True)
+        for j,t in enumerate([.6,20.6,72.6]):
+            x=165+j*382
+            window(r,t,x,y,367,270,[54,58,88][j],(0,[0,0,-17][j]),[.6,1.2,3][j])
+    line((31,770),(1295,770),'#273E55',1.3)
+    label(31,787,'How far the disabled ship ended up from its berth',21,white,True)
+    for j,(key,txt,co,values) in enumerate([('gold','Working hangar',prize,[9.92,32.34]),('random','Random exits',dim,[19.38,20.45])]):
+        y=844+38*j;label(31,y-9,txt,17,data)
+        for i,v in enumerate(values):
+            x=215+i*552
+            rect((x,y,x+391,y+10),'#23374A');rect((x,y,x+391*v/36,y+10),co if not i or j else fire)
+            label(x+405,y-9,f'{v:.1f} u',18,white,True)
+    for x,title in [(215,'Open away'),(767,'Open toward the ship')]:label(x,818,title,14,dim)
+    label(31,920,'Example 429240 above. Means across 128 maps below. All disabled ships survived. The pilot averaged 3.9 kills per minute.',15,dim)
+    save('berth.png')
+if __name__=='__main__':regret();notch();berth()

@@ -1,0 +1,275 @@
+{
+ "faction": "bastion",
+ "arm": "mind",
+ "seeds": "37011-37022",
+ "result": {
+  "helper": [
+   {
+    "seed": 37011,
+    "meanD": 4.59,
+    "gap": 6.5,
+    "gapH": 6.9,
+    "tHit": 1.8199999999999612,
+    "dmg": 1555,
+    "dmgJob": 1307,
+    "dmgFree": 247,
+    "tJob": 27.8
+   },
+   {
+    "seed": 37012,
+    "meanD": 4.98,
+    "gap": 6.7,
+    "gapH": 8.6,
+    "tHit": 2.1399999999999544,
+    "dmg": 1168,
+    "dmgJob": 396,
+    "dmgFree": 772,
+    "tJob": 17
+   },
+   {
+    "seed": 37013,
+    "meanD": 4.19,
+    "gap": 4.7,
+    "gapH": 6.5,
+    "tHit": 1.4599999999999689,
+    "dmg": 1445,
+    "dmgJob": 1328,
+    "dmgFree": 117,
+    "tJob": 32.4
+   },
+   {
+    "seed": 37014,
+    "meanD": 4.25,
+    "gap": 5.3,
+    "gapH": 6.8,
+    "tHit": 2.7399999999999416,
+    "dmg": 1401,
+    "dmgJob": 1092,
+    "dmgFree": 309,
+    "tJob": 26.9
+   },
+   {
+    "seed": 37015,
+    "meanD": 4.52,
+    "gap": 4.9,
+    "gapH": 6.3,
+    "tHit": 1.7199999999999633,
+    "dmg": 1486,
+    "dmgJob": 1294,
+    "dmgFree": 193,
+    "tJob": 32.7
+   },
+   {
+    "seed": 37016,
+    "meanD": 4.48,
+    "gap": 6.9,
+    "gapH": 7.5,
+    "tHit": 2.8799999999999386,
+    "dmg": 1787,
+    "dmgJob": 1234,
+    "dmgFree": 554,
+    "tJob": 25.9
+   },
+   {
+    "seed": 37017,
+    "meanD": 4.27,
+    "gap": 6.2,
+    "gapH": 7.7,
+    "tHit": 1.5399999999999672,
+    "dmg": 1379,
+    "dmgJob": 1138,
+    "dmgFree": 241,
+    "tJob": 29.4
+   },
+   {
+    "seed": 37018,
+    "meanD": 4.13,
+    "gap": 5,
+    "gapH": 6.6,
+    "tHit": 2.9799999999999365,
+    "dmg": 1223,
+    "dmgJob": 1083,
+    "dmgFree": 140,
+    "tJob": 32.8
+   },
+   {
+    "seed": 37019,
+    "meanD": 4.27,
+    "gap": 5,
+    "gapH": 7,
+    "tHit": 1.7999999999999616,
+    "dmg": 1453,
+    "dmgJob": 1251,
+    "dmgFree": 202,
+    "tJob": 31.8
+   },
+   {
+    "seed": 37020,
+    "meanD": 4.25,
+    "gap": 4.8,
+    "gapH": 6.4,
+    "tHit": 1.4799999999999685,
+    "dmg": 1671,
+    "dmgJob": 1575,
+    "dmgFree": 96,
+    "tJob": 36.7
+   },
+   {
+    "seed": 37021,
+    "meanD": 5.32,
+    "gap": 8,
+    "gapH": 8.2,
+    "tHit": 2.199999999999953,
+    "dmg": 1557,
+    "dmgJob": 1316,
+    "dmgFree": 241,
+    "tJob": 34
+   },
+   {
+    "seed": 37022,
+    "meanD": 4.08,
+    "gap": 7.4,
+    "gapH": 7.6,
+    "tHit": 1.079999999999977,
+    "dmg": 1236,
+    "dmgJob": 1069,
+    "dmgFree": 167,
+    "tJob": 27.6
+   }
+  ],
+  "park": [
+   {
+    "seed": 37011,
+    "meanD": 4.18,
+    "gap": 8.7,
+    "gapH": 8.6,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37012,
+    "meanD": 2.98,
+    "gap": 5.4,
+    "gapH": 7.6,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37013,
+    "meanD": 2.33,
+    "gap": 4.9,
+    "gapH": 6.2,
+    "tHit": 2.1399999999999544,
+    "dmg": 15,
+    "dmgJob": 0,
+    "dmgFree": 15,
+    "tJob": 0
+   },
+   {
+    "seed": 37014,
+    "meanD": 2.31,
+    "gap": 4.9,
+    "gapH": 6.5,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37015,
+    "meanD": 3.52,
+    "gap": 6.9,
+    "gapH": 7.5,
+    "tHit": 1.9999999999999574,
+    "dmg": 43,
+    "dmgJob": 0,
+    "dmgFree": 43,
+    "tJob": 0
+   },
+   {
+    "seed": 37016,
+    "meanD": 2.7,
+    "gap": 14.9,
+    "gapH": 15.2,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37017,
+    "meanD": 4.28,
+    "gap": 9.3,
+    "gapH": 9.2,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37018,
+    "meanD": 2.35,
+    "gap": 4.5,
+    "gapH": 7.4,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37019,
+    "meanD": 2.37,
+    "gap": 4.2,
+    "gapH": 7.8,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37020,
+    "meanD": 2.41,
+    "gap": 5,
+    "gapH": 5.7,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37021,
+    "meanD": 3,
+    "gap": 13.5,
+    "gapH": 14,
+    "tHit": null,
+    "dmg": 0,
+    "dmgJob": 0,
+    "dmgFree": 0,
+    "tJob": 0
+   },
+   {
+    "seed": 37022,
+    "meanD": 3.92,
+    "gap": 13.1,
+    "gapH": 12.7,
+    "tHit": 1.219999999999974,
+    "dmg": 15,
+    "dmgJob": 0,
+    "dmgFree": 15,
+    "tJob": 0
+   }
+  ]
+ }
+}

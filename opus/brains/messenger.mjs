@@ -8,8 +8,8 @@ import { foes, dist, clearLine, headingOf, rocksNear, makePlanner, safety, aimYa
 import doubt from './doubt.mjs';
 export const RING = 55, FAR = 70;
 const snap = (w, h) => ({ t: w.t, x: h.x, y: h.y, vx: h.vx, vy: h.vy, yaw: h.yaw, yawRate: h.yawRate }), newer = (a, b) => b && (!a || b.t > a.t) ? b : a;
-/** rule: 'seen' lands them on what they were told, 'today' on the true position, 'dice' as far off as a random past mistake in a random direction. experiment: waiting ships don't exist until they land, instead of sitting far away. */
-export default function messenger(faction = 'veil', { carry = faction, rule = 'seen', per = 3, gap = [6, 12], trail = true, ahead = false, orders = false, dice = [100], lost = 4, experiment = false } = {}) {
+/** rule: 'seen' lands them on what they were told, 'today' on the true position, 'dice' as far off as a random past mistake in a random direction. deaf: the control for orders, they land where the marker first hung however far you shove it. experiment: waiting ships don't exist until they land, instead of sitting far away. */
+export default function messenger(faction = 'veil', { carry = faction, rule = 'seen', per = 3, gap = [6, 12], trail = true, ahead = false, orders = false, deaf = false, dice = [100], lost = 4, experiment = false } = {}) {
   const b = doubt(faction, { share: 'own', eyes: 'round' }), wait = [], out = [], live = [], runners = new Map(), log = [], marks = [];
   let told = null, empty = null, next = 0, landed = 0, hold = 0, rnd = null, ready = false;
   let order = null, blanked = 0; const past = new Map(), tolds = [];
@@ -17,7 +17,7 @@ export default function messenger(faction = 'veil', { carry = faction, rule = 's
   const heading = (P, k) => { let o = null; for (const p of P) if (k.t - p.t <= 6.2) { o = p; break; } return o && k.t - o.t > 2.5 ? { gx: (k.x - o.x) / (k.t - o.t), gy: (k.y - o.y) / (k.t - o.t) } : { gx: 0, gy: 0 }; };
   const expect = (w, k) => { const a = ahead ? w.t - k.t : 0; return { ...k, x: k.x + (k.gx ?? 0) * a, y: k.y + (k.gy ?? 0) * a, vx: ahead ? k.gx ?? 0 : k.vx, vy: ahead ? k.gy ?? 0 : k.vy }; };
   const land = (w, S) => { const h = w.hero; if (carry === 'shoal') for (const s of live) if (s.alive) say(s.known);
-    const now = snap(w, h), a1 = rnd() * 6.283, far = dice[Math.floor(rnd() * dice.length)], C = rule === 'today' ? now : rule === 'dice' ? { ...told, x: h.x + Math.cos(a1) * far, y: h.y + Math.sin(a1) * far } : order ? { ...told, x: order.x, y: order.y, vx: 0, vy: 0 } : expect(w, told), a0 = order ? order.a0 : rnd() * 6.283; order = null;
+    const now = snap(w, h), a1 = rnd() * 6.283, far = dice[Math.floor(rnd() * dice.length)], C = rule === 'today' ? now : rule === 'dice' ? { ...told, x: h.x + Math.cos(a1) * far, y: h.y + Math.sin(a1) * far } : order ? { ...told, x: deaf ? order.x0 : order.x, y: deaf ? order.y0 : order.y, vx: 0, vy: 0 } : expect(w, told), a0 = order ? order.a0 : rnd() * 6.283; order = null;
     log.push({ t: w.t, a0, err: dist(C, h), age: w.t - told.t, x: C.x, y: C.y, hx: h.x, hy: h.y, taken: h.taken, killed: out.filter(s => s.shot).length });
     S.forEach((s, i) => { const a = a0 + (i - (S.length - 1) / 2) * 8 / RING; Object.assign(s, { alive: true, x: C.x + Math.cos(a) * RING, y: C.y + Math.sin(a) * RING, vx: 0, vy: 0, yawRate: 0, yaw: headingOf(-Math.cos(a), -Math.sin(a)), seen: [], known: { ...C } });
       for (const k of rocksNear(w, s, 3)) { const L = dist(s, k) || 1; s.x = k.x + (s.x - k.x) / L * (k.r + 4); s.y = k.y + (s.y - k.y) / L * (k.r + 4); } live.push(s); });
@@ -36,7 +36,7 @@ export default function messenger(faction = 'veil', { carry = faction, rule = 's
       let run = null; if (faction === 'shoal' && live.length === 1 && (out.length || log.length)) { run = live[0]; if (w.t - landed < 3) run = null; }
       if (run && dist(run, h) > FAR) { say(run.known); run.alive = false; run.left = true; live.length = 0; out.push(run); run = null; }
       if (live.some(s => s.known && w.t - s.known.t < 1.5)) empty = null; else if (empty === null && (!live.length || w.t - landed > lost)) { empty = w.t; hold = w.t + gap[0] + rnd() * (gap[1] - gap[0]); }
-      if (orders && wait.length && empty !== null && log.length && rule === 'seen') { if (!order) { const k = expect(w, told); order = { x: k.x, y: k.y, vx: 0, vy: 0, a0: rnd() * 6.283, n: wait[0].length }; } const o = order, dx = o.x - h.x, dy = o.y - h.y, L = Math.hypot(dx, dy) || 1e-6, pen = h.d.radius + 1.6 - L; o.vx *= 0.995; o.vy *= 0.995; o.x += o.vx * 0.02; o.y += o.vy * 0.02;
+      if (orders && wait.length && empty !== null && log.length && rule === 'seen') { if (!order) { const k = expect(w, told); order = { x: k.x, y: k.y, x0: k.x, y0: k.y, vx: 0, vy: 0, a0: rnd() * 6.283, n: wait[0].length }; } const o = order, dx = o.x - h.x, dy = o.y - h.y, L = Math.hypot(dx, dy) || 1e-6, pen = h.d.radius + 1.6 - L; o.vx *= 0.995; o.vy *= 0.995; o.x += o.vx * 0.02; o.y += o.vy * 0.02;
         if (pen > 0) { const nx = dx / L, ny = dy / L, vn = (o.vx - h.vx) * nx + (o.vy - h.vy) * ny; o.x += nx * pen; o.y += ny * pen; if (vn < 0) { const J = -1.4 * vn / (1 + 0.25); o.vx += J * nx; o.vy += J * ny; h.vx -= 0.25 * J * nx; h.vy -= 0.25 * J * ny; } }
         for (const q of w.shots) if (q.by === h && Math.hypot(q.x - o.x, q.y - o.y) < 1.9) { q.left = 0; o.hits = (o.hits ?? 0) + 1; } if (o.hits >= 5) { blanked++; if (tolds.length > 1) { tolds.pop(); told = tolds.at(-1); } order = null; } } else if (empty === null) order = null;
       if (wait.length && empty !== null && w.t >= hold) land(w, wait.shift());

@@ -17,6 +17,8 @@ function run(name,variant,seed,sign,retry){
   const rocks=rocksNear(createWorld({seed,density:c.density}),{x:0,y:0},65);
   const trace=frames.filter((f,i)=>{
     if(retry)return f.t<4||f.t<8&&i%5===0||i%20===0||i===frames.length-1;
+    if(name==='berth')return f.t<2||f.t>18.8&&f.t<23||i%6===0||i===frames.length-1;
+    if(name==='sling')return f.t<2||f.t>row.time-1&&f.t<row.time+3.5||i%10===0||i===frames.length-1;
     return f.t<4||f.t>60&&f.t<65||i%6===0||i===frames.length-1;
   });
   let sections;
@@ -25,14 +27,20 @@ function run(name,variant,seed,sign,retry){
     events:events.filter(e=>e.e!=='rim'||e.t<7||e.t>60&&e.t<67)};
 }
 const story={
+  safe:run('berth','gold',429240,1,false),
+  swept:run('berth','gold',429240,-1,false),
   away:run('read','late',423032,1,false),
   close:run('read','late',423032,-1,false),
   round:run('retries','headOnce',424041,-1,true),
-  notch:run('retries','shapeOnce',424041,-1,true)
+  notch:run('retries','shapeOnce',424041,-1,true),
+  north:run('sling','spin',429017,1,false),
+  south:run('sling','spin',429017,-1,false)
 };
 fs.writeFileSync('story.json',JSON.stringify(story)+'\n');
+const html=fs.readFileSync('replay.template','utf8').replace('__TRACE__',()=>JSON.stringify(story));
+fs.writeFileSync('replay.html',html);
 for(const [key,x] of Object.entries(story)){
   console.log(key,'matched',x.seed,x.frames.length,'frames',x.row.firstHit??x.row.firstAt,x.row.toHero??x.row.firstTurn);
-  console.log(x.frames.filter(f=>[.6,1.6,1.8,1.88,3,5.04,61.6,62.56,63].includes(f.t)).map(f=>[f.t,f.a,f.s[0].slice(1,3),f.s.slice(-2).map(s=>s.slice(0,3))]));
+
 }
 

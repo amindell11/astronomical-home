@@ -1,0 +1,79 @@
+{
+ "faction": "bastion",
+ "arm": "mind",
+ "seeds": "27901-27902",
+ "result": {
+  "slow": [
+   {
+    "seed": 27901,
+    "mindPre": false,
+    "tSeen": 2.859999999999939,
+    "tMind": 6.219999999999857,
+    "tShot": 12.939999999999724,
+    "tHit": 15.999999999999659,
+    "window": 9.78,
+    "tFake": 17.239999999999622,
+    "tNear": 13.15999999999972,
+    "realShare": 0.218,
+    "fakeShare": 0,
+    "dMind": 46,
+    "dmg": 1354,
+    "dHit": 6,
+    "minSiteDist": 1
+   },
+   {
+    "seed": 27902,
+    "mindPre": false,
+    "tSeen": 0.03999999999999915,
+    "tMind": 4.899999999999885,
+    "tShot": 7.939999999999831,
+    "tHit": 8.139999999999826,
+    "window": 3.24,
+    "tFake": 10.059999999999775,
+    "tNear": 8.039999999999829,
+    "realShare": 0.397,
+    "fakeShare": 0,
+    "dMind": 32.9,
+    "dmg": 2233,
+    "dHit": 11.2,
+    "minSiteDist": 0.1
+   }
+  ],
+  "clock": [
+   {
+    "seed": 27901,
+    "mindPre": false,
+    "tSeen": 2.859999999999939,
+    "tMind": 5.4799999999998725,
+    "tShot": null,
+    "tHit": null,
+    "window": 34.52,
+    "tFake": null,
+    "tNear": null,
+    "realShare": 0.125,
+    "fakeShare": 0,
+    "dMind": 44.6,
+    "dmg": 0,
+    "dHit": null,
+    "minSiteDist": 44.1
+   },
+   {
+    "seed": 27902,
+    "mindPre": false,
+    "tSeen": 0.03999999999999915,
+    "tMind": 4.899999999999885,
+    "tShot": null,
+    "tHit": null,
+    "window": 35.1,
+    "tFake": null,
+    "tNear": null,
+    "realShare": 0.132,
+    "fakeShare": 0,
+    "dMind": 33.4,
+    "dmg": 0,
+    "dHit": null,
+    "minSiteDist": 32.5
+   }
+  ]
+ }
+}

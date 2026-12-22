@@ -1,0 +1,5 @@
+// E20. E18's lie on the rules the flyables use (trail on AND they land where you were heading overall). Bastion, afterlast against early, fresh seeds 513001..513096.
+// KILL RULE, written before the run: same as E18. (early - afterlast) told minus the same when they simply know. Interval includes 0 -> the lie only works on the simpler rule.
+import { appendFileSync, writeFileSync } from 'node:fs'; import { chain } from './run_chain.mjs';
+const [seeds = 32, base = 513001] = process.argv.slice(2), f = `e20_rows_bastion_${base}.jsonl`; writeFileSync(f, '');
+for (let i = 0; i < +seeds; i++) for (const rule of ['seen', 'today']) for (const policy of ['afterlast', 'early']) { const r = chain({ seed: +base + i, faction: 'bastion', policy, n: 4, rule, ahead: true }); appendFileSync(f, JSON.stringify({ faction: 'bastion', rule, policy, seed: +base + i, taken: +r.taken.toFixed(1), hull: +r.hull.toFixed(1), kills: r.kills, t: +r.t.toFixed(1), quiet: +r.quiet.toFixed(1), errs: r.errs.map(Math.round), done: r.finished }) + '\n'); }

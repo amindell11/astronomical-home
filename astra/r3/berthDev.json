@@ -1,0 +1,41 @@
+{
+  "name": "berthDev",
+  "base": 420671,
+  "count": 20,
+  "plan": {
+    "free": {},
+    "away": {
+      "roam": "gone",
+      "off": 60
+    },
+    "late": {
+      "cargoAt": 58
+    },
+    "distant": {
+      "berth": 25
+    },
+    "every": {
+      "probe": 0
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 71,
+    "angle": -0.7853981633974483,
+    "phi": -0.7853981633974483,
+    "offset": 135,
+    "hangar": true,
+    "read": true,
+    "probe": 61.6,
+    "cargoAt": 0.02,
+    "berth": 20
+  }
+}

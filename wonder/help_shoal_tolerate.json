@@ -1,0 +1,141 @@
+{
+ "faction": "shoal",
+ "arm": "tolerate",
+ "seeds": "37011-37022",
+ "result": {
+  "helper": [
+   {
+    "seed": 37011,
+    "closed": 18.89,
+    "sorted": 1,
+    "deliveries": 13,
+    "tHit": 1.3199999999999719,
+    "dmg": 2003,
+    "dmgJob": 486,
+    "dmgFree": 1517,
+    "tJob": 10.2
+   },
+   {
+    "seed": 37012,
+    "closed": -6.47,
+    "sorted": 1,
+    "deliveries": 3,
+    "tHit": 1.079999999999977,
+    "dmg": 817,
+    "dmgJob": 222,
+    "dmgFree": 595,
+    "tJob": 4.9
+   },
+   {
+    "seed": 37013,
+    "closed": 4.18,
+    "sorted": 3,
+    "deliveries": 10,
+    "tHit": 1.7199999999999633,
+    "dmg": 2044,
+    "dmgJob": 409,
+    "dmgFree": 1634,
+    "tJob": 7.3
+   },
+   {
+    "seed": 37014,
+    "closed": 14.25,
+    "sorted": 1,
+    "deliveries": 6,
+    "tHit": 2.679999999999943,
+    "dmg": 341,
+    "dmgJob": 189,
+    "dmgFree": 152,
+    "tJob": 12.7
+   },
+   {
+    "seed": 37015,
+    "closed": 5.42,
+    "sorted": 3,
+    "deliveries": 5,
+    "tHit": 4.019999999999914,
+    "dmg": 722,
+    "dmgJob": 161,
+    "dmgFree": 562,
+    "tJob": 7.9
+   },
+   {
+    "seed": 37016,
+    "closed": 0.49,
+    "sorted": 3,
+    "deliveries": 5,
+    "tHit": 1.499999999999968,
+    "dmg": 2625,
+    "dmgJob": 60,
+    "dmgFree": 2565,
+    "tJob": 2.4
+   },
+   {
+    "seed": 37017,
+    "closed": -5.39,
+    "sorted": 1,
+    "deliveries": 4,
+    "tHit": 1.7599999999999625,
+    "dmg": 716,
+    "dmgJob": 139,
+    "dmgFree": 577,
+    "tJob": 4.1
+   },
+   {
+    "seed": 37018,
+    "closed": -1.09,
+    "sorted": 2,
+    "deliveries": 4,
+    "tHit": 1.8999999999999595,
+    "dmg": 1230,
+    "dmgJob": 168,
+    "dmgFree": 1062,
+    "tJob": 3.3
+   },
+   {
+    "seed": 37019,
+    "closed": 6.55,
+    "sorted": 1,
+    "deliveries": 8,
+    "tHit": 1.1999999999999744,
+    "dmg": 900,
+    "dmgJob": 325,
+    "dmgFree": 576,
+    "tJob": 13.6
+   },
+   {
+    "seed": 37020,
+    "closed": -1.39,
+    "sorted": 2,
+    "deliveries": 3,
+    "tHit": 0.6799999999999855,
+    "dmg": 231,
+    "dmgJob": 43,
+    "dmgFree": 187,
+    "tJob": 4.3
+   },
+   {
+    "seed": 37021,
+    "closed": -0.88,
+    "sorted": 1,
+    "deliveries": 9,
+    "tHit": 1.3999999999999702,
+    "dmg": 1450,
+    "dmgJob": 366,
+    "dmgFree": 1084,
+    "tJob": 12.1
+   },
+   {
+    "seed": 37022,
+    "closed": 10.56,
+    "sorted": 3,
+    "deliveries": 3,
+    "tHit": 1.639999999999965,
+    "dmg": 3266,
+    "dmgJob": 174,
+    "dmgFree": 3092,
+    "tJob": 3.2
+   }
+  ]
+ }
+}

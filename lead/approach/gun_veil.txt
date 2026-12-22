@@ -1,0 +1,8 @@
+veil     today  kite49        clears 100%  dies 0%  10 s  damage 18
+veil     today  flank_behind  clears 100%  dies 0%  10 s  damage 42
+veil     today  rush          clears 100%  dies 0%  11 s  damage 79
+veil     today  circle        clears 96%  dies 4%  11 s  damage 58
+veil     minds  kite49        clears 96%  dies 0%  21 s  damage 0
+veil     minds  flank_behind  clears 100%  dies 0%  10 s  damage 5
+veil     minds  rush          clears 100%  dies 0%  10 s  damage 31
+veil     minds  circle        clears 100%  dies 0%  14 s  damage 21

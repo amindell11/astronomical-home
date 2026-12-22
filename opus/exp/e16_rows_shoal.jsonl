@@ -184,3 +184,17 @@
 {"faction":"shoal","how":"shove","seed":511037,"taken":646.8,"kills":9,"early":8.4,"errs":[188,64,109],"blanked":0,"t":148.3,"done":true}
 {"faction":"shoal","how":"blank","seed":511037,"taken":812.3,"kills":9,"early":33.6,"errs":[17,17,24],"blanked":3,"t":130.8,"done":true}
 {"faction":"shoal","how":"ignore","seed":511038,"taken":789.9,"kills":8,"early":25.2,"errs":[353,345,657],"blanked":0,"t":199.8,"done":true}
+{"faction":"shoal","how":"read","seed":511038,"taken":779.4,"kills":9,"early":0,"errs":[297,516,256],"blanked":0,"t":163.6,"done":true}
+{"faction":"shoal","how":"misread","seed":511038,"taken":737,"kills":8,"early":0,"errs":[296,883,237],"blanked":0,"t":201,"done":true}
+{"faction":"shoal","how":"shove","seed":511038,"taken":530.9,"kills":7,"early":0,"errs":[295,355,691],"blanked":0,"t":172,"done":true}
+{"faction":"shoal","how":"blank","seed":511038,"taken":722.1,"kills":8,"early":0,"errs":[297,499,233],"blanked":0,"t":185.2,"done":true}
+{"faction":"shoal","how":"ignore","seed":511039,"taken":548,"kills":8,"early":49.3,"errs":[296,280,31],"blanked":0,"t":146.6,"done":true}
+{"faction":"shoal","how":"read","seed":511039,"taken":595.7,"kills":6,"early":16.8,"errs":[74,212,365],"blanked":0,"t":135.9,"done":true}
+{"faction":"shoal","how":"misread","seed":511039,"taken":620.2,"kills":7,"early":16.8,"errs":[78,117,119],"blanked":0,"t":133.6,"done":true}
+{"faction":"shoal","how":"shove","seed":511039,"taken":634.9,"kills":8,"early":95.6,"errs":[64,46,34],"blanked":0,"t":137.5,"done":true}
+{"faction":"shoal","how":"blank","seed":511039,"taken":453.7,"kills":8,"early":33.6,"errs":[116,231,176],"blanked":0,"t":148.1,"done":true}
+{"faction":"shoal","how":"ignore","seed":511040,"taken":804.3,"kills":9,"early":0,"errs":[212,241,248],"blanked":0,"t":142.3,"done":true}
+{"faction":"shoal","how":"read","seed":511040,"taken":708.3,"kills":9,"early":30.7,"errs":[137,224,71],"blanked":0,"t":124.5,"done":true}
+{"faction":"shoal","how":"misread","seed":511040,"taken":801.2,"kills":8,"early":0,"errs":[134,180,69],"blanked":0,"t":153.7,"done":true}
+{"faction":"shoal","how":"shove","seed":511040,"taken":780.1,"kills":7,"early":0,"errs":[132,372,286],"blanked":0,"t":147.1,"done":true}
+{"faction":"shoal","how":"blank","seed":511040,"taken":816.9,"kills":9,"early":16.8,"errs":[131,136,51],"blanked":0,"t":126.2,"done":true}

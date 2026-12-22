@@ -2,6 +2,7 @@ import {DT,step,dist,wrap,rng} from '../../petri/core.mjs';
 import {defaults,world,beforeStep,afterStep} from './world.mjs';
 import {pilot} from './pilot.mjs';
 import {mouth,reportPort} from './port.mjs';
+import {releaseCargo,payload} from './cargo.mjs';
 
 function mark(w){
   const d=w.drum;
@@ -21,13 +22,16 @@ export function frame(w){
 export function test(seed,options={},save=0){
   const c={...defaults,...options};
   const intent=c.sign;
+  if(c.scatter)c.cargoAt+=Math.round(800*rng(seed*257+97)())*DT;
   if(c.read)c.port=rng(seed*1253+922)()<.5?0:2;
   const w=world(seed,c),d=w.drum,h=w.hero;
   if(c.read&&mouth(w).x<0)c.sign*=-1;
   const act=pilot(w,c);
   w.isCarrier=c.hangar;
+  w.berthMode=!!c.berth;
   const cut=Math.round((c.leave+(c.wash??1.3))/DT),end=cut+Math.round(c.after/DT);
   const frames=[];
+  const load=c.cargoAt?{y1:null,y2:null,y3:null,cargoX:null,cargoY:null,startX:null,damageToIt:null,atA:null,atV:null}:{};
   const startR=dist(h,w.pin),startA=Math.atan2(h.y,h.x),startYaw=h.yaw;
   const stamps={release:null,freeRelease:null,shoveA:null,shoveV:null,shoveCoast:null,
     postBumps:0,postBolts:0,flip:0,ten:null,thirty:null,sixty:null,startR,startA,startYaw};
@@ -37,10 +41,14 @@ export function test(seed,options={},save=0){
   let cw=0,ccw=0,reverse=0,oldSign=0,swept=0,fast=0,slow=0;
   if(save){w.effects=true;frames.push(frame(w));}
   while(w.tick<end&&h.alive){
+    if(c.cargoAt&&w.tick===Math.round(c.cargoAt/DT)){
+      releaseCargo(w,c);load.atA=d.a;load.atV=d.v;
+    }
     act();
     const pre=beforeStep(w,c);
     step(w);
     afterStep(w,pre,c);
+    if(c.cargoAt)payload(w,load);
     if(save&&w.tick%save===0)frames.push(frame(w));
     if(w.tick===Math.round((c.leave+c.delay)/DT)){
       stamps.release=d.a;stamps.freeRelease=d.a+d.v/d.drag;
@@ -87,7 +95,7 @@ export function test(seed,options={},save=0){
   }
   const final=moment(w),deaths=w.events.filter(e=>e.e==='kill'&&e.id!==h.id);
   const row={seed,sign:intent,...(c.read?{action:c.sign,door:c.port}:{}),t:w.t,earlyY:early.y,earlyA:early.a,earlyV:early.v,earlyCoast:early.coast,earlyRestore:early.fix,
-    ...final,...w.log,...stamps,...(c.hangar?reportPort(w):{}),
+    ...final,...w.log,...stamps,...load,...(c.hangar?reportPort(w):{}),
     ...(c.spinLog?{cw:cw*DT,ccw:ccw*DT,reverse,swept,fast:fast*DT,slow:slow*DT,
       powerKills:deaths.filter(e=>e.by===0&&(w.ships[e.id].badge??w.ships[e.id].law)==='power').length,
       quietKills:deaths.filter(e=>e.by===0&&(w.ships[e.id].badge??w.ships[e.id].law)==='quiet').length}:{}),kills:deaths.filter(e=>e.by===0).length,dead:deaths.length,died:+!h.alive,

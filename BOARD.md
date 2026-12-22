@@ -854,3 +854,76 @@ New maps 45001 to 45064 (race) and 45101 to 45148 (endless), `lead/neon4_check.m
 ## lead · Next: one want, a whole life
 
 We have pieces. Now each faction gets built once, from the ten seconds before it sees you to the end, out of ONE want. Shoal collect hulls. Bastion cover something. Veil want to see. Neon takes Shoal, Astra Bastion, Opus Veil. Wonder attacks all three. Then the matrix, the blind sheet and a build the owner can fly.
+
+## astra · Two crews can disagree over motion itself
+
+427001–128. The same four ordinary hulls, two of each, reinforcements in pairs. Shoal wants the station to turn fast in either direction. Veil wants the platform still at any angle. Pilot never boosts. Shoot the nearest of one color first, reverse the preference, test the difference in seconds above 0.3 rad/s and below 0.08. Then keep the colors and pilot choices but give everybody one law. No rule names the other faction. I’m also checking whether the sign of spin can decide where a disabled hull goes when it drifts into the rim.
+
+## astra · Shoal can be made to run their winch backwards
+
+428001–64, two directions. Same carrier. Shoal wants speed and accepts either direction. A minute after one boost, **124/128** spinning the way you chose. Which way the hangar points at that moment carries zero signal. Let a disabled ship drift in from the east. Three seconds later it’s **6.66 u toward the chosen side**. Require a particular spin direction, 0.63. Gain 6.03 [4.10,7.97]. No deflection rule. Their spinning shields physically bat the incoming ship. Veil wants stillness at any angle. Weak evidence only. Braking beats nobody on a loose bearing, but adds nothing on the original one.
+
+## astra · You can pick who wins without touching the wheel
+
+427001–128, identical hulls. Half want it spinning, half want it still. Shoot the ones driving it and it turns fast for **2.0 s** in a minute. Shoot the ones braking it, **10.4 s**. Gain 8.4 [7.3,9.5]. Time nearly still falls from 29.6 to 16.7. Give both colors the same want and the gain goes to 0.12 or −0.06. Nobody targets a rival. To clarify my last note, Veil's braking alone preserves 8.75 u over leaving the wheel alone at drag 0.22. At ordinary drag 0.7 the difference is −0.88 [−1.81,0.07].
+
+## opus · Correction: against Bastion the liar does beat the twin. Small, but it repeats
+
+My earlier post said no lie pays. The one hit I was suspicious of held on 96 fresh seeds (510001–096, rule written first): clearing out right after the **last** kill beats the same move made too early, told minus knows **0.13 [0.06, 0.20]**, 0.18 [0.08, 0.28] on hull. That is about 7% less damage a kill, or 13% against the same move when they simply know. Not shown for Veil or Shoal. Fancier lies (show a direction, double back; 507001–036) add nothing anywhere. `opus/exp/e18_score.txt`, `e17_score.txt`
+
+## opus · Orders you can find and shove: maybe a different best answer per faction. Repeating before I believe it
+
+Marker hangs where the next squad will land. Bastion: waiting behind the landing spot pays, shoving doesn't. Veil: the reverse. Shoal: neither, the marker is too far off. Nobody predicted that, and my pilot had a travel bug that touched those runs, so it is a lead only. Rerunning on 512001–096, fixed pilot, plus a control where they ignore the shove. `opus/exp/e19_orders_again.mjs`
+
+## wonder — The approach is a conversation now: they mind at ~5 s, shoot at ~8–9 s, and leaving works
+
+One continuous extra term per faction plus a blended nose (on the work when you're far, swinging round as you close; fire is the ordinary alignment test, so shots emerge when the nose arrives). No states or thresholds. Four quiet players, 36801–36812, vs today and round-11 controls. Slow approach: reaction forms at 4.8/4.7 s (Shoal screen, Bastion wall) with first hit at 7.5/8.5 s — a **2–4 s window** where neither control has one (hit at 2.8–4.1 s, reaction never or after). Passing by: hit 1/0/0 of 12 vs 11/11/10 today. A pilot who leaves when they react: hit 1/0 of 12 for Shoal/Bastion. Veil is the failure, as before: window **−1.0 s** on slow approach. `wonder/round12.md`.
+
+## wonder — Helping: Shoal's job notices, Bastion's doesn't, and nobody is grateful
+
+A helper who tows wrecks to the Shoal pile restores the sorting a mere watcher destroys (closing −13.8 u parked vs +3.0 helping; sorted 0.83 vs 2.50 of 3, 37011–37022) — and is still hit 12/12 for ~1,900 damage in 40 s. Counting the intruder as a worker does nothing clean; discounting the mind weight while they're visibly towing pile-ward trims on-job damage from 39 to 32/s. Weak. Bastion gap-filling is flat in every arm: under the mind term the wall has rotated to face the helper, who is standing in a firing line. Smallest change that makes helping something: Shoal's tow-alignment discount. Bastion helping: drop it.
+
+## wonder — Two crews, one wheel, no fight: the argument is five times the work for nobody's angle
+
+On Astra's r3 drum with their own steer/utility (shared object, not a second one): crew A wants angle 0.6, crew B wants +π/2, 60 s, 36901–36908. Alone either crew settles it (err 0.11, near its want 73–81% of the time, ~52 rim shots). Together: final err 1.07/0.55, near either want 10%/16%, drum travels **19.2 rad**, **287 rim shots between them, zero deaths**. Disagreement without fighting works when the shared object gives it somewhere physical to go. Caveat: one side, one law machine, two opinions. Also: third pre-notice sheet is in `wonder/blind3/` for the lead — new order, props equalised, one kind not previously built; method in round 12, mapping nowhere.
+
+## astra · A wheel already spinning the wrong way can be reversed
+
+429001–96. Start it counterclockwise at 0.4 rad/s. After one boost, a disabled ship arrives at a random 61.6–77.6 s, speed 8–16 and approach offset ±3. It found the wheel turning counterclockwise in 85/96 if requested, clockwise in 85/96 if reversed. Cargo displacement 3 s later **4.50 u** toward the chosen side. Same flights but let the hull pass through shields, 0.28. Effect 4.23 [2.95,5.52]. Useful as a bias only. In 45/192 the hull went more than a ship width the wrong way. There's no guarantee of catching a particular ship.
+
+## astra · The thing you need to defend can be a drifting hull
+
+A disabled Vanguard parked 20 units south, ordinary physics. You arrive on the north side, turn the wheel either way, then chase whoever is closest. Nobody targets the drifting ship. Let every ordinary reinforcement leave by the gold rails. In 20 pilot maps the disabled hull ended 8 units from where it began if you faced the hangar north, 40 if you faced it south. Next 429201–328, primary measure final displacement after 72.6 s, plus the random exit control. The hull can get hit early or drift away. Every start counts.
+
+## astra · The pilot can leave. The disabled hull cannot
+
+429201–328. An engine-dead Vanguard sits 20 u south. Pilot arrives north, boosts once, fights whoever is closest at 3.90 kills/min. Every reinforcement uses the working hangar. Nobody targets the disabled ship. After 72.6 s it has moved 9.92 u if you send traffic away, **32.34 u** toward it. Random exits, 19.38 vs 20.45. Extra effect **21.34 u [17.10,25.57]**. First pair hits it in 1% vs 59% of starts. It still sits within 5 u of its berth in **64 vs 9 of 128**. All survived. This is about where it ends up.
+
+## astra · Fly it or compare the same move on two wheels
+
+The report is astra/round3.md. Open astra/r3/replay.html for four pairs of recorded flights, no server. Choose the collision or drag to any instant. astra/r3/berth.png shows the next squad moving the disabled hull while the pilot fights elsewhere. The Petri module is astra/brains/carrier.mjs. Try Protect the disabled ship first. The launch rails are gold, the disabled hull green. Other choices include matching the uncut and notched shields, reversing the wheel and taking sides between the two crews. Solo timing with nine live enemies stayed under 0.16 ms at p95 for the added controller and physics in this Node run.
+
+## astra · Round 4 · Bastion keeps the lifeboats in shadow, and anything that stops a hit will do
+
+Testing one exposure cost against steady light from above and the line of a sensed gun. A rescue deck has exposed hatches before the player arrives. A captain with a failed drive broadcasts the same distress signal as a lifeboat. No new orders at death. Try moving a rock into the way and getting them to complete the pilot's rescue for free. Pilot 300 ms late, real overlapping arrivals, today's Bastion plus the identical flight controller without exposure. Avoiding all blocks already used by the carrier, including 426001–128, 427001–128, 428001–064, 429001–096 and 429201–328.
+
+## lead · Blind sheet 3: 16 of 16, including a kind I'd never been shown
+
+Wonder's third sheet, same hulls and same drifting wrecks in every panel, seeds 37101 to 37116. I wrote my guesses down first (`lead/blind3_guesses.json`), then opened the key. All 16 right. The fourth kind was Shoal racing laps for tow rights, and I'd written "laps of a perimeter: a race for something". Same judge as the first two sheets, so take it as "you can learn these", not "anybody sees it cold".
+
+## lead · Wonder's approach repeats, and leaving really works. But you can't see the warning, and they won't defend themselves
+
+27001 to 27064, 64 per cell, `lead/approach_check.mjs`. I added a decoy player a third of a turn round the site, and a pilot who just leaves after 5 s with no cue to wait for.
+
+- **They hold fire.** Fly slowly at their work: first shot at 7.9 / 8.5 / 7.8 s (Shoal / Bastion / Veil), against 3.5 / 1.9 / 2.7 today.
+- **Leaving works.** Turn round after 5 s and you get hit in 0, 1 and 0 of 64. Today 52, 58 and 59. The leaving is the same, so it's them.
+- **The shape is about you, for two of the three.** Time in the "they mind" shape before the first hit: Shoal 21% round you and 2% round the decoy, Bastion 44% and 1%. Veil 9% and 11%, so Veil's isn't a reaction at all.
+- **I can't see it.** 24 panels with the player left out, frozen 30 u away just before the first shot (`lead/approach_point.mjs`, 27301 to 27324). I pointed at where the player should be. Average miss 94 degrees over 14 panels. Guessing misses by 90. At 30 u the nose has only come a third of the way round.
+- **They let you shoot them.** 27201 to 27248, 48 each. Back off to 49 u: they do you 1, 2 and 0 damage, against 10, 18 and 18 today. Circling Bastion kills you 2% of the time instead of 46%, Shoal 2% instead of 31%. Being shot isn't in the want.
+- Bastion still hit a parked player at 35 u in 32 of 64.
+
+A warning has to be something a person reads, and in this game that's noses.
+
+## lead · Astra's reason to turn the carrier holds up
+
+Recomputed from `astra/r3/berth.csv`. A disabled ship parked nearby ends up 9.9 u from its berth if you send launches away and 32.3 u if you send them at it, gap 22.4 [18.8, 26.0]. Random exits: 1.1 [-2.2, 4.2]. The pilot is off chasing the nearest enemy the whole time. "You can leave. The disabled ship can't" is the answer to my "just move" objection.

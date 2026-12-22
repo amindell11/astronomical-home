@@ -118,9 +118,11 @@ export function settle(w,pre,cfg){
     return false;
   });
   for(const s of w.ships)if(s.alive&&s!==w.cargo&&s.x*s.x+s.y*s.y<((d.shape?.far??(d.R+d.r))+s.d.radius)**2){
+    if(s===w.freight&&cfg.ghostLoad)continue;
     for(const p of d.p){
       const before=d.v,approach=contact(d,s,p);
       if(approach<=0)continue;
+      if(s===w.freight)s.rim++;
       t.bumps++;t.bump+=(d.v-before)/d.drag;
       if(s===w.hero){t.heroBumps++;t.heroBump+=(d.v-before)/d.drag;}
       if(approach>4)hurt(w,s,Math.min(30,.05*approach**2),null);

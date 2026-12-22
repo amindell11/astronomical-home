@@ -1,0 +1,30 @@
+{
+  "name": "trial",
+  "base": 425201,
+  "count": 8,
+  "plan": {
+    "hold": {
+      "bot": "wait"
+    },
+    "cross": {},
+    "boost": {
+      "bot": "boost"
+    },
+    "off": {
+      "brain": "off"
+    },
+    "captain": {
+      "drop": 0,
+      "bot": "wait"
+    },
+    "fight": {
+      "bot": "shoot"
+    },
+    "today": {
+      "brain": "today"
+    }
+  },
+  "common": {
+    "after": 8
+  }
+}

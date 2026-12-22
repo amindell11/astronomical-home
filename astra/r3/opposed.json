@@ -1,0 +1,70 @@
+{
+  "name": "opposed",
+  "base": 427001,
+  "count": 128,
+  "plan": {
+    "shootPower": {
+      "prefer": "power"
+    },
+    "shootQuiet": {
+      "prefer": "quiet"
+    },
+    "nearest": {},
+    "samePowerP": {
+      "shared": true,
+      "law": "power",
+      "phi": 0.55,
+      "prefer": "power"
+    },
+    "samePowerQ": {
+      "shared": true,
+      "law": "power",
+      "phi": 0.55,
+      "prefer": "quiet"
+    },
+    "sameQuietP": {
+      "shared": true,
+      "law": "quiet",
+      "phi": 0.08,
+      "prefer": "power"
+    },
+    "sameQuietQ": {
+      "shared": true,
+      "law": "quiet",
+      "phi": 0.08,
+      "prefer": "quiet"
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 60,
+    "angle": -0.7853981633974483,
+    "phi": -0.7853981633974483,
+    "offset": -45,
+    "hangar": true,
+    "spinLog": true,
+    "N": 4,
+    "even": true,
+    "mix": [
+      [
+        "power",
+        0.55
+      ],
+      [
+        "quiet",
+        0.08
+      ]
+    ],
+    "signs": [
+      0
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+
+bastion, 40 seeds, 506001..506040
+         damage/kill   hit back in first 3 s, per run   landing off, u   orders shot out per run   unfinished
+ignore        94               58                        26               0.0                  0
+read          73               95                        69               0.0                  0
+misread       90               12                        69               0.0                  0
+shove         90               23                        99               0.0                  0
+blank         98               52                        19               4.7                  0
+  read over misread: +0.21 [+0.13, +0.29]
+  shove over ignore: +0.05 [-0.02, +0.12]
+  read over ignore: +0.26 [+0.18, +0.34]
+  blank over ignore: -0.04 [-0.12, +0.04]
+
+shoal, 40 seeds, 511001..511040
+         damage/kill   hit back in first 3 s, per run   landing off, u   orders shot out per run   unfinished
+ignore        83                9                       301               0.0                  1
+read          81               21                       242               0.0                  2
+misread       82               10                       242               0.0                  1
+shove         82               11                       247               0.0                  0
+blank         86               12                       267               0.3                  0
+  read over misread: +0.02 [-0.10, +0.13]
+  shove over ignore: +0.01 [-0.13, +0.17]
+  read over ignore: +0.03 [-0.09, +0.17]
+  blank over ignore: -0.04 [-0.17, +0.10]
+
+veil, 40 seeds, 506001..506040
+         damage/kill   hit back in first 3 s, per run   landing off, u   orders shot out per run   unfinished
+ignore        46               42                        36               0.0                  0
+read          43               73                        69               0.0                  0
+misread       38               14                        69               0.0                  0
+shove         34               16                       109               0.0                  0
+blank         52               31                        24               4.4                  0
+  read over misread: -0.14 [-0.28, -0.00]
+  shove over ignore: +0.29 [+0.13, +0.47]
+  read over ignore: +0.05 [-0.10, +0.21]
+  blank over ignore: -0.13 [-0.27, +0.00]

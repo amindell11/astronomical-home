@@ -1,0 +1,141 @@
+{
+ "faction": "bastion",
+ "arm": "tolerate",
+ "seeds": "37011-37022",
+ "result": {
+  "helper": [
+   {
+    "seed": 37011,
+    "meanD": 3.04,
+    "gap": 6.2,
+    "gapH": 6.7,
+    "tHit": 1.5799999999999663,
+    "dmg": 1621,
+    "dmgJob": 1479,
+    "dmgFree": 142,
+    "tJob": 32.1
+   },
+   {
+    "seed": 37012,
+    "meanD": 5.27,
+    "gap": 10.5,
+    "gapH": 10.4,
+    "tHit": 1.9399999999999586,
+    "dmg": 1220,
+    "dmgJob": 500,
+    "dmgFree": 720,
+    "tJob": 16.8
+   },
+   {
+    "seed": 37013,
+    "meanD": 3.28,
+    "gap": 5.8,
+    "gapH": 7.4,
+    "tHit": 2.019999999999957,
+    "dmg": 1221,
+    "dmgJob": 1142,
+    "dmgFree": 78,
+    "tJob": 31.7
+   },
+   {
+    "seed": 37014,
+    "meanD": 3.42,
+    "gap": 6.5,
+    "gapH": 7,
+    "tHit": 1.599999999999966,
+    "dmg": 1685,
+    "dmgJob": 1496,
+    "dmgFree": 190,
+    "tJob": 31.2
+   },
+   {
+    "seed": 37015,
+    "meanD": 4.56,
+    "gap": 5.4,
+    "gapH": 6.8,
+    "tHit": 2.3199999999999505,
+    "dmg": 1247,
+    "dmgJob": 886,
+    "dmgFree": 361,
+    "tJob": 23.3
+   },
+   {
+    "seed": 37016,
+    "meanD": 3.97,
+    "gap": 7,
+    "gapH": 7.1,
+    "tHit": 1.4599999999999689,
+    "dmg": 1596,
+    "dmgJob": 1316,
+    "dmgFree": 279,
+    "tJob": 29.2
+   },
+   {
+    "seed": 37017,
+    "meanD": 4.14,
+    "gap": 6.4,
+    "gapH": 7.5,
+    "tHit": 1.5399999999999672,
+    "dmg": 990,
+    "dmgJob": 847,
+    "dmgFree": 143,
+    "tJob": 30.4
+   },
+   {
+    "seed": 37018,
+    "meanD": 3.49,
+    "gap": 6,
+    "gapH": 7.1,
+    "tHit": 1.8999999999999595,
+    "dmg": 1449,
+    "dmgJob": 1235,
+    "dmgFree": 214,
+    "tJob": 30.7
+   },
+   {
+    "seed": 37019,
+    "meanD": 4.05,
+    "gap": 4.7,
+    "gapH": 6.3,
+    "tHit": 1.7599999999999625,
+    "dmg": 1341,
+    "dmgJob": 1161,
+    "dmgFree": 180,
+    "tJob": 34
+   },
+   {
+    "seed": 37020,
+    "meanD": 3.62,
+    "gap": 5.2,
+    "gapH": 6.3,
+    "tHit": 2.159999999999954,
+    "dmg": 1753,
+    "dmgJob": 1575,
+    "dmgFree": 178,
+    "tJob": 34
+   },
+   {
+    "seed": 37021,
+    "meanD": 4,
+    "gap": 7.9,
+    "gapH": 9.2,
+    "tHit": 1.5399999999999672,
+    "dmg": 1103,
+    "dmgJob": 1018,
+    "dmgFree": 85,
+    "tJob": 30.9
+   },
+   {
+    "seed": 37022,
+    "meanD": 3.52,
+    "gap": 9.2,
+    "gapH": 8.8,
+    "tHit": 1.8199999999999612,
+    "dmg": 1452,
+    "dmgJob": 1120,
+    "dmgFree": 332,
+    "tJob": 25.1
+   }
+  ]
+ }
+}

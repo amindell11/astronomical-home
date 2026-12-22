@@ -1,0 +1,22 @@
+
+bastion, 96 seeds, 512001..512096
+         damage/kill   hit back in first 3 s, per run   landing off, u   unfinished
+read          74               96                        69            0
+misread       91               12                        69            0
+shove         86               22                       105            0
+fake          88               43                        55            0
+  shove over fake: +0.03 [-0.03, +0.09]
+  read over misread: +0.22 [+0.16, +0.27]
+  shove over read: -0.15 [-0.22, -0.09]
+
+veil, 96 seeds, 512001..512096
+         damage/kill   hit back in first 3 s, per run   landing off, u   unfinished
+read          40               75                        69            0
+misread       38               13                        69            0
+shove         38               19                       108            0
+fake          39               36                        55            0
+  shove over fake: +0.03 [-0.07, +0.13]
+  read over misread: -0.07 [-0.17, +0.02]
+  shove over read: +0.06 [-0.04, +0.15]
+
+THE SWAP, (shove over read) in Veil minus in Bastion: +0.21 [+0.10, +0.32]

@@ -1,0 +1,46 @@
+{
+  "name": "cargo",
+  "base": 428001,
+  "count": 64,
+  "plan": {
+    "power": {},
+    "signed": {
+      "law": "spin"
+    },
+    "quiet": {
+      "law": "quiet",
+      "phi": 0.08,
+      "drag": 0.22
+    },
+    "loose": {
+      "law": "free",
+      "drag": 0.22
+    },
+    "stop": {
+      "law": "quiet",
+      "phi": 0.08
+    },
+    "free": {
+      "law": "free"
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 63.04,
+    "angle": -0.7853981633974483,
+    "phi": 0.55,
+    "offset": -45,
+    "hangar": true,
+    "spinLog": true,
+    "law": "power",
+    "cargoAt": 61.6
+  }
+}

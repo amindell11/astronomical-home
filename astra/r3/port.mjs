@@ -37,7 +37,9 @@ export function launchPair(w,rows,c){
   }
   const L=Math.hypot(w.hero.x,w.hero.y)||1;
   const toward=(u.x*w.hero.x+u.y*w.hero.y)/L;
-  w.departures.push({t:w.t,mark:mouth(w).y,ids:rows.map(s=>s.id),x:u.x,y:u.y,hx:w.hero.x,hy:w.hero.y,toward});
+  const s=w.freight;
+  const load=w.berthMode?{carried:Math.hypot(s.x-s.start,s.y-s.startY),oldDamage:s.taken}:{};
+  w.departures.push({...load,t:w.t,mark:mouth(w).y,ids:rows.map(s=>s.id),x:u.x,y:u.y,hx:w.hero.x,hy:w.hero.y,toward});
   if(w.shuffle)w.shuffleIndex=Math.floor(w.nextDoor()*d.n);
   if(w.effects)w.events.push({t:w.t,e:'sortie',x:u.x,y:u.y});
 }
@@ -47,6 +49,9 @@ export function reportPort(w){
   const stats={launches:a.length,firstAt:f?.t,exitX:f?.x,exitY:f?.y,dot:f?.toward,
     pilotY:f?.hy,markY:f?.mark,laneSum:a.reduce((s,e)=>s+e.y,0),near:0,exchange:0,toHero:0,fromHero:0,
     exposed:0,contactTime:10,closeKills:0,rock:0};
+  if(w.berthMode){
+    stats.pairHit=0;stats.toCargo=0;stats.firstOffset=f?.carried;stats.oldDamage=f?.oldDamage;
+  }
   if(!f)return stats;
   for(const e of w.events){
     const t=e.t-f.t;
@@ -54,6 +59,7 @@ export function reportPort(w){
     if(e.e==='kill'&&f.ids.includes(e.id))stats.closeKills++;
     if(e.e!=='hit')continue;
     if(e.id===0)stats.exposed+=e.dmg;
+    if(w.berthMode&&e.id===w.freight.id&&f.ids.includes(e.by)){stats.pairHit=1;stats.toCargo+=e.dmg;}
     if(e.by===-1&&f.ids.includes(e.id))stats.rock+=e.dmg;
     const toHero=e.id===0&&f.ids.includes(e.by),fromHero=e.by===0&&f.ids.includes(e.id);
     if(toHero||fromHero){
