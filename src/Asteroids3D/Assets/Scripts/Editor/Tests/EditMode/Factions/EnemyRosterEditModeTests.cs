@@ -170,6 +170,15 @@ namespace Tests.EditMode.Factions
 
                 foreach (var kit in new[] { profile.Primary, profile.Secondary })
                     if (kit) yield return (kit, profile.name, mods.For(kit, kit).Factor(WeaponModField.Damage));
+
+                foreach (var step in profile.Escalation)
+                    if (step.adds != null)
+                        foreach (var add in step.adds)
+                            if (add.kit) yield return (add.kit, profile.name, 1f);
+                var timerAdds = profile.AddTimer.adds;
+                if (timerAdds != null)
+                    foreach (var add in timerAdds)
+                        if (add.kit) yield return (add.kit, profile.name, 1f);
             }
         }
 

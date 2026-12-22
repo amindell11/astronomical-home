@@ -558,11 +558,9 @@ Format: **term** — definition. *(authority)*
   they arrive), each at the free place nearest it. A reinforcement is not a wave
   and raises no `WaveSent`. With no minion room, the beat is dropped. Entourage,
   ruled by the game lead on 2026-11-23: a full rival slot no longer drops the
-  beat, so clearing minions buys only a window until the next beat. Once an elite
-  has fought for 30 s (its grace), each beat of the last sector phase sends a
-  reinforcement to the elite instead, until the elite dies (ruled by the game
-  lead on 2026-11-23, so a kited elite fight brings minions).
-  *(WaveDirector.TryReinforce, WaveDirector.FreePlace, WaveDirector.eliteGraceSeconds)*
+  beat, so clearing minions buys only a window until the next beat. An elite never
+  draws reinforcements; its extra ships are *elite adds*.
+  *(WaveDirector.TryReinforce, WaveDirector.FreePlace)*
 - **wave recipe** — a faction's authored wave: one rival kit, an ordered list of minion kits, and an arrival role for each ship.
   A wave takes the first minion entries it has room for and fills any extra places with the baseline minion; the director deals
   recipes shuffled, never the same one twice in a row. A faction with none sends its rival and baseline minions as before.
@@ -665,10 +663,15 @@ Format: **term** — definition. *(authority)*
   the lull after the last phase ends. The elite's death opens extraction.
   Veil's elite is the boss. Its elite profile adds escorts and heavier fire at
   hull thresholds. An escalation step stacks weapon mods only, so the AI's
-  flight dynamics stay as captured at spawn. After its grace period, each
-  elite draws reinforcements on the last sector phase's beat. The wave director
-  runs the fight outside the encounter activation rules.
+  flight dynamics stay as captured at spawn. The wave director sends no waves
+  once the elite is due, and runs the fight outside the encounter activation rules.
   *(EliteEncounter, EliteProfile, PhaseSpineModule.StepElite)*
+- **elite add** — an extra ship an elite's fight sends, also called its escort. It flies the
+  faction's minion ship and pilot. Its *add slot* on the elite profile names the one
+  weapon it carries. A profile's adds arrive at its hull steps or on a timer, never both
+  (owner, 2026-12-21). Both lists stay authored, so a fight switches with one setting. A
+  timer beat refills only the slots whose ship is gone. Fire mods stay on the hull steps
+  either way. *(EliteAdd, EliteAddTiming, EliteAddTimer, EscalationStep)*
 - **unlocked ship** — a ship the hangar lets the player fly: the starter plus
   the ship each faction names as its elite's unlock, once a died or extracted run
   record shows the player killing that elite (ruled on #868, 2026-11-21). No save
