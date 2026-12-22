@@ -4,6 +4,7 @@ using AI.Context;
 using AI.Jobs;
 using AI.Tactics;
 using Combat.Targeting;
+using Combat.Weapons;
 using Movement;
 using Ships;
 using Ships.Command;
@@ -17,7 +18,7 @@ namespace AI.Pilots
     /// an authored pilot follows its temper and can track the target from its context.
     /// On losing a target, it searches or roams around the last live position until recall.
     /// With the squad ring enabled, <see cref="FightOutlook"/> and <see cref="StanceRules"/> govern the fight.
-    /// <see cref="SquadMod"/> scales the engagement ring and its costs; withdrawal and jump-out use repulsion.
+    /// <see cref="SquadMod"/> scales the engagement ring for stances and lockout rushes.
     /// Without the ring, <see cref="TacticRules"/> and <see cref="WoundedRules"/> choose the flight law.
     /// Missile evasion and border steering wrap both paths, except that jump-out may cross the border.
     /// An owner's route (<see cref="SteerTo"/>) overrides every job.</summary>
@@ -32,6 +33,7 @@ namespace AI.Pilots
         private const float EvadeKeystoneUrgency = 0.5f;
         private const float EvadeKeystoneAlignment = 30f;
         private const float RoamLaps = 2f;
+        private const float LockoutRushRange = 50f;
 
         [Tooltip("Track the context's enemy, resetting the pilot whenever it changes; off flies the Configure-pinned target.")]
         [SerializeField] private bool liveTargeting;
@@ -93,6 +95,11 @@ namespace AI.Pilots
 
         private StanceMemory stanceMemory;
         private bool stanceInitialized;
+        private (WeaponComponent gun, int cycle)? answeredLockout;
+        private int rushTellTick;
+
+        internal bool LockoutRushCommitted { get; private set; }
+        public override Posture? CommittedPosture => LockoutRushCommitted ? Posture.Committing : null;
 
         internal FightOutlook LastOutlook { get; private set; }
         internal StanceMemory StanceState => stanceMemory;
@@ -159,6 +166,7 @@ namespace AI.Pilots
             stanceMemory = default;
             stanceInitialized = false;
             LastOutlook = default;
+            answeredLockout = null;
             ResetFlight();
             wounded = false;
             respondingTick = null;
@@ -186,6 +194,7 @@ namespace AI.Pilots
             sawHiding = false;
             CurrentTactic = null;
             mineDropTick = null;
+            EndLockoutRush();
             if (!stanceInitialized) return;
             if (stanceMemory.stance is not (TacticalStance.JumpOut or TacticalStance.LastStand))
             {
@@ -198,8 +207,11 @@ namespace AI.Pilots
         public override BrainDecision? Decide(AIContext ctx)
         {
             if (steerPoint.HasValue)
+            {
+                EndLockoutRush();
                 return new BrainDecision(NavObjective.Planar(
                     ArchetypeRoam.SeekVelocity(ctx.Self.Kinematics.pos, steerPoint.Value, steerSpeed)));
+            }
 
             if (ctx.LeaderState == LeaderState.Lost)
                 leaderLost = true;
@@ -227,12 +239,13 @@ namespace AI.Pilots
             // Null hands a concealed target to the last-seen search until the search gives up.
             if (archetype != OpponentArchetype.Dummy && IsGone(target))
             {
+                EndLockoutRush();
                 var shown = sawHiding && Shows(ctx.Senses.Lost);
                 sawHiding = IsConcealed(ctx.Senses.Lost);
                 return liveTargeting && (SearchSpent || Search is not { Active: true }) ? Roam(ctx, shown) : null;
             }
 
-            if (tickCounter % RecomputeIntervalTicks == 0)
+            if (!cachedDecision.HasValue || tickCounter % RecomputeIntervalTicks == 0)
                 cachedDecision = BuildDecision(ctx);
             tickCounter++;
             return cachedDecision;
@@ -400,15 +413,16 @@ namespace AI.Pilots
 
             stanceMemory = StanceRules.Next(in stanceMemory, in outlook, tactics, dt);
             var stance = stanceMemory.stance;
+            var rush = UpdateLockoutRush(ctx, in situation, stance);
             var breaksOff = stance is TacticalStance.Withdraw or TacticalStance.JumpOut;
             var runsMine = situation.laysMines && !situation.targetStalled && (situation.mineReady || situation.mineLive);
             CurrentTactic = breaksOff ? Tactic.BreakOff
                 : stance == TacticalStance.LastStand ? Tactic.Charge
-                : runsMine ? Tactic.MineRun
+                : runsMine && !rush ? Tactic.MineRun
                 : Tactic.AttackRun;
             SetStance(stance);
 
-            var nav = NavObjective.Anchored(target.Id).Squad(stance switch
+            var nav = NavObjective.Anchored(target.Id).Squad(rush ? SquadMod.Rush : stance switch
             {
                 TacticalStance.Press => SquadMod.Press,
                 TacticalStance.LastStand => SquadMod.LastStand,
@@ -422,6 +436,44 @@ namespace AI.Pilots
                         && Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond)
                 : new BrainDecision(nav.Facing(0f, FreeNose(ctx) ? 0f : 1f), engagePrimary: true, engageSecondary: true);
             return Reflexes(ctx.Self, flown, keepBorder: stance != TacticalStance.JumpOut);
+        }
+
+        private bool UpdateLockoutRush(AIContext ctx, in Situation situation, TacticalStance stance)
+        {
+            var sensed = ctx.Senses.Target;
+            // A cloaked ship shows no warning flare, so it may not rush.
+            if (!tactics.rushesLockout || !situation.targetGunLocked || sensed != target
+                || stance is not (TacticalStance.Engage or TacticalStance.Press)
+                || Situation.Myself(ctx).Lock.IsConcealed)
+            {
+                EndLockoutRush();
+                return false;
+            }
+
+            var gun = sensed.Weapons.Primary;
+            var lockout = (gun, gun.OverheatCycle.Value);
+            if (answeredLockout != lockout)
+            {
+                EndLockoutRush();
+                if (situation.distance > LockoutRushRange) return false;
+                answeredLockout = lockout;
+                rushTellTick = tickCounter;
+                LockoutRushCommitted = true;
+            }
+            if (!LockoutRushCommitted) return false;
+
+            var seconds = (tickCounter - rushTellTick) * Time.fixedDeltaTime;
+            if (seconds < tactics.rushReaction) return false;
+            if (seconds < tactics.rushReaction + tactics.rushMaxSeconds) return true;
+            EndLockoutRush();
+            return false;
+        }
+
+        private void EndLockoutRush()
+        {
+            if (!LockoutRushCommitted) return;
+            LockoutRushCommitted = false;
+            cachedDecision = null;
         }
 
         private int NextJuke()

@@ -71,14 +71,15 @@ namespace AI
         public Brain Brain { get; private set; }
         internal bool ShootingFree { get; private set; }
 
-        public override Posture Posture => (Brain ? Brain.CurrentStance : TacticalStance.Engage) switch
-        {
-            TacticalStance.Engage => Posture.Steady,
-            TacticalStance.Press => Posture.Pressing,
-            TacticalStance.LastStand => Posture.LastStand,
-            TacticalStance.Withdraw or TacticalStance.JumpOut => Posture.Withdrawing,
-            var stance => throw new ArgumentOutOfRangeException(nameof(stance), stance, "No posture for this tactical stance."),
-        };
+        public override Posture Posture => (Brain ? Brain.CommittedPosture : null) ??
+            ((Brain ? Brain.CurrentStance : TacticalStance.Engage) switch
+            {
+                TacticalStance.Engage => Posture.Steady,
+                TacticalStance.Press => Posture.Pressing,
+                TacticalStance.LastStand => Posture.LastStand,
+                TacticalStance.Withdraw or TacticalStance.JumpOut => Posture.Withdrawing,
+                var stance => throw new ArgumentOutOfRangeException(nameof(stance), stance, "No posture for this tactical stance."),
+            });
 
         protected virtual void Awake()
         {

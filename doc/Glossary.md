@@ -1196,6 +1196,9 @@ Format: **term** — definition. *(authority)*
   so committed runners clear jump distance. Elites never withdraw or jump out. *(TacticalStance, StanceRules, SquadMod)*
 - **posture**. What a flight lets others read of its intent, shown on the ship. Not the *tactical stance*, which is
   how the pilot fights: several stances may share a posture, and the player's ship is always `Steady`. *(Posture)*
+- **lockout rush**. A rival or elite closes inside its usual ring when its target overheats its primary weapon.
+  The engine plume warns the target before the pilot closes, giving it time to break away. Each overheat gives
+  the pilot one rush. *(Temper.rushesLockout, Pilot, SquadMod.Rush, Posture.Committing)*
 - **squad** — continuous coordination on a faction's MPC settings (`MpcSettings` squad weights, `Cost.Squad`).
   Each ship solves its own plan from mates' predicted trajectories lagged one tick. Bastion curls a ring across
   the target's escape, Shoal orbits and matches neighbors' velocity, and Veil stays off the nose and near rock

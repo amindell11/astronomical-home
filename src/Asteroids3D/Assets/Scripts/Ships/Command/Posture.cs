@@ -7,5 +7,6 @@ namespace Ships.Command
         Pressing,
         LastStand,
         Withdrawing,
+        Committing,
     }
 }

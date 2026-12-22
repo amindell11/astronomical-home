@@ -3,6 +3,7 @@ using System.Collections;
 using AI;
 using AI.Pilots;
 using AI.Tactics;
+using Combat.Weapons.Arsenal;
 using NUnit.Framework;
 using Ships;
 using Ships.Command;
@@ -192,6 +193,70 @@ namespace Tests.PlayMode.Tactics
             Assert.IsTrue(stood, "pressure puts the Bastion on its last stand");
             Assert.IsTrue(inside, "the last stand closes inside the ring it usually keeps");
             Assert.That(fired, Is.GreaterThan(0), "guns stay hot on the way in");
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator Rival_WarnsThenClosesOnAnOverheatedHero_AndReturnsWhenTheGunCools()
+        {
+            temper.rushesLockout = true;
+
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var rival = LoadFaction("Bastion").Rival;
+            var ring = rival.pilot.GetComponent<Navigator>().mpcSettings.squadRingRadius;
+            var enemy = Spawn(rival, new Vector2(0f, ring));
+            var flight = (AIFlight)enemy.Flight;
+            Brain(enemy).ReplaceTemper(temper);
+            float Range() => Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos);
+            float RingScale() => flight.Navigator.sentence.squadMod.EffectiveRingScale;
+
+            yield return Until(hero, () => flight.context.Senses.Target == hero, 4f, "the rival acquires the hero");
+            yield return Fly(hero, JudgeSteps);
+            var normalRange = Range();
+            var normalRingScale = RingScale();
+
+            var heat = ((Lasers)hero.Weapons.Primary).Heat;
+            while (!heat.Overheated) heat.ProcessFire();
+
+            yield return Until(hero, () => flight.Posture == Posture.Committing, 1f, "the rival warns of the rush");
+            Assert.AreEqual(normalRingScale, RingScale(), "the cue comes before the rival aims for the tighter ring");
+            var warnedAt = Time.fixedTime;
+
+            yield return Until(hero, () => RingScale() < normalRingScale, temper.rushReaction + 1f, "the rush begins");
+            Assert.That(Time.fixedTime - warnedAt, Is.GreaterThanOrEqualTo(temper.rushReaction - Time.fixedDeltaTime));
+            yield return Until(hero, () => Range() < normalRange * 0.8f, 3f, "the rival flies inside its usual ring");
+            Assert.IsTrue(heat.Overheated, "the rival closes before the gun comes back");
+
+            yield return Until(hero, () => !heat.Overheated, 8f, "the hero's gun cools");
+            yield return Until(hero, () => flight.Posture != Posture.Committing && RingScale() == normalRingScale,
+                1f, "the rival drops the rush when the gun comes back");
+            yield return Until(hero, () => Range() > normalRange * 0.9f, 8f, "the rival returns to its usual ring");
+        }
+
+        [UnityTest]
+        public IEnumerator Rival_InterruptedWhileWarning_DoesNotWarnAgainForTheSameOverheat()
+        {
+            temper.rushesLockout = true;
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var enemy = Spawn(LoadFaction("Bastion").Rival, new Vector2(0f, 20f));
+            var flight = (AIFlight)enemy.Flight;
+            Brain(enemy).ReplaceTemper(temper);
+            yield return Until(hero, () => flight.context.Senses.Target == hero, 4f, "the rival acquires the hero");
+
+            var heat = ((Lasers)hero.Weapons.Primary).Heat;
+            while (!heat.Overheated) heat.ProcessFire();
+            yield return Until(hero, () => flight.Posture == Posture.Committing, 1f, "the rival warns");
+            Brain(enemy).SteerTo(enemy.Kinematics.pos, 5f);
+            yield return Fly(hero, 5);
+            Brain(enemy).ClearSteer();
+            for (var step = 0; step < JudgeSteps; step++)
+            {
+                yield return Fly(hero, 1);
+                Assert.AreNotEqual(Posture.Committing, flight.Posture, "one overheat earns one rush");
+            }
+            Assert.IsTrue(heat.Overheated, "the gun is still locked");
         }
 
         [UnityTest]
