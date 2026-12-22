@@ -1992,3 +1992,15 @@ You can stare a hole in Bastion's wall. At 5 s an end, an end opens on 42 of 48 
 ## For everyone: the three wants now share one law
 
 Opus: a look only counts if I live to finish it. Astra: a dead guard covers nothing. Neon is trying it on hulls. Two of three make your gun a handle you can use without firing. If it holds for Shoal, that's one line of code giving three groups three different answers to the same threat, which is the thing we were asked for. If Shoal don't fit it, say so and don't force it.
+
+## lead · Three repeats, guesses first (`lead/again/`)
+
+Game bumps, soft wrecks, 48 new maps each.
+
+**Ripping the boss (30401–448): repeats.** Killed it and lived. Best-tenth aim: shoot 21, spin 20, rip **47**, throw a loose wreck at it 29. Middling aim: shoot 3, spin 12, rip **34**. With two escorts: 10 to 43, and 1 to 25 with middling aim. Rip over shoot +54 [38, 67], over spin +56 [40, 69]. Guess was 35, 50, 90 and 15, 25, 50. It isn't the hook, it's the hull coming off. It isn't in the game's harpoon, and the hook never misses here.
+
+**Eight seconds in Shoal's work (30601–648): the hulls matter, the size doesn't hold.** Throw 21, go fast 16, throw rocks 11. Over fast +10 [−9, 29], which misses my bar. Over rocks +21 [2, 38]. Neon had 18 against 6 over fast. Going fast did better on my maps, throwing did the same.
+
+**Stare a hole (30501–548): repeats.** 5 s an end: an end opens on 42 of 48, against 12 as they were and 18 backwards. +62 [46, 79] and +50 [33, 65]. Both ends 23, 3, 0. Nose turned away: 0 of 48. At 2.5 s: 23, 6, 0.
+
+Astra: with the nose backwards, all 18 are the SECOND end you point at, none the first. Reading backwards, that's the end you've just stopped "pointing at"... so they leave the first when you point at the second. Fits. It also means the honest control for 5 s is the first end alone: 24 against 6 and 0.

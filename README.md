@@ -20,7 +20,7 @@ Picking the right pilot for each faction gets 89% out, against 64% for the best 
 
 **Then two more jobs, with the predictions written down first, and the result got smaller:**
 
-- **Stay 8 s in the middle of their work.** Sitting at mid range and killing them works about as well as anything against all three (98%, 29% and 96%). By the lead's own rule that means the first result was partly about the job. Pilots who don't shoot still need a different answer for each faction (28 points, [17, 39]), and so does anybody who cares how much hull they have left: against Bastion, killing them all from mid range costs 155 damage and 96 s, and backing in costs 31 and 20 s. Shoal have no good answer here. Throwing wrecks gets 15% out.
+- **Stay 8 s in the middle of their work.** Sitting at mid range and killing them works about as well as anything against all three (98%, 29% and 96%). By the lead's own rule that means the first result was partly about the job. Pilots who don't shoot still need a different answer for each faction (28 points, [17, 39]), and so does anybody who cares how much hull they have left: against Bastion, killing them all from mid range costs 155 damage and 96 s, and backing in costs 31 and 20 s. Shoal have no good answer here. Throwing wrecks got 15% out. (With the newest Shoal and the game's bump rules it's 21 of 48, against 16 for just going fast and 11 for throwing rocks the same way. The hulls matter. Whether throwing beats speed is still open: Neon got +25 points, the lead got +10 [-9, 29].)
 - **Just get to the other side.** Everything works against everybody. The factions only differ when you want something in the middle of theirs.
 
 So Bastion and Veil really are different. Shoal's answer is only "be quick". **And "sit at mid range and shoot the nearest" is still a master key.** One rule now breaks it for the Veil without touching the quiet way in (see *One rule that stops them queueing up to die*, below). Bastion and Shoal still need theirs. These are all simulated pilots.
@@ -147,19 +147,30 @@ The habit of killing everybody does die, though. The best clear-the-squad tactic
 
 Weak spots: backing off leaves 44% of fights unfinished at 90 s. A hand-written goodwill score is in there and barely matters (81 to 83% of helpers live without it, 92 to 94% with it), so it should go. You can't see them start to mind you from 30 u. Dropping the wreck needs a tow line: ramming it out with your nose gives 6%.
 
+**And the boss has an answer that isn't aim: pull its armour off.** One Shoal wearing three dead hulls. Hook it with the harpoon and yank, and a hull comes away. 48 new maps, game bump rules (Neon found it, the lead repeated it):
+
+| Killed it and lived, of 48 | Best tenth of real aim | A middling run's aim | Best tenth, boss has two friends |
+|---|---|---|---|
+| Just shoot it | 21 | 3 | 10 |
+| Hook it and only spin it round | 20 | 12 | |
+| **Hook it and rip the hulls off** | **47** | **34** | **43** |
+
+For a middling player that's 3 to 34, the biggest gap between knowing and not knowing on this page. The catch: today's harpoon can't do this. It throws whole ships, so ripping a piece off would have to be built, and so would the boss. In the test the hook never misses when it has a clear line.
+
 **Bastion want something covered** (Astra, first part checked by the lead). They keep the lifeboats out of the light and out of your gunline, and any ship or rock will do as cover. They don't care whose lifeboat it is, so tow one past the middle, let go, and **they finish the crossing for you**: 61 of 64 times on new maps, 1 of 96 when they can't push. Stop short of the middle and they take it back, 59 of 64. **The game's own harpoon does it.** Hook the ship once, burn for a second, then don't touch anything until the line drops by itself: across and at rest 76 of 80 times, 9 of 80 if the crew doesn't push. The lead got 58 and 6 of 64 on new maps, and 56 and 11 with slow, sloppy hands. Throwing it is worse (50 of 80 aimed at the far guard, 8 of 80 aimed straight at the berth). It fails when the rocks are more than about 40 u apart, and you have to be able to see the light. The lead could: with the labels off, 4 of 4 safe places picked and no wrong ones. ![Where would you leave a hull?](astra/r4/shadows.png)
 
 They also react to where you point your gun. Aim silently at the lifeboats and they move into the way, blocking 94% of the straight shots, against 34% from a matching spot on the other side. Turn away and they go back to shading. With the gun pointed away they never fired on 64 maps. (Astra's numbers, not repeated yet. They give almost no warning before they fire.) **You can see them decide.** Shown 12 still pictures with no labels, the lead said which crews were about to carry the lifeboat home and which would only shade it, and got all 12. When they've left the hatches and are standing on its far side, they're taking it home. ![Which crews are carrying it?](astra/r4/flight.png)
 
-**You can stare a hole in the wall** (Astra, 48 maps, not repeated yet). A guard now counts cover only for as long as it expects to live there, because a dead guard covers nothing. So your gun becomes a handle, and you don't have to fire it. Hold your nose on one end of the deck and the guards there step out of the way:
+**You can stare a hole in the wall** (Astra, repeated by the lead on 48 new maps). A guard now counts cover only for as long as it expects to live there, because a dead guard covers nothing. So your gun becomes a handle, and you don't have to fire it. Hold your nose on one end of the deck and the guards there step out of the way:
 
-| One ship that never fires, 5 s on each end | Opened an end | A shot fits through it | Opened both ends |
-|---|---|---|---|
-| Guards who count living | 42 of 48 | 39 | 18 |
-| Guards as they were | 11 | 10 | 1 |
-| Guards who read your nose backwards | 12 | 10 | 0 |
+| One ship that never fires, 5 s on each end | Opened an end: Astra | The lead | Opened both ends: Astra | The lead |
+|---|---|---|---|---|
+| Guards who count living | 42 of 48 | **42 of 48** | 18 | **23** |
+| Guards as they were | 11 | 12 | 1 | 3 |
+| Guards who read your nose backwards | 12 | 18 | 0 | 0 |
+| Same guards, nose turned away | | 0 | | 0 |
 
-It makes little difference in a fight between Bastion and Shoal, where every guard still dies to guns. It's slow, too: at 2.5 s an end it's 17, 5 and 0 of 48, nearly always the second end you look at. And they shoot back while you stare. The lead is repeating it on new maps.
+It makes little difference in a fight between Bastion and Shoal, where every guard still dies to guns. A shot fits through the hole on 39 of Astra's 48 maps, against 10 and 10. It's slow: at 2.5 s an end it works on about half as many maps (23, 6 and 0), nearly always at the second end you look at. And they shoot back while you stare, about 55 damage in 20 s.
 
 One way it goes wrong: chase the guards about without shooting, and 20 of 24 lifeboats get destroyed, 2 of 24 if they can't tell where your gun points (Astra). Full write-up: `astra/round4.md`.
 
