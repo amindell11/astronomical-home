@@ -8,8 +8,9 @@ Written BEFORE running any held-out block (`>= 641001`). Every run uses `friends
 - `641051..641056` (n=6): **Block R8-A (final blind sheet)**: upgraded `fetchFix` on dev `640001..640006` to an `18 u` reel-in tow harpoon (`reel: 4.5 u/s`, `min: 6.0`, `stiffness: 6500`, `snap: 18 u`, clear sightline required, applied to all Shoal armed-hull fetches) so the boss visibly reels torn dead Valis hulls straight toward itself across the real game camera (`T = [0.6, 1.8, 3.0, 4.4, 5.8, 7.4, 9.2, 11.2, 13.5, 16.0]` s, shuffle seed `808`, `neon/r8_boss_sheet.png`, key `neon/r8/boss_sheet_key.json`).
 - `641101..641148` (n=48): **Block R8-A2** (Question 1 combat cost of `fetchFix`: solo 3-hull boss `best10` + `typical`, `guns` vs `rip`, plus 1v4 `kite49` stalemate guard).
 - `642001..642048` (n=48): **Block R8-B** (Question 2: helping `typical` middling hands join in at one hull on restored R6 default vs `easy_everywhere` controls, plus direct R6 vs R7 middling-hands verification).
-- `643001..643048`: aborted on arm 1 (`bare_guns` only, zero `wear` arms scored) after code audit caught a duplicate `tickBoltedGun` / `ripCharge` block in `shoal_r8_dev.mjs`. Retired, never reused.
-- `643101..643148` (n=48): **Block R8-C** (Question 3, single-tick fixed physics: player nose-clamp `wear` second harpoon mode with full 215 t mass/inertia and exact Shoal rules vs `bare_guns`, `bare_rip`, `wear_shield`, `wear_full`, `wear_and_rip`, and `shoal_blind` control on `best10` + `typical`).
+- `643001..643048`: aborted on arm 1 after code audit caught a duplicate `tickBoltedGun` / `ripCharge` block in `shoal_r8_dev.mjs`. Retired, never reused.
+- `643101..643148`: aborted mid-run after code audit caught that `ripBossPlate` in `neon/r6/weld_phys.mjs` did not recompute `comLx`/`comLy`, causing `I` to drift downward on repeated wear/rip cycles (`762.57 -> 423.74 -> 258.24` worn, `210.80 -> 130.00` bare). Fixed `ripBossPlate` with exact closed-form parallel-axis COM & inertia recomputation. Retired, never reused.
+- `643201..643248` (n=48): **Block R8-C (final exact-inertia Q3 run)**: player nose-clamp `wear` second harpoon mode with exact `430 t` / `I = 762.569` on every wear and exact `215 t` / `I = 210.800` on every rip, across `best10` + `typical` endless and `best10` 1v4.
 
 ---
 
@@ -43,23 +44,11 @@ Written BEFORE running any held-out block (`>= 641001`). Every run uses `friends
 
 ---
 
-## Block R8-C Guesses (Question 3: Player Nose-Clamp `wear` + Shoal Wanting Their Dead Back, `643101..643148`, n=48, single-tick fixed)
-- **Bug caught before scoring (`643001..643048` aborted):** Code audit caught that `shoal_r8_dev.mjs` called `tickBoltedGun` and `ripCharge += DT` twice per tick (in both `tickHullsAndWelds` and `act`). Fixed to execute once per tick (exact `1x` LightRipper fire rate and true `0.85 s` sustained `r.pull > 5500` counter-rip) and verified with `audit_wear_phys.mjs` (`215 -> 430 t`, `I = 210.8 -> 762.569`, post-rip restoration `err = 0.0000`).
-- **Frozen physics & rules (zero player bonuses, exact Shoal `attachPhysicalWeld` + `ripBossPlate`):**
-  - Second harpoon mode (`b.wear(cur)`, `KeyQ` in `play.html`): uses the same Trawl ammo pool (`3` charges, `6 s` reload) and exact `hand`-noisy cursor (`pad = 1.6 u` in held-out scoring, identical to `doRip`) to winch a dead Shoal tight onto Vanguard's prow (`ly = 2.05 u`, `r = 1.20 u`, `71.7 deg` directional shield cone).
-  - Exact mass & inertia tax: Vanguard rises from `215 t` (`I = 210.8`) to `430 t` (`I = 762.569`, 2x mass / 3.62x inertia, dash & thrust halved), firing the dead Valis's own `LightRipper` once per tick from its bolted nose offset with `omega x r` velocity. Pressing `Q` again jettisons it with `ripBossPlate`.
-  - **What Shoal do when you wear their dead (`shoalWantsHeroHull: true`, all inside `H(q)`):**
-    1. Shoal recognize the prow shield cone (`fireAt` drops `0.15x` inside your front 72 deg arc) and shift around to your slower-turning flank.
-    2. Your bolted mate carries `heroCarriedVal` inside `H(q)`: unarmed snatchers dive inside `9.5 u` to latch a tow cable onto your prow hull and shear it back off under true sustained cable tension (`r.pull > 5500` for `0.85 s`), holding fire while hauling.
-  - **Controls (exact same 48 paired seeds `643101..643148`, restored R6 default `homeSafe: false`):** `bare_guns`, `bare_rip`, `wear_shield` (shield + mass/inertia + Shoal reaction, bolted gun OFF), `wear_full` (shield + bolted gun + Shoal reaction), `wear_and_rip`, and `wear_full_blind` (identical worn hull, Shoal ignore it: `shoalWantsHeroHull: false`).
-- **Pre-registered numeric guesses (`643101..643148`, n=48, true 1x bolted LightRipper & 0.85 s counter-rip):**
-  - **`best10` endless:**
-    - `bare_rip` stays the #1 survival answer (`~75-90%`, `~6.0-7.0` kills), proving nose-wear does **NOT** become the only answer.
-    - `wear_shield` (no bolted gun) drops well below `bare_guns` (`~20-38%` vs `~48-62%`), because 2x mass / 3.62x inertia without the bolted gun is a heavy net liability even while blocking `~45-70` shots.
-    - `wear_full_blind` (Shoal ignore your stolen hull, leaving you permanently stuck at `430 t`) collapses far below `bare_guns` (`~10-28%`, `~2.5-3.8` kills, `0` counter-rips).
-    - **`wear_full` (Shoal want it back)** clearly beats `wear_full_blind` (`+18` to `+40` pts, 95% CI clear of 0) and beats `wear_shield`, landing near or slightly below `bare_guns` on survival (`~42-62%`) while boosting kills (`~6.0-7.8` vs `~4.6-5.5` bare) with `~4-8` Shoal hooks and `~2.5-5.5` true 0.85 s counter-rips per fight.
-    - `wear_and_rip` lands between `wear_full` and `bare_rip` (`~58-76%`, highest kills `~7.0-9.0`).
-  - **`typical` endless (fair `hand`-delayed aim on `doWear` too):**
-    - `wear_full` stays near `bare_guns` (`~20-36%`), `wear_shield` and `wear_full_blind` sink below `bare_guns` (`~8-22%`), and `wear_full` still beats `wear_full_blind` (`+8` to `+22` pts) with real Shoal counter-rips (`~1.5-4.0`/fight).
-  - **`1v4` finite (`best10`):** `wear_full` trails `bare_guns` modestly on clear rate (`-5` to `-20` pts due to the 430 t mass tax) while beating `wear_full_blind` and triggering Shoal counter-rips.
-- **Pass bar for Q3:** Cleanly answer all three sub-questions on held-out seeds `643101..643148`: (1) does wearing change the best answer? (2) does it become the only answer? (3) do Shoal observably want it back (`sRips >= 2.0` on `best10` and `wear_full` vs `wear_full_blind` CI clear of 0)?
+## Block R8-C Guesses (Question 3: Player Nose-Clamp `wear` + Shoal Wanting Their Dead Back, `643201..643248`, n=48, exact compound COM & inertia fixed)
+- **Two physics bugs caught by self-audit before scoring (`643001..643048` and `643101..643148` retired honestly):**
+  1. `shoal_r8_dev.mjs` had a duplicate `tickBoltedGun` / `ripCharge` block (2x gun rate, 0.425 s rip); fixed to run once per tick.
+  2. `ripBossPlate` in `neon/r6/weld_phys.mjs` subtracted inertia without recomputing `comLx`/`comLy`, so across repeated player wear/rip cycles `comLy` drifted `0 -> 1.025 -> 1.537 -> 1.794` and inertia fell `762.57 -> 423.74 -> 258.24` worn (`210.80 -> 130.00` bare). Fixed `ripBossPlate` to recompute exact closed-form COM and parallel-axis inertia from base ship + remaining welds (`I = 762.569` on every wear, `210.800` on every bare restoration, verified to `0.000` error across 3 cycles).
+- **Pre-registered numeric guesses (`643201..643248`, n=48, exact constant `I = 762.569` on every wear):**
+  - Because repeated wears now pay the FULL `3.62x` rotational inertia tax (`762.569`) every single time instead of drifting down, `wear_shield` (`~15-32%` `best10`, `~15-30%` `typical`) and `wear_full` (`~30-52%` `best10`, `~20-36%` `typical`) will pay a stiffer turning penalty than before, while **`bare_rip`** (`~72-86%` `best10`, `~30-45%` `typical`) remains clearly the best survival answer (proving nose-wear does NOT become the only answer).
+  - **`wear_full`** still boosts kills well above `bare_guns` (`+1.0` to `+2.5` kills) and blocks `~40-65` shots while Shoal dive in and counter-rip their mate back off (`~3-6` rips/fight), beating `wear_full_blind` (permanently stuck at `430 t / 762.57` with zero Shoal counter-rips: `~10-25%` `best10`, `~8-20%` `typical`) by `+15` to `+35` pts (`best10`, 95% CI clear of 0) and `+8` to `+20` pts (`typical`).
+- **Pass bar for Q3:** Cleanly answer all three sub-questions on `643201..643248`: (1) does wearing change the best answer? (2) does it become the only answer? (3) do Shoal observably want it back (`sRips >= 2.0` on `best10` and `wear_full` vs `wear_full_blind` CI clear of 0)?

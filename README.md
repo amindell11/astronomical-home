@@ -78,6 +78,8 @@ You're blue, Bastion are orange, the hull is white. **Today's crew ignore the hu
 
 ![Shoal: today's kill you, the new one takes its hull home](lead/steal/shoal_sheet.png)
 
+**A stranger can read it.** A fresh reader got two unlabelled sheets, today's crew in one row and the new one in the other, and was told only that blue is you. The rule for passing was written first. Both sheets passed. About the new Bastion: they want "the block, not you" (80% sure). About the new Shoal: "the block, and they'll shoot you to get it" (90%), and "I'd let go earlier, since the shooting seems to stop once they have it". About today's: they want "you, probably dead", and "I wouldn't count on dropping the block to save me". That last pair is what the whole project is after: the same trick is a lesson against one crew and useless against the other. (An AI reader, and the view is pulled back further than the game's.) ![The sheet for Shoal, as the reader saw it](lead/steal/reader_shoal.png)
+
 What to know about it:
 - **It needs nothing the game doesn't have, except something to steal.** One faction, today's harpoon. But dead ships leave no hull in the game today.
 - The map in the pictures is the first one where both thieves got as far as letting go. Today's crew usually kill the thief before that (40 of 48 against Bastion, 38 against Shoal), so their "ten seconds after" numbers come from very few maps.

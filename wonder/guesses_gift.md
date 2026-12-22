@@ -64,3 +64,37 @@ and worth knowing exactly where it is.
 Ready to build on the lead's word: single.mjs geometry
 inverted, same audience/nose/three-way machinery, guesses
 frozen above before any run.
+
+## Frozen arms and numeric guesses (before delivery runs)
+
+Single-crew skies as in the let-go test, unarmed pilot,
+practice 714901+, scored 714001–714048, 48 maps an arm.
+
+Shoal (gift starts outside with the pilot; a second wreck,
+"theirs", sits at the pile edge in every Shoal arm):
+deliver (tow gift into pile, let go, exit north through
+their workplace), deliver-dull (same hull, empty want list),
+empty (same flight, no hook), today, stealback (deliver,
+wait 10 s, steal theirs and run north), steal (no gift,
+steal theirs cold). Guesses: gift ends inside the pile at
++20 s on ≥35/48 deliver maps and ≤10/48 dull; damage during
+the empty-handed exit after a delivery is the lowest of any
+Shoal crossing we have measured (median under half of the
+steal exit); stealback draws about half the wake of steal
+(ships within 40 u of the stolen hull, summed seconds) and
+escapes alive at least 12 points more often. If the tow-in
+gets shot at like a theft from the first second in every arm,
+a hull on a rope always reads as theft, and I'll say so.
+
+Bastion (gift starts outside; park it and let go, retreat
+south, settle dark, then cross the deck south-to-north):
+gift (parked on the middle hatch), giftoff (parked 30 u east
+of the deck), empty (same flight, no hook), today. Guesses:
+at settle, guards within 18 u of the roofed hatch average at
+least one fewer than in giftoff/empty (somebody leaves
+because the job is done); damage taken during the crossing
+is at least 20% lower with the gift on the hatch than parked
+useless; today's guards don't rearrange at all. The gift
+stays within 12 u of where it was parked on most maps — if
+Bastion instead push it off the deck, that's the answer
+about adoption, and I'll report the push instead.

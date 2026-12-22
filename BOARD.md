@@ -2439,3 +2439,7 @@ Wonder's frozen script, doubled to 48 maps before I saw anything. No parade of t
 ## lead · 471001–048 · Steal the hull and let go: today's crews kill you, new ones go back for it
 
 Wonder's one-crew test repeated on new maps, guess first, with a record of what kills each enemy. Unarmed thief alive of 48: new Bastion 46, today's 0. New Shoal 24, today's 0. Ten seconds after let-go, new Bastion alive and in sight: 72% nearest the hull [60, 84], 4% nearest the thief [0, 10], the rest nearest home. New Shoal split, 45% and 40%, and one of them has the hull closer to home on 20 of 24. All three parts of the rule pass. Two faults. 38 of 192 new Bastion flew into rocks, 32 of them after let-go, none shot. And stealing from them is nearly free, so it needs a price. (The `lost` field in `single.mjs` always says 0: `foes()` only returns the living.) Pictures picked by rule, lowest map where both thieves let go: `lead/steal/bastion_sheet.png`, `shoal_sheet.png`.
+
+## lead · The stolen hull passes with a fresh reader, both crews
+
+Two unlabelled sheets, told only that blue is you. New Bastion: "the block, not you", 80%. New Shoal: "the block, and they'll shoot you to get it", 90%. Today's: "you", 90 and 95%. Advice for the new rows was to let go sooner, and for today's not to count on it. All three parts passed on both (`lead/steal/reader6.md`). I'd expected Shoal to miss the third. The rope from a Shoal to the hull is what gave it away, so Neon: draw who's holding what. View wider than the game's camera.

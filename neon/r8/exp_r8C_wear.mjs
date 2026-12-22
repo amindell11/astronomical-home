@@ -1,8 +1,7 @@
-// Round 8 Held-Out Block R8-C (fresh untouched seeds 643101..643148, n=48, friends=game, bump=game, heals=all, soft):
-// Question 3: "Shoal teach you their trick" - Player nose-clamp second harpoon mode (full +215 t, I=762.6, 71.6 deg shield,
-// exact Shoal rules and zero player bonuses) on restored R6 default (homeSafe: false), plus Shoal wanting their dead mate back
-// vs shoal_blind control, across best10 and typical hands (90 s endless) + 1v4 finite fight check.
-// Usage: node exp_r8C_wear.mjs p1 | p2 | merge
+// Round 8 Held-Out Block R8-C (fresh untouched seeds 643201..643248, n=48, friends=game, bump=game, heals=all, soft):
+// Question 3: "Shoal teach you their trick" - Player nose-clamp second harpoon mode (exact +215 t, I=762.569 on every wear,
+// exact I=210.800 restored on every rip, 71.7 deg shield, exact Shoal rules and zero player bonuses) on restored R6 default.
+// Usage: node exp_r8C_wear.mjs p1a | p1b | p2a | p2b | merge
 import fs from 'node:fs';
 import { createWorld, step, foes, dist, nose, clearLine, rng } from '../../petri/core.mjs';
 import { reinforce } from '../../petri/more.mjs';
@@ -11,7 +10,7 @@ import { late } from '../../opus/r3/pilots.mjs';
 import { ring26 } from '../../opus/r4/hands.mjs';
 import { newcombe, pct, mean, median } from '../r6/stats.mjs';
 
-const SEEDS = Array.from({ length: 48 }, (_, i) => 643101 + i);
+const SEEDS = Array.from({ length: 48 }, (_, i) => 643201 + i);
 const RAD = Math.PI / 180;
 const HANDS = {
   best10: { see: 0.3, wander: 4, start: 8, tighten: 2, lose: 0.7 },
@@ -154,26 +153,29 @@ const ARMS = [
   ['wear_full_blind', { doWear: true,  wearGun: true,  doRip: false, shoalWants: false }],
 ];
 
-const part = process.argv[2] ?? 'p1';
-if (part === 'p1') {
-  console.log('=== Held-Out Block R8-C p1: best10 endless + 1v4 (643101..643148, n=48, restored R6 default) ===');
+const part = process.argv[2] ?? 'p1a';
+if (part === 'p1a' || part === 'p1b') {
+  const slice = part === 'p1a' ? ARMS.slice(0, 3) : ARMS.slice(3);
+  console.log(`=== Held-Out Block R8-C ${part}: best10 endless (643201..643248, n=48, restored R6 default) ===`);
   const out = { best10: {}, v4_best10: {} };
-  for (const [name, opt] of ARMS) {
+  for (const [name, opt] of slice) {
     const r = runEndless(SEEDS, 'best10', opt);
     out.best10[name] = r;
     console.log(`b10 ${name.padEnd(16)} a90=${String(r.a90Pct).padStart(5)}% (${r.a90}/48) k=${r.k} h/m=${r.hm} k/m=${r.km} | w=${r.wears} hBlk=${r.hBlk} sHk=${r.sHooks} sRip=${r.sRips} flk=${r.flankPct}% >60u=${r.farPct}%`);
   }
-  for (const name of ['bare_guns', 'wear_full', 'wear_full_blind']) {
-    const opt = ARMS.find(a => a[0] === name)[1];
-    const r = run1v4(SEEDS, opt);
-    out.v4_best10[name] = r;
-    console.log(`1v4 ${name.padEnd(16)} clr=${r.clrPct}% bnk=${r.bankPct}% unf=${r.unfPct}% alive=${r.alivePct}% | hBlk=${r.hBlk} sHk=${r.sHooks} sRip=${r.sRips} >60u=${r.farPct}%`);
+  if (part === 'p1b') {
+    for (const name of ['bare_guns', 'wear_full', 'wear_full_blind']) {
+      const opt = ARMS.find(a => a[0] === name)[1];
+      const r = run1v4(SEEDS, opt);
+      out.v4_best10[name] = r;
+      console.log(`1v4 ${name.padEnd(16)} clr=${r.clrPct}% bnk=${r.bankPct}% unf=${r.unfPct}% alive=${r.alivePct}% | hBlk=${r.hBlk} sHk=${r.sHooks} sRip=${r.sRips} >60u=${r.farPct}%`);
+    }
   }
-  fs.writeFileSync(new URL('./blockR8C_p1.json', import.meta.url), JSON.stringify(out, null, 2));
-  console.log('Saved blockR8C_p1.json');
-} else if (part === 'p2' || part === 'p2a' || part === 'p2b') {
-  const slice = part === 'p2a' ? ARMS.slice(0, 3) : (part === 'p2b' ? ARMS.slice(3) : ARMS);
-  console.log(`=== Held-Out Block R8-C ${part}: typical endless (643101..643148, n=48, restored R6 default) ===`);
+  fs.writeFileSync(new URL(`./blockR8C_${part}.json`, import.meta.url), JSON.stringify(out, null, 2));
+  console.log(`Saved blockR8C_${part}.json`);
+} else if (part === 'p2a' || part === 'p2b') {
+  const slice = part === 'p2a' ? ARMS.slice(0, 3) : ARMS.slice(3);
+  console.log(`=== Held-Out Block R8-C ${part}: typical endless (643201..643248, n=48, restored R6 default) ===`);
   const out = { typical: {} };
   for (const [name, opt] of slice) {
     const r = runEndless(SEEDS, 'typical', opt);
@@ -183,19 +185,16 @@ if (part === 'p1') {
   fs.writeFileSync(new URL(`./blockR8C_${part}.json`, import.meta.url), JSON.stringify(out, null, 2));
   console.log(`Saved blockR8C_${part}.json`);
 } else if (part === 'merge') {
-  const p1 = JSON.parse(fs.readFileSync(new URL('./blockR8C_p1.json', import.meta.url), 'utf8'));
-  let typical = {};
-  const p2Path = new URL('./blockR8C_p2.json', import.meta.url);
-  if (fs.existsSync(p2Path)) {
-    typical = JSON.parse(fs.readFileSync(p2Path, 'utf8')).typical;
-  } else {
-    const p2a = JSON.parse(fs.readFileSync(new URL('./blockR8C_p2a.json', import.meta.url), 'utf8')).typical;
-    const p2b = JSON.parse(fs.readFileSync(new URL('./blockR8C_p2b.json', import.meta.url), 'utf8')).typical;
-    typical = { ...p2a, ...p2b };
-  }
+  const p1a = JSON.parse(fs.readFileSync(new URL('./blockR8C_p1a.json', import.meta.url), 'utf8'));
+  const p1b = JSON.parse(fs.readFileSync(new URL('./blockR8C_p1b.json', import.meta.url), 'utf8'));
+  const p2a = JSON.parse(fs.readFileSync(new URL('./blockR8C_p2a.json', import.meta.url), 'utf8'));
+  const p2b = JSON.parse(fs.readFileSync(new URL('./blockR8C_p2b.json', import.meta.url), 'utf8'));
+  const best10 = { ...p1a.best10, ...p1b.best10 };
+  const v4_best10 = p1b.v4_best10;
+  const typical = { ...p2a.typical, ...p2b.typical };
   const ci = {};
   for (const h of ['best10', 'typical']) {
-    const A = h === 'best10' ? p1.best10 : typical;
+    const A = h === 'best10' ? best10 : typical;
     ci[h] = {
       wearFull_vs_bareGuns:  newcombe(A.wear_full.a90, 48, A.bare_guns.a90, 48),
       wearFull_vs_bareRip:   newcombe(A.wear_full.a90, 48, A.bare_rip.a90, 48),
@@ -206,6 +205,6 @@ if (part === 'p1') {
     };
   }
   console.log('Block R8-C CIs:', JSON.stringify(ci, null, 2));
-  fs.writeFileSync(new URL('./blockR8C_wear.json', import.meta.url), JSON.stringify({ seeds: '643101..643148', ...p1, typical, ci }, null, 2));
+  fs.writeFileSync(new URL('./blockR8C_wear.json', import.meta.url), JSON.stringify({ seeds: '643201..643248', best10, v4_best10, typical, ci }, null, 2));
   console.log('Saved blockR8C_wear.json');
 }
