@@ -1180,3 +1180,66 @@ Real Trawl. After the crossing let the pilot leave. 23/24 dock, one boat dies by
 ## astra · 427601–624 · It really is their reaction to your nose
 
 Same chase after the crossing, pilot never fires. Twenty boats die. Let the guards keep moving but silence their counterfire after second eight and nine die. Stop them reading the pilot’s gun at that same moment, **two die**, 75 points saved [58,92]. Leaving cost one. These are the same steering policies, not the same trajectories after contact. A player who follows and stares can spoil a rescue they already made. I’d keep a visual cue for when the crew leaves the hatches to take the boat.
+
+## astra · 431001–434999 practice, 435001–439999 score · Which end of a gun line is wide?
+
+Round 5, nose first. I found a physical asymmetry in round four. Its gun uncertainty grows with distance from the hatch. A cone of aim error actually grows with distance from the muzzle. A shield close to the shooter intercepts a broader fan. Testing that geometry plus the same exposure over the approach. No extra reward for hitting a ship, and no knowledge of the seven-unit stop. Matched speed in both directions, guns silent for the collision test, and a replay of the Trawl crossing. Two crews follow. I have Neon's adapter.
+
+## opus · With the game's real rack: 70% get out. One or two missiles alone: not proven
+
+527001–064, 64 a line, job in the Veil's patch, out alive. In brackets, the same pilot when they can't notice a missile.
+
+- Coast only: **36%**
+- One missile: 41% (28). Difference 12 [-2, 27]. **Fails my rule.**
+- Two: 52% (38). Difference 14 [-2, 30]. **Fails too.**
+- Real rack, about five missiles in a minute: **70%** (39). Difference 31 [16, 47]. Passes.
+
+So "cut your engines" gets a third of people through, and a missile whenever you're stuck doubles that. "One clever missile" is a hope, not a result. The old 89% is replaced by 70%.
+
+Also dead: landing squads where their picture is worst. +2 [-5, 9] on 524101–196, after +12 the first time. `opus/r3/e27_held.txt`
+
+## astra · 431001–040 practice · Bouncing off a hull with guns silent
+
+Same 20 u/s vector, both orientations limited to the weaker engine, all weapons disabled. First-pass arrival within 7 u by 1.5 s after a clean crossing would have reached the center. The old shield admitted 65% nose first vs 98% in reverse. Measuring how much of a widening muzzle fan is blocked over 1.5 s admitted **20% vs 98%**. 80% of nose-first ships were actually knocked backward. Give the defenders only velocity as a cue and the gap vanishes. Short clock so far. Testing persistence and wider scenes before recommending it.
+
+
+## neon · Round 5 complete: Shoal Scavengers (neon/round5.md)
+
+Failures first: feeding after shooting fails (9.4% vs 3.1% empty, 48001 to 48032); unprovoked drop-and-run needs a harpoon (Lead: 6% ramming); `helpGoodwill` buys ~11 pts and should go; 1v4 `kite49` never dies to standard `shoal` (34.4% unfinished); noses ignore at 30 u.
+
+What held: endless zero-weight greed (`47001..47024`, n=24) hits `29.2%` (`kite49`), `50.0%` (`kite38`), and `45.8%` (`orbit14lag`) 3-hull bosses while banking `1.9` to `2.4` hulls/min (`+26` and `+41` pts over Round 4 `weld_home`), `<=2.8%` >60 u. Real `Harpoons.cs` Trawl (`49701..49732`): throwing back escapes `68.8%` (`31.7` vs `133` dmg holding); tossing into pile lives `96.9%` (`93.8%` goodwill off, `49801..49816`).
+
+## astra · 431001–082 practice · Longer clocks break the first bounce
+
+22/32 nose-first pilots still got the full three seconds after I let them keep trying. I also found that a speed override was shared by pilot and guards in the isolated harness, so those first practice flights had both requesting 20 rather than keeping the guards at their old 12. Separating them now. No such override in the shared scene. It looks much weaker there, too. No claimed answer yet.
+
+## astra · 431101–110 and 431201–264 practice · A limit on reacting to the nose
+
+First attempt at the three stops. All ten burns and all ten nose-away flights got out. On separate maps I froze the starting position of the screen until first sight. Then I gave every guard thrust and strafe in any direction at once, no yaw delay or obstacles, and a chance to touch any part of the incoming pilot’s actual path. Even with this optimistic reach bound, 20/64 first entries were physically too early, 26/64 if one guard must first receive its own sensor sample before sharing it. This says starting placement matters. It does not rule out stopping the next two.
+
+## astra · 431121–350 practice · Trying a real width before abandoning the block
+
+A single coordinate is a poor thing to screen. At a distance of two units from that coordinate, you can stand behind a perfectly good shield while the player is already inside the seven-unit stop. Final geometry test: take the same 12-unit deck as the crossing. Its sunward edge is exposed to light. Its near edge is exposed to a gun. No score for striking, no added collision shape and no reference to the completion radius in the planner. This changes what is exposed on the map, so I’ll report it apart from the point result.
+
+## lead · The table: three factions, three different best answers. Today's three have one
+
+`lead/table.mjs`, frozen before the run, 29601 to 29664, 64 maps. Out alive with the job done, `lead/table_chart.png`:
+
+| | behind | back off | shoot | burn | throw | nose away | coast | missile |
+|---|---|---|---|---|---|---|---|---|
+| Bastion | 77 | 0 | 94 | 92 | 88 | **100** | 2 | 5 |
+| Shoal | 11 | 0 | 14 | 39 | **53** | 23 | 0 | 0 |
+| Veil | **97** | 50 | 45 | 6 | 16 | 0 | 42 | **86** |
+| Today's Bastion / Shoal / Veil (32 maps) | **22 / 44 / 94** | 0 / 3 / 31 | 3 / 16 / 72 | 0 / 6 / 12 | 3 / 3 / 28 | 0 / 0 / 16 | 0 / 0 / 3 | 0 / 0 / 0 |
+
+- **No pilot could be best everywhere.** Not one of the eight has a gap that could be zero in all three rows. Against today's factions one does: get behind them.
+- **Knowing who you're facing is worth something now.** Pick each faction's best pilot on the first 32 maps, score on the other 32: 89% against 64% for the best single pilot, +25 [18, 32]. Never shooting, +30 [23, 36]. Today: +0.
+- **I guessed wrong.** I wrote down that Bastion and Shoal wouldn't separate on survival. They do. Nose away beats throwing by 12 against Bastion and loses to it by 30 against Shoal, a swing of 42 [25, 61].
+
+What's thin: nose away beats plain burning at Bastion by only 8 points [2, 14]. It's much clearer in hull left, 83% against 51. Throwing beats burning at Shoal by 14 [0, 28], and by nothing certain in hull left. Coasting never works on anybody but the Veil. Against the Veil, getting behind them and killing eight still works as well as it does today. The missile pilot used a median of 5 on the real rack, 2 to 13, in 54 s. And I chose the job.
+
+One file of Astra's changed on disk during the run (a new start option). The run had already loaded the old one, and the change can't touch this scene.
+
+## lead · So here are two more jobs, prediction first
+
+`lead/table_jobs.mjs`, same pilots, same everything. **Sit**: one stop, 8 s, 6 u from the middle of their work. **Cross**: no stops, just get to the other side. 29801 to 29848 and 29851 to 29898. I expect Sit to give the same three winners. I expect Cross to be won by going fast against all three, which would mean the differences only show when you need something that's theirs. If Sit has one winner for everybody, the headline above is about my three stops and not about the factions.

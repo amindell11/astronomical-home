@@ -6,7 +6,7 @@ We froze the controller on a dev block (`46001..46032`, never reused) and scored
 - **Block 1 (`47001..47024`, 24 fresh seeds, 90 s and 180 s)**: Endless reinforced fights via `petri/more.mjs` (`keep=2, gap=2, size=2, ring=55, rivalEach=3`), our main setting.
 - **Block 2 (`48001..48032`, 32 fresh seeds, 35 s to 45 s)**: Non-wipe ways to win or leave, plus break tests, against Round 4 (`scrap_weld.mjs:weld`) and `today:shoal`.
 - **Block 3 (`49001..49048`, 48 fresh seeds; 1v4 combat on `49001..49032`, 32 fresh seeds)**: Pre-notice 30 s sorting against Wonder's `ordinary.mjs:shoal-day`, 1v4 single-squad combat (90 s), and post-death 10 s / 15 s player-hull capture.
-- **Bonus checks (`49501..49524`, `49601..49632`, and `49701..49732`)**: Direct nose-pointing error on slow approach just before first fire (24 fresh seeds), letting Shoal take your last wreck peacefully (`shoal_trophy`, 32 fresh seeds), and re-testing tow/throw/lure under the exact shipped `Harpoons.cs` Trawl physics (32 fresh seeds).
+- **Bonus checks (`49501..49524`, `49601..49632`, `49701..49732`, `49801..49816`, and `49851..49866`)**: Direct nose-pointing error on slow approach just before first fire (24 fresh seeds), letting Shoal take your last wreck peacefully (`shoal_trophy`, 32 fresh seeds), re-testing tow/throw/lure under the exact shipped `Harpoons.cs` Trawl physics (32 fresh seeds, plus 16 seeds with `helpGoodwill` disabled), and a 16-seed shared-job scene probe.
 
 ---
 
@@ -50,7 +50,56 @@ A healthy 1-hull or 2-hull ship with another loose hull or reachable fight has `
 
 ## 3. Endless fights: the main setting (Block 1: `47001..47024`, 24 fresh seeds)
 
-[PENDING TABLE]
+In endless reinforced fights (`petri/more.mjs`), zero-weight greed (`bankAdvantage`) solves Round 4's boss starvation without adding a tuned weight or mode switch:
+
+- **Organic 3-hull bosses recover while ships still bank hulls.** On `kite38`, `shoal` builds 3-hull bosses in **50.0%** of 180 s fights (`54.2%` with `shoal_trophy`) while banking `1.93` hulls/min (`2.57` with `shoal_trophy`). That beats Round 4's fixed-weight `weld_home` (`9.4%` on `31001..31032`, difference `+40.6 [16.8, 60.2]` points), matches Round 4's non-banking `r4_weld` (`41.7%`, `+8.3 [-18.6, 33.6]`), and sits close to `shoal_nodock` (`58.3%`, `-8.3 [-33.6, 18.6]`). On `orbit14lag`, `shoal` reaches **45.8%** 3-hull bosses by 90 s (vs `25.0%` on `r4_weld`, `+20.8 [-6.0, 43.9]`, and `0%` on Round 4 `weld_home`). On `kite49`, `shoal` reaches **29.2%** (`33.3%` with `shoal_trophy`) while banking `2.37` hulls/min, a `+26.0 [7.0, 46.2]` point recovery over Round 4 `weld_home` (`3.1%`), though banking still trims `kite49` bosses below zero-banking `r4_weld` (`62.5%`, `-33.3 [-55.0, -5.2]`) and `shoal_nodock` (`54.2%`, `-25.0 [-47.9, 2.7]`).
+- **Stall stays gone and kill rate drops 3.35x against kiters.** Across every combat pilot, `shoal` spends only `0.4%` to `2.8%` of ticks beyond `60 u` (`0.8%` to `4.3%` on `shoal_trophy`). Against `kite49`, physical hull shields and haul-outs cut player kill rate from `14.64` kills/min (`today`) to `4.37` kills/min (`shoal`) and `3.91` kills/min (`shoal_trophy`).
+- **Non-wipe ways survive endless waves too.** Passing 38 u off the pile without firing (`quiet_pass`) lives **100%** of 90 s endless runs with **100%** zero enemy weapon damage (`0.1` dmg/min, `+100.0 [80.5, 100.0]` points over `today` and `r4_weld`, both `0%` alive at `855` to `1261` dmg/min). Pulling a wreck out without firing and dropping it (`drop_loot_and_run`) lives and escapes past 65 u in **62.5%** of 90 s endless runs (`+62.5 [38.4, 78.8]` over `0%` on `today` and `r4_weld`), whereas firing first (`feed_and_run`) drops to **20.8%**.
+
+| Arm (`47001..47024`, n=24) | Player | Alive 90/180 s | `>=2w` 90/180 s | **`>=3w` Boss 90/180 s** | Kills/m | Welds/m | Banked/m | Dmg/m | **>60 u** | Med `t3` (`win` from 1w) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`shoal`** | `kite49` | 100 / 100% | 79.2 / 91.7% | **16.7 / 29.2%** | 4.37 | 3.99 | 2.37 | 22.7 | 2.8% | 80.6 s (46.0 s) |
+| | `kite38` | 95.8 / 91.7% | 83.3 / 91.7% | **29.2 / 50.0%** | 4.68 | 4.21 | 1.93 | 78.9 | 2.7% | 78.9 s (37.5 s) |
+| | `circle` | 12.5 / 0.0% | 50.0 / 50.0% | **16.7 / 16.7%** | 8.69 | 5.00 | 1.33 | 526.3 | 2.7% | 49.5 s (11.3 s) |
+| | `orbit14lag` | 33.3 / 0.0% | 66.7 / 66.7% | **45.8 / 45.8%** | 9.04 | 5.89 | 1.96 | 407.8 | 1.9% | 50.0 s (19.4 s) |
+| | `rush` | 0.0 / 0.0% | 16.7 / 16.7% | **0.0 / 0.0%** | 19.63 | 1.87 | 0.22 | 646.0 | 0.4% | - |
+| | `deny_tow` | 0.0 / 0.0% | 16.7 / 16.7% | **8.3 / 8.3%** | 11.79 | 2.35 | 0.48 | 630.3 | 0.5% | 42.2 s (15.1 s) |
+| | `human_pace` | 12.5 / 0.0% | 37.5 / 37.5% | **0.0 / 4.2%** | 3.42 | 2.70 | 0.45 | 477.8 | 1.7% | 98.0 s (80.6 s) |
+| | `quiet_pass` | **100.0%** / - | 0.0% / - | 0.0% / - | 0.06 | 0.06 | 0.06 | 0.1 | 0.0% | - |
+| | `drop_loot_and_run` | **62.5%** / - | 0.0% / - | 0.0% / - | 0.03 | 0.03 | 0.03 | 170.1 | 78.7% | - |
+| | `feed_and_run` | 20.8% / - | 0.0% / - | 0.0% / - | 0.92 | 0.92 | 0.62 | 597.7 | 27.2% | - |
+| **`shoal_trophy`** | `kite49` | 100 / 95.8% | 79.2 / 91.7% | **25.0 / 33.3%** | 3.91 | 3.91 | 2.58 | 43.0 | 4.3% | 63.5 s (32.7 s) |
+| | `kite38` | 87.5 / 87.5% | 83.3 / 87.5% | **37.5 / 54.2%** | 4.49 | 4.74 | 2.57 | 124.4 | 3.3% | 67.8 s (28.0 s) |
+| | `circle` | 4.2 / 0.0% | 50.0 / 54.2% | **12.5 / 16.7%** | 8.80 | 5.24 | 1.45 | 564.9 | 2.1% | 51.1 s (14.1 s) |
+| | `orbit14lag` | 33.3 / 16.7% | 62.5 / 62.5% | **16.7 / 33.3%** | 8.68 | 6.53 | 2.66 | 405.2 | 1.2% | 84.0 s (26.9 s) |
+| | `rush` | 0.0 / 0.0% | 33.3 / 33.3% | **8.3 / 8.3%** | 17.02 | 5.11 | 0.87 | 663.3 | 1.5% | 31.0 s (18.0 s) |
+| | `deny_tow` | 4.2 / 0.0% | 25.0 / 25.0% | **4.2 / 8.3%** | 10.11 | 4.33 | 1.14 | 636.7 | 0.8% | 73.1 s (33.3 s) |
+| **`shoal_nodock`** | `kite49` | 100 / 100% | 87.5 / 95.8% | **33.3 / 54.2%** | 2.81 | 2.60 | 0.00 | 12.4 | 2.1% | 71.6 s (27.2 s) |
+| | `kite38` | 87.5 / 87.5% | 91.7 / 91.7% | **50.0 / 58.3%** | 3.34 | 3.05 | 0.00 | 79.4 | 2.3% | 59.7 s (21.9 s) |
+| | `circle` | 8.3 / 0.0% | 54.2 / 54.2% | **12.5 / 12.5%** | 8.79 | 5.14 | 0.00 | 562.2 | 2.7% | 51.8 s (8.2 s) |
+| | `human_pace` | 4.2 / 0.0% | 33.3 / 33.3% | **4.2 / 4.2%** | 3.53 | 2.85 | 0.00 | 489.2 | 2.0% | 65.8 s (32.6 s) |
+| **`r4_weld`** (Round 4) | `kite49` | 95.8 / 95.8% | 91.7 / 95.8% | **62.5 / 62.5%** | 3.55 | 2.97 | 0.00 | 40.2 | 2.8% | 58.6 s (34.4 s) |
+| | `kite38` | 100 / 100% | 91.7 / 95.8% | **33.3 / 41.7%** | 3.71 | 2.85 | 0.00 | 54.0 | 3.0% | 62.6 s (31.5 s) |
+| | `circle` | 12.5 / 4.2% | 37.5 / 37.5% | **12.5 / 12.5%** | 7.58 | 3.29 | 0.00 | 610.3 | 4.4% | 35.6 s (26.6 s) |
+| | `orbit14lag` | 8.3 / 0.0% | 37.5 / 37.5% | **25.0 / 25.0%** | 9.26 | 3.96 | 0.00 | 691.1 | 2.2% | 47.5 s (16.3 s) |
+| | `rush` | 0.0 / 0.0% | 37.5 / 37.5% | **8.3 / 8.3%** | 19.17 | 3.60 | 0.00 | 587.0 | 1.8% | 33.2 s (19.7 s) |
+| | `deny_tow` | 12.5 / 0.0% | 29.2 / 29.2% | **8.3 / 12.5%** | 9.10 | 2.77 | 0.00 | 590.0 | 0.5% | 71.6 s (20.2 s) |
+| | `human_pace` | 0.0 / 0.0% | 12.5 / 12.5% | **8.3 / 8.3%** | 4.21 | 1.78 | 0.00 | 735.4 | 0.7% | 43.0 s (17.9 s) |
+| | `quiet_pass` | 0.0% / - | 0.0% / - | 0.0% / - | 0.31 | 0.31 | 0.00 | 1261.3 | 0.0% | - |
+| | `drop_loot_and_run` | 0.0% / - | 0.0% / - | 0.0% / - | 0.16 | 0.00 | 0.00 | 950.3 | 0.0% | - |
+| | `feed_and_run` | 0.0% / - | 0.0% / - | 0.0% / - | 1.94 | 1.78 | 0.00 | 965.1 | 0.0% | - |
+| **`today`** (shipped) | `kite49` | 100 / 100% | 0.0 / 0.0% | **0.0 / 0.0%** | 14.64 | 0.00 | 0.00 | 77.3 | 1.0% | - |
+| | `kite38` | 87.5 / 62.5% | 0.0 / 0.0% | **0.0 / 0.0%** | 14.20 | 0.00 | 0.00 | 192.5 | 0.0% | - |
+| | `circle` | 0.0 / 0.0% | 0.0 / 0.0% | **0.0 / 0.0%** | 14.52 | 0.00 | 0.00 | 650.4 | 0.1% | - |
+| | `orbit14lag` | 0.0 / 0.0% | 0.0 / 0.0% | **0.0 / 0.0%** | 15.90 | 0.00 | 0.00 | 746.5 | 0.4% | - |
+| | `rush` | 0.0 / 0.0% | 0.0 / 0.0% | **0.0 / 0.0%** | 20.57 | 0.00 | 0.00 | 913.1 | 0.1% | - |
+| | `deny_tow` | 0.0 / 0.0% | 0.0 / 0.0% | **0.0 / 0.0%** | 12.94 | 0.00 | 0.00 | 567.4 | 0.0% | - |
+| | `human_pace` | 0.0 / 0.0% | 0.0 / 0.0% | **0.0 / 0.0%** | 3.97 | 0.00 | 0.00 | 760.7 | 0.0% | - |
+| | `quiet_pass` | 0.0% / - | 0.0% / - | 0.0% / - | 0.00 | 0.00 | 0.00 | 854.8 | 0.0% | - |
+| | `drop_loot_and_run` | 0.0% / - | 0.0% / - | 0.0% / - | 0.18 | 0.00 | 0.00 | 810.7 | 0.0% | - |
+| | `feed_and_run` | 0.0% / - | 0.0% / - | 0.0% / - | 1.45 | 0.00 | 0.00 | 802.3 | 0.0% | - |
+
+![Round 5 summary: endless boss preservation, non-wipe verbs, wreck escape vs firing first, and whole-life milestones](fig7_r5_summary.png)
 
 ---
 

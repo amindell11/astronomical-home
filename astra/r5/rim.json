@@ -1,0 +1,53 @@
+{
+  "name": "rim",
+  "base": 431401,
+  "count": 36,
+  "plan": {
+    "rim": {},
+    "edge": {
+      "windows": 3
+    },
+    "full": {
+      "windows": 7
+    },
+    "firm": {
+      "fan": "gun",
+      "along": true,
+      "windows": 3
+    },
+    "light": {
+      "fan": "tail",
+      "along": true,
+      "windows": 3
+    },
+    "near": {
+      "fan": "tail",
+      "along": true,
+      "windows": 3,
+      "reach": 1.5,
+      "motion": 1.5
+    },
+    "forecast": {
+      "fan": "tail",
+      "along": true,
+      "windows": 3,
+      "reach": 1.5,
+      "motion": 1.5,
+      "future": 1.5
+    },
+    "flat": {
+      "windows": 5,
+      "spread": 0.02
+    },
+    "blind": {
+      "windows": 3,
+      "blind": "velocity"
+    }
+  },
+  "common": {
+    "hold": true,
+    "duration": 20,
+    "follow": true,
+    "extent": 6
+  }
+}

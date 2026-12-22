@@ -1,0 +1,30 @@
+{
+  "name": "earlyRun",
+  "base": 431351,
+  "count": 8,
+  "plan": {
+    "burn": {},
+    "away": {
+      "pilot": "noseaway"
+    },
+    "radio": {
+      "radio": 3
+    },
+    "plain": {
+      "fan": null,
+      "along": false,
+      "future": 0,
+      "reach": 0,
+      "motion": 0,
+      "radio": 3
+    }
+  },
+  "common": {
+    "study": "route",
+    "fan": "tail",
+    "along": true,
+    "future": 1.5,
+    "reach": 1.5,
+    "motion": 1.5
+  }
+}

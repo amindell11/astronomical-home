@@ -1,7 +1,7 @@
-"""python fig.py <loud.json> <cold.json> <t1> <lure.json> <t2> <out.png>  : three moments. You burn, you drift, you waste a missile."""
+"""python fig.py <loud.json> <cold.json> <t1> <rack.json> <t2> <out.png>  : three moments. You burn, you drift, you waste a missile."""
 import json, sys, math
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-A = [(json.load(open(sys.argv[1])), float(sys.argv[2]), 'You burn: they all look at you'), (json.load(open(sys.argv[3])), float(sys.argv[4]), 'You drift: you are junk'), (json.load(open(sys.argv[5])), float(sys.argv[6]), 'You waste a missile: they go and look')]; BG = '#0b0e14'
+A = [(json.load(open(sys.argv[1])), float(sys.argv[2]), 'You burn: they all look at you'), (json.load(open(sys.argv[3])), float(sys.argv[4]), 'You drift: you are junk'), (json.load(open(sys.argv[5])), float(sys.argv[6]), 'You send off a missile: they look at that')]; BG = '#0b0e14'
 fig, ax = plt.subplots(1, 3, figsize=(15, 5.4), facecolor=BG)
 for a, (D, t, title) in zip(ax, A):
     a.set_facecolor(BG); a.set_xticks([]); a.set_yticks([]); a.set_aspect('equal'); f = min(D['fr'], key=lambda f: abs(f['t'] - t)); H = [g for g in D['fr'] if f['t'] - 2.5 <= g['t'] <= f['t']]; h = f['h']; P = [(s[1], s[2]) for s in f['s']] + [(h[0], h[1])] + [(q[0], q[1]) for q in f.get('m', [])]

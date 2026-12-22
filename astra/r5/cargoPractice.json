@@ -1,0 +1,55 @@
+{
+  "name": "cargoPractice",
+  "base": 431311,
+  "count": 18,
+  "plan": {
+    "new": {},
+    "old": {
+      "fan": null,
+      "reach": 0,
+      "future": 0,
+      "along": false
+    },
+    "noPush": {
+      "noAssist": true
+    },
+    "crew": {
+      "radio": 3
+    },
+    "wide": {
+      "fan": "tail",
+      "joint": true,
+      "radio": 2
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 32,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "ferry",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": false,
+    "lethal": true,
+    "burn": 1,
+    "edge": 0,
+    "trawl": true,
+    "fan": "gun",
+    "future": 1.5,
+    "along": true,
+    "reach": 1.5
+  }
+}

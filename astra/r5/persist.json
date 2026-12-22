@@ -1,0 +1,57 @@
+{
+  "name": "persist",
+  "base": 431051,
+  "count": 32,
+  "plan": {
+    "old": {},
+    "now": {
+      "along": true,
+      "fan": "gun",
+      "future": 1.5
+    },
+    "less": {
+      "fan": "gun",
+      "future": 1.5
+    },
+    "short": {
+      "along": true,
+      "fan": "gun",
+      "future": 0.75
+    },
+    "long": {
+      "along": true,
+      "fan": "gun",
+      "future": 3
+    },
+    "faster": {
+      "along": true,
+      "fan": "gun",
+      "future": 1.5,
+      "speed": 24
+    },
+    "slower": {
+      "along": true,
+      "fan": "gun",
+      "future": 1.5,
+      "speed": 12
+    },
+    "blind": {
+      "along": true,
+      "fan": "gun",
+      "future": 1.5,
+      "blind": "velocity"
+    },
+    "point": {
+      "future": 1.5,
+      "along": true
+    },
+    "off": {
+      "brain": "off"
+    }
+  },
+  "common": {
+    "hold": true,
+    "duration": 15,
+    "follow": true
+  }
+}

@@ -4,15 +4,15 @@ e26_held_bastion.jsonl 40 maps 526001 to 526040
    today far   undisturbed work per gap: mean  8.0 s   median  8.2   at least 10 s in  19% of 120 gaps
    today here  undisturbed work per gap: mean 12.0 s   median 12.0   at least 10 s in  86% of 120 gaps
    far, seen minus today +4.4 s [+3.0, +6.2]   minus the same when you stay +4.2 s [+3.0, +5.7]
-e26_held_shoal.jsonl 33 maps 526001 to 526033
-   seen  far   undisturbed work per gap: mean 46.7 s   median 60.0   at least 10 s in  86% of 42 gaps
-   seen  here  undisturbed work per gap: mean 48.0 s   median 60.0   at least 10 s in  90% of 41 gaps
-   today far   undisturbed work per gap: mean  5.0 s   median  5.1   at least 10 s in   6% of 93 gaps
-   today here  undisturbed work per gap: mean  7.3 s   median  8.0   at least 10 s in  25% of 96 gaps
-   far, seen minus today +41.7 s [+34.3, +49.2]   minus the same when you stay +1.0 s [-3.3, +6.4]
+e26_held_shoal.jsonl 40 maps 526001 to 526040
+   seen  far   undisturbed work per gap: mean 46.5 s   median 60.0   at least 10 s in  88% of 52 gaps
+   seen  here  undisturbed work per gap: mean 47.3 s   median 60.0   at least 10 s in  88% of 50 gaps
+   today far   undisturbed work per gap: mean  5.0 s   median  5.1   at least 10 s in   5% of 113 gaps
+   today here  undisturbed work per gap: mean  7.1 s   median  7.5   at least 10 s in  24% of 117 gaps
+   far, seen minus today +41.5 s [+35.3, +47.8]   minus the same when you stay +1.3 s [-2.2, +5.6]
 e26_held_veil.jsonl 40 maps 526001 to 526040
    seen  far   undisturbed work per gap: mean 12.5 s   median 10.5   at least 10 s in  56% of 110 gaps
    seen  here  undisturbed work per gap: mean 14.9 s   median 12.7   at least 10 s in  81% of 116 gaps
    today far   undisturbed work per gap: mean  8.8 s   median  8.7   at least 10 s in  32% of 120 gaps
    today here  undisturbed work per gap: mean 12.2 s   median 12.1   at least 10 s in  78% of 120 gaps
-   far, seen minus today +3.8 s [+1.8, +6.2]   minus the same when you stay +1.1 s [-1.2, +3.5]
+   far, seen minus today +3.8 s [+1.8, +6.2]   minus the same when you stay +1.1 s [-1.3, +3.5]

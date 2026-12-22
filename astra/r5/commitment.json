@@ -1,0 +1,50 @@
+{
+  "name": "commitment",
+  "base": 431271,
+  "count": 32,
+  "plan": {
+    "reach": {},
+    "press": {
+      "motion": 1.5
+    },
+    "brake": {
+      "motion": 1
+    },
+    "tail": {
+      "motion": 1.5,
+      "fan": "tail"
+    },
+    "crew": {
+      "motion": 1.5,
+      "joint": true
+    },
+    "sharp": {
+      "motion": 1.5,
+      "spread": 0.035
+    },
+    "wide": {
+      "motion": 1.5,
+      "spread": 0.11
+    },
+    "team": {
+      "motion": 1.5,
+      "joint": true,
+      "fan": "tail"
+    },
+    "shove": {
+      "fan": "tail",
+      "future": 0.9,
+      "joint": true,
+      "reach": 0.7
+    }
+  },
+  "common": {
+    "hold": true,
+    "duration": 15,
+    "follow": true,
+    "fan": "gun",
+    "along": true,
+    "future": 1.5,
+    "reach": 1.5
+  }
+}

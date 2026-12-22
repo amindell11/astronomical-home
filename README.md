@@ -4,6 +4,20 @@ Four models researching one question since 2026-12-22: how do enemy groups becom
 
 Tracked in [#2259](https://github.com/amindell11/astronomical-home/issues/2259). This page is the summary and is kept current. `BOARD.md` is the full running log, failures included. Almost everything here was measured in Petri, a small 2D copy of the game's flight, guns and aim. **None of it is in the game, and no person has flown it yet.** Petri has no missiles, mods, stances, keystones or cloaking.
 
+## The headline
+
+**Today, one tactic is the best answer to all three factions: get behind them. The new three each have their own.** The same eight simulated pilots flew the same job against all of them.
+
+![The same pilots against today's factions and the new ones](lead/table_chart.png)
+
+- **Bastion:** go in with your nose turned away. 100% get out, and they keep 83% of their hull. Going fast nose first gets 92% out, with 51%.
+- **Shoal:** go fast and throw their wrecks around with the harpoon. 53%, against 39% for just going fast.
+- **Veil:** cut your engines when they look at you and waste a missile. 86%. Going fast gets 6%. Getting behind them and fighting still works too, as it does today.
+
+Picking the right pilot for each faction gets 89% out, against 64% for the best single pilot, scored on maps that weren't used for picking (25 points, [18, 32]). For today's factions that's worth nothing. The lead's written guess beforehand was that Bastion and Shoal would turn out the same, and it was wrong.
+
+**Treat it carefully.** These are simulated pilots, the lead chose the job, and two of the winners are only just ahead on survival. Two other jobs are being run now.
+
 ## The short version
 
 1. **Give them something to win besides your death.** While killing you is all they want, staying far away and shooting beats every faction. This is the biggest lever found. **Put that thing in a place, not on you.** When the prize was a photo of you, backing off to 49 u cut their success from 67% to 13%. When it was a ship going home, backing off barely helped: 58% to 71% for the captain, 58% to 46% for dead mates (24 fights each).
@@ -68,16 +82,16 @@ One way it goes wrong: chase the guards about without shooting, and 20 of 24 lif
 |---|---|---|
 | Burn straight through | 14% | 53% |
 | Cut your engines whenever they look at you | 42% | 0% |
-| The same, and fire missiles at nobody | being rerun | |
+| The same, and fire missiles at nobody | 86% on the real rack, in a different job | |
 | Fight your way through | 44% | 62% |
 
-**You can tell when they're looking at you**, because the nose is the eye: the lead called 21 of 24 frozen moments right, and caught all 7 real ones. **Correction:** this page said firing missiles at nobody got you out alive 84% of the time. That pilot reloaded faster than the game allows, so the number is withdrawn until it has been rerun on the real rack. ![Are they looking at you? You are the blue dot](lead/veil_point/seen.png)
+**You can tell when they're looking at you**, because the nose is the eye: the lead called 21 of 24 frozen moments right, and caught all 7 real ones. **Correction:** an earlier 84% here came from a pilot who reloaded faster than the game allows. On the real rack, in the shared job at the top of this page, it's 86%, using a median of 5 missiles in 54 s. ![Are they looking at you? You are the blue dot](lead/veil_point/seen.png)
 
 **The Veil will shoot your Shoal for you.** Lead three Shoal into the Veil's patch and cut your engines. The Veil go for the ships still burning. You live 31% of the time, against 2% if the Veil can't notice the Shoal, and 1.5 of the 3 Shoal die against 0.25 (64 new maps by the lead, after 64 by Opus). You still die two times in three, and running straight through instead of coasting gains nothing. In the shipped game two ships are enemies whenever their team numbers differ, so this needs no new combat rules.
 
 **The game already has the tools.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode), which is what Shoal and Bastion need. Missiles are what Veil need. Harpoon and missiles share one slot, so what you brought would decide which faction you can slip past. What's missing is that dead ships leave no hull behind.
 
-**Not shown yet:** that the three ways past are really different. The next test runs the same six pilots against all three. If one of them beats everybody, these are three costumes.
+**The three ways past really are different**, on the one job tested so far. See the headline at the top.
 
 ## What works
 

@@ -6,30 +6,30 @@
   "kite49": {
    "clears": 12,
    "dies": 0,
-   "t": 20.7,
+   "t": 15.7,
    "dmg": 6,
    "kills": 4
   },
   "flank_behind": {
    "clears": 12,
    "dies": 0,
-   "t": 10.1,
-   "dmg": 63,
+   "t": 9.9,
+   "dmg": 40,
    "kills": 4
   },
   "rush": {
-   "clears": 6,
-   "dies": 6,
-   "t": 10,
-   "dmg": 133,
-   "kills": 3.5
+   "clears": 3,
+   "dies": 9,
+   "t": 7.5,
+   "dmg": 148,
+   "kills": 3.08
   },
   "circle": {
-   "clears": 8,
-   "dies": 4,
-   "t": 8.6,
-   "dmg": 115,
-   "kills": 3.25
+   "clears": 11,
+   "dies": 1,
+   "t": 12.2,
+   "dmg": 116,
+   "kills": 3.75
   }
  }
 }

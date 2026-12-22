@@ -256,7 +256,7 @@ export default function shoalShared({
           const b = hTow.b;
           const px = P.x - b.x, py = P.y - b.y, pL = Math.hypot(px, py) || 1;
           const vToward = (b.vx * px + b.vy * py) / pL;
-          if (vToward < -1.5 || dist(b, P) > P.r + 12) theft = 0.95;
+          if (vToward < -1.5 || (dist(b, P) > P.r + 12 && vToward < 1.0)) theft = 0.95;
         }
         host = clamp(packHarm / 22 + theft + 0.95 * intrusion, 0, 1);
       }

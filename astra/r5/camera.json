@@ -1,0 +1,63 @@
+{
+  "name": "camera",
+  "base": 431121,
+  "count": 40,
+  "plan": {
+    "plain": {},
+    "oldNew": {
+      "fan": "gun",
+      "along": true,
+      "future": 1.5
+    },
+    "tail": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5
+    },
+    "reach": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5
+    },
+    "back": {
+      "fan": "gun",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5
+    },
+    "joint": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "joint": true
+    },
+    "stack": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "joint": true
+    },
+    "lead": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "joint": true,
+      "squadSpeed": 19
+    },
+    "now": {
+      "fan": "tail",
+      "along": true,
+      "reach": 1.5,
+      "joint": true,
+      "squadSpeed": 19
+    }
+  },
+  "common": {
+    "hold": true,
+    "duration": 15,
+    "follow": true
+  }
+}

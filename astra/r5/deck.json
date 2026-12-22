@@ -1,0 +1,28 @@
+{
+  "name": "deck",
+  "base": 431451,
+  "count": 8,
+  "plan": {
+    "rim": {},
+    "holster": {
+      "pilot": "noseaway"
+    },
+    "area": {
+      "windows": 7
+    },
+    "blind": {
+      "blind": "velocity"
+    },
+    "radio": {
+      "radio": 3
+    },
+    "mute": {
+      "mute": true
+    }
+  },
+  "common": {
+    "study": "route",
+    "extent": 6,
+    "windows": 3
+  }
+}

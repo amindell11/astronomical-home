@@ -140,3 +140,15 @@
 {"total":"rack","when":"stuck","deaf":"flare","seed":527020,"ok":true,"dead":false,"stops":3,"t":69.1,"taken":20,"far":0.01,"used":7}
 {"total":0,"when":"stuck","deaf":"","seed":527021,"ok":false,"dead":true,"stops":2,"t":145,"taken":233,"far":0.01,"used":0}
 {"total":1,"when":"stuck","deaf":"","seed":527021,"ok":true,"dead":false,"stops":3,"t":34.8,"taken":76,"far":0.17,"used":1}
+{"total":1,"when":"stuck","deaf":"flare","seed":527021,"ok":false,"dead":true,"stops":2,"t":145,"taken":233,"far":0.01,"used":1}
+{"total":2,"when":"stuck","deaf":"","seed":527021,"ok":true,"dead":false,"stops":3,"t":32.4,"taken":51,"far":0.18,"used":2}
+{"total":2,"when":"stuck","deaf":"flare","seed":527021,"ok":true,"dead":false,"stops":3,"t":85.3,"taken":191,"far":0.02,"used":2}
+{"total":"rack","when":"stuck","deaf":"","seed":527021,"ok":true,"dead":false,"stops":3,"t":34.3,"taken":20,"far":0.37,"used":3}
+{"total":"rack","when":"stuck","deaf":"flare","seed":527021,"ok":false,"dead":true,"stops":2,"t":66.6,"taken":219,"far":0.02,"used":5}
+{"total":0,"when":"stuck","deaf":"","seed":527022,"ok":false,"dead":true,"stops":0,"t":26,"taken":175,"far":0.04,"used":0}
+{"total":1,"when":"stuck","deaf":"","seed":527022,"ok":false,"dead":true,"stops":1,"t":42.2,"taken":217,"far":0.03,"used":1}
+{"total":1,"when":"stuck","deaf":"flare","seed":527022,"ok":false,"dead":true,"stops":0,"t":26,"taken":175,"far":0.04,"used":1}
+{"total":2,"when":"stuck","deaf":"","seed":527022,"ok":true,"dead":false,"stops":3,"t":83.7,"taken":119,"far":0.01,"used":2}
+{"total":2,"when":"stuck","deaf":"flare","seed":527022,"ok":false,"dead":true,"stops":0,"t":26,"taken":175,"far":0.04,"used":2}
+{"total":"rack","when":"stuck","deaf":"","seed":527022,"ok":false,"dead":false,"stops":2,"t":150,"taken":171,"far":0.08,"used":10}
+{"total":"rack","when":"stuck","deaf":"flare","seed":527022,"ok":false,"dead":true,"stops":0,"t":26,"taken":175,"far":0.04,"used":3}

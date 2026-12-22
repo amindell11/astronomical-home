@@ -130,13 +130,15 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
           }
           for (const v of sorted) J += 10 * Math.exp(-0.5 * (Math.hypot(q.x - v.x - v.vx * t, q.y - v.y - v.vy * t) / 3) ** 2);
           J += 1.2 * (Math.max(0, Math.hypot(q.x - P.x, q.y - P.y) - 30) / 9) ** 2;
+          let screen = 0, fw = 0;
           if (mind) {
             const dSH = Math.hypot(ex - P.x, ey - P.y), mw = mindW(dSH) * discount(w, p);
             const L1 = { x: P.x + (ex - P.x) * 0.25, y: P.y + (ey - P.y) * 0.25 };
             const L2 = { x: P.x + (ex - P.x) * 0.55, y: P.y + (ey - P.y) * 0.55 };
-            J += mw * 7 * (seg(q, L1, L2).d / 9) ** 2;
+            screen = mw * 7 * (seg(q, L1, L2).d / 9) ** 2;
+            if (s.seesFoe) { fw = clamp((30 - dSH) / 10, 0, 1); for (const v of state.wrecks) fw = Math.max(fw, clamp((16 - Math.hypot(ex - v.x, ey - v.y)) / 10, 0, 1)); }
           }
-          return J * workScale + press(q, t, ex, ey);
+          return (J * (1 - 0.85 * fw) + screen) * workScale + press(q, t, ex, ey);
         };
       }
       if (arg === 'bastion-day') {
@@ -211,7 +213,7 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
         w.tethers = w.tethers.filter(r => {
           if (!state.wrecks.includes(r.b) || !r.a.seesFoe) return true;
           const p = perceive(w, r.a); if ((p.age ?? 0) > 1.5) return true;
-          const rel = Math.max(clamp((22 - Math.hypot(p.x - P.x, p.y - P.y)) / 8, 0, 1), clamp((12 - Math.hypot(p.x - r.b.x, p.y - r.b.y)) / 8, 0, 1), dmgQ(w));
+          const rel = Math.max(clamp((34 - Math.hypot(p.x - P.x, p.y - P.y)) / 8, 0, 1), clamp((20 - Math.hypot(p.x - r.b.x, p.y - r.b.y)) / 8, 0, 1), dmgQ(w));
           if (rel > 0.5) { state.cd = state.cd ?? new Map(); state.cd.set(r.a.id, w.t + 1.5); return false; }
           return true;
         });
@@ -237,8 +239,8 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
           const D = Math.hypot(p.x - s.x, p.y - s.y);
           let gFoot = 0;
           if (arg === 'shoal-day') {
-            gFoot = clamp((14 - Math.hypot(p.x - state.pile.x, p.y - state.pile.y)) / 8, 0, 1);
-            for (const v of state.wrecks) gFoot = Math.max(gFoot, clamp((8 - Math.hypot(p.x - v.x, p.y - v.y)) / 8, 0, 1));
+            gFoot = clamp((20 - Math.hypot(p.x - state.pile.x, p.y - state.pile.y)) / 8, 0, 1);
+            for (const v of state.wrecks) gFoot = Math.max(gFoot, clamp((10 - Math.hypot(p.x - v.x, p.y - v.y)) / 8, 0, 1));
           } else if (arg === 'bastion-day') {
             const C = { x: (state.A.x + state.B.x) / 2, y: (state.A.y + state.B.y) / 2 };
             const hx = p.x - C.x, hy = p.y - C.y, hm = Math.hypot(hx, hy) || 1;
@@ -254,7 +256,7 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
           }
           const dmg = dmgQ(w);
           const gate = tolerate ? clamp(gFoot + dmg, 0, 1) * discount(w, p) + dmg * 0.5 : clamp(gFoot + dmg, 0, 1);
-          const handsFree = arg !== 'shoal-day' || (!w.tethers.some(r => r.a === s && state.wrecks.includes(r.b)) && Math.hypot(s.vx, s.vy) < 5 + 25 * dmg);
+          const handsFree = arg !== 'shoal-day' || (!w.tethers.some(r => r.a === s && state.wrecks.includes(r.b)) && Math.hypot(s.vx, s.vy) < 4 + 25 * dmg);
           s.cmd.fire = s.seesFoe && D < g.range * 0.95 && Math.abs(wrap(head - s.yaw)) < Math.max(3 * Math.PI / 180, Math.atan(1.6 / Math.max(1, D))) && gate > 0.5 && handsFree;
         }
       }

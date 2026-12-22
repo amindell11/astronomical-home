@@ -1,0 +1,24 @@
+{
+  "name": "common",
+  "base": 431101,
+  "count": 10,
+  "plan": {
+    "forward": {},
+    "away": {
+      "pilot": "noseaway"
+    },
+    "was": {
+      "old": true
+    },
+    "wasAway": {
+      "old": true,
+      "pilot": "noseaway"
+    }
+  },
+  "common": {
+    "study": "route",
+    "fan": "gun",
+    "future": 1.5,
+    "along": true
+  }
+}

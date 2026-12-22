@@ -1,0 +1,14 @@
+64 maps 527001 to 527064
+0     stuck  notices       out alive  36%  dead  52%  unfinished  12%  hit for  161    61 s  nobody within 60 u   3%  missiles median 0 max 0, 0.0 a minute
+1     stuck  notices       out alive  41%  dead  44%  unfinished  16%  hit for  160    53 s  nobody within 60 u   5%  missiles median 1 max 1, 0.9 a minute
+1     stuck  cannot notice out alive  28%  dead  55%  unfinished  17%  hit for  165    63 s  nobody within 60 u   3%  missiles median 1 max 1, 0.8 a minute
+2     stuck  notices       out alive  52%  dead  39%  unfinished   9%  hit for  139    54 s  nobody within 60 u   5%  missiles median 2 max 2, 1.7 a minute
+2     stuck  cannot notice out alive  38%  dead  44%  unfinished  19%  hit for  153    68 s  nobody within 60 u   3%  missiles median 2 max 2, 1.6 a minute
+rack  stuck  notices       out alive  70%  dead  25%  unfinished   5%  hit for  122    57 s  nobody within 60 u   9%  missiles median 5 max 12, 5.2 a minute
+rack  stuck  cannot notice out alive  39%  dead  44%  unfinished  17%  hit for  159    67 s  nobody within 60 u   3%  missiles median 6 max 16, 5.0 a minute
+rack  noticed minus cannot notice  +31 points [+16, +47]
+rack  minus none at all           +34 points [+20, +48]
+2     noticed minus cannot notice  +14 points [-2, +30]
+2     minus none at all           +16 points [+2, +31]
+1     noticed minus cannot notice  +12 points [-2, +27]
+1     minus none at all            +5 points [-11, +19]

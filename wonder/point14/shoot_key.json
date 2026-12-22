@@ -1,0 +1,350 @@
+[
+ {
+  "panel": 1,
+  "seed": 612512,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    15.7,
+    -6.6
+   ],
+   "firerId": 3,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 6.01,
+   "ropesAtCut": 0,
+   "unropedStopped": 2
+  }
+ },
+ {
+  "panel": 2,
+  "seed": 612510,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    23.4,
+    -18.4
+   ],
+   "ropesAtCut": 0,
+   "unropedStopped": 0
+  }
+ },
+ {
+  "panel": 3,
+  "seed": 612502,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    16.7,
+    -25.9
+   ],
+   "firerId": 3,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 11.36,
+   "ropesAtCut": 0,
+   "unropedStopped": 1
+  }
+ },
+ {
+  "panel": 4,
+  "seed": 612502,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    48.6,
+    38.6
+   ],
+   "ropesAtCut": 1,
+   "unropedStopped": 1
+  }
+ },
+ {
+  "panel": 5,
+  "seed": 612506,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    0.6,
+    -15.1
+   ],
+   "ropesAtCut": 0,
+   "unropedStopped": 2
+  }
+ },
+ {
+  "panel": 6,
+  "seed": 612506,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    -12.1,
+    31.4
+   ],
+   "firerId": 2,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 0.38,
+   "ropesAtCut": 0,
+   "unropedStopped": 1
+  }
+ },
+ {
+  "panel": 7,
+  "seed": 612511,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    -39.1,
+    -14.1
+   ],
+   "ropesAtCut": 1,
+   "unropedStopped": 1
+  }
+ },
+ {
+  "panel": 8,
+  "seed": 612508,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    4.1,
+    51.2
+   ],
+   "ropesAtCut": 0,
+   "unropedStopped": 0
+  }
+ },
+ {
+  "panel": 9,
+  "seed": 612504,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    -11.6,
+    -17
+   ],
+   "firerId": 2,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 1.82,
+   "ropesAtCut": 0,
+   "unropedStopped": 3
+  }
+ },
+ {
+  "panel": 10,
+  "seed": 612511,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    9,
+    -28.4
+   ],
+   "firerId": 4,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 6.48,
+   "ropesAtCut": 0,
+   "unropedStopped": 2
+  }
+ },
+ {
+  "panel": 11,
+  "seed": 612509,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    2.9,
+    -51.4
+   ],
+   "ropesAtCut": 2,
+   "unropedStopped": 1
+  }
+ },
+ {
+  "panel": 12,
+  "seed": 612501,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    22.3,
+    -1.9
+   ],
+   "firerId": 4,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 3.87,
+   "ropesAtCut": 0,
+   "unropedStopped": 2
+  }
+ },
+ {
+  "panel": 13,
+  "seed": 612507,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    1.4,
+    -5.4
+   ],
+   "firerId": 3,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 3.86,
+   "ropesAtCut": 0,
+   "unropedStopped": 4
+  }
+ },
+ {
+  "panel": 14,
+  "seed": 612505,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    -31.1,
+    30.2
+   ],
+   "ropesAtCut": 1,
+   "unropedStopped": 0
+  }
+ },
+ {
+  "panel": 15,
+  "seed": 612504,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    4.1,
+    -40.9
+   ],
+   "ropesAtCut": 0,
+   "unropedStopped": 1
+  }
+ },
+ {
+  "panel": 16,
+  "seed": 612507,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    -30.7,
+    28.1
+   ],
+   "ropesAtCut": 1,
+   "unropedStopped": 0
+  }
+ },
+ {
+  "panel": 17,
+  "seed": 612512,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    9.3,
+    -43.9
+   ],
+   "ropesAtCut": 0,
+   "unropedStopped": 1
+  }
+ },
+ {
+  "panel": 18,
+  "seed": 612510,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    17.8,
+    -7.1
+   ],
+   "firerId": 1,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 4.43,
+   "ropesAtCut": 0,
+   "unropedStopped": 2
+  }
+ },
+ {
+  "panel": 19,
+  "seed": 612501,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    -19.6,
+    9.8
+   ],
+   "ropesAtCut": 0,
+   "unropedStopped": 2
+  }
+ },
+ {
+  "panel": 20,
+  "seed": 612503,
+  "cls": "safe",
+  "diag": {
+   "heroAtCut": [
+    15.4,
+    38.4
+   ],
+   "ropesAtCut": 0,
+   "unropedStopped": 2
+  }
+ },
+ {
+  "panel": 21,
+  "seed": 612505,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    -20.3,
+    25.4
+   ],
+   "firerId": 1,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 1.68,
+   "ropesAtCut": 0,
+   "unropedStopped": 4
+  }
+ },
+ {
+  "panel": 22,
+  "seed": 612513,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    -37.2,
+    14.8
+   ],
+   "firerId": 3,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 4.91,
+   "ropesAtCut": 0,
+   "unropedStopped": 2
+  }
+ },
+ {
+  "panel": 23,
+  "seed": 612508,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    17.6,
+    19.2
+   ],
+   "firerId": 1,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 5.53,
+   "ropesAtCut": 0,
+   "unropedStopped": 0
+  }
+ },
+ {
+  "panel": 24,
+  "seed": 612509,
+  "cls": "shoot",
+  "diag": {
+   "heroAtCut": [
+    -2.6,
+    8.1
+   ],
+   "firerId": 1,
+   "firerRopedAtCut": false,
+   "firerSpeedAtCut": 3.03,
+   "ropesAtCut": 0,
+   "unropedStopped": 3
+  }
+ }
+]

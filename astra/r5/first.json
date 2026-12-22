@@ -1,0 +1,35 @@
+{
+  "name": "first",
+  "base": 431001,
+  "count": 40,
+  "plan": {
+    "old": {},
+    "sample": {
+      "along": true
+    },
+    "cone": {
+      "fan": "gun",
+      "along": true
+    },
+    "future": {
+      "fan": "gun",
+      "along": true,
+      "future": 1.5
+    },
+    "plain": {
+      "fan": "gun"
+    },
+    "wide": {
+      "fan": "gun",
+      "along": true,
+      "future": 1,
+      "spread": 0.15
+    },
+    "blind": {
+      "fan": "gun",
+      "along": true,
+      "blind": "velocity"
+    }
+  },
+  "common": {}
+}

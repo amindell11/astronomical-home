@@ -1,0 +1,13 @@
+48 maps 528001 to 528048
+veil  burn   out alive  12%  dead  88%  unfinished   0%  hit for  154    18 s  nobody within 60 u   6%  missiles 0 (max 0)  squads landed 0.7  most alive 4.2
+veil  shoot  out alive  33%  dead  67%  unfinished   0%  hit for  166    22 s  nobody within 60 u  10%  missiles 0 (max 0)  squads landed 0.8  most alive 3.4
+veil  coast  out alive  27%  dead  48%  unfinished  25%  hit for  165    85 s  nobody within 60 u   4%  missiles 0 (max 0)  squads landed 2.4  most alive 7.7
+veil  rack   out alive  58%  dead  27%  unfinished  15%  hit for  131    70 s  nobody within 60 u   7%  missiles 6 (max 15)  squads landed 2.6  most alive 8.1
+deaf  rack   out alive  17%  dead  46%  unfinished  38%  hit for  161    91 s  nobody within 60 u   3%  missiles 7 (max 16)  squads landed 2.4  most alive 7.9
+onyou rack   out alive  56%  dead  31%  unfinished  12%  hit for  141    67 s  nobody within 60 u   6%  missiles 6 (max 15)  squads landed 2.6  most alive 8.1
+today burn   out alive  44%  dead  56%  unfinished   0%  hit for  145    21 s  nobody within 60 u   5%  missiles 0 (max 0)  squads landed 0.9  most alive 4.5
+today shoot  out alive  58%  dead  42%  unfinished   0%  hit for  145    26 s  nobody within 60 u   6%  missiles 0 (max 0)  squads landed 1.1  most alive 3.5
+(a) rack, noticed minus cannot notice  +42 points [+25, +58]
+(b) rack, land at worst minus on you    +2 points [-12, +19]
+    rack minus coast                   +31 points [+15, +48]
+    burn, today minus veil             +31 points [+12, +48]

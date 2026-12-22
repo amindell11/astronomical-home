@@ -1,0 +1,312 @@
+{
+ "key": [
+  {
+   "panel": 1,
+   "seed": 612401,
+   "faction": "bastion",
+   "present": false,
+   "angle": null,
+   "d": 535,
+   "t": 5
+  },
+  {
+   "panel": 2,
+   "seed": 612402,
+   "faction": "veil",
+   "present": true,
+   "angle": -136,
+   "d": 30,
+   "t": 9.5
+  },
+  {
+   "panel": 3,
+   "seed": 612403,
+   "faction": "shoal",
+   "present": true,
+   "angle": -169,
+   "d": 30,
+   "t": 5.1
+  },
+  {
+   "panel": 4,
+   "seed": 612404,
+   "faction": "veil",
+   "present": true,
+   "angle": 166,
+   "d": 30,
+   "t": 5.6
+  },
+  {
+   "panel": 5,
+   "seed": 612405,
+   "faction": "shoal",
+   "present": true,
+   "angle": 64,
+   "d": 30,
+   "t": 5.3
+  },
+  {
+   "panel": 6,
+   "seed": 612406,
+   "faction": "veil",
+   "present": true,
+   "angle": -25,
+   "d": 30,
+   "t": 6.2
+  },
+  {
+   "panel": 7,
+   "seed": 612407,
+   "faction": "veil",
+   "present": true,
+   "angle": 77,
+   "d": 30,
+   "t": 5.9
+  },
+  {
+   "panel": 8,
+   "seed": 612408,
+   "faction": "shoal",
+   "present": true,
+   "angle": -110,
+   "d": 30,
+   "t": 4.9
+  },
+  {
+   "panel": 9,
+   "seed": 612409,
+   "faction": "shoal",
+   "present": true,
+   "angle": -157,
+   "d": 30,
+   "t": 8
+  },
+  {
+   "panel": 10,
+   "seed": 612410,
+   "faction": "bastion",
+   "present": true,
+   "angle": -146,
+   "d": 30,
+   "t": 6.5
+  },
+  {
+   "panel": 11,
+   "seed": 612411,
+   "faction": "veil",
+   "present": true,
+   "angle": -129,
+   "d": 30,
+   "t": 6.4
+  },
+  {
+   "panel": 12,
+   "seed": 612412,
+   "faction": "bastion",
+   "present": true,
+   "angle": 74,
+   "d": 30,
+   "t": 6.2
+  },
+  {
+   "panel": 13,
+   "seed": 612413,
+   "faction": "shoal",
+   "present": false,
+   "angle": null,
+   "d": 546,
+   "t": 5
+  },
+  {
+   "panel": 14,
+   "seed": 612414,
+   "faction": "bastion",
+   "present": true,
+   "angle": -25,
+   "d": 30,
+   "t": 9.9
+  },
+  {
+   "panel": 15,
+   "seed": 612415,
+   "faction": "bastion",
+   "present": false,
+   "angle": null,
+   "d": 592,
+   "t": 5
+  },
+  {
+   "panel": 16,
+   "seed": 612416,
+   "faction": "bastion",
+   "present": true,
+   "angle": -153,
+   "d": 30,
+   "t": 4.8
+  },
+  {
+   "panel": 17,
+   "seed": 612417,
+   "faction": "bastion",
+   "present": true,
+   "angle": -162,
+   "d": 30,
+   "t": 8.6
+  },
+  {
+   "panel": 18,
+   "seed": 612418,
+   "faction": "shoal",
+   "present": true,
+   "angle": -150,
+   "d": 30,
+   "t": 6.2
+  },
+  {
+   "panel": 19,
+   "seed": 612419,
+   "faction": "veil",
+   "present": false,
+   "angle": null,
+   "d": 554,
+   "t": 5
+  },
+  {
+   "panel": 20,
+   "seed": 612420,
+   "faction": "veil",
+   "present": false,
+   "angle": null,
+   "d": 536,
+   "t": 5
+  },
+  {
+   "panel": 21,
+   "seed": 612421,
+   "faction": "bastion",
+   "present": true,
+   "angle": -24,
+   "d": 30,
+   "t": 5.2
+  },
+  {
+   "panel": 22,
+   "seed": 612422,
+   "faction": "veil",
+   "present": true,
+   "angle": 35,
+   "d": 30,
+   "t": 5.4
+  },
+  {
+   "panel": 23,
+   "seed": 612423,
+   "faction": "shoal",
+   "present": false,
+   "angle": null,
+   "d": 547,
+   "t": 5
+  },
+  {
+   "panel": 24,
+   "seed": 612424,
+   "faction": "shoal",
+   "present": true,
+   "angle": 73,
+   "d": 30,
+   "t": 6.4
+  }
+ ],
+ "proxy": [
+  {
+   "panel": 2,
+   "faction": "veil",
+   "meanNoseErrDeg": 0.2
+  },
+  {
+   "panel": 3,
+   "faction": "shoal",
+   "meanNoseErrDeg": 11
+  },
+  {
+   "panel": 4,
+   "faction": "veil",
+   "meanNoseErrDeg": 17.8
+  },
+  {
+   "panel": 5,
+   "faction": "shoal",
+   "meanNoseErrDeg": 11
+  },
+  {
+   "panel": 6,
+   "faction": "veil",
+   "meanNoseErrDeg": 33.8
+  },
+  {
+   "panel": 7,
+   "faction": "veil",
+   "meanNoseErrDeg": 12.1
+  },
+  {
+   "panel": 8,
+   "faction": "shoal",
+   "meanNoseErrDeg": 24.4
+  },
+  {
+   "panel": 9,
+   "faction": "shoal",
+   "meanNoseErrDeg": 10
+  },
+  {
+   "panel": 10,
+   "faction": "bastion",
+   "meanNoseErrDeg": 24.5
+  },
+  {
+   "panel": 11,
+   "faction": "veil",
+   "meanNoseErrDeg": 16.1
+  },
+  {
+   "panel": 12,
+   "faction": "bastion",
+   "meanNoseErrDeg": 42.1
+  },
+  {
+   "panel": 14,
+   "faction": "bastion",
+   "meanNoseErrDeg": 84.1
+  },
+  {
+   "panel": 16,
+   "faction": "bastion",
+   "meanNoseErrDeg": 25.5
+  },
+  {
+   "panel": 17,
+   "faction": "bastion",
+   "meanNoseErrDeg": 13.4
+  },
+  {
+   "panel": 18,
+   "faction": "shoal",
+   "meanNoseErrDeg": 12.7
+  },
+  {
+   "panel": 21,
+   "faction": "bastion",
+   "meanNoseErrDeg": 18.1
+  },
+  {
+   "panel": 22,
+   "faction": "veil",
+   "meanNoseErrDeg": 13.9
+  },
+  {
+   "panel": 24,
+   "faction": "shoal",
+   "meanNoseErrDeg": 13.8
+  }
+ ]
+}
