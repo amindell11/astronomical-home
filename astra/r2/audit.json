@@ -1,0 +1,187 @@
+{
+  "trials": 90102,
+  "checks": 1635,
+  "failed": [],
+  "files": {
+    "aimscan.jsonl": {
+      "trials": 480,
+      "checked": 30
+    },
+    "cadence.jsonl": {
+      "trials": 480,
+      "checked": 30
+    },
+    "cadence_sources.jsonl": {
+      "trials": 480,
+      "checked": 30
+    },
+    "challengers.jsonl": {
+      "trials": 2304,
+      "checked": 18
+    },
+    "choose.jsonl": {
+      "trials": 2400,
+      "checked": 75
+    },
+    "demo.jsonl": {
+      "trials": 9,
+      "checked": 3
+    },
+    "distance.jsonl": {
+      "trials": 768,
+      "checked": 12
+    },
+    "drift_held.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "drift_pick.jsonl": {
+      "trials": 2688,
+      "checked": 84
+    },
+    "error25.jsonl": {
+      "trials": 1536,
+      "checked": 12
+    },
+    "error8.jsonl": {
+      "trials": 1536,
+      "checked": 12
+    },
+    "fragile_hpHeld.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "fragile_hpPick.jsonl": {
+      "trials": 2880,
+      "checked": 90
+    },
+    "lastWave_test.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "lastWave_train.jsonl": {
+      "trials": 2880,
+      "checked": 90
+    },
+    "links_factor.jsonl": {
+      "trials": 1536,
+      "checked": 48
+    },
+    "links_factor_held.jsonl": {
+      "trials": 2688,
+      "checked": 21
+    },
+    "links_held.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "links_pace.jsonl": {
+      "trials": 3072,
+      "checked": 12
+    },
+    "links_pick.jsonl": {
+      "trials": 2688,
+      "checked": 84
+    },
+    "mixed.jsonl": {
+      "trials": 768,
+      "checked": 12
+    },
+    "mixed_scan.jsonl": {
+      "trials": 240,
+      "checked": 20
+    },
+    "momentum.jsonl": {
+      "trials": 1152,
+      "checked": 24
+    },
+    "more_probe.jsonl": {
+      "trials": 12,
+      "checked": 6
+    },
+    "play.jsonl": {
+      "trials": 9,
+      "checked": 3
+    },
+    "rebound.jsonl": {
+      "trials": 624,
+      "checked": 39
+    },
+    "repeatWaves_test.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "repeatWaves_train.jsonl": {
+      "trials": 2880,
+      "checked": 90
+    },
+    "rivals_hpHeld.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "rivals_hpPick.jsonl": {
+      "trials": 2880,
+      "checked": 90
+    },
+    "shell.jsonl": {
+      "trials": 1152,
+      "checked": 24
+    },
+    "shots_again.jsonl": {
+      "trials": 192,
+      "checked": 16
+    },
+    "slowed.jsonl": {
+      "trials": 1536,
+      "checked": 12
+    },
+    "stick_held.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "stick_pick.jsonl": {
+      "trials": 2688,
+      "checked": 84
+    },
+    "still_hpHeld.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "still_hpPick.jsonl": {
+      "trials": 2880,
+      "checked": 90
+    },
+    "swap.jsonl": {
+      "trials": 1536,
+      "checked": 12
+    },
+    "tough_probe.jsonl": {
+      "trials": 504,
+      "checked": 42
+    },
+    "validate.jsonl": {
+      "trials": 1536,
+      "checked": 12
+    },
+    "vanish_factor.jsonl": {
+      "trials": 1536,
+      "checked": 48
+    },
+    "vanish_factor_held.jsonl": {
+      "trials": 2688,
+      "checked": 21
+    },
+    "vanish_held.jsonl": {
+      "trials": 3456,
+      "checked": 27
+    },
+    "vanish_pace.jsonl": {
+      "trials": 3072,
+      "checked": 12
+    },
+    "vanish_pick.jsonl": {
+      "trials": 2688,
+      "checked": 84
+    }
+  }
+}

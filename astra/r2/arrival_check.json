@@ -1,6 +1,7 @@
 [
   {
     "seed": 418008,
+    "clearBirth": false,
     "hits": [
       {
         "tick": 1730,
@@ -14,6 +15,7 @@
   },
   {
     "seed": 418140,
+    "clearBirth": false,
     "hits": [
       {
         "tick": 1398,
@@ -27,6 +29,7 @@
   },
   {
     "seed": 418150,
+    "clearBirth": false,
     "hits": [
       {
         "tick": 2614,
@@ -64,6 +67,7 @@
   },
   {
     "seed": 418160,
+    "clearBirth": false,
     "hits": [
       {
         "tick": 566,
@@ -77,6 +81,7 @@
   },
   {
     "seed": 418187,
+    "clearBirth": false,
     "hits": [
       {
         "tick": 1392,
@@ -90,6 +95,7 @@
   },
   {
     "seed": 418203,
+    "clearBirth": false,
     "hits": [
       {
         "tick": 466,
@@ -116,5 +122,73 @@
         }
       }
     ]
+  },
+  {
+    "seed": 419006,
+    "clearBirth": false,
+    "hits": [
+      {
+        "tick": 2747,
+        "id": 19,
+        "spawn": {
+          "tick": 2747,
+          "range": 3.8296757615717127
+        }
+      }
+    ]
+  },
+  {
+    "seed": 419020,
+    "clearBirth": false,
+    "hits": [
+      {
+        "tick": 3913,
+        "id": 19,
+        "spawn": {
+          "tick": 3913,
+          "range": 1.0161774151924037
+        }
+      }
+    ]
+  },
+  {
+    "seed": 418008,
+    "clearBirth": true,
+    "hits": []
+  },
+  {
+    "seed": 418140,
+    "clearBirth": true,
+    "hits": []
+  },
+  {
+    "seed": 418150,
+    "clearBirth": true,
+    "hits": []
+  },
+  {
+    "seed": 418160,
+    "clearBirth": true,
+    "hits": []
+  },
+  {
+    "seed": 418187,
+    "clearBirth": true,
+    "hits": []
+  },
+  {
+    "seed": 418203,
+    "clearBirth": true,
+    "hits": []
+  },
+  {
+    "seed": 419006,
+    "clearBirth": true,
+    "hits": []
+  },
+  {
+    "seed": 419020,
+    "clearBirth": true,
+    "hits": []
   }
 ]

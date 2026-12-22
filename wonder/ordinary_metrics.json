@@ -1,0 +1,24 @@
+{
+ "seeds": "35601-35612",
+ "note": "shoal: mean wreck-to-pile distance closed in 10 s (u). bastion: mean final distance to line (u). veil: final best pair cross on subject.",
+ "metrics": {
+  "shoal-day": [
+   0.62,
+   0.11,
+   2.56,
+   3.02
+  ],
+  "bastion-day": [
+   0.35,
+   5.52,
+   3.04,
+   4.93
+  ],
+  "veil-day": [
+   0.941,
+   0.999,
+   0.973,
+   0.969
+  ]
+ }
+}

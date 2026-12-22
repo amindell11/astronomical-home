@@ -4,7 +4,7 @@
 import { appendFileSync, writeFileSync } from 'node:fs'; import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
 import { createWorld, step, dist, headingOf, aimYaw } from '../../petri/core.mjs'; import messenger, { squadsOf, RING } from '../brains/messenger.mjs'; import { liar, goTo } from './liars.mjs';
 const [faction, seeds = 40, base = 506001] = process.argv.slice(2), out = `e16_rows_${faction}.jsonl`; writeFileSync(out, '');
-for (let i = 0; i < +seeds; i++) for (const how of ['ignore', 'read', 'misread', 'shove', 'blank']) { const w = createWorld({ seed: +base + i, density: 0.5, team: squadsOf(faction, 4) }), h = w.hero, b = messenger(faction, { experiment: true, orders: true }), fight = liar({}), go = goTo(); h.hull = h.d.hull = 1e6; h.gun.dmg *= 0.35; let hitBack = 0, first = 0, e0 = 0, start = null;
+for (let i = 0; i < +seeds; i++) for (const how of ['ignore', 'read', 'misread', 'shove', 'blank']) { const w = createWorld({ seed: +base + i, density: 0.5, team: squadsOf(faction, 4) }), h = w.hero, b = messenger(faction, { experiment: true, orders: true, ahead: true }), fight = liar({}), go = goTo(); h.hull = h.d.hull = 1e6; h.gun.dmg *= 0.35; let hitBack = 0, first = 0, e0 = 0, start = null;
   while (w.t < 420) { const o = b.order; if (o && !b.alive.length) { start ??= { x: o.x, y: o.y };
       if (how === 'ignore') h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
       else if (how === 'read' || how === 'misread') { const a = o.a0 + (how === 'read' ? 0 : Math.PI), R = RING + 14; go(w, h, { x: o.x + Math.cos(a) * R, y: o.y + Math.sin(a) * R }, o); }

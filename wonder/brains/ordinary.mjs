@@ -35,7 +35,7 @@ export default function ordinary(arg = 'shoal-day') {
       for (let i = 0; i < 3; i++) {
         const a = rand() * Math.PI * 2, r = 14 + rand() * 18;
         const s = makeShip(w, 500 + i, 2, 'salvage', 'ValisMinion', 'LightRippers', Math.cos(a) * r, Math.sin(a) * r, a);
-        s.side = 2; s.d = { ...s.d, hull: 1e5, linearDrag: 0.05 }; s.hull = 1e5;
+        s.side = 2; s.d = { ...s.d, hull: 1e5, linearDrag: 0.25 }; s.hull = 1e5;
         s.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
         w.ships.push(s); state.wrecks.push(s);
       }
@@ -64,13 +64,14 @@ export default function ordinary(arg = 'shoal-day') {
             const vx = v.x + v.vx * t, vy = v.y + v.vy * t;
             const hx = P.x - vx, hy = P.y - vy, hm = Math.hypot(hx, hy) || 1;
             const sx = vx - hx / hm, sy = vy - hy / hm;
-            const d = Math.hypot(q.x - sx, q.y - sy) + 7 * crowd[i];
+            const ahead = Math.max(0, ((q.x - vx) * hx + (q.y - vy) * hy) / hm);
+            const d = Math.hypot(q.x - sx, q.y - sy) + 8 * crowd[i] + 2.5 * ahead;
             sum += Math.exp(-d / 4);
             const dV = Math.hypot(q.x - vx, q.y - vy);
-            bestAlong = Math.max(bestAlong, ((q.vx * hx + q.vy * hy) / hm) * Math.exp(-0.5 * (dV / 6) ** 2));
+            bestAlong = Math.max(bestAlong, ((q.vx * hx + q.vy * hy) / hm) * Math.exp(-0.5 * (dV / 6) ** 2) * (1 - Math.min(1, ahead / 4)));
           });
           const soft = Math.max(0, -4 * Math.log(sum || 1e-9));
-          return 9 * (soft / 8) ** 2 - 0.8 * bestAlong;
+          return 9 * (soft / 8) ** 2 - 1.2 * bestAlong;
         };
       }
       if (arg === 'bastion-day') {
@@ -79,7 +80,7 @@ export default function ordinary(arg = 'shoal-day') {
         return q => {
           const { d, u } = seg(q, A, B);
           let J = 10 * (d / 7) ** 2;
-          for (const mu of mateU) J += 2.5 * Math.exp(-((u - mu) / 7) ** 2);
+          for (const mu of mateU) J += 2.5 * Math.exp(-(((u - mu) / 7) ** 2));
           return J;
         };
       }

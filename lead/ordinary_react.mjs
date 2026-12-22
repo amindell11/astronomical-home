@@ -1,0 +1,11 @@
+// A player parks D units from a busy squad and never fires. Does it leave them alone? node ordinary_react.mjs <faction> <N> <seed0>
+import fs from 'node:fs'; import { createWorld, step, foes, dist } from '../petri/core.mjs'; import ordinary from '../wonder/brains/ordinary.mjs'; import today from '../petri/brains/today.mjs';
+const [f, N, s0] = [process.argv[2], +process.argv[3], +process.argv[4]], med = a => a.slice().sort((x, y) => x - y)[a.length >> 1], out = [];
+for (const [n, mk] of [['today', () => today(f)], ['busy', () => ordinary(f + '-day')]]) for (const D of [65, 55, 45, 35, 25]) { const R = [];
+  for (let i = 0; i < N; i++) { const w = createWorld({ seed: s0 + i, density: .35, team: { faction: f, minions: 3, rivals: 1 }, range: 20 }), b = mk(), h = w.hero; h.hull = 1e6; h.x = 400; w.briefing = { ...w.briefing, x: 400 }; const H = { t: 0, x: 400, y: 0 };
+    while (w.t < 10) { for (const s of foes(w)) { s.seen.length = 0; s.known = { t: w.t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, yaw: s.yaw, yawRate: 0 }; } b.act(w, foes(w)); for (const s of foes(w)) s.cmd.fire = false; step(w); } // ten seconds of peace first
+    const F0 = foes(w).filter(s => s.rank !== 'salvage'), S = b.state, C = S?.pile ?? (S?.A ? { x: (S.A.x + S.B.x) / 2, y: (S.A.y + S.B.y) / 2 } : S?.S) ?? { x: F0.reduce((a, s) => a + s.x, 0) / F0.length, y: F0.reduce((a, s) => a + s.y, 0) / F0.length }; const a = (i * 2.4) % 6.283, px = C.x + Math.cos(a) * D, py = C.y + Math.sin(a) * D;
+    let first = 40, d = 0, m = 0; const t0 = w.t; while (w.t < t0 + 40) { h.x = px; h.y = py; h.vx = h.vy = 0; h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false }; b.act(w, foes(w)); step(w); if (first === 40 && h.taken > 0) first = w.t - t0; if (w.t > t0 + 10) { d += Math.min(...foes(w).map(s => dist(s, h))); m++; } }
+    R.push([+first.toFixed(1), +(d / m).toFixed(1), +h.taken.toFixed(0)]); }
+  out.push({ f, n, D, R }); console.log(f.padEnd(8), n.padEnd(6), `parked ${D} u: never hit ${Math.round(100 * R.filter(r => r[2] === 0).length / N)}%  first hit ${med(R.map(r => r[0]))} s  nearest ${med(R.map(r => r[1])).toFixed(0)} u  damage ${med(R.map(r => r[2]))}`); }
+fs.writeFileSync(`out/react_${f}_${s0}.json`, JSON.stringify(out));

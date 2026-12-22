@@ -1,0 +1,6 @@
+// E17. The lie done properly, on the final rules (trail on, they land where you were going overall). Show the last one a direction, then double back. Twin: show the same direction and keep going.
+// PRIMARY, fixed before the run: HULL damage per kill, squads 2 to 4, shields recharging as normal, because what a good lie buys is time. Total damage reported beside it.
+// KILL RULE: (showon - showback) when they are told, minus the same when they simply know. Interval includes 0 -> lying does not pay. Fresh seeds 507001+.
+import { appendFileSync, writeFileSync } from 'node:fs'; import { chain } from './run_chain.mjs'; import { SHOW } from './liars.mjs';
+const [faction, seeds = 36, base = 507001] = process.argv.slice(2), f = `e17_rows_${faction}.jsonl`; writeFileSync(f, '');
+for (let i = 0; i < +seeds; i++) for (const rule of ['seen', 'today']) for (const policy of Object.keys(SHOW)) { const r = chain({ seed: +base + i, faction, policy: SHOW[policy], n: 4, rule, ahead: true }); appendFileSync(f, JSON.stringify({ faction, rule, policy, seed: +base + i, taken: +r.taken.toFixed(1), hull: +r.hull.toFixed(1), kills: r.kills, left: r.left, t: +r.t.toFixed(1), quiet: +r.quiet.toFixed(1), errs: r.errs.map(Math.round), ages: r.landings.slice(1).map(l => +l.age.toFixed(1)), done: r.finished }) + '\n'); }

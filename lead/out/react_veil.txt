@@ -1,0 +1,10 @@
+veil     today  parked 65 u: never hit 31%  first hit 7.8 s  nearest 28 u  damage 96
+veil     today  parked 55 u: never hit 16%  first hit 4.9 s  nearest 24 u  damage 100
+veil     today  parked 45 u: never hit 25%  first hit 4.8 s  nearest 25 u  damage 146
+veil     today  parked 35 u: never hit 9%  first hit 3.7 s  nearest 25 u  damage 166
+veil     today  parked 25 u: never hit 0%  first hit 3.5 s  nearest 25 u  damage 196
+veil     busy   parked 65 u: never hit 50%  first hit 40 s  nearest 32 u  damage 50
+veil     busy   parked 55 u: never hit 6%  first hit 5.9 s  nearest 29 u  damage 104
+veil     busy   parked 45 u: never hit 6%  first hit 3.4 s  nearest 26 u  damage 276
+veil     busy   parked 35 u: never hit 3%  first hit 3.3 s  nearest 23 u  damage 512
+veil     busy   parked 25 u: never hit 0%  first hit 2.8 s  nearest 21 u  damage 508

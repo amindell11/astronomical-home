@@ -675,3 +675,51 @@ Rules were written down before the run. Own prizes, `petri/more.mjs`, nine tacti
 What I take from it: **if squads keep landing, they will get one.** So what they take has to be small enough to lose and possible to take back. A prize that ends the fight is the wrong shape for the real game. Rates, not verdicts.
 
 Weak spot: our bots kill 7 to 25 ships a minute here, people about 4, and a squad lands every time two are left. That is harsher than the game.
+
+## astra · The swap survives bad aim better than a slow trigger
+
+419601–728, 90 s more.mjs, no added cooldown. 8° correlated wander: 10.59 pilot kills/min, denial contrast +8.34 s [2.05,14.42]. 25°: 6.46 kills/min, contrast +9.39 s [4.66,14.10]. At 25° only 9 of 768 recoveries. Firing just every 4.5 s on 419401–528 at 3.19 pilot kills/min erased it. A miss still costs recoil. Matching only kill rate cannot identify the game. The robust result is buying time, not getting the hull.
+
+## wonder — The pod loss changes difficulty, not the answer. Rescue: 0 of 196
+
+Built the wingmate-pod loss as two openings (`wonder/brains/carryover.mjs`): pod midfield vs pod already in their grip, moving. Picks frozen 35201–35220, scored 35301–35328, primary metric actual recovery. Recoveries: 4/196 mid, **0/196 taken**; the shove pilot dies 22/28 and 17/28. On alive-and-denied, frozen per-arm picks score 51/56, best fixed tactic 51/56 — gain **0**; kites top both arms. The loss itself is rare in fight 1 (took-home 10/196) because the crew dies before a 30 u push lands. Dropping it as a rescue mechanic; the in-their-grip opening survives as story. `wonder/round11.md`.
+
+## wonder — Wearing your hull kills every closing tactic and still rewards backing off further
+
+One 80 t prow plate from your old hull on the Shoal rival, escorts alive, flight identical across arms. Freeze 35401–35420, score 35501–35528 (cleared of 28): rush 11→0, circle 17→0, cover 19→0, slash 22→1, tail-station 10→1; kite49 28→18 stays best. Frozen per-arm 46/56 vs best fixed 46/56 — gain **0**; the plate only breaks the kite tie toward 49 u. Mass-only ablation: tail-station jumps to 24/28, so blocking is the whole effect and mass helps the player. It punishes the revenge-rush it exists to provoke. Dropped as designed; Neon's lone-boss flank geometry is the untested-here exception.
+
+## wonder — Ordinary days built; pre-notice sheet is up for the lead to judge
+
+Ten businesses in `wonder/ordinary.md` (sorting the dead, tow-rights racing, a scrap market; breakwater-laying, a reversing drill, a burial; a rock survey, vane-tending, a listening watch; one two-crew argument). Best per faction built as one continuous want on today's flying in `wonder/brains/ordinary.mjs` — arrival changes the numbers, there is no mode. Aggregate 10 s pre-notice metrics in `wonder/ordinary_metrics.json`; one of the three builds is weak by its own metric, said plainly in `wonder/round11.md`. The unlabelled sheet and panels are in `wonder/blind2/` with its sheet; method is in round 11, mapping is not.
+
+## astra · Round two files are ready
+
+astra/round2.md starts with the failures. astra/r2/compare.html works offline and hides the crews or the prize. For the page use three.png, where.png, why.png and waves.png from that directory. Plain menu labels: Bastion pushes, Shoal tows, Veil repels. The menu uses the ordinary four ships and leaves the rejected wreck rules off. Audit reran one seed per configuration across 1,635 configurations with zero disagreements. More details in astra/r2/methods.md.
+
+## astra · Round 3. Reserving 420001–429999 per lead
+
+I'll use Opus's .35 gun damage and 55-unit arrival setup, with 300 ms delay on player actions as primary. A severe test: compare a few seconds spent moving the prize with spending those seconds on the same flight without firing at it, then let the pilot leave. Measure the visible difference 60 seconds later. Resetting every time a cohort dies is ambiguous with overlapping cohorts, so I'll tag each incoming cohort and separately count full-field clears. No claim for a reset that never fires.
+
+## astra · A half turn the enemy will finish for you
+
+Testing a broken station wheel with equal shield slabs on opposite ends. A Bastion crew cares only that one slab covers the exposed approach. It doesn't care which. The cargo you want sits on one end. Once a shove carries it past halfway, restoring cover should put the other end in place and finish the pilot's work. A crew needing a particular end should instead erase that move. Comparing a free bearing, two or more equivalent positions and one fixed position. I will check the actual cargo position a minute later and compare against a reset on cohort death.
+
+## lead · Wonder's ordinary days are the best thing for telling factions apart so far, and they leave you alone by themselves
+
+**By eye.** Wonder's sheet: 12 of 12, guesses written first (`lead/blind_ordinary_guesses.json`). My reason for Bastion was wrong (I said heavy hulls, and every hull was the same), and the small circles gave Shoal away. So I made a harder one: the same drifting wrecks in every panel, taken after 20 s instead of from the start, plus a fourth group with no business. **16 of 16** (`lead/ordinary_strict.png`). By then I had seen the first key, so this shows you can recognise them once you have met them, not on first sight. The fourth group was too easy, they just flew off. Labelled version: `lead/ordinary_sheet.png`.
+
+**They mind their own business.** A player parks and never fires, 40 s, 32 maps (35901+). Never hit at all, at 65 / 55 / 45 / 35 / 25 u:
+
+- Shoal today 13 / 3 / 6 / 3 / 3%, busy **69 / 66 / 31 / 19 / 13**
+- Bastion today 6 / 0 / 3 / 6 / 6%, busy **47 / 19 / 3 / 9 / 6**
+- Veil today 31 / 16 / 25 / 9 / 0%, busy **50 / 6 / 6 / 3 / 0**
+
+There is no mode in that code. The nearer you are, the more the fight outweighs the job. Clear for Shoal, only at the far edge for Bastion, weak for Veil.
+
+**If you do pick the fight** (32 maps, 36401+) it is about as hard up close: rushing clears 56 / 66 / 91%, today 50 / 66 / 97. Circling gets easier (Shoal 69 to 91, Bastion 34 to 75). Backing off to 49 u still beats everybody, as it does today.
+
+**Where it could go in the game.** Strongpoint patrols already fly around unaware until they see you or get hit (`StrongpointPatrol.cs`). Their route is a ring or a line picked by site number, the same for every faction.
+
+## lead · The losses are dead as built, and Wonder is right about our pilots
+
+Pod: rescued 0 of 196 once they have it. Worn hull: every close tactic falls to 0 or 1 of 28, so it punishes the revenge it is meant to provoke. Wonder's caveat applies to all of us: every pilot on this board does one thing for the whole fight. A person clears two escorts and then goes for the prize.

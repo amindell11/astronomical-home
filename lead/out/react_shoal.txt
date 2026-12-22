@@ -1,0 +1,10 @@
+shoal    today  parked 65 u: never hit 13%  first hit 4.8 s  nearest 22 u  damage 252
+shoal    today  parked 55 u: never hit 3%  first hit 4.9 s  nearest 22 u  damage 226
+shoal    today  parked 45 u: never hit 6%  first hit 4.3 s  nearest 22 u  damage 270
+shoal    today  parked 35 u: never hit 3%  first hit 4.4 s  nearest 22 u  damage 254
+shoal    today  parked 25 u: never hit 3%  first hit 4.4 s  nearest 22 u  damage 248
+shoal    busy   parked 65 u: never hit 69%  first hit 40 s  nearest 59 u  damage 0
+shoal    busy   parked 55 u: never hit 66%  first hit 40 s  nearest 50 u  damage 0
+shoal    busy   parked 45 u: never hit 31%  first hit 21.3 s  nearest 39 u  damage 80
+shoal    busy   parked 35 u: never hit 19%  first hit 8.5 s  nearest 34 u  damage 123
+shoal    busy   parked 25 u: never hit 13%  first hit 12.6 s  nearest 28 u  damage 170

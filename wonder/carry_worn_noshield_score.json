@@ -1,0 +1,89 @@
+{
+ "kind": "worn",
+ "arm": "worn-noshield",
+ "seeds": "35501-35528",
+ "team": {
+  "faction": "shoal",
+  "rivals": 1,
+  "minions": 3
+ },
+ "result": {
+  "rush": {
+   "primary": 17,
+   "denied": 0,
+   "died": 11,
+   "timeout": 0,
+   "kills": 3.5,
+   "taken": 143,
+   "t": 10.4,
+   "blocks": 0,
+   "verdicts": {}
+  },
+  "circle": {
+   "primary": 13,
+   "denied": 0,
+   "died": 15,
+   "timeout": 0,
+   "kills": 2.64,
+   "taken": 145,
+   "t": 13.8,
+   "blocks": 0,
+   "verdicts": {}
+  },
+  "slash": {
+   "primary": 22,
+   "denied": 0,
+   "died": 3,
+   "timeout": 3,
+   "kills": 3.64,
+   "taken": 118,
+   "t": 30.3,
+   "blocks": 0,
+   "verdicts": {}
+  },
+  "kite": {
+   "primary": 28,
+   "denied": 0,
+   "died": 0,
+   "timeout": 0,
+   "kills": 4,
+   "taken": 41,
+   "t": 18.3,
+   "blocks": 0,
+   "verdicts": {}
+  },
+  "kite49": {
+   "primary": 27,
+   "denied": 0,
+   "died": 0,
+   "timeout": 1,
+   "kills": 3.96,
+   "taken": 18,
+   "t": 23.8,
+   "blocks": 0,
+   "verdicts": {}
+  },
+  "cover": {
+   "primary": 23,
+   "denied": 0,
+   "died": 5,
+   "timeout": 0,
+   "kills": 3.5,
+   "taken": 102,
+   "t": 14.3,
+   "blocks": 0,
+   "verdicts": {}
+  },
+  "behind": {
+   "primary": 24,
+   "denied": 0,
+   "died": 4,
+   "timeout": 0,
+   "kills": 3.54,
+   "taken": 130,
+   "t": 20.2,
+   "blocks": 0,
+   "verdicts": {}
+  }
+ }
+}

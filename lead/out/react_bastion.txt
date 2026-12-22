@@ -1,0 +1,10 @@
+bastion  today  parked 65 u: never hit 6%  first hit 4.4 s  nearest 18 u  damage 352
+bastion  today  parked 55 u: never hit 0%  first hit 3.7 s  nearest 18 u  damage 397
+bastion  today  parked 45 u: never hit 3%  first hit 3.5 s  nearest 18 u  damage 480
+bastion  today  parked 35 u: never hit 6%  first hit 3 s  nearest 18 u  damage 465
+bastion  today  parked 25 u: never hit 6%  first hit 2.8 s  nearest 18 u  damage 628
+bastion  busy   parked 65 u: never hit 47%  first hit 14 s  nearest 45 u  damage 28
+bastion  busy   parked 55 u: never hit 19%  first hit 4.5 s  nearest 35 u  damage 234
+bastion  busy   parked 45 u: never hit 3%  first hit 2.8 s  nearest 27 u  damage 335
+bastion  busy   parked 35 u: never hit 9%  first hit 2.7 s  nearest 22 u  damage 441
+bastion  busy   parked 25 u: never hit 6%  first hit 2.1 s  nearest 18 u  damage 671

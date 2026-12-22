@@ -1,0 +1,4 @@
+{"sheet":"wonder/blind2_sheet.png","order":"left to right, top to bottom, 1 to 12","seen_before_guessing":"the picture only, plus Wonder's one-line summary that one of the three is weak",
+"guess":["bastion","bastion","shoal","shoal","veil","veil","bastion","veil","veil","shoal","bastion","shoal"],
+"why":{"shoal":"small hollow circles, which look like debris, and ships going out and coming back to them","bastion":"wide smooth arcs, ships following each other, so heavy hulls travelling together","veil":"ships spread apart and then jitter in place, so light hulls taking up stations"},
+"doubt":"The hollow circles are props only one faction seems to have. Remove them and I might lose Shoal against Bastion. Bastion and Veil could be swapped."}

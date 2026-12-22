@@ -64,7 +64,7 @@ def geometry():
         label(x,130,['Bastion pushes','Shoal tows','Veil repels'][j],23,ink[j],True)
         label(x,168,['The hulls meet at the gold rim.','The bright line carries tension.','A pressure field spans the gap.'][j],17,data)
         for i,t in enumerate([2.0,3.5,6.0]):map_panel(d,j,t,x,214+i*259,438,248)
-    label(30,1001,'Seed 410901. The first two crews deliver. The last shoots past the dock and is still trying to correct at 15 seconds.',17,data)
+    label(30,1001,'Seed 410901. The first two crews deliver. The last overshoots the dock and is still trying to correct at 15 seconds.',17,data)
     save('three.png')
 def choice():
     d=read('pace_results.json')['links']['8']
@@ -125,4 +125,37 @@ def cause():
     label(32,612,'128 new maps per crew, 384 flights per policy. Intervals resample whole maps. Choices frozen before validation.',16,data)
     save('why.png')
 if __name__=='__main__':cause()
+
+
+def waves():
+    results=read('more_results.json')
+    setup(1312,800)
+    label(32,18,'Reinforcements break the sweep',34,white,True)
+    label(33,70,'Same 128 maps per crew. Blue must recover the disabled hull alive in 60 seconds.',19,data)
+    groups=['lastWave','repeatWaves']
+    for j,idx in enumerate(groups):
+        x=32+j*637
+        label(x,132,['One crew','Two more arrive when two remain'][j],22,[hero,ink[0]][j],True)
+        label(x,177,'Each block is 384 trials',16,data)
+        pos=224
+        for k,name in enumerate(['pressTrack','cut']):
+            stats=results[idx]['matrix'][name]
+            cols=[sum(s[field] for s in stats) for field in ['wins','deliveries','deaths','timeouts']]
+            label(x,pos,['Shoot until clear, then collect','Pick one escort, then press'][k],18,white,True)
+            left=x
+            for n,co in zip(cols,[prize,ink[0],'#E45D7D','#41536B']):
+                right=left+594*n/384;rect((left,pos+39,right,pos+84),co)
+                if n>=25:label((left+right)/2,pos+48,n,18,bg if co!='#41536B' else white,True,'ma')
+                left=right
+            label(x,pos+102,f'{cols[0]} recoveries',18,prize,True)
+            label(x+208,pos+102,f'{cols[2]} pilot deaths',17,'#FF92A3')
+            pos+=172
+    for i,(name,co) in enumerate(zip(['Recovered','Crew delivered','Pilot died','Unresolved'],[prize,ink[0],'#E45D7D','#41536B'])):
+        x=33+i*306;dot((x+7,595),6,co);label(x+23,582,name,17,data)
+    line((32,644),(1279,644),'#34435C')
+    label(33,667,'With reinforcements, choosing a different pilot for each crew did not improve recoveries.',20,white,True)
+    label(33,710,'127 recoveries against 134. The tailored pilots lost 146 lives, against 173 for the fixed pilot.',18,data)
+    label(33,752,'Seeds 418101 to 418228. The next pair arrives two seconds after the live crew falls to two or fewer.',16,data)
+    save('waves.png')
+if __name__=='__main__':waves()
 

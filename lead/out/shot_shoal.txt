@@ -1,0 +1,8 @@
+shoal    today  kite49        clears 100%  dies 0%  19 s  damage 17
+shoal    today  flank_behind  clears 100%  dies 0%  11 s  damage 70
+shoal    today  rush          clears 50%  dies 50%  11 s  damage 150
+shoal    today  circle        clears 69%  dies 31%  13 s  damage 144
+shoal    busy   kite49        clears 100%  dies 0%  19 s  damage 2
+shoal    busy   flank_behind  clears 100%  dies 0%  10 s  damage 40
+shoal    busy   rush          clears 56%  dies 44%  9 s  damage 142
+shoal    busy   circle        clears 91%  dies 9%  13 s  damage 112
