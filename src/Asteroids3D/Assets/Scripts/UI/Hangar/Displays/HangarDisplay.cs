@@ -7,10 +7,9 @@ using UnityEngine.UI;
 namespace UI.Hangar.Displays
 {
     /// <summary>
-    /// One console screen. Its camera draws a canvas into a texture, the shared canopy effect
-    /// processes that texture at the size the glass shows on the host camera, and the result is the
-    /// glass emission. One brightness level drives the glass and the light it hands the console: a
-    /// phosphor flicker, a flare on each glitch, and the collapse to black of a power-down.
+    /// Projects a canvas onto console glass through the canopy effect. During power-up the image
+    /// opens from the centre while the light it casts on the console ramps up separately.
+    /// Both follow the same flicker, selection glitch and launch fade.
     /// </summary>
     public sealed class HangarDisplay : MonoBehaviour
     {

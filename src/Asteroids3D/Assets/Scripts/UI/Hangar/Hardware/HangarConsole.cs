@@ -19,16 +19,10 @@ using UnityEngine.UI;
 namespace UI.Hangar.Hardware
 {
     /// <summary>
-    /// The hangar: its console world, the composite image, and the choices on its screens.
-    /// The left screen shows the ship; the right screen shows and animates the selected weapon.
-    /// Z and C select the primary and secondary slots, as the on-screen tabs do. The launch key
-    /// breathes green inside a lit rim while launch is available, and the control under the
-    /// pointer brightens and takes an outline.
-    /// The weapon label reads CHANGE PRIMARY or CHANGE SECONDARY for the shown slot.
-    /// An accepted Launch locks input, presses the button and powers the screens down, then hands
-    /// the caller the pending loadout once. Each frame the painted parts take the light of the
-    /// screens, hologram, Launch and overheads. The six status lamps blink on Perlin noise.
-    /// With tutorial prompts on, the bay's comm line is handed over once, shortly after the bay comes up.
+    /// Composes the console, its displays and the ship hologram into one interactive view.
+    /// During power-up, only the skip action answers console input. Finishing or skipping restores
+    /// the seated camera and enables the same controls as a direct visit to the hangar.
+    /// An accepted launch locks input until the screens go dark and the caller takes the loadout.
     /// </summary>
     public sealed class HangarConsole : MonoBehaviour
     {
