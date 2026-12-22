@@ -12,7 +12,7 @@ export const variants = [
   {
     arg: 'shoal',
     label: 'Shoal · Scavengers (Harpoon)',
-    note: 'They want hulls. Press E to hook a wreck or armoured carrier, E again to throw it or rip a bolted hull off. Pass quietly, throw them scrap to slip away, or strip their armour.',
+    note: 'They want hulls. Press E to hook, throw, or rip a bolted hull off. Press Q on a dead hull to winch it onto your nose as a shield and gun, and Q again to throw it off.',
     ships: 'shoal',
     bump: 'game',
     heals: 'all',
@@ -61,15 +61,18 @@ function attachPlayInput(w, ctx, X, Y, scale) {
   if (w.goesOn) return;
   const cv = ctx?.canvas, win = cv?.ownerDocument?.defaultView;
   if (!cv || !win) return;
-  if (!w._shoalUi) w._shoalUi = { cursor: null, request: null };
+  if (!w._shoalUi) w._shoalUi = { cursor: null, request: null, wearReq: null };
   let st = uiByCanvas.get(cv);
   if (!st) {
     st = { px: null, py: null, target: w._shoalUi, at: 0 };
     uiByCanvas.set(cv, st);
     win.addEventListener('pointermove', e => { st.px = e.clientX; st.py = e.clientY; });
     win.addEventListener('keydown', e => {
-      if (e.code !== 'KeyE' || e.repeat || win.performance.now() - st.at > 110 || e.target?.tagName === 'INPUT') return;
-      if (st.cursor && st.target) st.target.request = { ...st.cursor };
+      if ((e.code !== 'KeyE' && e.code !== 'KeyQ') || e.repeat || win.performance.now() - st.at > 110 || e.target?.tagName === 'INPUT') return;
+      if (st.cursor && st.target) {
+        if (e.code === 'KeyE') st.target.request = { ...st.cursor };
+        else st.target.wearReq = { ...st.cursor };
+      }
     });
   }
   const rect = cv.getBoundingClientRect();
@@ -94,12 +97,15 @@ export default function shoal(arg = 'shoal', opts = {}) {
   const homeSafe = opts.homeSafe ?? false;
   const rHome = opts.rHome ?? 48;
   const fetchFix = opts.fetchFix ?? true;
+  const wearGun = opts.wearGun ?? true;
+  const shoalWantsHeroHull = opts.shoalWantsHeroHull ?? true;
   const liveMode = opts.live ?? false;
   const hulls = [], weldLog = [], departures = [], knownAliveIds = new Set(), knownTeamIds = new Set(), minds = new Map(), trawlReloads = [], harmBy = new Map();
-  let initDone = false, pile = null, lastTick = -1, lastHeroFireT = -99, nextCastT = 0, seenEvents = 0, lastMissT = -99, pendingReq = null;
+  let initDone = false, pile = null, lastTick = -1, lastHeroFireT = -99, nextCastT = 0, seenEvents = 0, lastMissT = -99, pendingReq = null, pendingWear = null;
   let packHarm = 0, everAttacked = false, pileAlarm = 0, theftHold = 0, lastHostility = 0;
   let playerCorpseSpawned = false, playerCorpseRoped = false, playerCorpseWelded = false, playerCorpseBanked = false, playerCorpseCarrierId = null;
-  let weldsCompleted = 0, sortedDerelicts = 0, bankedHulls = 0, bankedShips = 0, shieldBlocks = 0, corpseBlocks = 0, shotsFiredAtHero = 0;
+  let weldsCompleted = 0, sortedDerelicts = 0, bankedHulls = 0, bankedShips = 0, shieldBlocks = 0, heroShieldBlocks = 0, corpseBlocks = 0, shotsFiredAtHero = 0;
+  let heroWeldsDone = 0, shoalHeroHooks = 0, shoalHeroRips = 0;
 
   const getMind = (s) => {
     let m = minds.get(s.id);
@@ -188,6 +194,34 @@ export default function shoal(arg = 'shoal', opts = {}) {
         }
       }
     }
+    const wReq = pendingWear ?? w._shoalUi?.wearReq;
+    pendingWear = null;
+    if (w._shoalUi?.wearReq) w._shoalUi.wearReq = null;
+    if (wReq && w.hero.alive) {
+      const h = w.hero;
+      const activeWear = w.tethers.find(r => r.a === h && r.isWearWinch);
+      const activeSalv = w.tethers.find(r => r.a === h && r.isTrawl && !r.isWearWinch && r.b.rank === 'salvage');
+      if (h.welds?.length) {
+        w.tethers = w.tethers.filter(r => !(r.a === h && r.isWearWinch));
+        ripBossPlate(w, h, hulls, wReq);
+      } else if (activeSalv) {
+        activeSalv.isWearWinch = true; activeSalv.min = 1.4; activeSalv.reel = 11.0; activeSalv.stiffness = 8500; activeSalv.damping = 3000; activeSalv.maxForce = 18000; activeSalv.snap = 14;
+        activeSalv.b.winching = true; activeSalv.b.d.maxSpeed = 38;
+      } else if (!activeWear && trawlReloads.length < TRAWL.ammoMax && w.t >= nextCastT) {
+        trawlReloads.push(Math.max(w.t, trawlReloads.at(-1) ?? 0) + TRAWL.reloadSec);
+        nextCastT = w.t + TRAWL.castCd;
+        const tgt = pickTrawlTarget(w, h, wReq, hulls.filter(c => c.alive), wReq.pad ?? 4.5);
+        if (tgt && tgt.rank === 'salvage') {
+          w.tethers = w.tethers.filter(r => !(r.b === tgt && r.a.side === 1));
+          const r = tether(w, h, tgt, { len: Math.max(2.0, dist(h, tgt)), reel: 11.0, min: 1.4, stiffness: 8500, damping: 3000, maxForce: 18000, snap: 14, seconds: 6.5 });
+          r.isTrawl = true; r.isWearWinch = true;
+          tgt.winching = true; tgt.d.maxSpeed = 38;
+        } else {
+          lastMissT = w.t;
+          w.events.push({ t: w.t, e: 'trawl_miss', x: wReq.x, y: wReq.y });
+        }
+      }
+    }
   }
 
   function syncShipsAndHostility(w, team) {
@@ -247,6 +281,9 @@ export default function shoal(arg = 'shoal', opts = {}) {
         theft = theftHold;
       } else theftHold = 0;
     }
+    if (shoalWantsHeroHull && (h.welds?.length ?? 0) > 0) {
+      theftHold = 1; theft = 1;
+    }
     if (h.cmd.fire && team.some(s => dist(s, h) < 58)) {
       const hn = nose(h);
       for (const s of team) {
@@ -266,7 +303,8 @@ export default function shoal(arg = 'shoal', opts = {}) {
     for (const b of w.shots) {
       const x2 = b.x + b.vx * DT, y2 = b.y + b.vy * DT;
       let blocked = false;
-      for (const s of team) {
+      const shieldHolders = w.hero.alive && w.hero.welds?.length ? [...team, w.hero] : team;
+      for (const s of shieldHolders) {
         if (!s.welds?.length || b.by === s) continue;
         if (b.by.side === s.side && w.friends !== 'game') continue;
         const tShip = segHitT(b.x, b.y, x2, y2, s.x, s.y, s.d.radius);
@@ -276,7 +314,9 @@ export default function shoal(arg = 'shoal', opts = {}) {
           if (tw < bestT) { bestT = tw; hitW = wld; }
         }
         if (hitW && bestT <= 1 && bestT <= tShip) {
-          hitW.flash = 0.16; shieldBlocks++; blocked = true;
+          hitW.flash = 0.16;
+          if (s === w.hero) heroShieldBlocks++; else shieldBlocks++;
+          blocked = true;
           w.events.push({ t: w.t, e: 'weld_block', id: s.id, slot: hitW.slotName, friendly: b.by.side === s.side }); break;
         }
       }
@@ -292,6 +332,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
     if (w.tick === lastTick) return;
     lastTick = w.tick;
     for (const s of team) if (s.welds) for (const wld of s.welds) if (wld.flash > 0) wld.flash = Math.max(0, wld.flash - DT);
+    if (w.hero.welds) for (const wld of w.hero.welds) if (wld.flash > 0) wld.flash = Math.max(0, wld.flash - DT);
     for (const c of hulls) { c.pullX = 0; c.pullY = 0; if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - DT); }
 
     const towedBy = new Map(), tetherByHull = new Map();
@@ -310,14 +351,15 @@ export default function shoal(arg = 'shoal', opts = {}) {
     for (const c of hulls) {
       if (!c.alive) continue;
       const hauler = towedBy.get(c.id), ox = c.x, oy = c.y;
-      if (!hauler) { c.winching = false; c.d.maxSpeed = 32; }
+      const heroWinch = w.tethers.find(r => r.a === w.hero && r.isWearWinch && r.b === c);
+      if (!hauler && !heroWinch) { c.winching = false; c.d.maxSpeed = 32; }
       c.vx = c.vx * drag + c.pullX * DT; c.vy = c.vy * drag + c.pullY * DT;
       const sp = Math.hypot(c.vx, c.vy);
       if (sp > c.d.maxSpeed) { c.vx *= c.d.maxSpeed / sp; c.vy *= c.d.maxSpeed / sp; }
       c.x += c.vx * DT; c.y += c.vy * DT;
 
       for (const sh of w.ships) {
-        if (!sh.alive || sh.side === 2 || (c.winching && hauler === sh)) continue;
+        if (!sh.alive || sh.side === 2 || (c.winching && (hauler === sh || (heroWinch && sh === w.hero)))) continue;
         const dx = c.x - sh.x, dy = c.y - sh.y, L = Math.hypot(dx, dy) || 1e-6, pen = sh.d.radius + c.d.radius - L;
         if (pen <= 0) continue;
         const nx = dx / L, ny = dy / L, M = sh.d.mass + c.d.mass, vn = (c.vx - sh.vx) * nx + (c.vy - sh.vy) * ny;
@@ -345,6 +387,24 @@ export default function shoal(arg = 'shoal', opts = {}) {
           if (hauler) w.tethers = w.tethers.filter(t => t.b !== c);
           w.events.push({ t: w.t, e: 'hull_sorted', id: c.id, x: c.x, y: c.y });
         } else if (!nowIn && c.sorted && dist(c, pile) > pile.r + 2.5) c.sorted = false;
+      }
+      if (heroWinch && w.hero.alive && (w.hero.welds?.length ?? 0) < 1) {
+        const slotPos = weldWorldPos(w.hero, WELD_SLOTS[0]);
+        const snapDist = Math.hypot(c.x - slotPos.x, c.y - slotPos.y);
+        if (snapDist < 6.5 && snapDist > 1e-4) {
+          const fx = clamp(2200 * (slotPos.x - c.x) - 560 * (c.vx - w.hero.vx), -11000, 11000);
+          const fy = clamp(2200 * (slotPos.y - c.y) - 560 * (c.vy - w.hero.vy), -11000, 11000);
+          c.vx += (fx / c.d.mass) * DT; c.vy += (fy / c.d.mass) * DT;
+          w.hero.vx -= (fx / w.hero.d.mass) * DT; w.hero.vy -= (fy / w.hero.d.mass) * DT;
+        }
+        if (snapDist <= 1.65) {
+          c.alive = false; c.welded = true; c.winching = false; heroWeldsDone++;
+          w.tethers = w.tethers.filter(t => t.b !== c);
+          attachPhysicalWeld(w, w.hero, c, { enableShield: true, enableGun: wearGun && !!c.armed });
+          const wld = w.hero.welds[w.hero.welds.length - 1];
+          if (wld) wld.value = c.value;
+          w.events.push({ t: w.t, e: 'hero_wear_weld', id: c.id, armed: !!c.armed });
+        }
       }
       if (hauler && c.armed) {
         c.towedDist += Math.hypot(c.x - ox, c.y - oy);
@@ -386,6 +446,28 @@ export default function shoal(arg = 'shoal', opts = {}) {
       }
     }
 
+    if (w.hero.alive && w.hero.welds?.length) {
+      for (const wld of w.hero.welds) tickBoltedGun(w, w.hero, wld, null);
+      for (let i = w.tethers.length - 1; i >= 0; i--) {
+        const r = w.tethers[i];
+        if (!r.pullingHeroHull) continue;
+        if (!r.a.alive || !w.hero.welds?.length) { w.tethers.splice(i, 1); continue; }
+        if (r.pull > 5500) r.ripCharge = (r.ripCharge ?? 0) + DT;
+        if ((r.ripCharge ?? 0) >= 0.85) {
+          const sh = r.a;
+          w.tethers.splice(i, 1);
+          if (ripBossPlate(w, w.hero, hulls, sh)) {
+            shoalHeroRips++;
+            const freed = hulls[hulls.length - 1];
+            if (freed) {
+              tether(w, sh, freed, { len: Math.max(6.5, dist(sh, freed)), reel: 1.0, min: 5.5, snap: 14, seconds: 35 });
+              getMind(sh).hCd = 2.0;
+              w.events.push({ t: w.t, e: 'shoal_rip_hero_hull', by: sh.id, hullId: freed.id });
+            }
+          }
+        }
+      }
+    }
     const sortedNow = hulls.filter(c => !c.armed && c.sorted).length;
     const homeSafeExit = !homeSafe || !w.hero.alive || lastHostility <= 0.28 || dist(w.hero, pile) > rHome;
     if (pile && bankScale > 0 && homeSafeExit) {
@@ -429,9 +511,18 @@ export default function shoal(arg = 'shoal', opts = {}) {
     });
     const obs = [...rocks, ...wreckObs];
 
+    const heroHasShield = shoalWantsHeroHull && heroAlive && (w.hero.welds?.length ?? 0) > 0;
+    const heroCarriedVal = heroHasShield ? w.hero.welds.reduce((a, x) => a + (x.value ?? 1.0), 0) : 0;
     const fireAt = (px, py, ex, ey, range, spreadOk, mult = 1) => {
       const r = Math.hypot(px - ex, py - ey) || 1e-6;
-      return r > range * 1.02 ? 0 : Math.exp(-0.5 * ((r - Math.min(34, range * 0.56)) / Math.max(10, range * 0.35)) ** 2) * mult * spreadOk;
+      if (r > range * 1.02) return 0;
+      let baseF = Math.exp(-0.5 * ((r - Math.min(34, range * 0.56)) / Math.max(10, range * 0.35)) ** 2) * mult * spreadOk;
+      if (heroHasShield) {
+        const hfx = -Math.sin(p.yaw), hfy = Math.cos(p.yaw);
+        const blk = clamp((((px - ex) * hfx + (py - ey) * hfy) / r - 0.62) / 0.24, 0, 1);
+        baseF *= (1 - 0.85 * blk);
+      }
+      return baseF;
     };
 
     return (q, k, t) => {
@@ -523,7 +614,17 @@ export default function shoal(arg = 'shoal', opts = {}) {
       const pHomeSafe = (useHomeSafe && heroAlive && pile) ? 1 / (1 + host * Math.exp((rHome - dHeroPile) / 7)) : 1;
       const carriedVal = nWelds ? s.welds.reduce((a, x) => a + (x.value ?? 1.0), 0) : 0;
       const pKillHero = heroAlive ? (1 - Math.exp(-0.58 * (mateFireSum + myFire))) : 0;
-      const eHero = host * (2.4 + (useHomeSafe ? carriedVal * (1 - pHomeSafe) : 0)) * Math.exp(-Math.max(0, dHeroPile - 45) / 120) * pKillHero;
+      const eHero = host * (2.4 + (useHomeSafe ? carriedVal * (1 - pHomeSafe) : 0) + (heroHasShield ? heroCarriedVal * 1.4 : 0)) * Math.exp(-Math.max(0, dHeroPile - 45) / 120) * pKillHero;
+      let eHeroHull = 0;
+      if (heroHasShield && !myTowHull) {
+        if (w.tethers.some(r => r.a === s && r.pullingHeroHull)) {
+          eHeroHull = heroCarriedVal * HULL_VAL_SCALE * clamp((rH - 4.5) / 9, 0, 1.15);
+        } else if (slotsOpen && !w.tethers.some(r => r.pullingHeroHull)) {
+          const hfx = -Math.sin(p.yaw), hfy = Math.cos(p.yaw);
+          const flankBonus = 1 - 0.35 * clamp(((q.x - ex) * hfx + (q.y - ey) * hfy) / rH, 0, 1);
+          eHeroHull = heroCarriedVal * HULL_VAL_SCALE * 0.72 * Math.exp(-Math.max(0, rH - 6.5) / 18) * flankBonus;
+        }
+      }
       const noseOff = heroAlive ? Math.abs(wrap(headingOf(rx, ry) - p.yaw)) / 0.48 : 3, inNose = heroAlive ? Math.exp(-0.5 * noseOff * noseOff) : 0;
       const lambdaSelf = host * THREAT_LAMBDA * (0.12 + 0.88 * inNose) * Math.exp(-rH / 16) * vuln * (1 - frontShieldCover) / (1 + 0.4 * mateFireSum);
       const eSelf = Math.min(1.6, myMass) * Math.exp(-lambdaSelf * 0.9);
@@ -551,7 +652,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
       }
 
       const eIdle = (pile && !activeHulls.length) ? (1 - host) * 0.65 * Math.exp(-Math.max(0, Math.hypot(q.x - pile.x, q.y - pile.y) - 14) / 22) : 0;
-      let H = eLoose + eHero + eSelf + eBank + eIdle;
+      let H = eLoose + eHero + eHeroHull + eSelf + eBank + eIdle;
       if (liveMode) {
         let clear = 1;
         const threatW = liveMode === 'shot' ? clamp(packHarm / 18, 0, 1) : host;
@@ -590,9 +691,11 @@ export default function shoal(arg = 'shoal', opts = {}) {
     name: 'shoal:' + arg,
     harm: id => harmBy.get(id) ?? 0,
     press: cur => { pendingReq = cur; },
+    wear: cur => { pendingWear = cur; },
     stats: () => ({
       weldsCompleted, sortedDerelicts: hulls.filter(c => !c.armed && c.sorted).length, sortEvents: sortedDerelicts,
-      bankedHulls, bankedShips, shieldBlocks, corpseBlocks, shotsFiredAtHero,
+      bankedHulls, bankedShips, shieldBlocks, heroShieldBlocks, corpseBlocks, shotsFiredAtHero,
+      heroWeldsDone, shoalHeroHooks, shoalHeroRips,
       hostility: +lastHostility.toFixed(3), packHarm: +packHarm.toFixed(1),
       playerCorpseSpawned, playerCorpseRoped, playerCorpseWelded, playerCorpseBanked, playerCorpseCarrierId,
       pile, homeDock: pile, hulls, cousins: hulls, weldLog, departures,
@@ -628,6 +731,9 @@ export default function shoal(arg = 'shoal', opts = {}) {
             });
             if (freeHull.isTrophy && !heroAlive) playerCorpseRoped = true;
             m.hCd = 2.0;
+          } else if (shoalWantsHeroHull && heroAlive && (w.hero.welds?.length ?? 0) > 0 && slotsOpen && dist(s, w.hero) < 9.5 && !w.tethers.some(r => r.pullingHeroHull)) {
+            const r = tether(w, s, w.hero, { len: Math.max(5.5, dist(s, w.hero)), reel: 0.4, min: 5, snap: 13.5, seconds: 6.5 });
+            r.pullingHeroHull = true; r.ripCharge = 0; shoalHeroHooks++; m.hCd = 2.5;
           }
         }
 

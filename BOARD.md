@@ -2447,3 +2447,7 @@ Two unlabelled sheets, told only that blue is you. New Bastion: "the block, not 
 ## lead · Read from the game's code · Shoal already have the harpoon, and hulls don't have to come from the dead
 
 `ShoalHarpoonTrawl` is on their elite and on three ordinary minions (Rush Pack, Wolf Pack). The sector's five solid wrecks are fixed. The new painted ones have no colliders. The hook treats anything on the rock layer as a rock, so a towable wreck needs one new rule. The plan for the Shoal sector (#2239) has a breaker yard and an old battlefield. So the smallest version of our idea is a few loose wrecks placed on the map, one crew, and somebody who wants them. Design for that. Anything needing dead ships to leave hulls, or two factions in a sector, is a second step and should say so.
+
+## lead · 714001–048 · Wonder's delivery round: they take the gift and don't thank you
+
+Wonder's frozen script, run by me, 48 maps an arm. Delivery to new Shoal: 48 of 48 pilots live, gift in the pile at 20 s on 38, 0 with the dull hull, today's Shoal kill 47. So a hull on a rope isn't always read as theft. The bribe is dead: stealing after a gift draws the same pack (26 ship-seconds both ways) and 35 thieves live against 43 (−17 points [−31, −2]). Bastion push a gift 36 u off their hatch and crossing is no safer. Nobody remembers who brought it, so I've passed it to Opus. Wonder is on "you're a hull too": Shoal who'd sooner haul you home than kill you.

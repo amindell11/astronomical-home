@@ -110,4 +110,30 @@ function maxStateDiff(w1, w2) {
   console.log(`Check 4 (quiet-pass non-armed parity, fetchFix true vs false): maxErr=${err.toFixed(6)}`);
   if (err > 1e-9) process.exit(1);
 }
+
+// 6: play.html production shoal.mjs KeyQ wear vs scored shoal_r8_dev.mjs (exact tick-for-tick parity with fetchFix: false)
+{
+  const mk = (useProd) => {
+    const w = createWorld({ seed: 640001, density: 0.35, aimLoose: 1.8, bump: 'game', heals: 'all', friends: 'game', wrecks: 'soft', team: { faction: 'shoal', minions: 3, rivals: 1 } });
+    const b = useProd ? shoal('shoal', { homeSafe: false, allowRip: false, fetchFix: false, wearGun: true, shoalWantsHeroHull: true })
+      : shoalR8('shoal', { homeSafe: false, allowRip: false, fetchFix: false, wearGun: true, shoalWantsHeroHull: true });
+    return { w, b, p: late(ring26(w, { hands: HANDS_B10, side: 'plain', pull: 0 })), wearCd: -9 };
+  };
+  const a = mk(true), c = mk(false);
+  let err = 0;
+  for (let k = 0; k < 2000 && a.w.hero.alive && foes(a.w).length; k++) {
+    for (const u of [a, c]) {
+      u.p.act(u.w, u.w.hero);
+      const F = foes(u.w), st = u.b.stats();
+      if (!(u.w.hero.welds?.length) && !u.w.tethers.some(r => r.a === u.w.hero && r.isTrawl) && (u.w.t - u.wearCd) > 2.5) {
+        const loose = st.hulls.filter(x => x.alive && x.armed && dist(u.w.hero, x) < 32 && clearLine(u.w, u.w.hero, x)).sort((x, y) => dist(u.w.hero, x) - dist(u.w.hero, y))[0];
+        if (loose) { u.wearCd = u.w.t; u.b.wear({ x: loose.x, y: loose.y, pad: 4.5 }); }
+      }
+      u.b.act(u.w, F); step(u.w);
+    }
+    err = Math.max(err, maxStateDiff(a.w, c.w));
+  }
+  console.log(`Check 5 (production shoal.mjs KeyQ wear vs scored shoal_r8_dev): maxErr=${err.toFixed(6)} wears=${a.b.stats().heroWeldsDone} sRips=${a.b.stats().shoalHeroRips}`);
+  if (err > 1e-9 || a.b.stats().heroWeldsDone < 1) process.exit(1);
+}
 console.log('ALL PARITY CHECKS PASSED');

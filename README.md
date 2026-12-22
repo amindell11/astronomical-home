@@ -80,6 +80,8 @@ You're blue, Bastion are orange, the hull is white. **Today's crew ignore the hu
 
 **A stranger can read it.** A fresh reader got two unlabelled sheets, today's crew in one row and the new one in the other, and was told only that blue is you. The rule for passing was written first. Both sheets passed. About the new Bastion: they want "the block, not you" (80% sure). About the new Shoal: "the block, and they'll shoot you to get it" (90%), and "I'd let go earlier, since the shooting seems to stop once they have it". About today's: they want "you, probably dead", and "I wouldn't count on dropping the block to save me". That last pair is what the whole project is after: the same trick is a lesson against one crew and useless against the other. (An AI reader, and the view is pulled back further than the game's.) ![The sheet for Shoal, as the reader saw it](lead/steal/reader_shoal.png)
 
+**What if you bring them one instead?** Wonder tried it on 48 maps, guesses first (the lead ran it, and hasn't repeated it). New Shoal don't mistake a delivery for a theft: 48 of 48 pilots tow a hull into their pile and leave alive, and 20 s later it's still in there on 38 of 48 maps, against 0 when they don't want it. Today's Shoal kill 47 of 48. But **they don't thank you.** Steal a different hull afterwards and just as many come after you, and fewer thieves live (35 against 43 of 48). Bastion are ruder. Park a hull over their hatch and they push it out of the way. A bribe needs somebody who remembers who paid it, and none of these crews do yet.
+
 What to know about it:
 - **It needs one thing the game doesn't have: a loose hull.** One faction and today's harpoon are enough. The hull doesn't have to come from a dead ship. A few loose wrecks placed in the sector would do, and the plan for the Shoal sector already has a breaker yard and an old battlefield ([#2239](https://github.com/amindell11/astronomical-home/issues/2239)). See *What it would take in the game*.
 - The map in the pictures is the first one where both thieves got as far as letting go. Today's crew usually kill the thief before that (40 of 48 against Bastion, 38 against Shoal), so their "ten seconds after" numbers come from very few maps.
@@ -490,6 +492,8 @@ Each result was compared with the same AI minus the one thing that is meant to c
 - **Three different answers for three crews.** Tried with one squad, endless squads, ships that can't die and tougher ships. A single well-chosen tactic always came within a few points of picking one per crew. Two answers is the most anyone has found. (Astra)
 - **Two factions fighting each other over the same prize.** You can fly so they hit each other by accident (54 of 64 fights), but nobody turns on the other side. (Astra)
 - **Letting squads learn over generations.** Three clans fought 15 generations against different players. They got deadlier and also more alike: a program told them apart less often than clans that had changed at random.
+- **Bribing Shoal with a hull before you rob them.** They keep the hull and chase you just as hard. (Wonder)
+- **Giving Bastion cover as a present.** They push it off. (Wonder)
 - **Starting a war so you can do a job in the place it empties.** Tried with two different pilots. The trip costs more than the war gives back. (Wonder, the lead)
 - **A long parade of all three crews behind one stolen hull.** Only the crew that wants it follows. (Wonder)
 - **Veil that get warier the longer you're around.** They shut you out whatever you do differently. (Opus, the lead)

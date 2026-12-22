@@ -18,17 +18,17 @@
       },
       "b10_rip": {
         "n": 48,
-        "won": 46,
-        "wonPct": 95.8,
-        "alivePct": 97.9,
+        "won": 47,
+        "wonPct": 97.9,
+        "alivePct": 100,
         "unfPct": 2.1,
-        "meanT": 25.5,
-        "rips": 3.25,
-        "bossRopes": 3.1,
-        "rewelds": 0.6,
+        "meanT": 23,
+        "rips": 3.21,
+        "bossRopes": 3.04,
+        "rewelds": 0.63,
         "farPct": 0,
-        "hm": 16.42,
-        "km": 3.1
+        "hm": 19.95,
+        "km": 3.7
       },
       "typ_guns": {
         "n": 48,
@@ -46,17 +46,17 @@
       },
       "typ_rip": {
         "n": 48,
-        "won": 4,
-        "wonPct": 8.3,
-        "alivePct": 79.2,
-        "unfPct": 70.8,
-        "meanT": 77.1,
-        "rips": 2.71,
-        "bossRopes": 10.19,
-        "rewelds": 0.94,
+        "won": 10,
+        "wonPct": 20.8,
+        "alivePct": 83.3,
+        "unfPct": 62.5,
+        "meanT": 72.6,
+        "rips": 2.5,
+        "bossRopes": 8.21,
+        "rewelds": 0.71,
         "farPct": 0,
-        "hm": 3.93,
-        "km": 0.17
+        "hm": 4.45,
+        "km": 0.26
       },
       "k4": {
         "n": 48,
@@ -83,17 +83,17 @@
       },
       "b10_rip": {
         "n": 48,
-        "won": 48,
-        "wonPct": 100,
+        "won": 47,
+        "wonPct": 97.9,
         "alivePct": 100,
-        "unfPct": 0,
-        "meanT": 26.7,
-        "rips": 3.38,
-        "bossRopes": 2.67,
-        "rewelds": 0.52,
+        "unfPct": 2.1,
+        "meanT": 25.2,
+        "rips": 3.21,
+        "bossRopes": 2.4,
+        "rewelds": 0.42,
         "farPct": 0,
-        "hm": 17.12,
-        "km": 3.33
+        "hm": 18.78,
+        "km": 3.46
       },
       "typ_guns": {
         "n": 48,
@@ -111,17 +111,17 @@
       },
       "typ_rip": {
         "n": 48,
-        "won": 17,
-        "wonPct": 35.4,
-        "alivePct": 83.3,
-        "unfPct": 47.9,
-        "meanT": 68.9,
-        "rips": 2.46,
-        "bossRopes": 10.44,
-        "rewelds": 0.65,
+        "won": 12,
+        "wonPct": 25,
+        "alivePct": 79.2,
+        "unfPct": 54.2,
+        "meanT": 70.6,
+        "rips": 2.73,
+        "bossRopes": 11.1,
+        "rewelds": 0.85,
         "farPct": 0,
-        "hm": 5.26,
-        "km": 0.51
+        "hm": 4.66,
+        "km": 0.34
       },
       "k4": {
         "n": 48,
@@ -134,24 +134,24 @@
   },
   "ci": {
     "b10_rip_ff_vs_base": {
-      "diff": 4.2,
-      "lo": -3.8,
-      "hi": 14
+      "diff": 0,
+      "lo": -9,
+      "hi": 9
     },
     "typ_rip_ff_vs_base": {
-      "diff": 27.1,
-      "lo": 10.7,
-      "hi": 42.1
+      "diff": 4.2,
+      "lo": -12.6,
+      "hi": 20.7
     },
     "b10_rip_vs_guns_ff": {
-      "diff": 100,
-      "lo": 89.5,
-      "hi": 100
+      "diff": 97.9,
+      "lo": 86.4,
+      "hi": 99.6
     },
     "typ_rip_vs_guns_ff": {
-      "diff": 35.4,
-      "lo": 21.3,
-      "hi": 49.6
+      "diff": 25,
+      "lo": 12.5,
+      "hi": 38.8
     }
   }
 }
