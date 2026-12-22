@@ -1,0 +1,13 @@
+// E27. What do one or two missiles buy, and what does the game's real rack buy? Same job, same squads, same cold pilot as E21; only the number of missiles changes.
+// 0, 1, 2, or as many as the rack gives (two, and one back every 10 s). Each also flown against a crew that can't notice a missile, which is the control: same turns, same time lost, nothing to look at.
+// KILL RULES, written before the held-out run (527001..527064), out alive, 95% intervals over maps:
+//  (a) real rack: noticed minus can't notice, above 0. If not, "send a missile at nobody" is not a way past in this game and E21's 89% was free ammunition.
+//  (b) two: noticed minus can't notice, above 0.   (c) one: the same.
+// Timing was picked on practice maps 527501..527512 and frozen.
+import { appendFileSync, writeFileSync } from 'node:fs'; import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
+import { createWorld, step, foes, dist } from '../../petri/core.mjs'; import veil, { atWork, eyes, flyFlares, job } from '../brains/veil.mjs'; import { late, worker } from './pilots.mjs'; import { few } from './few.mjs';
+export function run(seed, { total, when, deaf = [], arms = false, max = 150 }) { const w = createWorld({ seed, density: 0.5, team: { faction: 'veil', minions: 2, rivals: 1 } }), h = w.hero, b = veil('veil', { deaf }), u = atWork(w), J = job(w, u), f = few(worker(J.goal, { hush: 6 }), J, { total, when }), p = late(f), more = eyes(w, b, { every: 16, where: 'worst' }); h.gun.dmg *= 0.35; let e0 = 0, taken = 0, far = 0, n = 0;
+  while (w.t < max && h.alive) { more(); p.act(w, h); b.act(w, foes(w)); step(w); if (!b.flies) flyFlares(w); for (; e0 < w.events.length; e0++) { const e = w.events[e0]; if (e.e === 'hit' && e.id === 0 && e.by > 0) taken += e.dmg; } n++; if (!foes(w).some(q => dist(q, h) < 60)) far++; if (J.tick(h)) break; }
+  return { total: total === Infinity ? 'rack' : total, when, deaf: deaf.join(''), seed, ok: J.done !== null, dead: !h.alive, stops: J.i, t: +w.t.toFixed(1), taken: +taken.toFixed(0), far: +(far / n).toFixed(2), used: f.used }; }
+const [seeds = 12, base = 527501, tag = 'dev', whens = 'first,stuck,leave'] = process.argv.slice(2), F = `e27_${tag}_${base}.jsonl`; writeFileSync(F, ''); const put = r => appendFileSync(F, JSON.stringify(r) + '\n');
+for (let i = 0; i < +seeds; i++) { const s = +base + i; if (tag === 'dev') { for (const when of whens.split(',')) for (const total of [1, 2, Infinity]) put(run(s, { total, when })); continue; } const T = Object.fromEntries(whens.split(',').map(x => x.split(':'))); put(run(s, { total: 0, when: 'stuck' })); for (const total of [1, 2, Infinity]) for (const deaf of [[], ['flare']]) put(run(s, { total, when: T[total === Infinity ? 'rack' : total], deaf })); }

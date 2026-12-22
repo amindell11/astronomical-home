@@ -1,0 +1,86 @@
+{
+  "block": "R5-bonus_trawl",
+  "seeds": [
+    49701,
+    49732
+  ],
+  "n": 32,
+  "results": {
+    "shoal": {
+      "trawl_throw_drop_run": {
+        "n": 32,
+        "hitPct": 34.4,
+        "alivePct": 71.9,
+        "esc65Pct": 68.8,
+        "meanDmg": 31.7,
+        "meanPackOffPile": 6,
+        "meanSorted": 2.81
+      },
+      "trawl_throw_drop_half": {
+        "n": 32,
+        "hitPct": 46.9,
+        "alivePct": 65.6,
+        "esc65Pct": 65.6,
+        "meanDmg": 40.4,
+        "meanPackOffPile": 6.3,
+        "meanSorted": 2.75
+      },
+      "trawl_timeout_drop": {
+        "n": 32,
+        "hitPct": 81.3,
+        "alivePct": 59.4,
+        "esc65Pct": 59.4,
+        "meanDmg": 76.6,
+        "meanPackOffPile": 25.4,
+        "meanSorted": 2.63
+      },
+      "trawl_hold_steal": {
+        "n": 32,
+        "hitPct": 100,
+        "alivePct": 34.4,
+        "esc65Pct": 0,
+        "meanDmg": 133,
+        "meanPackOffPile": 86.3,
+        "meanSorted": 1.47
+      },
+      "trawl_throw_to_pile": {
+        "n": 32,
+        "hitPct": 25,
+        "alivePct": 96.9,
+        "esc65Pct": 0,
+        "meanDmg": 10.2,
+        "meanPackOffPile": 9,
+        "meanSorted": 2.94
+      },
+      "trawl_lure": {
+        "n": 32,
+        "hitPct": 84.4,
+        "alivePct": 84.4,
+        "esc65Pct": 0,
+        "meanDmg": 59.1,
+        "meanPackOffPile": 11.8,
+        "meanSorted": 2.78
+      }
+    },
+    "today": {
+      "trawl_throw_drop_run": {
+        "n": 32,
+        "hitPct": 100,
+        "alivePct": 0,
+        "esc65Pct": 0,
+        "meanDmg": 141,
+        "meanPackOffPile": 139.7,
+        "meanSorted": 0
+      },
+      "trawl_throw_to_pile": {
+        "n": 32,
+        "hitPct": 100,
+        "alivePct": 0,
+        "esc65Pct": 0,
+        "meanDmg": 151.4,
+        "meanPackOffPile": 45,
+        "meanSorted": 0
+      }
+    }
+  }
+}

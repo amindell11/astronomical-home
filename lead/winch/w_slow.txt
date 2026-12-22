@@ -1,0 +1,1 @@
+slow land 0.88 park 0.88 stay 0.75 temp 1.62 died 0 let go 3.21 coast 9.41 contact 3.61

@@ -1,0 +1,37 @@
+{
+  "name": "passes",
+  "base": 427501,
+  "count": 32,
+  "plan": {
+    "full": {},
+    "gone": {
+      "remove": true
+    },
+    "gun": {
+      "sun": 0,
+      "remove": true
+    },
+    "off": {
+      "brain": "off",
+      "remove": true
+    }
+  },
+  "common": {
+    "scatter": 0,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 22,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "cuts"
+  }
+}

@@ -1,0 +1,3 @@
+{"f":"bastion","kind":"new","p":"burn","seed":29515,"ok":true,"dead":false,"stops":3,"t":27,"taken":9,"far":0.11,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"new","p":"coast","seed":29515,"ok":false,"dead":true,"stops":0,"t":63.8,"taken":255,"far":0.01,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"new","p":"missile","seed":29515,"ok":false,"dead":true,"stops":1,"t":21,"taken":152,"far":0.03,"used":3,"thrown":0,"kills":0}

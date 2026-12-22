@@ -1,0 +1,8 @@
+bastion  today  kite49        clears 100%  dies 0%  20 s  damage 8
+bastion  today  flank_behind  clears 100%  dies 0%  11 s  damage 65
+bastion  today  rush          clears 81%  dies 19%  11 s  damage 134
+bastion  today  circle        clears 44%  dies 56%  15 s  damage 153
+bastion  stares kite49        clears 100%  dies 0%  22 s  damage 6
+bastion  stares flank_behind  clears 94%  dies 6%  11 s  damage 86
+bastion  stares rush          clears 44%  dies 56%  10 s  damage 159
+bastion  stares circle        clears 65%  dies 35%  12 s  damage 135

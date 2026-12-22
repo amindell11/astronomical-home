@@ -202,9 +202,9 @@ def make_summary_chart():
         vals = [(b1[arm].get(p, {}).get('boss3_180Pct') or 0) for p in pls]
         ax.bar(x + (idx - 1.5) * w, vals, w, label=lbl, color=col, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(['kite49', 'kite38', 'circle', 'human'], fontsize=8)
-    ax.set_ylabel('3-hull boss by 180 s (%)'); ax.set_ylim(0, 82)
+    ax.set_ylabel('3-hull boss by 180 s (%)'); ax.set_ylim(0, 88)
     ax.set_title('A. Endless fights (47001 to 47024): greed preserves bosses', fontsize=9.2, fontweight='bold')
-    ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper right')
+    ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper right', ncol=2)
 
     # Panel B: Non-Wipe Verbs & Break Tests (48001..48032)
     ax = axes[0, 1]
@@ -220,8 +220,9 @@ def make_summary_chart():
         vals = [b2[arm][p]['meanDmg'] for p in pols]
         ax.bar(x + (idx - 1) * w, vals, w, label=lbl, color=col, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(lbls, fontsize=7.2)
-    ax.set_ylabel('Mean weapon damage taken'); ax.set_title('B. Non-wipe passage and trade vs break tests (48001 to 48032)', fontsize=9.2, fontweight='bold')
-    ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper left')
+    ax.set_ylabel('Mean weapon damage taken'); ax.set_ylim(0, 195)
+    ax.set_title('B. Non-wipe passage and trade vs break tests (48001 to 48032)', fontsize=9.2, fontweight='bold')
+    ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper center', ncol=3)
 
     # Panel C: Dropping a Wreck & Running vs Firing First (48001..48032)
     ax = axes[1, 0]
@@ -237,9 +238,9 @@ def make_summary_chart():
         vals = [b2[arm][p]['esc65Pct'] for p in pols_c]
         ax.bar(x + (idx - 1) * w, vals, w, label=lbl, color=col, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(lbls_c, fontsize=7.6)
-    ax.set_ylabel('Clean escape >65 u (%)'); ax.set_ylim(0, 112)
+    ax.set_ylabel('Clean escape >65 u (%)'); ax.set_ylim(0, 115)
     ax.set_title('C. Letting them have the wreck vs firing first (48001 to 48032)', fontsize=9.2, fontweight='bold')
-    ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper right')
+    ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper center', ncol=3)
 
     # Panel D: Whole-Life Loop (49001..49048)
     ax = axes[1, 1]

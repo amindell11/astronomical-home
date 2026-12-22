@@ -1,0 +1,1 @@
+time land 0.92 park 0.91 stay 0.83 temp 1.73 died 0 let go 3.77 coast 10.44 contact 1.94

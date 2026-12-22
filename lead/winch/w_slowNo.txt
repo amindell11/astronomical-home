@@ -1,0 +1,1 @@
+slowNo land 0.19 park 0.17 stay 0.14 temp 0.42 died 0 let go 3.21 coast 9.41 contact 0.04

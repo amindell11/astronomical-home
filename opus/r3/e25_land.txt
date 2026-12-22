@@ -1,0 +1,4 @@
+96 maps 524101 to 524196 ['veil', 'veil-you']
+veil       out alive  84%  dead  14%  hit for 103  squads landed 1.0, median 44 u from you
+veil-you   out alive  82%  dead  18%  hit for 112  squads landed 1.0, median 0 u from you
+(r) worst minus you +2 points [-5, +9]

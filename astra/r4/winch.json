@@ -1,0 +1,89 @@
+{
+  "name": "winch",
+  "base": 427401,
+  "count": 80,
+  "plan": {
+    "time": {},
+    "timeNo": {
+      "noAssist": true
+    },
+    "center": {
+      "throwX": 0,
+      "toX": 0,
+      "toY": 1
+    },
+    "centerNo": {
+      "throwX": 0,
+      "toX": 0,
+      "toY": 1,
+      "noAssist": true
+    },
+    "guard": {
+      "throwX": 0,
+      "aimBoat": true
+    },
+    "guardNo": {
+      "throwX": 0,
+      "aimBoat": true,
+      "noAssist": true
+    },
+    "far": {
+      "throwX": 0,
+      "toX": 15,
+      "toY": -8
+    },
+    "farNo": {
+      "throwX": 0,
+      "toX": 15,
+      "toY": -8,
+      "noAssist": true
+    },
+    "long": {
+      "heroY": -2,
+      "podY": -13
+    },
+    "jitter": {
+      "jitter": 0.2
+    },
+    "pending": {
+      "hold": 5,
+      "gap": 14
+    },
+    "light": {
+      "podM": 500
+    },
+    "half": {
+      "half": true
+    },
+    "slow": {
+      "delay": 0.55,
+      "error": 10
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 32,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "pass",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": false,
+    "lethal": true,
+    "burn": 1,
+    "edge": 0,
+    "trawl": true
+  }
+}

@@ -81,16 +81,20 @@ if (existsSync('neon/r5_block3_wholelife.json')) {
   console.log(JSON.stringify({ ...pd, ciRoped10: wR10, ciBolted10: wB10, ciBanked15: wK15 }, null, 2));
 }
 
-if (existsSync('neon/r5_block1_endless.json') && existsSync('neon/r5_block2_nonwipe.json') && existsSync('neon/r5_block3_wholelife.json')) {
-  const b1 = JSON.parse(readFileSync('neon/r5_block1_endless.json', 'utf8'));
+if (existsSync('neon/r5_block2_nonwipe.json') && existsSync('neon/r5_block3_wholelife.json')) {
+  const b1 = existsSync('neon/r5_block1_endless.json') ? JSON.parse(readFileSync('neon/r5_block1_endless.json', 'utf8')) : null;
   const b2 = JSON.parse(readFileSync('neon/r5_block2_nonwipe.json', 'utf8'));
   const b3 = JSON.parse(readFileSync('neon/r5_block3_wholelife.json', 'utf8'));
-  const n1 = b1.n, n2 = b2.n, n3 = 32;
+  const n1 = b1?.n ?? 24, n2 = b2.n, n3 = 32;
   console.log('\n### KEY 95% NEWCOMBE-WILSON INTERVALS');
   const checks = [
-    ['B1 boss3 180s kite49: shoal vs r4_weld', kOf(b1.results.shoal.kite49.boss3_180Pct, n1), n1, kOf(b1.results.r4_weld.kite49.boss3_180Pct, n1), n1],
-    ['B1 boss3 180s kite49: shoal vs shoal_nodock', kOf(b1.results.shoal.kite49.boss3_180Pct, n1), n1, kOf(b1.results.shoal_nodock.kite49.boss3_180Pct, n1), n1],
-    ['B1 quiet_pass 0-dmg 90s: shoal vs today', kOf(b1.results.shoal.quiet_pass.zeroDmg90Pct, n1), n1, kOf(b1.results.today.quiet_pass.zeroDmg90Pct, n1), n1],
+    ...(b1 ? [
+      ['B1 boss3 180s kite49: shoal vs r4_weld', kOf(b1.results.shoal.kite49.boss3_180Pct, n1), n1, kOf(b1.results.r4_weld.kite49.boss3_180Pct, n1), n1],
+      ['B1 boss3 180s kite49: shoal vs shoal_nodock', kOf(b1.results.shoal.kite49.boss3_180Pct, n1), n1, kOf(b1.results.shoal_nodock.kite49.boss3_180Pct, n1), n1],
+      ['B1 boss3 180s kite38: shoal vs r4_weld', kOf(b1.results.shoal.kite38.boss3_180Pct, n1), n1, kOf(b1.results.r4_weld.kite38.boss3_180Pct, n1), n1],
+      ['B1 boss3 180s kite38: shoal vs shoal_nodock', kOf(b1.results.shoal.kite38.boss3_180Pct, n1), n1, kOf(b1.results.shoal_nodock.kite38.boss3_180Pct, n1), n1],
+      ['B1 quiet_pass 0-dmg 90s: shoal vs today', kOf(b1.results.shoal.quiet_pass.zeroDmg90Pct, n1), n1, kOf(b1.results.today.quiet_pass.zeroDmg90Pct, n1), n1],
+    ] : []),
     ['B2 quiet_pass hit%: shoal vs today', kOf(b2.results.shoal.quiet_pass.hitPct, n2), n2, kOf(b2.results.today.quiet_pass.hitPct, n2), n2],
     ['B2 leave_on_warn hit%: shoal vs today', kOf(b2.results.shoal.leave_on_warn.hitPct, n2), n2, kOf(b2.results.today.leave_on_warn.hitPct, n2), n2],
     ['B2 trade_help alive%: shoal vs quiet_intrude', kOf(b2.results.shoal.trade_help.alivePct, n2), n2, kOf(b2.results.shoal.quiet_intrude.alivePct, n2), n2],
@@ -106,5 +110,30 @@ if (existsSync('neon/r5_block1_endless.json') && existsSync('neon/r5_block2_nonw
   ];
   for (const [lbl, k1, m1, k2, m2] of checks) {
     console.log(`  ${lbl.padEnd(50)}: ${diffCI(k1, m1, k2, m2)}`);
+  }
+}
+
+if (existsSync('neon/r5_trophy_peace.json')) {
+  const tp = JSON.parse(readFileSync('neon/r5_trophy_peace.json', 'utf8'));
+  const n = tp.n;
+  console.log('\n### BONUS: TROPHY PEACEFUL SURRENDER (49601..49632, n=' + n + ')');
+  for (const [k, v] of Object.entries(tp.results)) {
+    console.log(`  ${k.padEnd(16)} hit=${v.hitPct}% alive=${v.alivePct}% dmg=${v.meanDmg} bolted=${v.boltedTrophyPct}% banked=${v.bankedTrophyPct}%`);
+  }
+  console.log('  quiet_pass vs quiet_intrude alive%:', diffCI(kOf(tp.results.quiet_pass.alivePct, n), n, kOf(tp.results.quiet_intrude.alivePct, n), n));
+}
+
+if (existsSync('neon/r5_trawl_check.json')) {
+  const tr = JSON.parse(readFileSync('neon/r5_trawl_check.json', 'utf8'));
+  const n = tr.n;
+  console.log('\n### BONUS: REAL HARPOONS.CS TRAWL CHECK (49701..49732, n=' + n + ')');
+  for (const [arm, m] of Object.entries(tr.results)) {
+    for (const [pol, v] of Object.entries(m)) {
+      console.log(`  ${arm.padEnd(6)} ${pol.padEnd(22)} hit=${v.hitPct}% alive=${v.alivePct}% esc=${v.esc65Pct}% dmg=${v.meanDmg} offP=${v.meanPackOffPile} sorted=${v.meanSorted}`);
+    }
+  }
+  const s = tr.results.shoal;
+  if (s.trawl_throw_drop_run && s.trawl_hold_steal) {
+    console.log('  trawl_throw_drop_run vs trawl_hold_steal esc%:', diffCI(kOf(s.trawl_throw_drop_run.esc65Pct, n), n, kOf(s.trawl_hold_steal.esc65Pct, n), n));
   }
 }

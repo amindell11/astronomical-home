@@ -1,0 +1,32 @@
+{
+  "name": "nowRelief",
+  "base": 427201,
+  "count": 24,
+  "plan": {
+    "today": {
+      "brain": "today"
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 107,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "life",
+    "show": 90,
+    "exit": true,
+    "fire": "nearest",
+    "fly": "chase"
+  }
+}

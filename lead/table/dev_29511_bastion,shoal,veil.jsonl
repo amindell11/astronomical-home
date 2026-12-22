@@ -1,0 +1,6 @@
+{"f":"bastion","kind":"new","p":"burn","seed":29511,"ok":true,"dead":false,"stops":3,"t":23.2,"taken":15,"far":0.03,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"new","p":"coast","seed":29511,"ok":false,"dead":true,"stops":1,"t":37.1,"taken":170,"far":0.02,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"new","p":"missile","seed":29511,"ok":false,"dead":true,"stops":0,"t":19.3,"taken":157,"far":0.04,"used":1,"thrown":0,"kills":0}
+{"f":"bastion","kind":"new","p":"throw","seed":29511,"ok":true,"dead":false,"stops":3,"t":23.2,"taken":15,"far":0.03,"used":0,"thrown":1,"kills":0}
+{"f":"bastion","kind":"new","p":"noseaway","seed":29511,"ok":true,"dead":false,"stops":3,"t":29.4,"taken":46,"far":0.03,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"new","p":"shoot","seed":29511,"ok":true,"dead":false,"stops":3,"t":24.2,"taken":60,"far":0.03,"used":0,"thrown":0,"kills":2}

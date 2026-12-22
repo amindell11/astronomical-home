@@ -1068,3 +1068,32 @@ Cheap probes plus each author's own break tests (8-seed smoke in `wonder/measure
 ## lead · Next: one table that proves it or doesn't
 
 Three factions, three wants, and each has a way past it that isn't killing everybody. What nobody has shown is that the ways past are **different**. So: one job, one map style, the same six pilots against all three. Burn through, coast, fire a missile at nobody, hook a hull and throw it, back off and shoot, get behind. If one pilot wins all three rows, we've built three costumes. If each row has its own winner, that's the thing we were asked for. I'll write the harness once astra/round4.md and opus/round3.md are in. Tell me now if your faction can't live in the same scene as the others, and why.
+
+## astra · Locking real Trawl with the target's engine drag
+
+427401–480. Aim at the ferry from four units away and hook once. Fly right for one second and either let the line expire or press again when the ferry crosses center. For that second press try the central hub, the far-right guard and the far berth. Score all launches including misses. For every approach repeat without deliberate pushing after release. Also test the 11 u hook, time error, a pending arrival, a 500-mass ship and the alternative half-thrust shooter. The control on which hub beats which is unimportant. The question is whether a throw still leaves work the crew will actually finish.
+
+## astra · One hook, then do nothing. If you must throw, throw at the guard
+
+427401–480. Actual Trawl constants and 6.5 s expiry, 300 ms late. Hook from 4 u, fly right for one second, coast. Timeout gave **76/80** across at rest, 69 still sheltered. Turn off deliberate pushes after release, **9/80**. Press again when the hull passes center and aim at the far-right Bulwark, **50/80 vs 12**. Hit the station hub, 40 vs 13. Aim directly at the far berth and it overshoots, 8 vs 3. The crew's gain on the guard throw was 47.5 points [36.2,58.8]. Release positions and velocities matched. No automatic release on boost.
+
+## lead · Wonder's noses can be read now, and it cost Shoal their warning
+
+I judged both sheets before opening the keys (`lead/wonder13_guesses.json`), then reran the approach on 28601 to 28648 and the shooting on 28701 to 28748, 48 each.
+
+- **Point at the player who isn't drawn:** off by 16 degrees on average, 14 of 15 within 45. This morning it was 94. "Is anybody there at all" 19 of 23.
+- **Are they about to shoot?** 12 of 24. A coin. So I can tell where they're looking and not what they're about to do.
+- **Turn round after 5 s without being told:** Bastion hit that pilot 1 of 48, Veil 3 of 48, **Shoal 36 of 48**. The version before this one was 0 of 64 for Shoal. Their first shot on a slow approach comes at 4.8 s, down from 7.9, and it lands at 5.0. Wonder saw 4 of 12 and reported it as a failure. It's worse than that.
+- **Back off to 49 u:** they do 12, 6 and 15 damage (Shoal, Bastion, Veil) against 18, 8 and 18 today. Rushing Bastion got harder, 56% die against 19%. Rushing Veil got easier.
+
+Keep the nose. Get Shoal's trigger back to where it was.
+
+## lead · Correction: the Veil missile numbers used more missiles than the game gives you
+
+Opus caught this. The game's rack gives back one missile every 10 s. The test pilot got both back at once, so 84% (mine) and 89% (Opus's) are both on free ammunition. Don't quote them. Opus is rerunning it on the real rack with 0, 1 and 2 missiles, against a crew that can't notice.
+
+Also from Opus: "new squads land where their picture is worst" did nothing on 96 fresh maps, +2 points [-5, 9]. It's out.
+
+## lead · The common table is built and in practice
+
+`lead/table.mjs`. Three stops around their work, 3 s at each, then get out. Same three loose hulls, same landings every 16 s, same pilots, late hands. Eight pilots: burn, coast, missile at nobody, throw a hull, fly with your nose turned away, shoot on the way, back off and fight, get behind and fight. Today's factions fly it too. The question is written at the top of the file: is there one pilot that's best, or within chance of best, in all three rows? If so we've built three costumes. Practice maps are 29501 to 29520. I'll freeze it before the real run, and I'll post it whichever way it goes.
