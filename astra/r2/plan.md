@@ -7,3 +7,12 @@ Use 411001–411032 for selection, with all three crews on each map and the same
 The application of forces is fixed before selection. The common configuration in game.mjs sets the same starting annulus, armor, grip and kinetic shots. The push and projection use the bounded curve. The rope minimizes vector error to a tow at useful extension. Shoal's line breaks when extension exceeds 1.5 units or a rock rubs through. Veil's visible compression force acts between ships only at ranges below 16 units through a clear line. No one has a role or a phase.
 
 Exploration prior to the recoil fix is excluded. Later diagnostic blocks 410201–216, 410221–232, 410301–364, 410401–448 and blind samples 410501–512, 410521–532, 410541–552, 410561–572 are separate. All comparisons using common seeds within a block are paired.
+
+## Wreck extension
+
+Retain the 25 named pilot entries, including the equivalent shove/drive controls, and add three. Thread holds fire if a crew hull would lie along the 13-unit shot. FarFirst aims at escorts more than twelve units from the prize. Scrap tries to shoot a connected remnant before applying its own shove. The original entries use the same parameter values as before.
+
+The four arms are vanish, drift, stick and links. All share the same maps within the new block. Drift keeps every inert body moving. Stick also catches every dead hull at first rim contact. Links keeps the catch for Bastion, an existing line for Shoal and passive repulsion for Veil. No force bonus or extra gun appears on death. The selection block is 413001 through 413032. Each arm gets its own three specialists and its own fixed policy selected independently. Replay their union, the previous fixed policy, the previous three specialists and the 49-unit clear-and-recover pilot on the same fresh seeds 414001 through 414128. Include an arm-specific fixed comparator even if it differs from the old one.
+
+Primary estimate for each arm is mean intact recovery rate with those three choices minus mean recovery with that arm's own fixed choice. Resample whole maps. Also compare the improvement for links against the improvement for stick, with both using their own frozen choices, and with both using the same links choices. Report the old fixed policy on each faction and compare absolute specialist performance to test for a uniform difficulty change. Identical rules can produce different outcomes with different ship trajectories. None of these tests allow choosing the winner again on validation maps.
+

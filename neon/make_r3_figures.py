@@ -59,9 +59,14 @@ def draw_unlabelled_weld_strip(traces, out_name, frame_px=200, view_r=44, window
             if not pts:
                 continue
             if center_on == 'mid':
-                # Center midway between hero and rival (great for 1v1 boss closeup!)
+                # Center midway between hero and the most active enemy (welded > towing > nearest alive)
                 h_q = G[-1]['s'][0]
-                e_q = next((x for x in G[-1]['s'][1:] if x), h_q)
+                foes_q = [x for x in G[-1]['s'][1:] if x]
+                e_q = next((x for x in foes_q if len(x) > 4 and len(x[4]) > 0), None)
+                if e_q is None and foes_q:
+                    e_q = min(foes_q, key=lambda x: math.hypot(x[0] - h_q[0], x[1] - h_q[1]))
+                if e_q is None:
+                    e_q = h_q
                 cx = 0.5 * (h_q[0] + e_q[0])
                 cy = 0.5 * (h_q[1] + e_q[1])
             else:
@@ -172,23 +177,23 @@ def make_fig5():
         ax2.bar(x2 + off, vals, width=w2, color=col, label=lbl)
         if ak == 'weld':
             for j, v in enumerate(vals):
-                ax2.text(j + off, v + 2, f"{v:.0f}%", ha='center', color='#7ee787', fontsize=7.2, fontweight='bold')
+                ax2.text(j + off + 0.03, v + 2.8, f"{v:.0f}%", ha='center', color='#7ee787', fontsize=6.9, fontweight='bold')
     ax2.set_xticks(x2); ax2.set_xticklabels(plB, color=FG, fontsize=8.3, fontweight='bold')
     ax2.set_ylabel('Player Cleared % (90 s)', color=FG, fontsize=9)
     ax2.set_ylim(0, 118); ax2.grid(axis='y', color='#21262d', lw=0.7)
-    ax2.set_title('Block B: Physical Weld Controls (24 Seeds 11601..11624)\nShield + Bolted Gun + Exact Mass/Inertia (Zero Stat Buffs)', color=FG, fontsize=9.0, fontweight='bold', pad=8)
+    ax2.set_title('Block B: Physical Weld Controls (24 Seeds 11601..11624)\nShield + Bolted Gun + Mass/Inertia (Zero Stat Buffs)', color=FG, fontsize=9.0, fontweight='bold', pad=8)
     ax2.tick_params(colors=MUTED, labelsize=8)
     for sp in ax2.spines.values(): sp.set_color('#30363d')
     ax2.legend(loc='upper right', fontsize=7.2, ncol=2, facecolor='#0b0e14', edgecolor='#30363d', labelcolor=FG)
 
     # Panel 3: Block C Breaking Our Work (Corpse-Bait & Flank) + Block D 3-Weld Boss Duel
     ax3 = fig.add_subplot(gs[0, 2], facecolor=PANEL)
-    cats = ['Bait\n(1v4)', 'Deny\n(1v4)', 'Flank\n(1v4)', 'Kite49\n(1v4)', 'Boss vs\nKite49', 'Boss vs\nCircle', 'Boss vs\nFlank']
+    cats = ['Bait\n(1v4)', 'Deny\n(1v4)', 'Kite49\n(1v4)', 'Circle\n(1v4)', 'Boss vs\nKite49', 'Boss vs\nCircle', 'Boss vs\nFlank']
     vals_ctrl = [
         bC['combat_only']['corpse_bait']['cleared'] * 100,
         bC['combat_only']['deny_tow']['cleared'] * 100,
-        bC['combat_only']['flank_behind']['cleared'] * 100,
         bC['combat_only']['kite49']['cleared'] * 100,
+        bC['combat_only']['circle']['cleared'] * 100,
         bD['boss_unwelded_1v1']['kite49']['cleared'] * 100,
         bD['boss_unwelded_1v1']['circle']['cleared'] * 100,
         bD['boss_unwelded_1v1']['flank_behind']['cleared'] * 100,
@@ -196,8 +201,8 @@ def make_fig5():
     vals_weld = [
         bC['weld']['corpse_bait']['cleared'] * 100,
         bC['weld']['deny_tow']['cleared'] * 100,
-        bC['weld']['flank_behind']['cleared'] * 100,
         bC['weld']['kite49']['cleared'] * 100,
+        bC['weld']['circle']['cleared'] * 100,
         bD['boss_3weld_full']['kite49']['cleared'] * 100,
         bD['boss_3weld_full']['circle']['cleared'] * 100,
         bD['boss_3weld_full']['flank_behind']['cleared'] * 100,
@@ -224,9 +229,9 @@ def make_fig5():
 
 if __name__ == '__main__':
     if os.path.exists(os.path.join(DIR, 'trace_r3_weld_kite49.json')) and os.path.exists(os.path.join(DIR, 'trace_r3_combat_kite49.json')):
-        draw_unlabelled_weld_strip(['trace_r3_weld_kite49.json', 'trace_r3_combat_kite49.json'], 'thumbnail_r3_weld.png', frame_px=200, view_r=46)
+        draw_unlabelled_weld_strip(['trace_r3_weld_kite49.json', 'trace_r3_combat_kite49.json'], 'thumbnail_r3_weld.png', frame_px=200, view_r=38, center_on='mid')
     if os.path.exists(os.path.join(DIR, 'trace_r3_weld_bait.json')) and os.path.exists(os.path.join(DIR, 'trace_r3_weld_kite49.json')):
-        draw_unlabelled_weld_strip(['trace_r3_weld_bait.json', 'trace_r3_weld_kite49.json'], 'thumbnail_r3_corpse_bait.png', frame_px=200, view_r=46)
+        draw_unlabelled_weld_strip(['trace_r3_weld_bait.json', 'trace_r3_weld_kite49.json'], 'thumbnail_r3_corpse_bait.png', frame_px=200, view_r=38, center_on='mid')
     if os.path.exists(os.path.join(DIR, 'trace_r3_boss_kite49.json')) and os.path.exists(os.path.join(DIR, 'trace_r3_boss_flank.json')):
         draw_unlabelled_weld_strip(['trace_r3_boss_kite49.json', 'trace_r3_boss_flank.json'], 'thumbnail_r3_boss.png', frame_px=200, view_r=30, center_on='mid')
     make_fig5()

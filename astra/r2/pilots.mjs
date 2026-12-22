@@ -1,6 +1,7 @@
 import {dist,clamp,lead,headingOf,aimYaw,wrap,clearLine,foes,nose,dash,rng} from '../../petri/core.mjs';
 import {BOTS} from '../../petri/bots/index.mjs';
 import {retrieve} from '../reclaim.mjs';
+import {bait} from './duel.mjs';
 import {longKite} from '../range.mjs';
 import {throttle} from '../narrows.mjs';
 import {course} from '../dipole.mjs';
@@ -18,6 +19,7 @@ export function player(cfg) {
   return w=>{
     const h=w.hero,c=w.cargo;
     h.cmd.fire=false;
+    if(cfg.crew==='both'&&mode!=='watch'&&!bot){bait(w,mode,m,cfg);return;}
     if(mode==='watch'){h.cmd.yaw=h.cmd.thrust=h.cmd.strafe=0;return;}
     if(bot){
       if(mode==='long'||!['finish49','hunt49'].includes(mode)){bot.act(w,h);return;}
@@ -58,13 +60,44 @@ export function player(cfg) {
         return;
       }
     }
+    if(mode==='factor'){
+      const eligible=foes(w).filter(a=>a!==c&&clearLine(w,h,a)&&dist(a,b)>(cfg.outerOnly?12:0));
+      if(!m.mark?.alive||cfg.retarget){
+        const center=cfg.aimNear?h:b;
+        m.mark=eligible.sort((a,z)=>dist(a,center)-dist(z,center))[0];
+      }
+      if(eligible.includes(m.mark)){
+        aim(w,h,m.mark,m,true);
+        const target=cfg.driveHull?b:m.mark,pace=cfg.driveHull?9:8;
+        throttle(h,clamp(target.x-h.x,-pace,pace),clamp(target.y-h.y,-pace,pace));return;
+      }
+    }
+    if(mode==='farFirst'){
+      const outer=foes(w).filter(a=>a!==c&&dist(a,b)>12&&clearLine(w,h,a)).sort((a,z)=>dist(a,h)-dist(z,h));
+      if(outer.length){
+        aim(w,h,outer[0],m,true);
+        throttle(h,clamp(b.x-h.x,-9,9),clamp(b.y-h.y,-9,9));return;
+      }
+    }
+    if(mode==='scrap'){
+      const linked=w.wrecks.filter(a=>clearLine(w,h,a)&&(a.welded||w.tethers.includes(a.line)||a.magnetic));
+      const useful=linked.filter(a=>{
+        const z=(a.x-b.x)*g.x+(a.y-b.y)*g.y;
+        return a.magnetic||a.welded?z<0:z>0;
+      }).sort((x,y)=>dist(x,h)-dist(y,h));
+      if(useful.length) {
+        const a=useful[0],L=dist(h,a)||1;
+        aim(w,h,a,m,((a.x-h.x)*g.x+(a.y-h.y)*g.y)>0);
+        throttle(h,clamp(a.x-h.x-10*g.x,-18,18),clamp(a.y-h.y-10*g.y,-18,18));return;
+      }
+    }
     const q=course(h,b,w.recovery,mode==='mirror'?'bounded':'dipole');
     const n=nose(h),ux=h.vx+n.x*h.gun.speed,uy=h.vy+n.y*h.gun.speed;
     const B=cfg.coast??(1/c.d.linearDrag),desired=goalVector(b,w.recovery,B);
     const gain=(ux*desired.x+uy*desired.y)/(Math.hypot(ux,uy)||1);
     const helpful=gain*desired.l>cfg.kick*(cfg.fixed??h.gun.dmg)*B/(2*c.d.mass);
-    if(['shoot','bank','stand','kiss','lean','wide'].includes(mode)) {
-      const L=({stand:39,bank:9,kiss:4.5,lean:13,wide:28})[mode]??20;
+    if(['shoot','bank','stand','kiss','lean','wide','thread'].includes(mode)) {
+      const L=({stand:39,bank:9,kiss:4.5,lean:13,thread:13,wide:28})[mode]??20;
       const x=b.x-g.x*L-h.x,y=b.y-g.y*L-h.y;
       const scale=Math.min(2,24/Math.max(1e-6,Math.hypot(x,y)));
       throttle(h,b.vx+x*scale,b.vy+y*scale);
@@ -74,6 +107,13 @@ export function player(cfg) {
     }
     if(mode==='drive')h.cmd.yaw=aimYaw(h,accelHeading(h,b.vx+q.vx*25,b.vy+q.vy*25));
     else aim(w,h,b,m,seen&&helpful);
+    if(mode==='thread'&&h.cmd.fire) {
+      const N=nose(h);
+      for(const a of foes(w))if(a!==c&&clearLine(w,h,a)){
+        const x=a.x-h.x,y=a.y-h.y,l=x*N.x+y*N.y;
+        if(l>0&&l<dist(b,h)&&Math.abs(x*N.y-y*N.x)<a.d.radius+.4)h.cmd.fire=false;
+      }
+    }
   };
 }
 

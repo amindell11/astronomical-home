@@ -1,10 +1,11 @@
 // Shoal Scrap Weld — Physical dead-hull welding on a single continuous flight cost.
-// No action menu, no role IDs, no morale flags, no timers, no spawn waves, no stat upgrades.
+// No action menu, no role IDs, no morale flags, no craft/wave timers (only a 2 s latch cooldown
+// hCd and a 0.36 s drop debounce dropTimer), no spawn waves, no stat upgrades.
 // When a survivor tows a dead mate 16 u on a live cable and >34 u clear of the player, the dead
-// ship is physically bolted onto the hauler's frame:
-//   - Shield: stops enemy shots from the side the welded body sits on (ray-ordered geometry)
-//   - Gun: the dead ship's own original Ripper fires from its mounted offset position
-//   - Mass & inertia: adds the dead hull's real mass and parallel-axis rotational inertia
+// ship snaps onto the hauler's next mount (powered snap-to-mount prototype approximation):
+//   - Shield: projectile-only directional blocking evaluated before step(w) (core rock/ship radius stays unchanged)
+//   - Gun: the dead ship's own original Ripper fires from its mounted offset with ω × r_com velocity
+//   - Mass & inertia: adds the dead hull's mass and parallel-axis rotational inertia
 //     (slower acceleration and slower turning — no bonus hull, speed, range, or fire rate)
 import {
   DT, GUNS, makePlanner, safety, perceive, gunner, tether, rocksNear, dist, headingOf, aimYaw, clamp, nose, wrap, clearLine
@@ -144,7 +145,9 @@ export function attachPhysicalWeld(w, hauler, cousin, { enableShield = true, ena
   };
   hauler.welds.push(wld);
 
-  // Exact 2D rigid-body fusion: mass, COM shift, parallel-axis inertia, linear & angular momentum conservation
+  // Rigid-body fusion (snap-to-mount approximation; Petri pivots around host center s.x,s.y):
+  //   - Final polar inertia I_new uses mount geometry + shifted COM
+  //   - Incoming orbital angular momentum L uses actual pre-weld separation when cousin position is present
   const m1 = hauler.d.mass;
   const m2 = cousin.d?.mass ?? 215;
   const M = m1 + m2;
@@ -158,8 +161,11 @@ export function attachPhysicalWeld(w, hauler, cousin, { enableShield = true, ena
   const dly = slot.ly - comLy;
   const fx = -Math.sin(hauler.yaw), fy = Math.cos(hauler.yaw);
   const rx = Math.cos(hauler.yaw), ry = Math.sin(hauler.yaw);
-  const drx = rx * dlx + fx * dly;
-  const dry = ry * dlx + fy * dly;
+  const comWx = hauler.x + rx * comLx + fx * comLy;
+  const comWy = hauler.y + ry * comLx + fy * comLy;
+  const hasPos = Number.isFinite(cousin.x) && Number.isFinite(cousin.y);
+  const drx = hasPos ? (cousin.x - comWx) : (rx * dlx + fx * dly);
+  const dry = hasPos ? (cousin.y - comWy) : (ry * dlx + fy * dly);
 
   const I_new = I1 + I2 + mu * (dlx * dlx + dly * dly);
 
@@ -285,7 +291,7 @@ export default function scrapWeld(arg = 'weld') {
       let blocked = false;
 
       // 1. Check bolted shields on living enemy ships (only stops enemy shots hitting weld BEFORE ship hull!)
-      if (enableShield && b.by.side === 0) {
+      if (b.by.side === 0) {
         for (const s of team) {
           if (!s.welds?.length) continue;
           const tShip = segHitT(b.x, b.y, x2, y2, s.x, s.y, s.d.radius);

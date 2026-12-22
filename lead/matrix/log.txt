@@ -1,0 +1,120 @@
+bastion  seed0 21033 rush          denied&lived  53% enemyGot  47% died   0% cleared  50% timeout   0% 9.4s taken 34 kills 3.84 verdicts {"Bastion took it home":15,"The disabled ship broke apart":1}
+bastion  seed0 21033 circle        denied&lived  31% enemyGot  69% died   0% cleared  25% timeout   0% 9.7s taken 3 kills 2.69 verdicts {"Bastion took it home":22,"The disabled ship broke apart":2}
+bastion  seed0 21033 kite          denied&lived  38% enemyGot  63% died   0% cleared  22% timeout   0% 8.9s taken 0 kills 2.25 verdicts {"Bastion took it home":20,"The disabled ship broke apart":5}
+bastion  seed0 21033 kite49        denied&lived  25% enemyGot  75% died   0% cleared  13% timeout   0% 9.7s taken 1 kills 1.63 verdicts {"Bastion took it home":24,"The disabled ship broke apart":4}
+bastion  seed0 21033 attackcarrier denied&lived  38% enemyGot  63% died   0% cleared   0% timeout  34% 36.0s taken 16 kills 3.16 verdicts {"Bastion took it home":20,"The disabled ship broke apart":1}
+bastion  seed0 21033 slash         denied&lived  38% enemyGot  63% died   0% cleared  22% timeout  16% 24.3s taken 48 kills 2.63 verdicts {"Bastion took it home":20}
+bastion  seed0 21033 guardthing    denied&lived  53% enemyGot  44% died   3% cleared   0% timeout  50% 48.7s taken 67 kills 3.31 verdicts {"Bastion took it home":14,"The disabled ship broke apart":1}
+bastion  seed0 21033 guardshoot    denied&lived  56% enemyGot  44% died   0% cleared   0% timeout  53% 51.0s taken 50 kills 3.50 verdicts {"Bastion took it home":14,"The disabled ship broke apart":1}
+shoal    seed0 21033 guardshoot    denied&lived  59% enemyGot   9% died  38% cleared  63% timeout   0% 11.1s taken 144 kills 3.34 verdicts {}
+shoal    seed0 21033 attackcarrier denied&lived  78% enemyGot   3% died  22% cleared  78% timeout   0% 11.2s taken 111 kills 3.56 verdicts {}
+shoal    seed0 21033 rush          denied&lived  56% enemyGot  31% died  41% cleared  59% timeout   0% 12.5s taken 138 kills 3.53 verdicts {}
+shoal    seed0 21033 guardthing    denied&lived  19% enemyGot  13% died  75% cleared  25% timeout   0% 11.3s taken 154 kills 1.72 verdicts {}
+veil     seed0 21033 rush          denied&lived  63% enemyGot   0% died  38% cleared  63% timeout   0% 19.9s taken 146 kills 4.44 verdicts {}
+veil     seed0 21033 circle        denied&lived  72% enemyGot  25% died   3% cleared  72% timeout   0% 11.6s taken 81 kills 4.41 verdicts {"They have the vane":8}
+veil     seed0 21033 slash         denied&lived  78% enemyGot  16% died   6% cleared  78% timeout   0% 14.8s taken 84 kills 4.56 verdicts {"They have the vane":5}
+shoal    seed0 21033 circle        denied&lived  31% enemyGot  44% died  47% cleared  50% timeout   3% 24.2s taken 169 kills 3.03 verdicts {}
+shoal    seed0 22001 rush          denied&lived  31% enemyGot  41% died  69% cleared  31% timeout   0% 12.1s taken 154 kills 3.16 verdicts {}
+veil     seed0 21033 attackcarrier denied&lived  56% enemyGot  25% died  19% cleared  56% timeout   0% 11.1s taken 99 kills 3.97 verdicts {"They have the vane":8}
+veil     seed0 21033 kite          denied&lived  50% enemyGot  50% died   0% cleared  50% timeout   0% 14.9s taken 35 kills 3.78 verdicts {"They have the vane":16}
+veil     seed0 21033 kite49        denied&lived  28% enemyGot  72% died   0% cleared  28% timeout   0% 12.5s taken 16 kills 3.41 verdicts {"They have the vane":23}
+veil     seed0 21033 guardthing    denied&lived  94% enemyGot   3% died   3% cleared  94% timeout   0% 16.8s taken 89 kills 4.81 verdicts {"They have the vane":1}
+bastion  seed0 22001 rush          denied&lived  47% enemyGot  53% died   0% cleared  41% timeout   0% 8.5s taken 30 kills 3.66 verdicts {"Bastion took it home":17,"The disabled ship broke apart":2}
+shoal    seed0 21033 kite49        denied&lived   6% enemyGot  94% died   0% cleared  94% timeout   6% 35.7s taken 3 kills 3.94 verdicts {}
+bastion  seed0 22001 circle        denied&lived  25% enemyGot  75% died   0% cleared  16% timeout   0% 9.0s taken 4 kills 2.63 verdicts {"Bastion took it home":24,"The disabled ship broke apart":3}
+veil     seed0 21033 guardshoot    denied&lived  84% enemyGot   9% died   6% cleared  81% timeout   3% 20.4s taken 108 kills 4.72 verdicts {"They have the vane":3}
+shoal    seed0 22001 attackcarrier denied&lived  72% enemyGot   3% died  28% cleared  72% timeout   0% 10.7s taken 127 kills 3.41 verdicts {}
+bastion  seed0 22001 kite          denied&lived  22% enemyGot  78% died   0% cleared   3% timeout   0% 8.8s taken 0 kills 1.78 verdicts {"Bastion took it home":25,"The disabled ship broke apart":6}
+shoal    seed0 22001 guardthing    denied&lived  31% enemyGot  25% died  56% cleared  44% timeout   0% 12.6s taken 148 kills 2.38 verdicts {}
+shoal    seed0 22001 circle        denied&lived  34% enemyGot  34% died  50% cleared  50% timeout   0% 17.8s taken 155 kills 2.47 verdicts {}
+bastion  seed0 22001 slash         denied&lived  22% enemyGot  75% died   3% cleared  16% timeout   6% 15.6s taken 58 kills 2.81 verdicts {"Bastion took it home":24}
+shoal    seed0 21033 slash         denied&lived  19% enemyGot  72% died  50% cleared  31% timeout  19% 45.4s taken 199 kills 2.94 verdicts {}
+shoal    seed0 21033 kite          denied&lived   6% enemyGot  91% died   3% cleared  75% timeout  22% 48.8s taken 42 kills 3.66 verdicts {}
+shoal    seed0 22001 guardshoot    denied&lived  56% enemyGot  13% died  34% cleared  63% timeout   3% 15.2s taken 142 kills 3.28 verdicts {}
+bastion  seed0 22001 attackcarrier denied&lived  44% enemyGot  56% died   0% cleared   0% timeout  44% 43.5s taken 32 kills 3.38 verdicts {"Bastion took it home":18}
+bastion  seed0 22001 kite49        denied&lived  22% enemyGot  78% died   0% cleared   9% timeout   3% 12.2s taken 0 kills 1.50 verdicts {"Bastion took it home":25,"The disabled ship broke apart":3}
+bastion  seed0 22001 guardshoot    denied&lived  50% enemyGot  50% died   0% cleared   0% timeout  50% 48.7s taken 55 kills 3.50 verdicts {"Bastion took it home":16}
+bastion  seed0 22001 guardthing    denied&lived  63% enemyGot  38% died   0% cleared   0% timeout  63% 59.4s taken 53 kills 3.78 verdicts {"Bastion took it home":12}
+veil     seed0 22001 slash         denied&lived  66% enemyGot  25% died   9% cleared  66% timeout   0% 13.7s taken 81 kills 4.34 verdicts {"They have the vane":8}
+veil     seed0 22001 circle        denied&lived  53% enemyGot  41% died   6% cleared  53% timeout   0% 12.5s taken 83 kills 3.94 verdicts {"They have the vane":13}
+shoal    seed0 22001 kite49        denied&lived   9% enemyGot  91% died   0% cleared  94% timeout   6% 32.9s taken 5 kills 3.94 verdicts {}
+veil     seed0 22001 rush          denied&lived  75% enemyGot   0% died  25% cleared  75% timeout   0% 22.9s taken 154 kills 4.69 verdicts {}
+veil     seed0 22001 kite          denied&lived  38% enemyGot  63% died   0% cleared  38% timeout   0% 13.6s taken 35 kills 3.72 verdicts {"They have the vane":20}
+shoal    seed0 22033 rush          denied&lived  34% enemyGot  38% died  63% cleared  38% timeout   0% 11.8s taken 163 kills 3.03 verdicts {}
+shoal    seed0 22001 kite          denied&lived  16% enemyGot  84% died   0% cleared  88% timeout  13% 36.6s taken 49 kills 3.88 verdicts {}
+bastion  seed0 22033 rush          denied&lived  47% enemyGot  53% died   0% cleared  41% timeout   0% 9.0s taken 28 kills 3.84 verdicts {"Bastion took it home":17,"The disabled ship broke apart":2}
+shoal    seed0 22001 slash         denied&lived  34% enemyGot  59% died  38% cleared  44% timeout  19% 44.0s taken 176 kills 3.19 verdicts {}
+bastion  seed0 22033 circle        denied&lived  41% enemyGot  59% died   0% cleared  25% timeout   0% 11.3s taken 6 kills 2.72 verdicts {"Bastion took it home":19,"The disabled ship broke apart":5}
+veil     seed0 22001 guardthing    denied&lived  88% enemyGot   6% died   6% cleared  84% timeout   3% 19.7s taken 92 kills 4.75 verdicts {"They have the vane":2}
+veil     seed0 22001 attackcarrier denied&lived  56% enemyGot  38% died   6% cleared  56% timeout   0% 12.2s taken 108 kills 4.13 verdicts {"They have the vane":12}
+bastion  seed0 22033 slash         denied&lived  34% enemyGot  66% died   0% cleared  25% timeout   9% 20.0s taken 48 kills 2.97 verdicts {"Bastion took it home":21}
+veil     seed0 22001 guardshoot    denied&lived  78% enemyGot   6% died  16% cleared  78% timeout   0% 18.5s taken 115 kills 4.47 verdicts {"They have the vane":2}
+shoal    seed0 22033 attackcarrier denied&lived  78% enemyGot   0% died  22% cleared  78% timeout   0% 11.6s taken 133 kills 3.59 verdicts {}
+shoal    seed0 22033 circle        denied&lived  25% enemyGot  38% died  66% cleared  34% timeout   0% 17.5s taken 166 kills 2.31 verdicts {}
+veil     seed0 22001 kite49        denied&lived  16% enemyGot  84% died   0% cleared  16% timeout   0% 12.8s taken 25 kills 3.25 verdicts {"They have the vane":27}
+bastion  seed0 22033 kite          denied&lived  44% enemyGot  56% died   0% cleared  16% timeout   3% 12.0s taken 1 kills 2.28 verdicts {"The disabled ship broke apart":8,"Bastion took it home":18}
+shoal    seed0 22033 guardthing    denied&lived  19% enemyGot  28% died  69% cleared  31% timeout   0% 12.1s taken 158 kills 1.97 verdicts {}
+bastion  seed0 22033 kite49        denied&lived  34% enemyGot  66% died   0% cleared  16% timeout   0% 10.2s taken 0 kills 1.75 verdicts {"The disabled ship broke apart":6,"Bastion took it home":21}
+shoal    seed0 22033 guardshoot    denied&lived  44% enemyGot  22% died  50% cleared  47% timeout   3% 15.1s taken 149 kills 2.94 verdicts {}
+bastion  seed0 22033 attackcarrier denied&lived  41% enemyGot  59% died   0% cleared   0% timeout  41% 41.0s taken 26 kills 3.31 verdicts {"Bastion took it home":19}
+bastion  seed0 22033 guardshoot    denied&lived  47% enemyGot  53% died   0% cleared   0% timeout  47% 46.4s taken 55 kills 3.47 verdicts {"Bastion took it home":17}
+bastion  seed0 22033 guardthing    denied&lived  69% enemyGot  31% died   0% cleared   0% timeout  66% 62.1s taken 53 kills 3.69 verdicts {"Bastion took it home":10,"The disabled ship broke apart":1}
+veil     seed0 22033 rush          denied&lived  53% enemyGot   0% died  47% cleared  53% timeout   0% 18.6s taken 167 kills 4.31 verdicts {}
+veil     seed0 22033 slash         denied&lived  72% enemyGot  25% died   3% cleared  72% timeout   0% 14.9s taken 85 kills 4.38 verdicts {"They have the vane":8}
+shoal    seed0 22065 rush          denied&lived  44% enemyGot  31% died  56% cleared  44% timeout   0% 12.1s taken 152 kills 3.25 verdicts {}
+shoal    seed0 22033 slash         denied&lived  19% enemyGot  75% died  41% cleared  38% timeout  22% 43.6s taken 188 kills 3.19 verdicts {}
+veil     seed0 22033 attackcarrier denied&lived  84% enemyGot   6% died   9% cleared  84% timeout   0% 12.7s taken 85 kills 4.59 verdicts {"They have the vane":2}
+veil     seed0 22033 circle        denied&lived  66% enemyGot  31% died   3% cleared  66% timeout   0% 13.4s taken 77 kills 4.28 verdicts {"They have the vane":10}
+veil     seed0 22033 guardthing    denied&lived  91% enemyGot   3% died   6% cleared  91% timeout   0% 15.1s taken 90 kills 4.81 verdicts {"They have the vane":1}
+shoal    seed0 22033 kite49        denied&lived   9% enemyGot  91% died   0% cleared  84% timeout  16% 46.9s taken 6 kills 3.84 verdicts {}
+veil     seed0 22033 kite          denied&lived  47% enemyGot  53% died   0% cleared  47% timeout   0% 14.6s taken 41 kills 3.84 verdicts {"They have the vane":17}
+shoal    seed0 22033 kite          denied&lived  16% enemyGot  81% died   6% cleared  81% timeout  13% 40.2s taken 48 kills 3.63 verdicts {}
+bastion  seed0 22065 rush          denied&lived  41% enemyGot  59% died   0% cleared  38% timeout   0% 8.7s taken 29 kills 3.66 verdicts {"Bastion took it home":19,"The disabled ship broke apart":1}
+bastion  seed0 22065 circle        denied&lived  25% enemyGot  75% died   0% cleared  22% timeout   0% 8.6s taken 3 kills 2.66 verdicts {"Bastion took it home":24,"The disabled ship broke apart":1}
+veil     seed0 22033 guardshoot    denied&lived  75% enemyGot  16% died   9% cleared  75% timeout   0% 16.6s taken 118 kills 4.41 verdicts {"They have the vane":5}
+veil     seed0 22033 kite49        denied&lived  25% enemyGot  75% died   0% cleared  25% timeout   0% 12.7s taken 16 kills 3.44 verdicts {"They have the vane":24}
+shoal    seed0 22065 attackcarrier denied&lived  84% enemyGot   0% died  16% cleared  84% timeout   0% 12.1s taken 124 kills 3.69 verdicts {}
+bastion  seed0 22065 kite          denied&lived  28% enemyGot  72% died   0% cleared  13% timeout   0% 8.7s taken 0 kills 2.09 verdicts {"Bastion took it home":23,"The disabled ship broke apart":5}
+bastion  seed0 22065 kite49        denied&lived  22% enemyGot  78% died   0% cleared   9% timeout   0% 8.9s taken 0 kills 1.41 verdicts {"Bastion took it home":25,"The disabled ship broke apart":4}
+bastion  seed0 22065 slash         denied&lived  31% enemyGot  69% died   0% cleared  19% timeout  13% 20.9s taken 50 kills 2.75 verdicts {"Bastion took it home":22}
+shoal    seed0 22065 circle        denied&lived  19% enemyGot  41% died  69% cleared  25% timeout   6% 17.0s taken 163 kills 2.06 verdicts {}
+bastion  seed0 22065 attackcarrier denied&lived  50% enemyGot  50% died   0% cleared   0% timeout  47% 46.0s taken 19 kills 3.38 verdicts {"Bastion took it home":16,"The disabled ship broke apart":1}
+shoal    seed0 22065 guardshoot    denied&lived  44% enemyGot  19% died  53% cleared  47% timeout   0% 12.7s taken 152 kills 2.81 verdicts {}
+shoal    seed0 22065 guardthing    denied&lived  28% enemyGot  28% died  66% cleared  34% timeout   0% 13.5s taken 154 kills 2.44 verdicts {}
+bastion  seed0 22065 guardthing    denied&lived  59% enemyGot  41% died   0% cleared   0% timeout  59% 56.6s taken 48 kills 3.66 verdicts {"Bastion took it home":13}
+shoal    seed0 22065 kite49        denied&lived   9% enemyGot  91% died   0% cleared  84% timeout  16% 38.4s taken 2 kills 3.84 verdicts {}
+bastion  seed0 22065 guardshoot    denied&lived  59% enemyGot  41% died   0% cleared   0% timeout  59% 56.6s taken 58 kills 3.66 verdicts {"Bastion took it home":13}
+shoal    seed0 22065 slash         denied&lived  13% enemyGot  78% died  38% cleared  31% timeout  31% 48.0s taken 195 kills 3.13 verdicts {}
+shoal    seed0 22097 rush          denied&lived  44% enemyGot  41% died  47% cleared  53% timeout   0% 12.5s taken 143 kills 3.47 verdicts {}
+veil     seed0 22065 rush          denied&lived  75% enemyGot   6% died  19% cleared  72% timeout   3% 18.8s taken 133 kills 4.69 verdicts {"They have the vane":2}
+veil     seed0 22065 slash         denied&lived  69% enemyGot  28% died   3% cleared  69% timeout   0% 13.4s taken 78 kills 4.31 verdicts {"They have the vane":9}
+shoal    seed0 22097 attackcarrier denied&lived  72% enemyGot   6% died  28% cleared  72% timeout   0% 11.7s taken 131 kills 3.53 verdicts {}
+veil     seed0 22065 circle        denied&lived  50% enemyGot  41% died   9% cleared  50% timeout   0% 11.9s taken 78 kills 3.88 verdicts {"They have the vane":13}
+veil     seed0 22065 attackcarrier denied&lived  81% enemyGot  13% died   6% cleared  81% timeout   0% 14.3s taken 97 kills 4.47 verdicts {"They have the vane":4}
+bastion  seed0 22097 rush          denied&lived  56% enemyGot  44% died   0% cleared  56% timeout   0% 9.6s taken 39 kills 3.97 verdicts {"Bastion took it home":14}
+veil     seed0 22065 guardthing    denied&lived  94% enemyGot   3% died   3% cleared  94% timeout   0% 16.2s taken 101 kills 4.88 verdicts {"They have the vane":1}
+bastion  seed0 22097 circle        denied&lived  50% enemyGot  50% died   0% cleared  38% timeout   0% 10.4s taken 5 kills 3.03 verdicts {"Bastion took it home":16,"The disabled ship broke apart":4}
+veil     seed0 22065 guardshoot    denied&lived  75% enemyGot  13% died  13% cleared  75% timeout   0% 17.4s taken 113 kills 4.41 verdicts {"They have the vane":4}
+shoal    seed0 22097 circle        denied&lived  22% enemyGot  34% died  63% cleared  31% timeout   6% 19.5s taken 165 kills 2.22 verdicts {}
+shoal    seed0 22097 guardthing    denied&lived  19% enemyGot  25% died  63% cleared  38% timeout   0% 13.9s taken 163 kills 2.28 verdicts {}
+shoal    seed0 22097 guardshoot    denied&lived  66% enemyGot   3% died  34% cleared  66% timeout   0% 11.9s taken 138 kills 3.19 verdicts {}
+veil     seed0 22065 kite49        denied&lived  31% enemyGot  69% died   0% cleared  28% timeout   3% 15.0s taken 11 kills 3.53 verdicts {"They have the vane":22}
+veil     seed0 22065 kite          denied&lived  31% enemyGot  69% died   0% cleared  31% timeout   0% 13.0s taken 22 kills 3.41 verdicts {"They have the vane":22}
+shoal    seed0 22065 kite          denied&lived  16% enemyGot  84% died   3% cleared  72% timeout  25% 43.9s taken 45 kills 3.63 verdicts {}
+bastion  seed0 22097 slash         denied&lived  34% enemyGot  63% died   3% cleared  19% timeout  16% 27.7s taken 63 kills 3.19 verdicts {"Bastion took it home":20}
+bastion  seed0 22097 kite          denied&lived  28% enemyGot  72% died   0% cleared   6% timeout   3% 11.2s taken 1 kills 1.97 verdicts {"The disabled ship broke apart":6,"Bastion took it home":23}
+bastion  seed0 22097 kite49        denied&lived  22% enemyGot  78% died   0% cleared  13% timeout   3% 12.9s taken 0 kills 1.81 verdicts {"Bastion took it home":25,"The disabled ship broke apart":2}
+bastion  seed0 22097 guardthing    denied&lived  59% enemyGot  38% died   3% cleared   0% timeout  59% 57.0s taken 67 kills 3.63 verdicts {"Bastion took it home":12}
+bastion  seed0 22097 attackcarrier denied&lived  59% enemyGot  41% died   0% cleared   0% timeout  59% 56.6s taken 21 kills 3.69 verdicts {"Bastion took it home":13}
+bastion  seed0 22097 guardshoot    denied&lived  69% enemyGot  31% died   0% cleared   0% timeout  56% 54.0s taken 56 kills 3.59 verdicts {"The disabled ship broke apart":4,"Bastion took it home":10}
+veil     seed0 22097 rush          denied&lived  75% enemyGot   0% died  25% cleared  75% timeout   0% 19.1s taken 143 kills 4.75 verdicts {}
+shoal    seed0 22097 slash         denied&lived  28% enemyGot  69% died  31% cleared  47% timeout  22% 43.5s taken 174 kills 3.31 verdicts {}
+veil     seed0 22097 attackcarrier denied&lived  81% enemyGot  16% died   3% cleared  81% timeout   0% 12.2s taken 86 kills 4.56 verdicts {"They have the vane":5}
+veil     seed0 22097 slash         denied&lived  66% enemyGot  31% died   3% cleared  66% timeout   0% 16.2s taken 72 kills 4.31 verdicts {"They have the vane":10}
+veil     seed0 22097 circle        denied&lived  63% enemyGot  34% died   3% cleared  63% timeout   0% 11.9s taken 78 kills 4.25 verdicts {"They have the vane":11}
+shoal    seed0 22097 kite49        denied&lived  16% enemyGot  84% died   0% cleared  94% timeout   6% 39.5s taken 6 kills 3.94 verdicts {}
+shoal    seed0 22097 kite          denied&lived  22% enemyGot  78% died   0% cleared  84% timeout  16% 40.1s taken 36 kills 3.84 verdicts {}
+veil     seed0 22097 guardthing    denied&lived  81% enemyGot  13% died   6% cleared  81% timeout   0% 17.6s taken 112 kills 4.69 verdicts {"They have the vane":4}
+veil     seed0 22097 guardshoot    denied&lived  84% enemyGot   6% died   9% cleared  84% timeout   0% 17.9s taken 106 kills 4.72 verdicts {"They have the vane":2}
+veil     seed0 22097 kite49        denied&lived  34% enemyGot  66% died   0% cleared  34% timeout   0% 11.3s taken 23 kills 3.66 verdicts {"They have the vane":21}
+veil     seed0 22097 kite          denied&lived  28% enemyGot  72% died   0% cleared  28% timeout   0% 13.6s taken 41 kills 3.50 verdicts {"They have the vane":23}

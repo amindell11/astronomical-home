@@ -42,7 +42,14 @@ export function transfer(w,snap,cfg){
       w.events.push({t:w.t,e:'shove',id:t.id,by:s.id,x,y});
     } else if(s.crew&&t.crew&&t.crew!==s.crew) {
       stats[f].strays++;
-      if(cfg.crossDamage!==false)hurt(w,t,b.dmg,s);
+      w.summary.gunCross+=b.dmg;
+      if(w.t-(stats[t.crew].lastStray??-1e3)<=2)w.summary.returnFire++;
+      stats[f].lastStray=w.t;
+      w.events.push({t:w.t,e:'crossfire',id:t.id,by:s.id,dmg:b.dmg});
+      if(cfg.crossDamage!==false&&t.alive){
+        hurt(w,t,b.dmg,s);
+        if(!t.alive)w.summary.gunDeaths++;
+      }
     }
   }
   if(next!==hits.length)throw Error('Unmatched projectile at tick '+w.tick+': '+next+' of '+hits.length+' '+JSON.stringify(hits[next]));

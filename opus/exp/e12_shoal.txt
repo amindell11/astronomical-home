@@ -1,0 +1,9 @@
+shoal seeds 501101..501140 density 0.5 gun x0.35: damage/kill, median fight, share of time news of you is over 1 s old, per minute: two wrong together / one wrong while another has you
+live/round  circle 102 29s old 0% 0.0/0.0 | ghost 82 23s old 0% 0.0/0.0 | sham 88 24s old 0% 0.0/0.0 | slip 82 30s old 0% 0.0/0.0 | blindfold 76 23s old 0% 0.0/0.0
+own/round   circle 98 28s old 3% 0.0/0.0 | ghost 89 24s old 2% 0.0/0.0 | sham 90 23s old 2% 0.0/0.0 | slip 74 29s old 9% 0.0/0.1 | blindfold 76 25s old 2% 0.0/0.0
+own/ahead   circle 104 35s old 5% 0.0/1.2 | ghost 88 28s old 4% 0.0/0.6 | sham 80 23s old 4% 0.0/0.6 | slip 63 30s old 17% 0.0/2.2 | blindfold 76 26s old 5% 0.0/0.4
+gaze/ahead  circle 107 30s old 1% 0.0/0.0 | ghost 83 26s old 1% 0.0/0.0 | sham 82 26s old 1% 0.0/0.0 | slip 76 29s old 6% 0.0/0.0 | blindfold 74 22s old 2% 0.0/0.0
+live/round  ghost over sham 0.07 [-0.07, 0.22] vs shipped 0.00 [0.00, 0.00]  slip over blindfold -0.08 [-0.24, 0.08] vs shipped 0.00 [0.00, 0.00]
+own/round   ghost over sham 0.01 [-0.12, 0.14] vs shipped -0.06 [-0.26, 0.11]  slip over blindfold 0.02 [-0.09, 0.13] vs shipped 0.10 [-0.08, 0.26]
+own/ahead   ghost over sham -0.10 [-0.22, 0.02] vs shipped -0.17 [-0.34, 0.01]  slip over blindfold 0.18 [0.06, 0.29] vs shipped 0.26 [0.07, 0.44]
+gaze/ahead  ghost over sham -0.01 [-0.14, 0.12] vs shipped -0.08 [-0.26, 0.09]  slip over blindfold -0.03 [-0.14, 0.09] vs shipped 0.06 [-0.16, 0.28]

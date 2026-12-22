@@ -1,6 +1,6 @@
 {
  "faction": "veil",
- "seeds": "20001-20001",
+ "seeds": "20001-20020",
  "team": {
   "faction": "veil",
   "rivals": 1,
@@ -8,27 +8,96 @@
  },
  "metric": "hero alive and enemy objective not achieved at cap",
  "result": {
-  "attackcarrier": {
-   "success": 1,
-   "enemyGot": 0,
-   "died": 0,
-   "cleared": 1,
+  "rush": {
+   "success": 10,
+   "enemyGot": 1,
+   "died": 9,
+   "cleared": 10,
    "timeout": 0,
-   "taken": 44,
-   "kills": 5,
-   "t": 16.1,
-   "verdicts": {}
+   "taken": 139,
+   "kills": 4.2,
+   "t": 16.6,
+   "verdicts": {
+    "They have the vane": 1
+   }
+  },
+  "circle": {
+   "success": 15,
+   "enemyGot": 5,
+   "died": 0,
+   "cleared": 15,
+   "timeout": 0,
+   "taken": 90,
+   "kills": 4.45,
+   "t": 11.2,
+   "verdicts": {
+    "They have the vane": 5
+   }
+  },
+  "slash": {
+   "success": 14,
+   "enemyGot": 5,
+   "died": 1,
+   "cleared": 14,
+   "timeout": 0,
+   "taken": 75,
+   "kills": 4.4,
+   "t": 15.4,
+   "verdicts": {
+    "They have the vane": 5
+   }
+  },
+  "kite": {
+   "success": 7,
+   "enemyGot": 12,
+   "died": 1,
+   "cleared": 7,
+   "timeout": 0,
+   "taken": 56,
+   "kills": 3.4,
+   "t": 13,
+   "verdicts": {
+    "They have the vane": 12
+   }
+  },
+  "kite49": {
+   "success": 8,
+   "enemyGot": 12,
+   "died": 0,
+   "cleared": 8,
+   "timeout": 0,
+   "taken": 10,
+   "kills": 3.55,
+   "t": 13.9,
+   "verdicts": {
+    "They have the vane": 12
+   }
+  },
+  "attackcarrier": {
+   "success": 13,
+   "enemyGot": 6,
+   "died": 1,
+   "cleared": 13,
+   "timeout": 0,
+   "taken": 107,
+   "kills": 4.3,
+   "t": 12.1,
+   "verdicts": {
+    "They have the vane": 6
+   }
   },
   "guardthing": {
-   "success": 1,
-   "enemyGot": 0,
-   "died": 0,
-   "cleared": 1,
-   "timeout": 0,
-   "taken": 60,
-   "kills": 5,
-   "t": 36.1,
-   "verdicts": {}
+   "success": 17,
+   "enemyGot": 1,
+   "died": 2,
+   "cleared": 16,
+   "timeout": 1,
+   "taken": 109,
+   "kills": 4.75,
+   "t": 23.9,
+   "verdicts": {
+    "They have the vane": 1
+   }
   }
  }
 }

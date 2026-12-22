@@ -1,0 +1,490 @@
+{
+  "seedBlock": "11801..11824",
+  "seeds": [
+    11801,
+    11802,
+    11803,
+    11804,
+    11805,
+    11806,
+    11807,
+    11808,
+    11809,
+    11810,
+    11811,
+    11812,
+    11813,
+    11814,
+    11815,
+    11816,
+    11817,
+    11818,
+    11819,
+    11820,
+    11821,
+    11822,
+    11823,
+    11824
+  ],
+  "bossSeed": 11801,
+  "out": {
+    "boss_3weld_full": {
+      "kite49": {
+        "n": 24,
+        "cleared": 0,
+        "died": 0,
+        "unfinished": 1,
+        "damage": 0,
+        "welds": 0,
+        "blocks": 121.4,
+        "haulingSeen": 0,
+        "seconds": 90,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "kite38": {
+        "n": 24,
+        "cleared": 0,
+        "died": 0,
+        "unfinished": 1,
+        "damage": 0,
+        "welds": 0,
+        "blocks": 131.8,
+        "haulingSeen": 0,
+        "seconds": 90,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "circle": {
+        "n": 24,
+        "cleared": 0,
+        "died": 0.125,
+        "unfinished": 0.875,
+        "damage": 86.6,
+        "welds": 0,
+        "blocks": 59.3,
+        "haulingSeen": 0,
+        "seconds": 81.7,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "rush": {
+        "n": 24,
+        "cleared": 0.042,
+        "died": 0.958,
+        "unfinished": 0,
+        "damage": 149.7,
+        "welds": 0,
+        "blocks": 11.8,
+        "haulingSeen": 0,
+        "seconds": 8.5,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "slash": {
+        "n": 24,
+        "cleared": 0.125,
+        "died": 0.542,
+        "unfinished": 0.333,
+        "damage": 196.5,
+        "welds": 0,
+        "blocks": 18.4,
+        "haulingSeen": 0,
+        "seconds": 55.9,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "flank_behind": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 18.3,
+        "welds": 0,
+        "blocks": 15.3,
+        "haulingSeen": 0,
+        "seconds": 16.2,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      }
+    },
+    "boss_3weld_shield": {
+      "kite49": {
+        "n": 24,
+        "cleared": 0,
+        "died": 0,
+        "unfinished": 1,
+        "damage": 0,
+        "welds": 0,
+        "blocks": 124.4,
+        "haulingSeen": 0,
+        "seconds": 90,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "kite38": {
+        "n": 24,
+        "cleared": 0,
+        "died": 0,
+        "unfinished": 1,
+        "damage": 0,
+        "welds": 0,
+        "blocks": 134.9,
+        "haulingSeen": 0,
+        "seconds": 90,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "circle": {
+        "n": 24,
+        "cleared": 0,
+        "died": 0,
+        "unfinished": 1,
+        "damage": 34,
+        "welds": 0,
+        "blocks": 69.6,
+        "haulingSeen": 0,
+        "seconds": 90,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "rush": {
+        "n": 24,
+        "cleared": 0,
+        "died": 1,
+        "unfinished": 0,
+        "damage": 161.7,
+        "welds": 0,
+        "blocks": 23.8,
+        "haulingSeen": 0,
+        "seconds": 16.6,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "slash": {
+        "n": 24,
+        "cleared": 0.292,
+        "died": 0.083,
+        "unfinished": 0.625,
+        "damage": 148.4,
+        "welds": 0,
+        "blocks": 23.3,
+        "haulingSeen": 0,
+        "seconds": 75.9,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "flank_behind": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 16.7,
+        "welds": 0,
+        "blocks": 16.1,
+        "haulingSeen": 0,
+        "seconds": 16.2,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      }
+    },
+    "boss_3weld_gun": {
+      "kite49": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 0,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 6.4,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "kite38": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 0,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 6.1,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "circle": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 5.1,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 10.1,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "rush": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 27.7,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 4.5,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "slash": {
+        "n": 24,
+        "cleared": 0.958,
+        "died": 0,
+        "unfinished": 0.042,
+        "damage": 57,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 32.7,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "flank_behind": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 11.8,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 5.6,
+        "far60": 0,
+        "maxWeldDist": [
+          0,
+          0,
+          0,
+          24
+        ]
+      }
+    },
+    "boss_unwelded_1v1": {
+      "kite49": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 5.9,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 11.7,
+        "far60": 0,
+        "maxWeldDist": [
+          24,
+          0,
+          0,
+          0
+        ]
+      },
+      "kite38": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 16.8,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 9.1,
+        "far60": 0,
+        "maxWeldDist": [
+          24,
+          0,
+          0,
+          0
+        ]
+      },
+      "circle": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 67.5,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 9.6,
+        "far60": 0,
+        "maxWeldDist": [
+          24,
+          0,
+          0,
+          0
+        ]
+      },
+      "rush": {
+        "n": 24,
+        "cleared": 0.917,
+        "died": 0.083,
+        "unfinished": 0,
+        "damage": 94.5,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 5.5,
+        "far60": 0,
+        "maxWeldDist": [
+          24,
+          0,
+          0,
+          0
+        ]
+      },
+      "slash": {
+        "n": 24,
+        "cleared": 0.917,
+        "died": 0,
+        "unfinished": 0.083,
+        "damage": 66.3,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 22.3,
+        "far60": 0,
+        "maxWeldDist": [
+          24,
+          0,
+          0,
+          0
+        ]
+      },
+      "flank_behind": {
+        "n": 24,
+        "cleared": 1,
+        "died": 0,
+        "unfinished": 0,
+        "damage": 17.3,
+        "welds": 0,
+        "blocks": 0,
+        "haulingSeen": 0,
+        "seconds": 4.1,
+        "far60": 0,
+        "maxWeldDist": [
+          24,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "org1v5": {
+    "n": 24,
+    "cleared": 0.5,
+    "died": 0,
+    "unfinished": 0.5,
+    "damage": 36.1,
+    "welds": 2.29,
+    "blocks": 45.4,
+    "haulingSeen": 1,
+    "seconds": 68.3,
+    "far60": 0.217,
+    "maxWeldDist": [
+      0,
+      12,
+      10,
+      2
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 {
  "faction": "shoal",
- "seeds": "20001-20001",
+ "seeds": "20001-20020",
  "team": {
   "faction": "shoal",
   "rivals": 1,
@@ -8,26 +8,81 @@
  },
  "metric": "hero alive and enemy objective not achieved at cap",
  "result": {
-  "attackcarrier": {
-   "success": 1,
-   "enemyGot": 0,
-   "died": 0,
-   "cleared": 1,
+  "rush": {
+   "success": 4,
+   "enemyGot": 12,
+   "died": 16,
+   "cleared": 4,
    "timeout": 0,
-   "taken": 126,
-   "kills": 4,
-   "t": 11.7,
+   "taken": 163,
+   "kills": 3.1,
+   "t": 13.4,
+   "verdicts": {}
+  },
+  "circle": {
+   "success": 4,
+   "enemyGot": 7,
+   "died": 12,
+   "cleared": 7,
+   "timeout": 1,
+   "taken": 162,
+   "kills": 2.15,
+   "t": 16.1,
+   "verdicts": {}
+  },
+  "slash": {
+   "success": 2,
+   "enemyGot": 17,
+   "died": 12,
+   "cleared": 2,
+   "timeout": 6,
+   "taken": 212,
+   "kills": 3.05,
+   "t": 48.2,
+   "verdicts": {}
+  },
+  "kite": {
+   "success": 9,
+   "enemyGot": 11,
+   "died": 0,
+   "cleared": 16,
+   "timeout": 4,
+   "taken": 37,
+   "kills": 3.8,
+   "t": 35.8,
+   "verdicts": {}
+  },
+  "kite49": {
+   "success": 1,
+   "enemyGot": 19,
+   "died": 0,
+   "cleared": 17,
+   "timeout": 3,
+   "taken": 2,
+   "kills": 3.85,
+   "t": 40.1,
+   "verdicts": {}
+  },
+  "attackcarrier": {
+   "success": 16,
+   "enemyGot": 0,
+   "died": 4,
+   "cleared": 16,
+   "timeout": 0,
+   "taken": 106,
+   "kills": 3.6,
+   "t": 10.3,
    "verdicts": {}
   },
   "guardthing": {
-   "success": 0,
-   "enemyGot": 1,
-   "died": 0,
-   "cleared": 1,
+   "success": 7,
+   "enemyGot": 7,
+   "died": 10,
+   "cleared": 10,
    "timeout": 0,
-   "taken": 148,
-   "kills": 4,
-   "t": 19.6,
+   "taken": 150,
+   "kills": 3.1,
+   "t": 15.4,
    "verdicts": {}
   }
  }

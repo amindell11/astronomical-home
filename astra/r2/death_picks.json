@@ -1,0 +1,37 @@
+{
+  "links": {
+    "bastion": "brush",
+    "shoal": "kill",
+    "veil": "farFirst",
+    "fixed": "kill"
+  },
+  "stick": {
+    "bastion": "brush",
+    "shoal": "kill",
+    "veil": "farFirst",
+    "fixed": "repeat"
+  },
+  "drift": {
+    "bastion": "brush",
+    "shoal": "kill",
+    "veil": "farFirst",
+    "fixed": "cut"
+  },
+  "vanish": {
+    "bastion": "shove",
+    "shoal": "lean",
+    "veil": "farFirst",
+    "fixed": "cut"
+  },
+  "union": [
+    "brush",
+    "kill",
+    "farFirst",
+    "repeat",
+    "cut",
+    "shove",
+    "lean",
+    "tail",
+    "hunt49"
+  ]
+}

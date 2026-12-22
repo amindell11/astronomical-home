@@ -3,6 +3,7 @@ import {scatter,installGoal} from '../dipole.mjs';
 import {resolve,install} from '../collar.mjs';
 import {attach,minds} from './agents.mjs';
 import {repel} from './field.mjs';
+import {retire} from './wreck.mjs';
 import {before,transfer} from './pulse.mjs';
 
 export const factions=['bastion','shoal','veil'];
@@ -18,12 +19,25 @@ export function setup(w,cfg){
   const mixed=cfg.crew==='both';
   const h=w.hero;
   scatter(w,{bot:'test',x:cfg.x??(mixed?0:28),y:cfg.y??(mixed?-29:-25)});
+  const c=w.cargo;
   w.recovery=installGoal(w,-50);
   if(w.home.x!==50||w.recovery.x!==-50)throw Error('Receiver layout changed');
   w.goals={bastion:w.home,shoal:mixed?w.recovery:w.home,veil:w.home};
   if(mixed)w.recovery={x:0,y:50,r:5};
-  const c=w.cargo;
-  if(cfg.outer){
+  if(mixed&&cfg.clusters) {
+    const random=rng(w.seed*5981+503),placed=[h,c];
+    for(const s of foes(w))if(s!==c){
+      const side=s.crew==='bastion'?-1:1;
+      let tries=0;
+      do{
+        const a=(random()-.5)*(tries>30?2:1.25),r=17+6*random();
+        s.x=side*r*Math.cos(a);s.y=r*Math.sin(a);s.yaw=headingOf(-s.x,-s.y);
+        if(++tries>200)throw Error('Mixed setup overlap');
+      }while(placed.some(o=>dist(o,s)<o.d.radius+s.d.radius+.5)||rocksNear(w,s,s.d.radius+.5).length);
+      placed.push(s);
+    }
+  }
+  if(cfg.outer&&!cfg.clusters){
     const rand=rng(w.seed*7919+91),rows=foes(w).filter(s=>s!==c),occupants=[h,c];
     const offset=rand()*Math.PI*2;
     for(let i=0;i<rows.length;i++){
@@ -50,7 +64,8 @@ export function setup(w,cfg){
     s.crew=mixed?((s.id%2===0)!==!!cfg.swap?'bastion':'shoal'):cfg.crew;
     if(s.crew==='shoal'&&cfg.preTie!==false&&clearLine(w,s,c))attach(w,s,cfg);
   }
-  w.summary={cross:0,crossHits:0,heroShots:0,rockHits:0,snaps:0,breaks:0,expired:0,contactDamage:0,firstCross:null,peakTension:0,earlyBreaks:0,lastBreak:null};
+  w.wrecks=[];
+  w.summary={gunDeaths:0,foreignKills:0,gunCross:0,returnFire:0,wreckContacts:0,latched:0,inherit:0,loaded:0,cross:0,crossHits:0,heroShots:0,rockHits:0,snaps:0,breaks:0,expired:0,contactDamage:0,firstCross:null,peakTension:0,earlyBreaks:0,lastBreak:null};
   w.intent=minds(cfg);
 }
 
@@ -62,7 +77,7 @@ export function create(cfg){
 export function plan(w,cfg){
   const crew=foes(w).filter(s=>s!==w.cargo);
   w.intent.act(w,crew);
-  if(cfg.field&&!cfg.noField)repel(w,crew,cfg);
+  if(cfg.field&&!cfg.noField)repel(w,w.wrecks.length?[...crew,...w.wrecks]:crew,cfg);
   return {...before(w),ropes:w.tethers.slice(),vx:w.cargo.vx,vy:w.cargo.vy};
 }
 export function settle(w,snap,cfg){
@@ -70,11 +85,12 @@ export function settle(w,snap,cfg){
   transfer(w,snap,cfg);
   const touches=cfg.shape?resolve(w,cfg):new Set(w.ships.filter(s=>s!==c&&s.alive&&dist(s,c)<s.d.radius+c.d.radius+.005).map(s=>s.id));
   for(const id of touches){
-    const a=w.ships[id],z=w.metrics[a.crew??'blue'];
-    z.contacts++;
+    const a=w.ships[id];
+    if(a.origin)w.summary.wreckContacts++;
+    else w.metrics[a.crew??'blue'].contacts++;
   }
   for(const a of snap.ropes) {
-    const z=w.metrics[a.a.crew??'blue'];
+    const z=w.metrics[a.a.crew??a.a.origin??'blue'];
     if(w.tethers.includes(a)){
       z.ropeX-=a.a.pullX*a.a.d.mass*DT;z.ropeY-=a.a.pullY*a.a.d.mass*DT;
       if(a.pull>0)z.active++;
@@ -90,6 +106,7 @@ export function settle(w,snap,cfg){
   }
   for(let i=snap.events;i<w.events.length;i++){
     const e=w.events[i];
+    if(e.e==='kill'&&w.ships[e.id]?.crew&&w.ships[e.by]?.crew&&w.ships[e.id].crew!==w.ships[e.by].crew)w.summary.foreignKills++;
     if(e.e!=='hit')continue;
     const s=w.ships[e.id],b=w.ships[e.by];
     if(e.by===-1){w.summary.rockHits++;continue;}
@@ -100,9 +117,10 @@ export function settle(w,snap,cfg){
       w.summary.firstCross??=e.t;
     }
   }
+  if(cfg.death&&cfg.death!=='vanish')retire(w,cfg,snap);
   if(!c.alive)return 'wreck';
   if(!w.hero.alive)return 'death';
-  if(dist(w.recovery,c)<=w.recovery.r)return 'blue';
+  if(w.factions.length===1&&dist(w.recovery,c)<=w.recovery.r)return 'blue';
   for(const f of w.factions)if(dist(w.goals[f],c)<=w.goals[f].r)return f;
   return null;
 }

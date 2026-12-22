@@ -55,7 +55,8 @@ export function minds(cfg){
     c.seen.length=0;
     for(const s of crew){
       trimSample(w,s);
-      gunner(w,s,{hold:cfg.dry});
+      const view=cfg.friendlyOnly?{...w,ships:w.ships.filter(o=>!o.crew||o.crew===s.crew)}:w;
+      gunner(view,s,{hold:cfg.dry});
       let m=mem.get(s.id);
       if(!m)mem.set(s.id,m={});
       if(dist(c,s)<70&&(!m.fix||(s.id+w.tick)%5===0))m.fix={x:c.x,y:c.y,vx:c.vx,vy:c.vy,t:w.t,d:c.d};

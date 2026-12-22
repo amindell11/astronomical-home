@@ -5,7 +5,7 @@ export function repel(w,crew,cfg){
   const b=w.cargo;
   const forces=[];
   for(const s of crew){
-    if(s.crew!=='veil')continue;
+    if(s.crew!=='veil'&&!s.magnetic)continue;
     const r=dist(s,b),gap=cfg.field-r;
     if(gap<=0||!clearLine(w,s,b))continue;
     const x=(s.x-b.x)/r,y=(s.y-b.y)/r;
