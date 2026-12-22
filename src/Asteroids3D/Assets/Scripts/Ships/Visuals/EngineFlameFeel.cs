@@ -29,7 +29,7 @@ namespace Ships.Visuals
         [SerializeField, Range(0f, 1f)] private float pilotLength = 0.2f;
 
         [Header("Posture")]
-        [Tooltip("Minimum plume length during Pressing and Last Stand, as a fraction of full length from 0 to 1. Raise it to keep the cue larger while coasting or strafing.")]
+        [Tooltip("Minimum plume length during Pressing, Committing and Last Stand, as a fraction of full length from 0 to 1. Raise it to keep the cue larger while coasting or strafing.")]
         [SerializeField, Range(0f, 1f)] private float attackingMinimumLength = 0.7f;
 
         [Tooltip("Pressing plume length as a multiple of the normal length at the same thrust. Use 1 for normal length. Higher values make the plume longer.")]
@@ -37,6 +37,18 @@ namespace Ships.Visuals
 
         [Tooltip("How far the Pressing plume shifts from the livery colour to white. 0 keeps the livery colour and 1 reaches white.")]
         [SerializeField, Range(0f, 1f)] private float pressingWhiteMix = 0.6f;
+
+        [Tooltip("Committing plume length as a multiple of the normal length at the same thrust. Use 1 for normal length. Higher values make the plume longer.")]
+        [SerializeField, Min(1f)] private float committingLengthScale = 2.2f;
+
+        [Tooltip("How far the Committing plume shifts from the livery colour to white. 0 keeps the livery colour and 1 reaches white.")]
+        [SerializeField, Range(0f, 1f)] private float committingWhiteMix = 0.85f;
+
+        [Tooltip("Spent plume length as a fraction of the normal length at the same thrust. 0 hides it and 1 keeps the normal length. Raise it for a longer plume.")]
+        [SerializeField, Range(0f, 1f)] private float spentLengthScale = 0.3f;
+
+        [Tooltip("Spent plume brightness as a fraction of the livery colour's. 0 leaves only the pale core lit and 1 keeps full brightness. Raise it for a brighter plume.")]
+        [SerializeField, Range(0f, 1f)] private float spentBrightness = 0.35f;
 
         [Tooltip("Last Stand plume length as a multiple of the normal length at the same thrust. Use 1 for normal length. Higher values make the plume longer.")]
         [SerializeField, Min(1f)] private float lastStandLengthScale = 1.8f;
@@ -62,7 +74,7 @@ namespace Ships.Visuals
         [Tooltip("Withdrawing plume brightness as a fraction of the livery colour's. 0 leaves only the pale core lit and 1 keeps full brightness. Raise it for a brighter plume.")]
         [SerializeField, Range(0f, 1f)] private float withdrawingBrightness = 0.45f;
 
-        [Tooltip("Peak length of the flare on entering Pressing or Last Stand, as a multiple of full thrust length. 1 is full length. Higher values make the entry flare longer.")]
+        [Tooltip("Peak length of the flare on entering Pressing, Committing or Last Stand, as a multiple of full thrust length. 1 is full length. Higher values make the entry flare longer.")]
         [SerializeField, Min(1f)] private float entryFlareLength = 2.4f;
 
         [Tooltip("Seconds for the entry flare to ease back to the posture's plume. 0 skips the flare. Higher values make it linger.")]
@@ -87,6 +99,9 @@ namespace Ships.Visuals
             Posture.Steady => new(1f),
             Posture.Pressing => new(pressingLengthScale, attackingMinimumLength,
                 tint: Color.white, tintMix: pressingWhiteMix, flares: true),
+            Posture.Committing => new(committingLengthScale, attackingMinimumLength,
+                tint: Color.white, tintMix: committingWhiteMix, flares: true),
+            Posture.Spent => new(spentLengthScale, brightness: spentBrightness),
             Posture.LastStand => new(lastStandLengthScale, attackingMinimumLength,
                 tint: lastStandTint, tintMix: lastStandTintMix, brightness: lastStandPulsePeak,
                 pulseFloor: lastStandPulseFloor, pulseHz: lastStandPulseHz, flares: true),

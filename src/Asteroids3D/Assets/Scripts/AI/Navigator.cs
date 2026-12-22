@@ -295,7 +295,8 @@ namespace AI
 
             if (objective.hasPlanarVelocity) SetVelocityReference(objective.planarVelocity);
             sentence = objective.sentence;
-            if (!sentence.AnyArmed) return;
+            // A held course keeps the anchor for gunnery only.
+            if (!sentence.AnyArmed || objective.HoldsCourse) return;
 
             enemyPos = anchor.pos;
             enemyVel = anchor.vel;

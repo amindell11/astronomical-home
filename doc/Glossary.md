@@ -1197,6 +1197,7 @@ Format: **term** — definition. *(authority)*
   so committed runners clear jump distance. Elites never withdraw or jump out. *(TacticalStance, StanceRules, SquadMod)*
 - **posture**. What a flight lets others read of its intent, shown on the ship. Not the *tactical stance*, which is
   how the pilot fights: several stances may share a posture, and the player's ship is always `Steady`. *(Posture)*
+- **circle cut**. A squad pilot's answer to a target that keeps turning. The pilot picks its line before the wind-up and keeps it through the dash, so the target can turn away and punish the recovery. *(`CircleCut`, `CircleRead`)*
 - **squad** — continuous coordination on a faction's MPC settings (`MpcSettings` squad weights, `Cost.Squad`).
   Each ship solves its own plan from mates' predicted trajectories lagged one tick. Bastion curls a ring across
   the target's escape, Shoal orbits and matches neighbors' velocity, and Veil stays off the nose and near rock

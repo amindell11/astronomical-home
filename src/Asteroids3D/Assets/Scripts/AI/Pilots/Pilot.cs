@@ -17,7 +17,7 @@ namespace AI.Pilots
     /// an authored pilot follows its temper and can track the target from its context.
     /// On losing a target, it searches or roams around the last live position until recall.
     /// With the squad ring enabled, <see cref="FightOutlook"/> and <see cref="StanceRules"/> govern the fight.
-    /// <see cref="SquadMod"/> scales the engagement ring and its costs; withdrawal and jump-out use repulsion.
+    /// Squad pilots hold a fixed course through a circle cut until they recover or the stance breaks.
     /// Without the ring, <see cref="TacticRules"/> and <see cref="WoundedRules"/> choose the flight law.
     /// Missile evasion and border steering wrap both paths, except that jump-out may cross the border.
     /// An owner's route (<see cref="SteerTo"/>) overrides every job.</summary>
@@ -93,10 +93,14 @@ namespace AI.Pilots
 
         private StanceMemory stanceMemory;
         private bool stanceInitialized;
+        private readonly CircleRead circleRead = new();
+        private readonly CircleCut circleCut = new();
 
         internal FightOutlook LastOutlook { get; private set; }
         internal StanceMemory StanceState => stanceMemory;
         internal bool UsesOutlookTactics => UsesSquadDmpc && tactics;
+        internal bool CuttingCircle => circleCut.Active;
+        public override Posture? CommittedPosture => circleCut.CommittedPosture;
 
         private bool roaming;
         private bool sawHiding;
@@ -128,6 +132,12 @@ namespace AI.Pilots
 
         public void SteerTo(Vector2 planePoint, float speed)
         {
+            if (circleCut.Active)
+            {
+                circleCut.Cancel();
+                cachedDecision = null;
+            }
+            circleRead.Reset();
             steerPoint = planePoint;
             steerSpeed = speed;
         }
@@ -156,6 +166,7 @@ namespace AI.Pilots
 
         private void ResetFight()
         {
+            circleCut.Reset();
             stanceMemory = default;
             stanceInitialized = false;
             LastOutlook = default;
@@ -173,6 +184,7 @@ namespace AI.Pilots
             var keepsWound = wounded && tactics && WoundedRules.NeverEnds(tactics);
             respondingTick = keepsWound && respondingTick.HasValue ? respondingTick - tickCounter : null;
             wounded = keepsWound;
+            circleRead.Reset();
             tickCounter = 0;
             cachedDecision = null;
             rng = new System.Random(jukeSeed);
@@ -217,22 +229,37 @@ namespace AI.Pilots
                 ResetFlight();
             }
 
-            if (liveTargeting && !IsGone(target)) wreck = target.Kinematics.pos;
+            var targetGone = IsGone(target);
+            if (!targetGone)
+            {
+                var motion = target.Kinematics;
+                if (liveTargeting) wreck = motion.pos;
+                if (UsesOutlookTactics && tactics.cutsCircles)
+                    circleRead.Observe(motion.pos, motion.vel, Time.fixedDeltaTime);
+            }
+
+            if (targetGone && circleCut.Active)
+            {
+                if (cachedDecision == null || tickCounter % RecomputeIntervalTicks == 0)
+                    cachedDecision = ContinueCircleCut(ctx.Self, Time.fixedTimeAsDouble);
+                tickCounter++;
+                if (cachedDecision.HasValue) return cachedDecision;
+            }
 
             // A jump-out must survive losing its target.
-            if (IsGone(target) && (UsesSquadDmpc ? CurrentStance == TacticalStance.JumpOut : LeavesWithoutLeader())
+            if (targetGone && (UsesSquadDmpc ? CurrentStance == TacticalStance.JumpOut : LeavesWithoutLeader())
                 && wreck.HasValue)
                 return Leave(ctx.Self, wreck.Value);
 
             // Null hands a concealed target to the last-seen search until the search gives up.
-            if (archetype != OpponentArchetype.Dummy && IsGone(target))
+            if (archetype != OpponentArchetype.Dummy && targetGone)
             {
                 var shown = sawHiding && Shows(ctx.Senses.Lost);
                 sawHiding = IsConcealed(ctx.Senses.Lost);
                 return liveTargeting && (SearchSpent || Search is not { Active: true }) ? Roam(ctx, shown) : null;
             }
 
-            if (tickCounter % RecomputeIntervalTicks == 0)
+            if (cachedDecision == null || tickCounter % RecomputeIntervalTicks == 0)
                 cachedDecision = BuildDecision(ctx);
             tickCounter++;
             return cachedDecision;
@@ -401,6 +428,8 @@ namespace AI.Pilots
             stanceMemory = StanceRules.Next(in stanceMemory, in outlook, tactics, dt);
             var stance = stanceMemory.stance;
             var breaksOff = stance is TacticalStance.Withdraw or TacticalStance.JumpOut;
+            var canCut = stance is TacticalStance.Engage or TacticalStance.Press;
+            if (!canCut) circleCut.Cancel();
             var runsMine = situation.laysMines && !situation.targetStalled && (situation.mineReady || situation.mineLive);
             CurrentTactic = breaksOff ? Tactic.BreakOff
                 : stance == TacticalStance.LastStand ? Tactic.Charge
@@ -408,6 +437,12 @@ namespace AI.Pilots
                 : Tactic.AttackRun;
             SetStance(stance);
 
+            if (canCut)
+            {
+                var now = Time.fixedTimeAsDouble;
+                if (!circleCut.Active) TryStartCircleCut(ctx, self.pos, now);
+                if (circleCut.Active && ContinueCircleCut(ctx.Self, now) is { } cut) return cut;
+            }
             var nav = NavObjective.Anchored(target.Id).Squad(stance switch
             {
                 TacticalStance.Press => SquadMod.Press,
@@ -422,6 +457,63 @@ namespace AI.Pilots
                         && Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond)
                 : new BrainDecision(nav.Facing(0f, FreeNose(ctx) ? 0f : 1f), engagePrimary: true, engageSecondary: true);
             return Reflexes(ctx.Self, flown, keepBorder: stance != TacticalStance.JumpOut);
+        }
+
+        private BrainDecision? ContinueCircleCut(IShipStatus self, double now)
+        {
+            circleCut.Advance(self.Kinematics, tactics, now);
+            return circleCut.Active ? Reflexes(self, circleCut.Fly(), keepBorder: true) : null;
+        }
+
+        private bool CanStartCircleCut(AIContext ctx, double now)
+        {
+            if (!UsesOutlookTactics || !tactics.cutsCircles || Steered || archetype == OpponentArchetype.Dummy
+                || !circleRead.HasCircle || circleRead.HeldDegrees < tactics.cutAfterDegrees
+                || CurrentStance is not (TacticalStance.Engage or TacticalStance.Press)
+                || ctx.Self is LimpingShip { Limping: true } || circleCut.BlocksStart(now, tactics.cutCooldown))
+                return false;
+            // A cloaked ship shows no wind-up, and a ram is already committed.
+            var me = Situation.Myself(ctx);
+            return !me.Lock.IsConcealed && !(me.Keystone && me.Keystone.SeeksContact);
+        }
+
+        private void TryStartCircleCut(AIContext ctx, Vector2 from, double now)
+        {
+            var maxSpeed = ctx.Self.Dynamics.maxSpeed;
+            if (!CanStartCircleCut(ctx, now)
+                || !CircleCut.TryPickPoint(circleRead, from, maxSpeed, tactics, out var point))
+                return;
+
+            if (ctx.Scout.ShipScan is { } scan)
+            {
+                var registry = ctx.Scout.Registry;
+                var self = ctx.Self.Id;
+                var sightSq = ctx.Scout.sightRange * ctx.Scout.sightRange;
+                var distanceSq = (point - from).sqrMagnitude;
+                for (var i = 0; i < scan.count; i++)
+                {
+                    var id = scan.shipIds[i];
+                    if (id == self || !registry.IsFriendly(self, id)
+                        || !registry.TryGetShip(id, out var ally) || IsGone(ally)
+                        || (ally.Kinematics.pos - from).sqrMagnitude > sightSq)
+                        continue;
+                    var flight = ally.Flight as AIFlight;
+                    var mate = flight ? flight.Brain as Pilot : null;
+                    if (!mate) continue;
+
+                    if (mate.circleCut.BlocksStart(now, tactics.cutCooldown)) return;
+
+                    var allyPos = ally.Kinematics.pos;
+                    var allyDistanceSq = (point - allyPos).sqrMagnitude;
+                    if ((allyDistanceSq < distanceSq || allyDistanceSq == distanceSq && id.Value < self.Value)
+                        && flight.isActiveAndEnabled && mate.isActiveAndEnabled && mate.target == target
+                        && mate.CanStartCircleCut(flight.context, now)
+                        && CircleCut.TryPickPoint(mate.circleRead, allyPos, ally.Dynamics.maxSpeed, mate.tactics, out _))
+                        return;
+                }
+            }
+
+            circleCut.Start(target.Id, from, point, maxSpeed, now);
         }
 
         private int NextJuke()
@@ -451,7 +543,8 @@ namespace AI.Pilots
 
             var evade = urgency > 0f && urgency >= EvadeKeystoneUrgency
                 && Vector2.Angle(self.Forward, escapeHeading) <= EvadeKeystoneAlignment;
-            return new BrainDecision(nav, job.engagePrimary, job.engageSecondary, evade ? KeystoneUse.Press : job.keystone, job.jump,
+            return new BrainDecision(nav, job.engagePrimary, job.engageSecondary,
+                evade && !nav.HoldsCourse ? KeystoneUse.Press : job.keystone, job.jump,
                 job.recall);
         }
 

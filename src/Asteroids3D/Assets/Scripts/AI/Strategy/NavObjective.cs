@@ -46,6 +46,7 @@ namespace AI.Strategy
 
         /// <summary>A zero reference is a commanded stop and an armed weight-0 slot is a live "nothing matters", so the armed channels — not their values — decide idleness.</summary>
         internal bool IsIdle => !hasPlanarVelocity && !sentence.AnyArmed;
+        internal bool HoldsCourse => sentence.squadMod.holdsCourse != 0;
 
         internal NavObjective WithAimScale(float scale)
         {

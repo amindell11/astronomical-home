@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using AI;
 using AI.Pilots;
 using AI.Tactics;
@@ -9,8 +11,12 @@ using Ships.Command;
 using Ships.Visuals;
 using Substrate;
 using Substrate.Presentation;
+using Substrate.Sectors;
+using Substrate.Sectors.Elements;
+using Substrate.Sectors.Elements.Phases;
 using Substrate.Sectors.Factions;
 using Substrate.Services;
+using Substrate.Services.Objectives;
 using Substrate.Services.Units;
 using Tests.PlayMode.Common;
 using UnityEngine;
@@ -25,10 +31,16 @@ namespace Tests.PlayMode.Tactics
         private const int AcquireSteps = 200;
         // Long enough for several of a pilot's decisions.
         private const int JudgeSteps = 40;
+        // A brisk turn the hero can hold while the pack shoots at it.
+        private const float CircleRate = 1f;
+        private const float CircleSpeed = 14f;
+        // Low enough that the fight rarely breaks the circle first.
+        private const float CutTurn = 90f;
 
         private GameObject unitsHost;
         private UnitService units;
         private Temper temper;
+        private readonly List<Temper> tempers = new();
 
         public override void SetUp()
         {
@@ -44,6 +56,8 @@ namespace Tests.PlayMode.Tactics
             if (units) units.Clear();
             if (unitsHost) Object.DestroyImmediate(unitsHost);
             if (temper) Object.DestroyImmediate(temper);
+            foreach (var copy in tempers) Object.DestroyImmediate(copy);
+            tempers.Clear();
             base.TearDown();
         }
 
@@ -282,6 +296,179 @@ namespace Tests.PlayMode.Tactics
             mate.gameObject.SetActive(false);
             yield return Fly(hero, JudgeSteps);
             Assert.That(pilot.LastOutlook.score, Is.EqualTo(alone).Within(1e-3f), "left alone, it looks as bad as before");
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ShoalWave_CutsAHeldCircleOnOneLockedCourse([Values(true, false)] bool circles)
+        {
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var director = NewShoalWave(hero, out var sector);
+            yield return Arrive(hero, director, sector);
+            var wave = director.Spawned.ToArray();
+            Assert.That(wave.Count(ship => !director.IsRival(ship.Id)), Is.EqualTo(3));
+            var recoveryShots = 0;
+            foreach (var ship in wave)
+            {
+                ship.Damage.AlwaysInvulnerable = true;
+                ship.Weapons.Fired += _ => { if (ship.Flight.Posture == Posture.Spent) recoveryShots++; };
+            }
+
+            var angle = 0f;
+            Ship cutter = null;
+            var heading = Vector2.zero;
+            var dashSeconds = 0f;
+            var reverseFrom = Vector2.zero;
+            var reversed = false;
+            var noseOnCourse = false;
+            var sawRecovery = false;
+            var secondsHunted = 0f;
+            for (var t = 0f; t < 16f; t += Time.fixedDeltaTime)
+            {
+                if (reverseFrom == Vector2.zero && dashSeconds >= 0.2f) reverseFrom = hero.Kinematics.vel;
+                var turnRate = !circles ? 0f : reverseFrom == Vector2.zero ? CircleRate : -CircleRate;
+                DriveHero(hero, ref angle, turnRate);
+                yield return new WaitForFixedUpdate();
+
+                var active = wave.Where(ship => ship.Flight.Posture is Posture.Committing or Posture.Spent).ToArray();
+                Assert.That(active.Length, Is.LessThanOrEqualTo(1), "only one ship may cut at a time");
+                if (hero.Kinematics.Speed > 8f && wave.Count(ship => ((AIFlight)ship.Flight).context.Senses.Target == hero) >= 3)
+                    secondsHunted += Time.fixedDeltaTime;
+                if (active.Length == 0)
+                {
+                    if (sawRecovery) break;
+                    continue;
+                }
+
+                Assert.That(circles, Is.True, "straight flight draws no cut");
+                var shipOnCourse = active[0];
+                var flight = (AIFlight)shipOnCourse.Flight;
+                var reference = flight.Navigator.CostVelocityReference;
+                var velocity = new Vector2(reference.x, reference.y);
+                if (!cutter)
+                {
+                    cutter = shipOnCourse;
+                    heading = velocity.normalized;
+                    Assert.That(velocity.magnitude, Is.LessThan(cutter.Dynamics.maxSpeed), "wind-up runs at a crawl");
+                }
+                Assert.That(shipOnCourse, Is.SameAs(cutter));
+                sawRecovery |= flight.Posture == Posture.Spent;
+                if (sawRecovery) continue;
+
+                Assert.That(Vector2.Angle(heading, velocity), Is.LessThan(0.1f), "the course stays fixed after wind-up starts");
+                Assert.That(flight.Navigator.costAimReference.live, Is.False, "the gunsight cannot steer the cutter");
+                if (velocity.magnitude >= cutter.Dynamics.maxSpeed * 0.99f) dashSeconds += Time.fixedDeltaTime;
+                if (reverseFrom == Vector2.zero) continue;
+                reversed |= Vector2.SignedAngle(reverseFrom, hero.Kinematics.vel) < -10f;
+                noseOnCourse = reversed && Vector2.Angle(heading, cutter.Kinematics.Forward) < 55f;
+            }
+
+            if (circles)
+            {
+                Assert.That(cutter, Is.Not.Null, "holding a circle draws a cut");
+                Assert.That(reversed && noseOnCourse, Is.True, "the cutter keeps its course after the hero reverses");
+                Assert.That(sawRecovery, Is.True, "the dash gives way to recovery");
+                Assert.That(recoveryShots, Is.Zero, "the cutter never fires while recovering");
+            }
+            else
+                Assert.That(secondsHunted, Is.GreaterThan(4f), "the wave hunted the hero in sustained straight flight");
+            yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator ACutter_FinishesItsDash_ThenSearches_WhenTheHeroHides()
+        {
+            var hero = SpawnHero();
+            hero.Damage.AlwaysInvulnerable = true;
+            var director = NewShoalWave(hero, out var sector);
+            yield return Arrive(hero, director, sector);
+            foreach (var ship in director.Spawned) ship.Damage.AlwaysInvulnerable = true;
+
+            var angle = 0f;
+            Ship cutter = null;
+            for (var t = 0f; !cutter; t += Time.fixedDeltaTime)
+            {
+                Assert.That(t, Is.LessThan(16f), "holding a circle draws a cut");
+                DriveHero(hero, ref angle, CircleRate);
+                yield return new WaitForFixedUpdate();
+                cutter = director.Spawned.FirstOrDefault(ship => ship.Flight.Posture == Posture.Committing);
+            }
+
+            hero.Lock.Conceal();
+            var pilot = Brain(cutter);
+            var recovered = false;
+            for (var t = 0f; pilot.CuttingCircle; t += Time.fixedDeltaTime)
+            {
+                Assert.That(t, Is.LessThan(8f), "the cut runs out");
+                recovered |= cutter.Flight.Posture == Posture.Spent;
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(recovered, Is.True, "hiding does not call the dash off");
+
+            for (var step = 0; step < 10; step++) yield return new WaitForFixedUpdate();
+            Assert.That(pilot.Search is { Active: true, GaveUp: false }, Is.True, "it goes looking where the hero vanished");
+            yield return sector.Teardown();
+        }
+
+        private IEnumerator Arrive(Ship hero, WaveDirector director, Sector sector)
+        {
+            var random = Random.state;
+            try
+            {
+                Random.InitState(17);
+                yield return sector.Setup();
+                yield return Until(hero, () => director.Spawned.Count == 4, 5f, "the Shoal wave arrives");
+            }
+            finally { Random.state = random; }
+
+            foreach (var ship in director.Spawned)
+            {
+                var copy = Object.Instantiate(Brain(ship).AuthoredTemper);
+                tempers.Add(copy);
+                copy.cutsCircles = true;
+                copy.cutAfterDegrees = CutTurn;
+                copy.cutWindup = 0.6f;
+                copy.cutRecover = 1.5f;
+                Brain(ship).ReplaceTemper(copy);
+            }
+        }
+
+        private static void DriveHero(Ship hero, ref float angle, float turnRate)
+        {
+            var motion = hero.Kinematics;
+            var dynamics = hero.Dynamics;
+            var velocity = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * CircleSpeed;
+            var force = (Vector2.Perpendicular(velocity) * turnRate
+                + (velocity - motion.vel) * 3.5f + motion.vel * dynamics.linearDrag) * dynamics.mass;
+            var forward = Vector2.Dot(force, motion.Forward);
+            hero.Movement.Drive(new FlightInput
+            {
+                thrust = Mathf.Clamp(forward / (forward >= 0f ? dynamics.forwardAcc : dynamics.reverseAcc), -1f, 1f),
+                strafe = Mathf.Clamp(Vector2.Dot(force, -Vector2.Perpendicular(motion.Forward)) / dynamics.maxStrafeAcc, -1f, 1f),
+                fullLateralThrust = true,
+            });
+            angle += turnRate * Time.fixedDeltaTime;
+        }
+
+        private WaveDirector NewShoalWave(Ship hero, out Sector sector)
+        {
+            var host = new GameObject("Circle Cut Sector");
+            host.transform.SetParent(unitsHost.transform, false);
+            sector = host.AddComponent<Sector>();
+            var director = host.AddComponent<WaveDirector>();
+            var objectives = host.AddComponent<ObjectiveService>();
+            var faction = LoadFaction("Shoal");
+            var sectorFaction = host.AddComponent<SectorFaction>();
+            sectorFaction.Bind(faction);
+            director.Configure(new[] { new SectorPhase
+            {
+                seconds = 100f, waveEvery = 100f, sendsWaves = true, fewestMinions = 3, mostMinions = 3,
+            } }, spawnRadius: 30f, faction: sectorFaction);
+            sector.SetManifest(null, new SectorSpawner[] { director }, new SectorModule[] { sectorFaction });
+            sector.Initialize(units, objectives, false, default, hero, TestAssets.ScratchDealt(faction, sector));
+            return director;
         }
 
         private static IEnumerator Fly(Ship hero, int steps)

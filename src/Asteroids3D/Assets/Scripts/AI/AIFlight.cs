@@ -54,6 +54,7 @@ namespace AI
         // The keystone lane, latched beside the triggers.
         private KeystoneUse keystoneUse;
         private bool hasEngaged;
+        private bool holdsCourse;
         private float engagedFor;
         private EnemyTarget anchorTarget;
 
@@ -71,14 +72,15 @@ namespace AI
         public Brain Brain { get; private set; }
         internal bool ShootingFree { get; private set; }
 
-        public override Posture Posture => (Brain ? Brain.CurrentStance : TacticalStance.Engage) switch
+        public override Posture Posture => (Brain ? Brain.CommittedPosture : null)
+            ?? ((Brain ? Brain.CurrentStance : TacticalStance.Engage) switch
         {
             TacticalStance.Engage => Posture.Steady,
             TacticalStance.Press => Posture.Pressing,
             TacticalStance.LastStand => Posture.LastStand,
             TacticalStance.Withdraw or TacticalStance.JumpOut => Posture.Withdrawing,
             var stance => throw new ArgumentOutOfRangeException(nameof(stance), stance, "No posture for this tactical stance."),
-        };
+        });
 
         protected virtual void Awake()
         {
@@ -185,6 +187,7 @@ namespace AI
             if (Gunner) Gunner.ResetState();
             engagePrimary = false;
             engageSecondary = false;
+            holdsCourse = false;
             keystoneUse = KeystoneUse.Hold;
             jumpRequested = false;
             hasEngaged = false;
@@ -215,14 +218,14 @@ namespace AI
 
             var canUseKeystone = !suppressKeystone && !held && limpingShip.CanKeystone;
             ShootingFree = PinningRock(out var rock);
-            var pack = ActuatorPackBuilder.Build(control.Weapons, keystone, limpingHull.Dynamics, anchored.HasValue,
+            var pack = ActuatorPackBuilder.Build(control.Weapons, keystone, limpingHull.Dynamics, anchored.HasValue && !holdsCourse,
                 engagePrimary && !ShootingFree, engageSecondary && !ShootingFree, keystoneUse, canUseKeystone,
                 anchorTarget.dynamics.shipRadius, anchorTarget.dynamics.mass, Gunner ? Gunner.FireConfidence : 1f,
                 out var baseDynamics);
 
             // A ram flies the navigator's heading; the aim servo would yaw the dash off the sight.
             var aimRef = ShootingFree ? Gunner.AimReferenceAt(rock.pos, rock.vel)
-                : keystone && keystone.FliesNavigatorHeading || !Gunner
+                : holdsCourse || keystone && keystone.FliesNavigatorHeading || !Gunner
                     ? AimReference.None
                     : Gunner.PrimaryAimReference();
             var command = Navigator.ComputeCommand(in aimRef, in pack, anchored ?? ShipId.Invalid, baseDynamics,
@@ -244,13 +247,13 @@ namespace AI
             }
             var firePrimary = engagePrimary && (!mpcOwnsActuators || pack.primary.active == 0 || navResult.engagePrimary != 0);
             var fireSecondary = engageSecondary && (!mpcOwnsActuators || pack.secondary.active == 0 || navResult.engageSecondary != 0);
-            if (Gunner) Gunner.Fire(firePrimary, fireSecondary);
+            if (Gunner) Gunner.Fire(firePrimary, fireSecondary, cutOff: holdsCourse && !engagePrimary && !engageSecondary);
         }
 
         private bool PinningRock(out (Vector2 pos, Vector2 vel, Transform body) rock)
         {
             rock = default;
-            if (!Gunner || !control.Weapons.Mount(WeaponSlot.Primary)) return false;
+            if (holdsCourse || !Gunner || !control.Weapons.Mount(WeaponSlot.Primary)) return false;
             var self = control.Ship.Id;
             var tethers = control.Ship.LiveTethers;
             for (var i = 0; i < tethers.Count; i++)
@@ -269,6 +272,7 @@ namespace AI
         /// <summary>Opens one decision and hands each lane to its own consumer; nothing consumes the decision whole. The anchor resolves once here, so the nav and fire lanes cannot aim at different moments of the same tick, and a held decision re-resolves fresh each tick (extrapolation only ever bridges one tick).</summary>
         private void Route(BrainDecision? decision)
         {
+            holdsCourse = decision is { nav: { HoldsCourse: true } };
             var concealed = false;
             if (decision.HasValue && decision.Value.nav.lastSeen)
             {
@@ -276,7 +280,11 @@ namespace AI
                 return;
             }
 
-            if (!decision.HasValue || !TryResolveAnchor(decision.Value.nav, out var anchor, out var anchorShip, out concealed))
+            var anchor = default(EnemyTarget);
+            Ship anchorShip = null;
+            var anchorResolved = decision.HasValue
+                && TryResolveAnchor(decision.Value.nav, out anchor, out anchorShip, out concealed);
+            if (!anchorResolved && !holdsCourse)
             {
                 Navigator.ResetNavigation();
                 // No decision: the gunner keeps its last aim, unless the target concealed itself.
@@ -293,10 +301,12 @@ namespace AI
                 context.Senses.Recall();
             var nav = decided.nav;
             Navigator.ApplyObjective(nav, anchor);
-            engagePrimary = decided.engagePrimary;
-            engageSecondary = decided.engageSecondary;
+            engagePrimary = anchorResolved && decided.engagePrimary;
+            engageSecondary = anchorResolved && decided.engageSecondary;
             keystoneUse = decided.keystone;
-            context.BindAnchor(nav.TryGetAnchorId(out var bound) ? bound : null, anchorShip, anchor.kinematics);
+            // A search after the cut needs the anchor that hid.
+            if (!concealed)
+                context.BindAnchor(anchorResolved && nav.TryGetAnchorId(out var bound) ? bound : null, anchorShip, anchor.kinematics);
             anchorTarget = anchor;
             if (decided.jump && !jumpRequested)
             {
@@ -305,7 +315,7 @@ namespace AI
             }
 
             if (!Gunner) return;
-            if (nav.hasAnchor) Gunner.Aim(anchor);
+            if (anchorResolved && nav.hasAnchor) Gunner.Aim(anchor);
             else Gunner.HoldFire();
         }
 
