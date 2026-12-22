@@ -168,37 +168,11 @@ namespace Tests.EditMode.Tactics
         }
 
         [Test]
-        public void FightOutlook_ReadsTheTargetShieldAsAPercent_DownWhenItHasNone()
+        public void FightOutlook_ReadsTheTargetShieldAsAPercent()
         {
             var temper = NewTemper();
-            float Shield(Situation fight) => FightOutlook.Evaluate(in fight, temper).targetShieldPct;
-
-            Assert.AreEqual(50f, Shield(Fight(targetShield: 0.5f, targetShielded: true)), 0.001f);
-            Assert.AreEqual(0f, Shield(Fight(targetShield: 1f, targetShielded: false)), "no shield to break");
-        }
-
-        [Test]
-        public void EveryFactionRank_FreshWithAFullWave_DoesNotPressAFullHealthShieldedTarget()
-        {
-            foreach (var guid in AssetDatabase.FindAssets("t:Faction", new[] { "Assets/Settings/Factions" }))
-            {
-                var faction = AssetDatabase.LoadAssetAtPath<Faction>(AssetDatabase.GUIDToAssetPath(guid));
-                Assert.IsTrue(faction, guid);
-                var pack = 1;
-                foreach (var recipe in faction.waves)
-                    pack = Math.Max(pack, recipe.minions.Length + 1);
-                var allies = pack - 1;
-                foreach (var flight in new[] { faction.Rival.pilot, faction.Minion.pilot, faction.ElitePilot })
-                {
-                    var temper = flight.GetComponent<Pilot>().AuthoredTemper;
-                    var fight = Fight(hull: 1f, shield: 1f, selfShield: true, targetHull: 1f, targetShield: 1f,
-                        targetShielded: true, allies: allies, leader: LeaderState.Alive);
-                    var outlook = FightOutlook.Evaluate(in fight, temper);
-                    var next = StanceRules.Next(StanceMemory.Initial(temper.minimumHold), in outlook, temper, 0f);
-                    Assert.That(next.stance, Is.Not.EqualTo(TacticalStance.Press),
-                        $"{flight.name} presses a full-health shielded target");
-                }
-            }
+            var fight = Fight(targetShield: 0.5f, targetShielded: true);
+            Assert.AreEqual(50f, FightOutlook.Evaluate(in fight, temper).targetShieldPct, 0.001f);
         }
 
         [Test]

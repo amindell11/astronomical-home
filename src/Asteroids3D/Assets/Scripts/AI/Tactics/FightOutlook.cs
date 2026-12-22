@@ -45,8 +45,7 @@ namespace AI.Tactics
             var score = Mathf.Clamp(selfTerm + targetTerm + allyTerm + leaderTerm + t.outlookNerveBias, -1f, 1f);
             var criticalHull = t.criticalHullPct > 0f && s.hullPct * 100f < t.criticalHullPct
                 && (!s.hasTarget || targetVitals > 0.15f);
-            var targetShieldPct = !s.hasTarget ? 100f
-                : s.targetHasShield ? s.targetShieldPct * 100f : 0f;
+            var targetShieldPct = s.hasTarget ? s.targetShieldPct * 100f : 100f;
             return new FightOutlook(score, criticalHull, targetShieldPct);
         }
     }
