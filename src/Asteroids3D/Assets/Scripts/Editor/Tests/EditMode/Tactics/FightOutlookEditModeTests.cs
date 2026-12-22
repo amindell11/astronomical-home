@@ -137,12 +137,42 @@ namespace Tests.EditMode.Tactics
             Assert.AreEqual(TacticalStance.Engage, back.stance);
 
             temper.breakBehavior = BreakBehavior.None;
-            var pressing = Step(new StanceMemory { stance = TacticalStance.Engage, stanceSeconds = 2f }, temper, 0.8f, 0f);
+            var pressing = Step(new StanceMemory { stance = TacticalStance.Engage, stanceSeconds = 2f }, temper, 0.8f, 0f,
+                targetShieldPct: 0f);
             Assert.AreEqual(TacticalStance.Press, pressing.stance);
-            var still = Step(new StanceMemory { stance = TacticalStance.Press, stanceSeconds = 2f }, temper, 0.45f, 0f);
+            var still = Step(new StanceMemory { stance = TacticalStance.Press, stanceSeconds = 2f }, temper, 0.45f, 0f,
+                targetShieldPct: 0f);
             Assert.AreEqual(TacticalStance.Press, still.stance, "between press thresholds the press holds");
-            var dropped = Step(new StanceMemory { stance = TacticalStance.Press, stanceSeconds = 2f }, temper, 0.2f, 0f);
+            var dropped = Step(new StanceMemory { stance = TacticalStance.Press, stanceSeconds = 2f }, temper, 0.2f, 0f,
+                targetShieldPct: 0f);
             Assert.AreEqual(TacticalStance.Engage, dropped.stance);
+        }
+
+        [Test]
+        public void Press_WaitsForTheTargetShieldToDrop_AndEndsWhenItReturns()
+        {
+            var temper = NewTemper();
+            temper.breakBehavior = BreakBehavior.None;
+            var engaged = new StanceMemory { stance = TacticalStance.Engage, stanceSeconds = temper.minimumHold };
+            var pressing = new StanceMemory { stance = TacticalStance.Press, stanceSeconds = temper.minimumHold };
+            var between = (temper.pressShieldBelow + temper.pressShieldBack) / 2f;
+
+            TacticalStance After(StanceMemory memory, float shield) =>
+                Step(memory, temper, temper.pressAbove, 0f, shield).stance;
+
+            Assert.AreEqual(TacticalStance.Engage, After(engaged, 100f), "a high score alone does not start a press");
+            Assert.AreEqual(TacticalStance.Engage, After(engaged, between), "nor does a shield still partly up");
+            Assert.AreEqual(TacticalStance.Press, After(engaged, 0f), "the shield is down");
+            Assert.AreEqual(TacticalStance.Press, After(pressing, between), "a press holds while the shield starts back");
+            Assert.AreEqual(TacticalStance.Engage, After(pressing, 100f), "the shield is back, though the score stays high");
+        }
+
+        [Test]
+        public void FightOutlook_ReadsTheTargetShieldAsAPercent()
+        {
+            var temper = NewTemper();
+            var fight = Fight(targetShield: 0.5f, targetShielded: true);
+            Assert.AreEqual(50f, FightOutlook.Evaluate(in fight, temper).targetShieldPct, 0.001f);
         }
 
         [Test]
@@ -283,9 +313,10 @@ namespace Tests.EditMode.Tactics
                 targetShieldPct: targetShield, targetHasShield: targetShielded, nearbyAllies: allies,
                 leaderState: leader, secondsSinceLeaderLost: sinceLost);
 
-        private static StanceMemory Step(StanceMemory memory, Temper temper, float score, float dt)
+        private static StanceMemory Step(StanceMemory memory, Temper temper, float score, float dt,
+            float targetShieldPct = 100f)
         {
-            var outlook = new FightOutlook(score, false);
+            var outlook = new FightOutlook(score, false, targetShieldPct);
             return StanceRules.Next(in memory, in outlook, temper, dt);
         }
 
