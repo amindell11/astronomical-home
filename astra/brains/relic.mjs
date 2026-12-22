@@ -31,7 +31,7 @@ function segment(g,v,a,b,color,width=1.5) {
   g.moveTo(v.X(a.x),v.Y(a.y));g.lineTo(v.X(b.x),v.Y(b.y));g.stroke();
 }
 function haul(opts){
-  const brain=flow({speed:9,face:'thrust',method:opts.method??'bounded'});
+  const brain=flow({strict:true,speed:9,face:'thrust',method:opts.method??'bounded'});
   return {name:'Bastion · Bring it back',
     act(w,team) {
       if(!w.cargo) {
@@ -63,7 +63,7 @@ function haul(opts){
 function stages(w,o){
   const h=w.hero;
   const {w:scene,brain}=prepare({seed:w.seed,mode:o.mode??'mouth',graph:'ships',dry:!!o.dry,
-    expiry:o.expiry??12,prune:true});
+    expiry:o.expiry??12,prune:true,strict:true});
   const tick=scene.tick,dt=scene.t;
   for(const s of foes(scene)){
     const m=brain.minds.get(s.id);

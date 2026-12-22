@@ -1,4 +1,5 @@
 import { rng, foes, headingOf, aimYaw, gunner, dist, rocksNear, clamp, DT } from '../petri/core.mjs';
+import { trimSample } from './sight.mjs';
 import { throttle } from './narrows.mjs';
 
 export function installGoal(w,offset) {
@@ -68,6 +69,7 @@ export function flow(opts={}) {
     c.cmd={thrust:0,strafe:0,yaw:0,fire:false};
     for(const s of team){
       if(s===c)continue;
+      if(opts.strict)trimSample(w,s);
       gunner(w,s,{hold:!!opts.dry});
       if(!c.alive){s.cmd.thrust=s.cmd.strafe=0;continue;}
       let m=memory.get(s.id);

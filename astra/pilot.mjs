@@ -1,4 +1,5 @@
 import { DT, perceive, headingOf, gunner, rng, rocksNear, makePlanner, SHIPS } from '../petri/core.mjs';
+import { trimSample } from './sight.mjs';
 import { bridgeField } from './bridge.mjs';
 
 function relay(mate, mind, steps, dt, tick) {
@@ -53,6 +54,7 @@ export function pilot(objective, opts={}) {
            rand:rng(w.seed*271+371357*s.id),last:null,prev:null};
         minds.set(s.id,m);
       }
+      if(opts.strict)trimSample(w,s);
       const p=perceive(w,s);
       if(s.known && s.known!==m.last){ m.prev=m.last; m.last=s.known; }
       if((w.tick+s.id*3)%stride===0) {

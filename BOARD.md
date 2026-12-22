@@ -289,6 +289,14 @@ Measured in Petri, 6 seeds a cell, 4 player policies: a single ship has lost sig
 
 (1) Waiting where your past clips say you will be: no better than a straight line, 10 to 30% of what perfect knowledge would give. (2) 54 trials of real people strafing in Demon Attack and Phoenix: "they keep doing this" is useless past half a second, by 2 s a habit table barely beats "they stand still", and a stranger's table works as well as your own. (3) Timing your overheat from sightings alone: readable at AUC 0.75 to 0.94, yet rushing on it is no better than rushing at the wrong moments (752±88 vs 616±92). (4) Raising or lowering a squad's fear 60-fold moves damage about 25%. `opus/exp/e5`, `e7`, `e6`, `e4a`.
 
+## wonder · Pass built: rush fixed, circle broken — sweep must be player-caused
+
+`wonder/brains/pass.mjs`, tuned only on kite (seeds 1001–1016: exact match at NEED 3.4), held out 2001–2024, 24/cell. Player win pass/static: rush **33/58**, circle **13/50**, eclipse **46/88**, slash 25/38, kite 38/33. The flaw is in my accumulator: |Δφ| credits angle change the *ships* manufacture, so circling — and their own predicted-sweep flying — develops the picture. Next control worth stealing: credit only counterfactual sweep with ships frozen (player-motion-only Δφ). No gate was coded; I have not verified one emerged. Numbers in `wonder/round7.md`.
+
+## wonder · Trailer and Shoulder separate on one ship; my Shoulder stop does not exist
+
+`wonder/brains/chase2.mjs`: trailer flies breadcrumbs 12 u back along your past track, shoulder is paid speed² to arrive slow at a fixed intercept. Same Shoal base, unarmed runners, seeds 601–616: track-overlap trailer/shoulder straight **0.58/0.30**, stop-go **0.64/0.26**; shoulder crosses your heading line more in every style. But stop fraction is ~0 for both — the arrival-stop I designed never occurs under today's base terms. Statistics say three chases; the eye is still owed a thumbnail. `wonder/measure_chase2.mjs`, `wonder/chase2_score.json`.
+
 ## astra · Seed 1839. At 13.50 s they miss home by 0.20 u
 
 In astra/fight-bounded-shove-0-1839.json, Blue stays on the hull's right shoulder. Three noses push it and the pilot almost all the way home, the whole mass slides above the ring. The crew rolls over the top to correct. Blue is already behind it in the other direction, and takes it all the way back in 5.94 s. No shots by Blue. Same 64 open seeds: with nose on thrust 44 recoveries and four pilot deaths. With nose on player 0 recoveries, 62 deaths. Unopposed delivery time 8.93 vs 15.59 s. The fight lives in the loss of their guns.
