@@ -19,10 +19,8 @@ namespace Substrate.Sectors.Elements.Phases
         internal const string GateApproached = "relay.gate.approached";
         internal static readonly string[] Active = { "relay.first.active", "relay.second.active" };
 
-        private static readonly Vector2[] Offsets = { new(59f, -63f), new(222f, -55f) };
-
         private readonly SectorEventBus bus;
-        private readonly Vector2 start;
+        private readonly Vector2[] sites;
         private readonly Vector2 gate;
         private readonly Func<Vector2?> readHero;
         private readonly Func<InteractionPrompt?> readPrompt;
@@ -30,11 +28,11 @@ namespace Substrate.Sectors.Elements.Phases
         private bool pickClosed;
         private float elapsed;
 
-        internal RepairRelayRun(SectorEventBus bus, Vector2 start, Vector2 gate, Func<Vector2?> readHero,
+        internal RepairRelayRun(SectorEventBus bus, Vector2[] sites, Vector2 gate, Func<Vector2?> readHero,
             Func<InteractionPrompt?> readPrompt, Func<bool> autoClosePick)
         {
             this.bus = bus;
-            this.start = start;
+            this.sites = sites;
             this.gate = gate;
             this.readHero = readHero;
             this.readPrompt = readPrompt;
@@ -52,7 +50,7 @@ namespace Substrate.Sectors.Elements.Phases
         internal bool GateReached { get; private set; }
         internal float Fill => elapsed / Seconds;
         internal bool Inside { get; private set; }
-        internal Vector3 Center => GamePlane.PlanePointToWorld(start + Offsets[Completed]);
+        internal Vector3 Center => GamePlane.PlanePointToWorld(sites[Completed]);
 
         public override ObjectiveType StateType => ObjectiveType.Survive;
         public override InteractionPrompt? Prompt => readPrompt();
@@ -77,7 +75,7 @@ namespace Substrate.Sectors.Elements.Phases
                 return;
             }
 
-            Inside = readHero() is { } hero && (hero - start - Offsets[Completed]).sqrMagnitude <= Radius * Radius;
+            Inside = readHero() is { } hero && (hero - sites[Completed]).sqrMagnitude <= Radius * Radius;
             if (!Inside) return;
 
             bus.Set(Active[Completed], true);
@@ -90,8 +88,5 @@ namespace Substrate.Sectors.Elements.Phases
             Inside = false;
             if (RelaysRestored) bus.Latch(BothRestored);
         }
-
-        internal static ExclusionVolume Clearing(Vector2 start, int index, float radius) =>
-            new() { Center = start + Offsets[index], Radius = radius };
     }
 }

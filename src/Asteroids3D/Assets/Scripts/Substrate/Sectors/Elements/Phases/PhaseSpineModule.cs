@@ -51,7 +51,8 @@ namespace Substrate.Sectors.Elements.Phases
         [Tooltip("Use two ordered repair circles with a radius of 25 world units and 10 seconds of accumulated time in range per relay. " +
                  "The lead mod pick starts the opening wave. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
         [SerializeField] private bool repairRelays;
-
+        [Tooltip("Flight-plane offsets in world units from the player start, one per repair relay in repair order. Only repair relay sectors read them.")]
+        [SerializeField] private Vector2[] relayOffsets = Array.Empty<Vector2>();
 
         [Tooltip("Start with two shield pylons and their patrols. Each destroyed pylon opens its mod station. " +
                  "Destroy both to summon the elite at the stronghold.")]
@@ -83,6 +84,8 @@ namespace Substrate.Sectors.Elements.Phases
         internal Vector2 GuardedSitePosition(Sector sector, int index) =>
             sector.StartPoint + OuterStrongpointOffsets[index];
 
+        internal Vector2 RelayPosition(Sector sector, int index) => sector.StartPoint + relayOffsets[index];
+
         internal Vector2 StrongholdPosition(Sector sector) => sector.StartPoint + StrongholdOffset;
 
         internal bool OffersGuardedSiteMod(int index) => director.IsGuardedSiteCleared(index);
@@ -108,7 +111,7 @@ namespace Substrate.Sectors.Elements.Phases
             }
             if (!repairRelays) yield break;
             for (var i = 0; i < RepairRelayRun.Count; i++)
-                yield return RepairRelayRun.Clearing(sector.StartPoint, i, zoneClearance);
+                yield return new ExclusionVolume { Center = RelayPosition(sector, i), Radius = zoneClearance };
 
             yield return new ExclusionVolume
             {
@@ -173,6 +176,10 @@ namespace Substrate.Sectors.Elements.Phases
                 throw new InvalidOperationException(
                     $"PhaseSpineModule on '{name}' needs a fixed jump gate, a guided hunt without patrols, mod stations and two wave rows with an elite for repair relays.");
 
+            if (repairRelays && relayOffsets.Length != RepairRelayRun.Count)
+                throw new InvalidOperationException(
+                    $"PhaseSpineModule on '{name}' needs {RepairRelayRun.Count} relay offsets, and has {relayOffsets.Length}.");
+
             if (guardedSites && (repairRelays || !jumpGate || !mods || !director.SupportsGuardedSites || ctx.Bus == null))
                 throw new InvalidOperationException(
                     $"PhaseSpineModule on '{name}' needs guarded sites as its only route, patrol sight settings, a fixed jump gate, mod stations, and an elite with minion reinforcements.");
@@ -207,7 +214,7 @@ namespace Substrate.Sectors.Elements.Phases
             };
             InteractionPrompt? Prompt() => mods && mods.AwaitingDockConfirm ? DockPrompt : null;
             if (repairRelays)
-                relays = new RepairRelayRun(ctx.Bus, ctx.Sector.StartPoint,
+                relays = new RepairRelayRun(ctx.Bus, Enumerable.Range(0, RepairRelayRun.Count).Select(i => RelayPosition(ctx.Sector, i)).ToArray(),
                     GamePlane.WorldPointToPlane(fixedGate.transform.position),
                     () => hero && hero.gameObject.activeInHierarchy
                         ? GamePlane.WorldPointToPlane(hero.Body.position)

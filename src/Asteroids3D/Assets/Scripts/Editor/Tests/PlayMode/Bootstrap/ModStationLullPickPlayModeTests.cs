@@ -311,8 +311,8 @@ namespace Tests.PlayMode.Bootstrap
             var spine = sector.Module<PhaseSpineModule>();
             var objectives = hostGo.GetComponent<ObjectiveService>();
             var elite = (EliteEncounter)spine.Elite;
-            var first = GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(59f, -63f));
-            var second = GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(222f, -55f));
+            var first = GamePlane.PlanePointToWorld(spine.RelayPosition(sector, 0));
+            var second = GamePlane.PlanePointToWorld(spine.RelayPosition(sector, 1));
 
             yield return FlyInto(stations.Stations[0]);
             yield return WaitFor(() => director.Spawned.Count > 0, "the headless claim introduces the opening wave");

@@ -213,7 +213,7 @@ namespace Tests.PlayMode
             Physics.SyncTransforms();
 
             var target = bench.transform.Find("Foundation/Basalt").GetComponent<MeshCollider>();
-            var approach = new Vector3(155.5f, -5f, 0f);
+            var approach = originalPosition + new Vector3(-4.75f, 16.9167f, 0f);
             Assert.That(Physics.SphereCast(approach, 0.5f, Vector3.down, out var face, 25f,
                 LayerIds.Mask(LayerIds.Asteroid), QueryTriggerInteraction.Ignore), Is.True);
             Assert.That(face.collider, Is.SameAs(target));
