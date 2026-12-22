@@ -1,14 +1,16 @@
 """Paint placement for the communal hold, three households, grow beds and sling court."""
 import numpy as np
 from PIL import Image,ImageDraw
+from hall_paint import paint as hall_plate
 
 COLOURS={
     'Housing over forepeak':(100,109,99),'End pressure lock':(147,95,66),
-    'Clipped hold shoulder':(96,107,99),'Double-skinned hold side':(87,91,78),
+    'Clipped hold shoulder':(123,128,91),'Double-skinned hold side':(100,105,77),
     'Single cargo hold sole':(66,60,52),'Recovered hold floor':(88,83,71),
-    'Platform cut from hatch covers':(127,119,96),'Stage step':(109,103,83),
-    'Communal bench':(130,118,95),'Recessed games floor insert':(85,93,82),
-    'Shipboard galley':(118,124,103),'Crew stores':(122,110,87),
+    'Platform cut from hatch covers':(151,127,93),'Stage step':(140,119,87),
+    'Communal bench':(150,125,87),'Recessed games floor insert':(108,106,79),
+    'Inset deck corner':(117,112,87),'Drive room weather cover':(88,85,64),
+    'Shipboard galley':(136,123,95),'Crew stores':(122,110,87),
     "Prospector's pressure cabin":(148,127,95),'Assay rack crosshead':(82,78,65),
     'Sealed sample core':(117,107,88),'Radio watch and switchgear':(106,125,108),
     'Directional comms horn':(117,119,99),'Relay pedestal':(86,80,67),
@@ -28,6 +30,13 @@ def home_colour(c,tag,mat,tex):
     colour=COLOURS.get(tag)
     if colour is None or mat not in ('Hull','Patch','Iron'):return tex
     rank=int(c['obj'].rsplit('.',1)[1]) if '.' in c['obj'] else 0
+    if tag=='Clipped hold shoulder':
+        colour=((123,130,93),(148,100,67),(111,122,90),(134,131,104),
+                (151,125,85),(113,123,85),(141,96,66),(113,119,88))[rank%8]
+    if tag=='Recovered hold floor':
+        colour=((100,91,72),(97,91,73),(92,93,75),(103,96,77),(112,101,77))[rank%5]
+    if tag=='Replaceable collar shoe':
+        colour=((151,122,84),(141,93,62),(117,127,91),(157,134,72),(110,118,107),(137,100,77))[rank%6]
     shift=((rank*7)%13)-6 if tag in ('Recovered hold floor','Replaceable collar shoe','Clipped hold shoulder') else 0
     return np.array(colour)+shift+np.clip(tex-tex.mean(axis=(0,1)),-19,19)*.76
 
@@ -54,37 +63,35 @@ def produce(c,seed,base,shadow,light,ink,emit):
         start=q[0]
         def at(u,v):return tuple(start+u*a+v*b)
         surface.polygon([at(0,0),at(1,0),at(1,1),at(0,1)],fill=(58,66,52))
-        rows=2 if np.linalg.norm(b)/d>.30 else 1
+        rank=int(c['obj'].rsplit('.',1)[1]) if '.' in c['obj'] else 0
+        young=(tag=='Glazed growing tunnel' and rank%2==1) or (tag=='Racked planting tray' and rank%3==0)
+        cut=(tag=='Racked planting tray' and rank%6==4) or (tag=='Crop channel' and rank//2%6==4)
+        rows=max(1,round(np.linalg.norm(b)/d/(.19 if young else .23)))
         rng=np.random.default_rng(seed+j)
-        count=max(3,round(np.linalg.norm(a)/d/.34))
+        count=max(4,round(np.linalg.norm(a)/d/(.16 if young else .19)))
         for r in range(rows):
             v=(r+.5)/rows
-            surface.line([at(.02,v),at(.98,v)],fill=(91,87,59),width=max(2,int(.044*d)))
-            stem=[at(.02,v)]
+            surface.line([at(.02,v),at(.98,v)],fill=(78,75,51),width=max(2,int(.026*d)))
+            phase=rng.uniform(.15,.65)
             for k in range(count):
-                u=(k+.40+rng.uniform(-.12,.12))/count
-                offset=.06*np.sin(k*1.5+r)/rows
-                stem.append(at(u,v+offset))
-            stem.append(at(.98,v))
-            surface.line(stem,fill=(108,107,71),width=max(2,int(.023*d)))
-            for k in range(count):
-                if (k+seed+r)%13==0:continue
-                u=(k+.35+rng.uniform(-.10,.10))/count
-                centre=v+.06*np.sin(k*1.5+r)/rows
-                # Leaves join a runner at successive nodes, with separate cast shadows.
-                for side in (-1,1):
-                    root=u+(.38/count if side==1 else 0)
-                    length=rng.uniform(.34,.60)/count;height=side*rng.uniform(.26,.42)/rows
-                    def leaf(du,dv):return [at(root+du,centre+dv),
-                        at(root+du+.10/count,centre+dv+height*.70),
-                        at(root+du+length*.66,centre+dv+height),
-                        at(root+du+length,centre+dv+height*.88),
-                        at(root+du+length*.74,centre+dv+height*.23)]
-                    surface.polygon(leaf(.025/count,.045/rows),fill=(48,61,40))
-                    tone=rng.integers(-8,11)
-                    coat=(int(107+tone),int(122+tone),int(75+tone)) if side==-1 else (int(121+tone),int(130+tone),int(84+tone))
-                    surface.polygon(leaf(0,0),fill=coat)
-                    surface.line([at(root,centre),at(root+length*.77,centre+height*.67)],fill=(90,102,65),width=max(1,int(.008*d)))
+                u=(k+phase+rng.uniform(-.20,.20))/count
+                if u>.98 or rng.random()<(.22 if young else .10):continue
+                cy=v+rng.uniform(-.11,.11)/rows
+                if cut or (tag=='Glazed growing tunnel' and not young and .48<u<.73):
+                    surface.line([at(u,cy),at(u+.10/count,cy-.09/rows)],fill=(106,107,66),width=max(1,int(.014*d)))
+                    continue
+                vigour=rng.uniform(.48,.86) if young else rng.uniform(.72,1.18)
+                for leafno in range(rng.integers(2,4) if young else rng.integers(3,6)):
+                    root=u+rng.uniform(.02,.40)/count
+                    side=(-1 if leafno%2 else 1)
+                    du=rng.uniform(.18,.52)*vigour/count
+                    dv=side*rng.uniform(.20,.42)*vigour/rows
+                    vein=[at(root,cy),at(root+du*.46,cy+dv*.56),at(root+du,cy+dv)]
+                    points=[vein[0],at(root+du*.18,cy+dv*.78),vein[-1],at(root+du*.75,cy+dv*.19)]
+                    tone=int(rng.integers(-13,13))
+                    coat=(106+tone,119+tone,76+tone) if side<0 else (118+tone,126+tone,81+tone)
+                    surface.polygon(points,fill=coat)
+                    if not young and leafno%3==0:surface.line(vein,fill=(135+tone,137+tone,96+tone),width=max(1,int(.006*d)))
         si.polygon([at(.01,.03),at(.99,.03),at(.99,.97),at(.01,.97)],fill=0)
         if tag=='Glazed growing tunnel':
             # Wide, subdued reflections leave the leaf rows visible in the pigment.
@@ -111,54 +118,44 @@ def home_details(c,tag,seed,visible,mask,base,sh,light,ink,emit):
     if c['id']==6 and tag in ('Glazed growing tunnel','Racked planting tray','Crop channel'):
         produce(c,seed,base,sh,light,ink,emit)
     if 'world_xy' not in c or c['mat']=='Roof glass':return
-    floor=tag in ('Recovered hold floor','Recessed games floor insert','Platform cut from hatch covers','Housing over forepeak')
-    net=tag in ('Cargo sling mesh','Freight collar','Replaceable collar shoe','Sling perimeter binding')
-    if not (floor or net):return
+    if c['id']==2:
+        hall_plate(c,tag,seed,base,sh,light,ink)
+        if tag=='Housing over forepeak' and c['mat']=='Hull':
+            origin,a,b=np.array(c['world_xy']);d=c['density'];o=c['origin']
+            for py in (-1.79,-1.33):
+                u,v=(np.array([16.23,py])-origin)@np.array([a,b]).T*d+o
+                ImageDraw.Draw(emit).rectangle((u-.05*d,v-.04*d,u+.05*d,v+.04*d),fill=(166,126,66))
+        return
+    if tag not in ('Cargo sling mesh','Freight collar','Replaceable collar shoe','Sling perimeter binding'):return
     w,h=base.size;d=c['density'];o=c['origin'];yy,xx=np.ogrid[:h,:w]
     origin,a,b=np.array(c['world_xy']);u=(xx-o)/d;v=(yy-o)/d
     x=origin[0]+a[0]*u+b[0]*v;y=origin[1]+a[1]*u+b[1]*v
-    if floor:
-        if tag=='Housing over forepeak':
-            band=np.clip((.13-np.abs(y+1.56))*d/4,0,1)*((x>15.85)&(x<17.07))
-            pigment(base,.61*band,(170,128,78))
-            for cx in (16.41,16.77):
-                arrow=(abs(x-cx-abs(y+1.56)*.66)<.040)&(abs(y+1.56)<.27)
-                pigment(base,arrow*.78,(191,163,111))
-            for py in (-1.79,-1.33):
-                lamp=(np.abs(x-16.23)<.073)&(np.abs(y-py)<.040)
-                pigment(base,lamp*.78,(94,59,32))
-                emit.paste((166,126,66),(0,0,w,h),Image.fromarray(np.uint8(lamp*255)))
-        else:
-            if tag=='Recovered hold floor':
-                dist=np.minimum(abs(y-2.24),abs(y+2.26))
-                wear=.19*np.exp(-((y+2.43)/.40)**2)
-                pigment(base,wear,(133,117,87))
-            elif tag=='Platform cut from hatch covers':dist=abs(x+11.25)
-            else:
-                edge=np.minimum(np.abs(abs(y)-1.92),np.abs(abs(x-3.39)-3.28))
-                fleck=np.clip(.51+.35*np.sin(x*2.7+y*1.8)+.19*np.cos(y*7.6),.07,.92)
-                pigment(base,np.exp(-(edge/.055)**4)*fleck,(156,145,116));return
-            joint=np.exp(-(dist/.027)**2);bolt=np.hypot((x+.3)%.62-.31,dist-.085)
-            ink.paste(Image.fromarray(np.maximum(np.asarray(ink),np.uint8(np.maximum(126*joint,87*np.exp(-(bolt/.035)**2))))))
-        return
     x=x+.16;y=y-.074
     if tag=='Cargo sling mesh':
-        bound=(abs(x)<2.49)&(abs(y)<1.81)
-        side=np.minimum(abs(abs(x)-2.38),abs(abs(y)-1.70))
-        centre=abs(np.hypot(x,y)-.78)
-        dist=np.minimum(side,np.minimum(abs(x),centre))
-        wear=np.clip(.61+.27*np.sin(x*2.1+y*3.7)+.14*np.cos(y*8),.13,.96)
-        chalk=np.exp(-(dist/.13)**4)*np.minimum(1,wear+.23)*bound
-        pigment(base,chalk,(199,180,136))
-        ink.paste(Image.fromarray(np.uint8(np.asarray(ink)*(1-.87*chalk))))
-        sh.paste(Image.fromarray(np.uint8(np.asarray(sh)*(1-.67*chalk))))
+        run,cross=(x,y) if c['cord_axis']==0 else (y,x)
+        limit,edge=(2.38,1.70) if c['cord_axis']==0 else (1.70,2.38)
+        border=abs(abs(cross)-edge)<.064
+        centre=(abs(cross)<.064)&(c['cord_axis']==1)
+        service=(abs(abs(cross)-.68)<.064)&(abs(run)<.68)
+        marked=(border|centre|service)&(abs(run)<limit+.041)
+        # The overlying transverse wire takes the same dab across each painted crossing.
+        crossing=((np.abs(np.abs(run)-limit)<.032)&(np.abs(cross)<edge+.028))
+        if c['cord_axis']==0:crossing |= (abs(run)<.032)&(abs(cross)<edge+.028)
+        marked |= crossing
+        chalk=(.88+.045*np.sin(run*2.75+cross*.45))*marked
+        pigment(base,chalk,(185,163,118))
+        ink.paste(Image.fromarray(np.uint8(np.asarray(ink)*(1-.96*chalk))))
+        sh.paste(Image.fromarray(np.uint8(np.asarray(sh)*(1-.86*chalk))))
     else:
         # Two chalk drawings follow the width of the collar: a little skiff and an orbit.
         def path(points,colour,width):
             chart=(np.array(points)-[.16,-.074]-origin)@np.array([a,b]).T*d+o
             ImageDraw.Draw(base).line([tuple(q) for q in chart],fill=colour,width=max(2,int(d*width)),joint='curve')
-        path([(-.81,-3.69),(-.62,-3.83),(-.23,-3.71),(-.55,-3.60),(-.67,-3.65),(-.81,-3.69)],(162,131,93),.037)
-        path([(-.79,-3.74),(-.92,-3.78)],(144,116,83),.032)
-        loop=[(2.53+.30*np.cos(t)-.10*np.sin(t),2.68-.17*np.cos(t)+.10*np.sin(t)) for t in np.linspace(0,2*np.pi,27)]
-        path(loop,(153,149,119),.036)
-        path([(2.50,2.63),(2.55,2.72),(2.61,2.65)],(149,125,91),.040)
+        def arcpath(theta,drawing,colour,width):
+            points=[((3.76+n)*np.cos(theta+t/3.76),(3.76+n)*np.sin(theta+t/3.76)) for t,n in drawing]
+            path(points,colour,width)
+        arcpath(-1.76,[(-.74,0),(-.34,-.14),(.22,-.12),(.87,.04),(.19,.14),(-.30,.08),(-.47,.14),(-.74,0)],(194,169,117),.063)
+        for start,n in [(-1.20,-.08),(-1.34,.04)]:arcpath(-1.76,[(start,n),(-.78,n+.012)],(168,133,90),.045)
+        orbit=[(.69*np.cos(t),.126*np.sin(t)+.018*np.cos(t)) for t in np.linspace(0,2*np.pi,37)]
+        arcpath(.77,orbit,(185,174,132),.065)
+        arcpath(.77,[(-.13,0),(.03,-.09),(.15,0),(.02,.095),(-.13,0)],(170,133,91),.043)

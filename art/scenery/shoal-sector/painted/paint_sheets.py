@@ -29,10 +29,19 @@ def group_sheets(group):
             sheet.save(dest/f'{locale}-{height}u.png')
 
     if group.name=='Homes':
+        plate=Image.new('RGB',(3*670+14,2*545+74),(27,31,34));labels=ImageDraw.Draw(plate)
+        labels.text((14,12),'Meeting Hall   /   9-unit field',font=ImageFont.truetype('segoeuib.ttf',34),fill=(233,228,211))
+        for j,locale in enumerate(('CoralSunset','CopperTurquoise')):
+            sky=ImageOps.fit(Image.fromarray(np.load(src/(locale+'.npy'))).crop((214,239,524,482)),(656,492)).convert('RGBA')
+            for k,(key,caption) in enumerate((('stage','Stage and benches'),('court','Games court'),('entrance','Entrance and forward hold'))):
+                with Image.open(src/f'{locale}-hall-{key}.png') as frame:tile=Image.alpha_composite(sky,frame.convert('RGBA').resize(sky.size,Image.Resampling.LANCZOS))
+                x=14+k*670;y=65+j*545;plate.paste(tile,(x,y))
+                labels.text((x,y+497),('Coral Sunset' if j==0 else 'Copper Turquoise')+'  /  '+caption,font=ImageFont.truetype('segoeui.ttf',20),fill=(230,225,210))
+        plate.save(dest/'meeting-hall.png')
         title_font=ImageFont.truetype('segoeuib.ttf',26);label_font=ImageFont.truetype('segoeui.ttf',19)
         proof=Image.new('RGB',(3*404+12,2*315+65),(27,31,34));draw=ImageDraw.Draw(proof)
         draw.text((12,12),'Copper Turquoise   /   native detail crops',font=title_font,fill=(233,228,211))
-        for k,(px,py) in enumerate(((.76,.59),(.51,.50),(.49,.52),(.68,.50),(.48,.62),(.48,.82))):
+        for k,(px,py) in enumerate(((.47,.50),(.51,.50),(.62,.70),(.68,.50),(.48,.62),(.48,.82))):
             with Image.open(src/f'CopperTurquoise-{k+3}-9.png') as frame:
                 sky=ImageOps.fit(Image.fromarray(np.load(src/'CopperTurquoise.npy')).crop((214,239,524,482)),frame.size).convert('RGBA')
                 tile=Image.alpha_composite(sky,frame)

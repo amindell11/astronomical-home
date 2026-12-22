@@ -5,7 +5,9 @@ from pathlib import Path
 import numpy as np
 from paint_surfaces import coverage,weather_edges,windows,stencil,deck_paint,basalt_light
 from paint_groups import from_args
+from hall_paint import hall_sign
 from home_finishes import home_colour,home_details
+from paint_groups import retouch_chart
 from stone_and_winch import selected,group_stone,dust_field,stone_tile,deck_stock,drum_track,float_joint
 from PIL import Image,ImageDraw,ImageFilter,ImageOps
 
@@ -176,7 +178,9 @@ def mark(c,legacy=False):
         if not legacy and selected(c):
             if name.startswith(('Closed drive sprocket','Closed return drum')):drum_track(c,base,light,ink)
             if name in ('Guide access hood','Transfer pallet'):float_joint(c,base,ink,light)
-        glyph=stencil(c,visible,base,records)
+        if c['id']==2 and name=='Recovered hold floor.004' and mat=='Hull':
+            hall_sign(c,visible,base,records)
+        else:glyph=stencil(c,visible,base,records)
         if name in lamps and mat=='Hull':
             x,y=[pad+round(v*n) for v,n in zip(lamps[name],(ww,hh))]
             r=max(2,round(c['density']*.047));d.rectangle((x-r-2*ss,y-r-2*ss,x+r*3+2*ss,y+r+2*ss),fill=INK)
@@ -190,14 +194,16 @@ def mark(c,legacy=False):
 
 charts=json.loads(Path(sys.argv[1]).read_text())
 partial='--stone-and-winch' in sys.argv
+home_pass='--homes-finishes' in sys.argv
 out=Path(sys.argv[2])
-if partial:
+if partial or home_pass:
     for key in maps:maps[key]=Image.open(out/f'{GROUP.prefix}_{key}.png').copy()
 fields={}
 for piece in sorted({c['id'] for c in charts if c['mat']=='Basalt'}):
     stones=[c for c in charts if c['id']==piece and c['mat']=='Basalt']
     group_stone(stones);fields[piece]=dust_field(stones[0]['pads'])
 for c in charts:
+    if home_pass and not retouch_chart(c):continue
     if c['mat']=='Basalt':
         for key,tile in zip(('Base','Shadow','Light','Ink'),stone_tile(c,fields[c['id']])):
             maps[key].paste(tile,(c['x'],c['y']))
@@ -219,7 +225,7 @@ for c in charts:
         print('PROTECTED',c['letter'],*glyph)
     elif not partial or selected(c):mark(c)
 for k,im in maps.items():
-    if partial and k=='Emission':continue
+    if (partial or home_pass) and k=='Emission':continue
     im.save(out/f'{GROUP.prefix}_{k}.png',compress_level=6)
 
 if GROUP.name!='Homestead':

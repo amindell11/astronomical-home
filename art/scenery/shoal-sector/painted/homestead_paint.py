@@ -22,7 +22,7 @@ AXES=Matrix(((-1,0,0,0),(0,0,1,0),(0,1,0,0),(0,0,0,1)))
 MAPS=('Base','Shadow','Light','Ink','Emission')
 
 
-STENCILS={'Housing over forepeak':'HALL',"Prospector's pressure cabin":'A3','Radio watch and switchgear':'R4',
+STENCILS={"Prospector's pressure cabin":'A3','Radio watch and switchgear':'R4',
           'Family kitchen and dayroom':'C5','Cargo wharf casting':'W4','Quay dispatch booth':'04','Guide access hood':'18',
           'Clipped reduction housing':'C2','Recovered power cassette':'76','Acquired courier bunk':'14','Converted pressure-can home':'7'}
 
@@ -141,13 +141,14 @@ def collect(row):
             if axis!=2:coords=pts[:,[1-axis,2]].copy()
             if not positive:coords[:,0]*=-1
             letter=STENCILS.get(ob.name) if axis==2 and positive and mat=='Hull' else None
-            if letter:coords[:,1]*=-1
+            flip=bool(letter or (row['id']==2 and ob.name=='Housing over forepeak' and axis==2 and positive and mat=='Hull'))
+            if flip:coords[:,1]*=-1
             poly=[coords[list(f.vertices)] for f in faces]
             vertices=np.concatenate(poly)
             lo=vertices.min(axis=0); span=np.maximum(vertices.max(axis=0)-lo,1e-6)
             visible=None
             if axis==2 and positive and (min(span)>.45 or ob.name.startswith('Bent face offcut')) and mat not in ('Basalt','Glass','Roof glass'):
-                visible=visible_chart(tree,starts[ob.name],faces,basis,lo,span,bool(letter))
+                visible=visible_chart(tree,starts[ob.name],faces,basis,lo,span,flip)
             drum=None
             if ob.name in ('Severed machine deck','Clipped reduction housing') and axis==2 and positive:
                 sprocket=scene.objects['Closed drive sprocket']
@@ -163,7 +164,7 @@ def collect(row):
             extra={}
             if row['id'] in (2,7) and axis==2 and positive:
                 basis2=basis[:2,:2].copy()
-                if letter:basis2[1]*=-1
+                if flip:basis2[1]*=-1
                 extra['world_xy']=[(lo@basis2).tolist(),*basis2.tolist()]
             if row['id']==7 and ob.name.startswith('Cargo sling mesh') and 'world_xy' not in extra:
                 vertices=np.concatenate([list(f.vertices) for f in faces])
@@ -171,6 +172,9 @@ def collect(row):
                 xy=(pts[vertices]@basis)[:,:2]
                 linear=np.linalg.lstsq(np.column_stack((q,np.ones(len(q)))),xy,rcond=None)[0]
                 extra['world_xy']=linear[[2,0,1]].tolist()
+            if row['id']==7 and ob.name.startswith('Cargo sling mesh'):
+                xy=(pts@basis)[:,:2]
+                extra['cord_axis']=int(np.argmax(np.ptp(xy,axis=0)))
             if mat=='Basalt':
                 extra['stone']=[rock[f.index] for f in faces]
                 extra['pads']=deck_edges(scene,row)
@@ -311,11 +315,57 @@ def export(row):
     print('REIMPORT OK',row['name'],dims,'maximum vertex error',error,flush=True)
 
 
+def existing_charts(row):
+    from paint_groups import retouch_chart
+    charts=[c for c in collect(row) if retouch_chart(c)]
+    bpy.ops.wm.open_mainfile(filepath=str(ROOT/(row['name']+'.blend')))
+    for c in charts:
+        mesh=bpy.data.objects[c['obj']].data;uv=mesh.uv_layers['PaintUV'].data
+        local=[];atlas=[]
+        for idx,coords in c['faces']:
+            local.extend(coords);atlas.extend(tuple(uv[j].uv) for j in mesh.polygons[idx].loop_indices)
+        local=np.asarray(local);atlas=np.asarray(atlas)*SIDE;atlas[:,1]=SIDE-atlas[:,1]
+        dim=int(np.argmax(np.ptp(local,axis=0)));lo=np.argmin(local[:,dim]);hi=np.argmax(local[:,dim])
+        den=round((atlas[hi,dim]-atlas[lo,dim])/(local[hi,dim]-local[lo,dim]))
+        origin=np.rint(np.mean(atlas-local*den-PAD-.5,axis=0)).astype(int)
+        assert np.max(abs(atlas-local*den-origin-PAD-.5))<.001,(row['name'],c['obj'])
+        c['density']=den;c['x'],c['y']=map(int,origin)
+        c['w'],c['h']=[max(2,math.ceil(k*den)+1)+2*PAD for k in c['span']]
+    return charts
+
+
+def retouch_homes():
+    if GROUP.name!='Homes':raise ValueError('Select the homes group')
+    charts=sum((existing_charts(r) for r in ROWS if r['id'] in (2,6,7)),[])
+    with tempfile.TemporaryDirectory(dir=ROOT) as d:
+        src=Path(d)/'charts.json';src.write_text(json.dumps(charts,separators=(',',':')))
+        subprocess.run([shutil.which('python'),'-u',str(ROOT/'paint_charts.py'),str(src),str(EXPORT),
+                        '--group','homes','--homes-finishes'],check=True)
+        marks=json.loads(src.with_name('lettering.json').read_text())
+    row=next(r for r in ROWS if r['id']==2);path=ROOT/(row['name']+'.blend')
+    bpy.ops.wm.open_mainfile(filepath=str(path))
+    bpy.context.scene['paint_stencils']=json.dumps([m for m in marks if m[0]==2])
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
+
+
 def main():
+    if '--homes-finishes' in sys.argv:return retouch_homes()
     if '--stone-and-winch' in sys.argv and GROUP.name!='Homestead':raise ValueError('The selective pass belongs to Homestead')
     EXPORT.mkdir(exist_ok=True,parents=True)
     charts=sum((collect(r) for r in ROWS),[])
     density=pack(charts)
+    if '--maps-only' in sys.argv:
+        for row in ROWS:
+            bpy.ops.wm.open_mainfile(filepath=str(ROOT/(row['name']+'.blend')))
+            for c in (c for c in charts if c['id']==row['id']):
+                mesh=bpy.data.objects[c['obj']].data;uv=mesh.uv_layers['PaintUV'].data
+                for idx,coords in c['faces']:
+                    atlas=np.asarray([uv[k].uv[:] for k in mesh.polygons[idx].loop_indices])*SIDE
+                    atlas[:,1]=SIDE-atlas[:,1]
+                    expected=np.asarray(coords)*c['density']+[c['x']+PAD+.5,c['y']+PAD+.5]
+                    if not np.allclose(atlas,expected,rtol=0,atol=.001):
+                        raise ValueError(f"{row['name']}: fresh packing differs from saved UVs on {c['obj']}. Use a matching layout.")
     print('ATLAS',density,'metal;',GROUP.rock_density,'rock;',len(charts),'charts',flush=True)
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         src=Path(d)/'charts.json';src.write_text(json.dumps(charts,separators=(',',':')))

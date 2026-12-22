@@ -111,12 +111,8 @@ def stencil(c,visible,base,records=None):
     household=c['letter'] in ('A3','C5')
     margin=round(density*(.28 if is_ferry else .095)) if (is_ferry or household) else 2*ss
     clearance=ndimage.distance_transform_edt(visible) if is_ferry or household else None
-    hall=c['letter']=='HALL'
     target=w*.30,h*.41
-    if hall:
-        origin,a,b=np.array(c['world_xy'])
-        target=(np.array([16.35,-.37])-origin)@np.array([a,b]).T*density+c['origin']
-    cap=.76 if hall else .48 if is_ferry or household else .54
+    cap=.48 if is_ferry or household else .54
     for size in range(round(density*cap),6*ss,-ss):
         font=ImageFont.truetype('consolab.ttf',size)
         l,t,r,b=font.getbbox(c['letter']);gw,gh=r-l,b-t

@@ -1,23 +1,25 @@
 # Homes verification
 
-All six painted sources reopened and retained the grey sources’ object transforms, vertex coordinates and triangulation. Each source resolved all five maps through relative paths. Each FBX reimported as a centred mesh with one PaintUV set and one Shoal Homes Paint slot. Its triangle count and world dimensions matched the manifest. The UV triangles matched the export.
+All six painted sources reopened and retained the grey sourcesâ€™ object transforms, vertex coordinates and triangulation. Each source resolved all five maps through relative paths. Each FBX reimported as a centred mesh with one PaintUV set and one Shoal Homes Paint slot. Its triangle count and world dimensions matched the manifest. The UV triangles matched the export.
 
-The shared 4096 × 4096 atlas packs 4,111 charts at 52 px/unit on manufactured surfaces and 14 on rock. Density below is the square root of UV pixel area divided by triangle area, weighted by surface area.
+The 4096 × 4096 atlas retains the existing UV layout and the former locations of deleted fittings. Chart scale is 52 px/unit on manufactured surfaces and 14 on basalt. Values below are the area-weighted 5th percentile and median.
 
-| Piece | Manifest / reimport triangles | Metal, 5th percentile / median | Rock, 5th percentile / median | Max vertex error (u) |
-|---|---:|---:|---:|---:|
-| Meeting Hall | 8,612 / 8,612 | 47.16 / 52.00 | — | 4.17e-07 |
-| Hab Rock A | 6,400 / 6,400 | 43.73 / 52.00 | 11.59 / 13.43 | 3.37e-07 |
-| Hab Rock B | 9,148 / 9,148 | 43.73 / 52.00 | 11.50 / 13.25 | 6.74e-07 |
-| Hab Rock C | 9,486 / 9,486 | 43.73 / 52.00 | 11.57 / 13.29 | 4.17e-07 |
-| Grow Terrace | 11,370 / 11,370 | 43.73 / 52.00 | 11.64 / 13.52 | 4.77e-07 |
-| Play Yard | 12,928 / 12,928 | 44.99 / 50.46 | — | 3.28e-07 |
+| Piece | Manifest / FBX triangles | Metal px/unit | Rock px/unit |
+|---|---:|---:|---:|
+| Meeting Hall | 8,612 / 8,612 | 47.16 / 52.00 | — |
+| Hab Rock A | 5,296 / 5,296 | 43.73 / 52.00 | 11.59 / 13.43 |
+| Hab Rock B | 6,695 / 6,695 | 43.73 / 52.00 | 11.49 / 13.22 |
+| Hab Rock C | 7,518 / 7,518 | 43.73 / 52.00 | 11.57 / 13.27 |
+| Grow Terrace | 9,162 / 9,162 | 43.73 / 52.00 | 11.64 / 13.50 |
+| Play Yard | 12,928 / 12,928 | 44.99 / 50.46 | — |
 
-## Player-side lettering
+The four geometry edits were re-exported. Maximum measured export/reimport vertex displacement was 6.75 × 10⁻⁷ units. Meeting Hall and Play Yard use the identical FBXs from the previous capture. All six were reimported and checked against the updated manifest, material slot and UV set. The repaired rock retained the original corner UVs to within 0.00013 atlas pixels. [Geometry audit](terrace-audit.md)
 
-The reimported FBXs were rendered from +Y. UV handedness was positive for every mark. A 13 × 9 grid over each full glyph rectangle and a half-texel margin checked visibility from the player’s side. [Stencil crops](stencils.png)
+## Paint and lettering checks
 
-The four marks were HALL, A3, R4 and C5.
+A pixel comparison against the starting PNGs found zero changes outside the selected UV rectangles (10,289,417 protected atlas locations). All basalt, domestic window, tank and household stencils retained their original texture pixels. The emission PNG matched byte-for-byte.
+
+All four stencils were read on reimported FBXs from +Y. A 13 × 9 ray grid checked the entire glyph rectangle plus a half-texel margin. HALL is on the forward hold floor. Its player-side baseline matches the approved W4 direction to a dot product greater than 0.99999. [Stencil crops](stencils.png) · [Stage, court and forward-hold views](meeting-hall.png)
 
 ## Frozen files
 

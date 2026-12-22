@@ -121,7 +121,7 @@ def player_stencils(row,group,tmp):
     mesh=ob.data;mesh.materials.clear();mesh.materials.append(material);mesh.calc_loop_triangles()
     cam=setup(scene,'+Y',(600,400));layer=mesh.uv_layers['PaintUV'].data
     axis=Vector((0,1,0));verified=[]
-    for i,part,text,u,v,size in records:
+    for i,part,text,u,v,size,*directions in records:
         target=Vector((u,v));hits=[]
         for tri in mesh.loop_triangles:
             a,b,c=[layer[k].uv.copy() for k in tri.loops]
@@ -131,6 +131,7 @@ def player_stencils(row,group,tmp):
             basis=np.linalg.solve(delta,np.array([B-A,C-A]))
             pos=A+Vector(np.array(target-a)@basis);hits.append((pos.y,pos,basis))
         _,pos,basis=max(hits,key=lambda h:h[0])
+        if directions:basis=np.asarray(directions[0])@basis
         R,U=map(Vector,basis);assert R.cross(U).dot(axis)>0,(row['name'],text,'reflected')
         R.y=0;R.normalize();up=axis.cross(R)
         cam.rotation_euler=Matrix((R,up,axis)).transposed().to_euler();cam.location=pos+axis*90
@@ -172,10 +173,15 @@ def group_views(group):
                     elif i==4 and height==9:
                         cabin=scene.objects['Radio watch and switchgear'].matrix_world.translation
                         pos.x,pos.y=cabin.x+.58,cabin.y+.55
-                    elif height==9:pos.x,pos.y=(13.1,0) if i==2 else CLOSE.get(i,(0,0))
+                    elif height==9:pos.x,pos.y=(10.8,.0) if i==2 else CLOSE.get(i,(0,0))
                     cam.location=pos;cam.data.ortho_scale=height*4/3/(ASSETS[0][3] if i==0 else 1)
                     scene.render.filepath=str(tmp/f'{locale}-{j}-{height}.png')
                     bpy.ops.render.render(write_still=True)
+                if i==2:
+                    for key,x in (('stage',-9.9),('court',3.4),('entrance',11.2)):
+                        cam.location=(x,0,hi.z+100);cam.data.ortho_scale=12
+                        scene.render.filepath=str(tmp/f'{locale}-hall-{key}.png')
+                        bpy.ops.render.render(write_still=True)
             if i in group.ids:marks.extend(player_stencils(next(r for r in rows if r['id']==i),group,tmp))
         (tmp/'marks.json').write_text(json.dumps(marks))
         subprocess.run([shutil.which('python'),str(ROOT/'paint_sheets.py'),str(tmp),'--group',group.name],check=True)
