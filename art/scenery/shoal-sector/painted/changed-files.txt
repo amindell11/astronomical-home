@@ -1,18 +1,13 @@
-art/scenery/shoal-sector/painted/Chain Ferry.blend
-art/scenery/shoal-sector/painted/Houseboat.blend
-art/scenery/shoal-sector/painted/Lantern Rock.blend
 art/scenery/shoal-sector/painted/README.md
-art/scenery/shoal-sector/painted/Scrap Bales.blend
 art/scenery/shoal-sector/painted/changed-files.txt
 art/scenery/shoal-sector/painted/homestead_paint.py
 art/scenery/shoal-sector/painted/paint_charts.py
+art/scenery/shoal-sector/painted/paint_sheets.py
 art/scenery/shoal-sector/painted/paint_surfaces.py
+art/scenery/shoal-sector/painted/renders/native-crops.png
 art/scenery/shoal-sector/painted/renders/shoal-30u.png
 art/scenery/shoal-sector/painted/renders/shoal-9u.png
 art/scenery/shoal-sector/painted/renders/stencils.png
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Chain Ferry.fbx
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Houseboat.fbx
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Lantern Rock.fbx
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Base.png
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Emission.png
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Ink.png

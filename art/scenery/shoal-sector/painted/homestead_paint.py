@@ -23,26 +23,69 @@ STENCILS={'Cargo wharf casting':'W4','Quay dispatch booth':'04','Guide access ho
           'Clipped reduction housing':'C2','Recovered power cassette':'76','Acquired courier bunk':'14','Converted pressure-can home':'7'}
 
 
-def visible_chart(scene,deps,obj,faces,basis,lo,span,flip):
-    # The highest surface records which texels are exposed around real fittings and footprints.
-    cols,rows=np.maximum(3,np.ceil(span*18).astype(int))
-    samples=np.zeros((rows,cols),dtype=np.uint8)
-    indices={f.index for f in faces}
-    for j in range(rows):
-        y=lo[1]+(j+.5)/rows*span[1]
-        origin=np.array([lo[0],-y if flip else y]) @ basis[:2,:2]
-        step=basis[0,:2]*span[0]/cols
-        for i in range(cols):
-            xy=origin+(i+.5)*step
-            hit,_,_,idx,other,_=scene.ray_cast(deps,Vector((*xy,100)),Vector((0,0,-1)))
-            samples[j,i]=hit and other==obj and idx in indices
-    return [cols.item(),rows.item(),base64.b64encode(np.packbits(samples).tobytes()).decode()]
+def visibility_mesh(scene):
+    from mathutils.bvhtree import BVHTree
+    points=[];polys=[];starts={}
+    for obj in scene.objects:
+        mesh=obj.data;offset=len(points);starts[obj.name]=len(polys)
+        points.extend(obj.matrix_world@v.co for v in mesh.vertices)
+        polys.extend(tuple(offset+i for i in face.vertices) for face in mesh.polygons)
+    return BVHTree.FromPolygons(points,polys),starts
+
+
+def visible_chart(tree,start,faces,basis,lo,span,flip):
+    import zlib
+    pixel=1/224
+    cols,rows=np.ceil(span/pixel).astype(int)+1
+    indices={start+f.index for f in faces}
+    sign=-1 if flip else 1
+    origin=lo[0]*basis[0,:2]+sign*lo[1]*basis[1,:2]
+    dx=basis[0,:2]*pixel;dy=basis[1,:2]*(sign*pixel)
+    def exposed(i,j):
+        x=origin[0]+i*dx[0]+j*dy[0];y=origin[1]+i*dx[1]+j*dy[1]
+        return tree.ray_cast((x,y,100),(0,0,-1))[2] in indices
+    # Exact silhouette samples near changes; interiors share a coarse cell.
+    step=8
+    coarse=np.array([[exposed(i+step/2,j+step/2) for i in range(0,cols,step)]
+                     for j in range(0,rows,step)])
+    neighbors=np.pad(coarse,1,mode='edge')
+    boundary=np.zeros_like(coarse)
+    for j in range(3):
+        for i in range(3):boundary |= coarse!=neighbors[j:j+len(coarse),i:i+coarse.shape[1]]
+    samples=coarse.repeat(step,0).repeat(step,1)[:rows,:cols].copy()
+    for tile_y,tile_x in zip(*boundary.nonzero()):
+        y0=int(tile_y)*step;x0=int(tile_x)*step
+        for j in range(y0,min(rows,y0+step)):
+            for i in range(x0,min(cols,x0+step)):samples[j,i]=exposed(i,j)
+    return [int(cols),int(rows),base64.b64encode(zlib.compress(np.packbits(samples).tobytes())).decode()]
+
+
+WALKS={
+    'Lower residential terrace':('Lower door gallery','West stair foot'),
+    'Upper residential terrace':('Upper door gallery','West stair foot'),
+    'Back row bearing terrace':('Back terrace gallery','Back terrace head'),
+    'Northern landing extension':('North notch gallery',),
+    'Cargo wharf casting':('Crew access apron',),
+}
+
+
+def walking_routes(scene,ob,project):
+    names=WALKS.get(ob.name,(ob.name,) if ob.name in {n for v in WALKS.values() for n in v} else ())
+    routes=[]
+    for name in names:
+        walk=scene.objects[name]
+        points=[walk.matrix_world@v.co for v in walk.data.vertices]
+        path=[project((points[i+2]+points[i+3])*.5) for i in range(0,len(points),4)]
+        routes.append(path)
+    if ob.name=='Cargo wharf casting':
+        routes.append([routes[0][-1],project(scene.objects['Dock capture shoe'].matrix_world.translation)])
+    return routes
 
 
 def collect(row):
     bpy.ops.wm.open_mainfile(filepath=str(BLOCK/row['file']))
     charts=[]
-    scene=bpy.context.scene;deps=bpy.context.evaluated_depsgraph_get()
+    scene=bpy.context.scene;tree,starts=visibility_mesh(scene)
     for ob in sorted(bpy.context.scene.objects,key=lambda o:o.name):
         me=ob.data
         pts=np.array([tuple(ob.matrix_world@v.co) for v in me.vertices])
@@ -69,14 +112,20 @@ def collect(row):
             lo=vertices.min(axis=0); span=np.maximum(vertices.max(axis=0)-lo,1e-6)
             visible=None
             if axis==2 and positive and (min(span)>.45 or ob.name.startswith('Bent face offcut')) and mat not in ('Basalt','Glass','Roof glass'):
-                visible=visible_chart(scene,deps,ob,faces,basis,lo,span,bool(letter))
+                visible=visible_chart(tree,starts[ob.name],faces,basis,lo,span,bool(letter))
             drum=None
             if ob.name in ('Severed machine deck','Clipped reduction housing') and axis==2 and positive:
                 sprocket=scene.objects['Closed drive sprocket']
                 drum=basis[:2,:2]@np.asarray(sprocket.matrix_world.translation)[:2]
                 if letter:drum[1]*=-1
                 drum=(drum-lo).tolist()
-            charts.append(dict(drum=drum,visible=visible,letter=letter,id=row['id'],obj=ob.name,mat=mat,axis=axis,positive=positive,
+            def project(world):
+                xy=basis[:2,:2]@np.asarray(world)[:2]
+                if letter:xy[1]*=-1
+                return (xy-lo).tolist()
+            routes=walking_routes(scene,ob,project) if row['id']==1 and axis==2 and positive else []
+            slopes=[round(float((ob.matrix_world.to_3x3()@f.normal).normalized().z),3) for f in faces] if mat=='Basalt' else []
+            charts.append(dict(routes=routes,slopes=slopes,drum=drum,visible=visible,letter=letter,id=row['id'],obj=ob.name,mat=mat,axis=axis,positive=positive,
                 span=span.tolist(),faces=[(f.index,(v-lo).round(6).tolist()) for f,v in zip(faces,poly)]))
     return charts
 
@@ -210,6 +259,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         src=Path(d)/'charts.json';src.write_text(json.dumps(charts,separators=(',',':')))
         subprocess.run([shutil.which('python'),str(ROOT/'paint_charts.py'),str(src),str(EXPORT)],check=True)
+    if '--maps-only' in sys.argv:return
     for row in ROWS:
         set_uv(row,[c for c in charts if c['id']==row['id']])
         export(row)

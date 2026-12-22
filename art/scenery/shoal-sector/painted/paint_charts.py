@@ -3,7 +3,7 @@ import json,sys,zlib
 sys.dont_write_bytecode=True
 from pathlib import Path
 import numpy as np
-from paint_surfaces import coverage,weather_edges,windows,stencil
+from paint_surfaces import coverage,weather_edges,windows,stencil,deck_paint,basalt_light
 from PIL import Image,ImageDraw,ImageFilter,ImageOps
 
 ROOT=Path(__file__).resolve().parent
@@ -21,7 +21,11 @@ lamps={'Cargo wharf casting':(.28,.48),'Quay dispatch booth':(.74,.82),'Guide ac
 def mark(c):
     name=c['obj'];mat=c['mat'];rock=mat=='Basalt';glass=mat in ('Glass','Roof glass')
     seed=zlib.crc32((str(c['id'])+name).encode())
-    w,h=c['w'],c['h'];ww,hh=w-2*PAD,h-2*PAD
+    size=c['w'],c['h']
+    ss=1 if rock else 4
+    pad=PAD*ss
+    c=dict(c,ss=ss,pad=pad,origin=pad+(ss-1)*.5,density=c['density']*ss,w=size[0]*ss,h=size[1]*ss)
+    w,h=c['w'],c['h'];ww,hh=w-2*pad,h-2*pad
     sel=3 if rock else 2 if mat in ('Iron','Recess') else 1 if mat=='Patch' else 0
     if 'bunk' in name.lower() or 'stores' in name.lower() or 'crushed hull' in name.lower() and seed%3==0:sel=1
     if c['id']==31 and 'offcut' in name.lower():sel=[1,2,0,1][seed%4]
@@ -38,7 +42,7 @@ def mark(c):
     u=(1-width)*((seed%109)/108);v=(1-height)*(((seed>>8)%83)/82)
     crop=(int(tw*u),int(th*v),max(int(tw*u)+1,int(tw*(u+width))),max(int(th*v)+1,int(th*(v+height))))
     paint=tile.crop(crop).resize((ww,hh),Image.Resampling.LANCZOS)
-    tex=np.pad(np.asarray(paint),((PAD,PAD),(PAD,PAD),(0,0)),mode='edge').astype('f')
+    tex=np.pad(np.asarray(paint),((pad,pad),(pad,pad),(0,0)),mode='edge').astype('f')
     if rock:
         # Compress all fissure and scratch values into a narrow cool range.
         tone=np.clip((tex.mean(axis=2)-57)*.11,-3,3)
@@ -46,12 +50,12 @@ def mark(c):
     tag=name.split('.')[0]
     colors={
         'Converted pressure-can home':(94,105,91),'Family stores and living quarters':(142,121,91),
-        'Former assay crew bunkhouse':(88,107,110),'Short upper family hab':(116,79,59),
+        'Former assay crew bunkhouse':(99,104,98),'Short upper family hab':(116,79,59),
         'West gallery home':(112,120,96),'Stepped loft home':(124,101,77),
         'North notch dwelling':(88,103,94),'Quay dispatch booth':(126,110,81),
         'Family accommodation deck':(106,118,104),'Acquired courier bunk':(102,82,64),
         'Upper berth extension':(92,104,96),'Stores and galley envelope':(151,123,82),
-        'Family freighter command cell':(86,104,112),'Engineering compartment':(74,65,53),
+        'Family freighter command cell':(96,101,96),'Engineering compartment':(74,65,53),
         'Bridge plinth':(60,56,47),'Bearing housing':(66,62,51),'Bearing inspection cover':(137,126,99),
         'Clipped reduction housing':(100,108,91),'Severed machine deck':(76,75,62)}
     if c['id']==1 and any(t in tag.lower() for t in ('terrace','gallery','wharf casting','walk','access apron','deck','landing extension','refuge seat','bench sill','stair tread')) and tag not in colors:
@@ -60,7 +64,7 @@ def mark(c):
         tex=np.array(colors[tag])+np.clip(tex-tex.mean(axis=(0,1)),-20,20)*.75
     if c['id']==31:
         rank=int(name.split('.')[-1]) if '.' in name else 0
-        palette={'Compressed structural scrap':(55,50,44),'Pressed baling band':(54,56,50),
+        palette={'Compressed structural scrap':(55,50,44),'Pressed baling band':(99,101,91),
                  'Crushed hull plate':[(111,101,79),(106,72,52),(149,129,90),(70,83,78)][rank%4],
                  'Bent face offcut':[(138,87,59),(165,141,100),(97,70,50),(109,126,122),(62,77,78),(136,144,123),(122,98,70),(73,71,58),(99,88,68)][rank%9]}
         if tag in palette:tex=np.array(palette[tag])+np.clip(tex-tex.mean(axis=(0,1)),-22,22)*.72
@@ -70,7 +74,7 @@ def mark(c):
           or 'forged' in name.lower() or 'sheared deck' in name.lower())
     if rust:
         tex=tex*[.72,.45,.35]+[26,17,14]
-    if 'baling band' in name.lower():tex=tex*.62+[18,20,19]
+    if 'baling band' in name.lower():tex=tex*.84+[6,8,6]
     if 'gearbox' in name.lower() or 'reaction flange' in name.lower():tex=tex*[.90,.78,.68]+[4,2,0]
     if 'bell' in name.lower() or 'exhaust' in name.lower():tex*=np.linspace(.55,1,w)[None,:,None]
     if ('bunk' in name.lower() or 'offcut' in name.lower()) and seed%4==1:
@@ -84,28 +88,23 @@ def mark(c):
     sh=field(low*1.7);ink=field(np.maximum(0,low-9)*3.1);light=field(np.maximum(0,lum-tone-5)*2.1)
     mask=Image.new('L',(w,h));md=ImageDraw.Draw(mask)
     for idx,coords in c['faces']:
-        poly=[(x*c['density']+PAD,y*c['density']+PAD) for x,y in coords]
+        poly=[(x*c['density']+c['origin'],y*c['density']+c['origin']) for x,y in coords]
         md.polygon(poly,fill=255)
-    hull=np.asarray(mask).astype(float)
-    inner=np.asarray(mask.filter(ImageFilter.MinFilter(3))).astype(float)
-    line=(hull-inner)/255
-    if metal:
-        ink=field(np.maximum(np.asarray(ink),line*(115 if broad else 71)))
-        lip=np.maximum(0,hull-np.roll(hull,2,axis=0))/255
-        light=field(np.maximum(np.asarray(light),lip*48))
     visible=coverage(c,mask)
     base=Image.fromarray(np.clip(tex,0,255).astype('uint8'));d=ImageDraw.Draw(base)
     emit=Image.new('RGB',(w,h))
     if glass:
         base,sh,light,ink,emit=windows(c,seed)
     if metal:weather_edges(c,seed,mask,visible,base,sh,light,ink)
+    if rock:basalt_light(c,base,light)
+    if c['routes']:deck_paint(c,seed,mask,base,sh,light,ink)
     if c['positive'] and c['axis']==2:
         def pen(layer):return ImageDraw.Draw(layer)
-        def point(x,y):return (round(PAD+x*(ww-1)),round(PAD+y*(hh-1)))
+        def point(x,y):return (round(pad+x*(ww-1)),round(pad+y*(hh-1)))
         def stroke(layer,coords,col,width):
             pen(layer).line([point(x,y) for x,y in coords],fill=col,width=max(1,round(width*c['density'])))
         if c.get('drum'):
-            yy,xx=np.mgrid[:h,:w];cx,cy=np.array(c['drum'])*c['density']+PAD
+            yy,xx=np.ogrid[:h,:w];cx,cy=np.array(c['drum'])*c['density']+c['origin']
             radius=np.hypot(xx-cx,yy-cy)/c['density']
             stain=np.exp(-((radius-2.34)/.36)**2)*.64 + .21*np.exp(-((radius-2.65)/.61)**2)
             soot=np.exp(-((radius-2.30)/.18)**2)*.60
@@ -121,7 +120,7 @@ def mark(c):
                     u,v=a+(b-a)*f+normal*.018;px,py=point(u,v)
                     rr=max(2,round(.046*c['density']))
                     d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(54,49,40))
-                    d.line((px-1,py-rr+1,px+1,py-rr+1),fill=(147,127,93))
+                    d.line((px-ss,py-rr+ss,px+ss,py-rr+ss),fill=(147,127,93))
                 stroke(ink,seam,176,.052);stroke(light,[(u,v+.006) for u,v in seam],62,.026)
             if name=='Severed machine deck':
                 edge=np.asarray(mask)-np.asarray(mask.filter(ImageFilter.MinFilter(11)))
@@ -130,7 +129,7 @@ def mark(c):
                 base=Image.fromarray(np.uint8(np.asarray(base)*(1-.48*torn[:,:,None])+np.array([102,65,40])*.48*torn[:,:,None]))
                 d=ImageDraw.Draw(base)
         if name.startswith(('Closed drive sprocket','Closed return drum')):
-            yy,xx=np.mgrid[:h,:w];radius=np.hypot((xx-w*.5)/ww,(yy-h*.5)/hh)
+            yy,xx=np.ogrid[:h,:w];radius=np.hypot((xx-w*.5)/ww,(yy-h*.5)/hh)
             face=np.array([111,83,59]);ring=np.array([64,65,60]);land=np.array([153,132,98])
             band=np.where((radius>.422)[:,:,None],ring,face)
             band=np.where(((radius>.453)&(radius<.475))[:,:,None],land,band)
@@ -156,22 +155,23 @@ def mark(c):
             seam=[(across,.05),(across,.84)]
             stroke(ink,seam,118,.034)
             for y in [.22,.26,.70,.74]:
-                px,py=point(across+.025,y);d.ellipse((px-1,py-1,px+1,py+1),fill=(62,52,41))
+                px,py=point(across+.025,y);d.ellipse((px-ss,py-ss,px+ss,py+ss),fill=(62,52,41))
         if tag in ('Bent face offcut','Split gearbox lid','Door threshold','Guide access hood'):
             # Rubbed paint on the loaded fold or the edge approached by boots.
             exposure=np.asarray(mask)-np.asarray(mask.filter(ImageFilter.MinFilter(7)))
-            yy,xx=np.mgrid[:h,:w]
-            where=(.55+.45*np.cos(yy*.047+xx*.058+seed%17))**4
+            yy,xx=np.ogrid[:h,:w]
+            where=(.55+.45*np.cos(yy*.047/ss+xx*.058/ss+seed%17))**4
             wear=where*exposure/255
             color=np.asarray(base)*(1-.54*wear[:,:,None])+np.array([167,131,93])*.54*wear[:,:,None]
             base=Image.fromarray(np.uint8(color));d=ImageDraw.Draw(base)
         stencil(c,visible,base)
-        if name in lamps:
-            x,y=[PAD+round(v*n) for v,n in zip(lamps[name],(ww,hh))]
-            r=max(2,round(c['density']*.047));d.rectangle((x-r-2,y-r-2,x+r*3+2,y+r+2),fill=INK)
+        if name in lamps and mat=='Hull':
+            x,y=[pad+round(v*n) for v,n in zip(lamps[name],(ww,hh))]
+            r=max(2,round(c['density']*.047));d.rectangle((x-r-2*ss,y-r-2*ss,x+r*3+2*ss,y+r+2*ss),fill=INK)
             d.rectangle((x-r,y-r,x+r*3,y+r),fill=(78,43,22))
             ImageDraw.Draw(emit).rectangle((x-r,y-r,x+r*3,y+r),fill=(174,129,72))
-    for n,im in zip(maps,(base,sh,light,ink,emit)):maps[n].paste(im,(c['x'],c['y']))
+    for n,im in zip(maps,(base,sh,light,ink,emit)):
+        maps[n].paste(im.resize(size,Image.Resampling.LANCZOS) if ss>1 else im,(c['x'],c['y']))
 
 for c in json.loads(Path(sys.argv[1]).read_text()):mark(c)
 for n,im in maps.items():im.save(Path(sys.argv[2])/f'Shoal_Homestead_{n}.png',compress_level=6)

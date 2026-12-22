@@ -13,3 +13,20 @@ for h in [30,9]:
         sheet.paste(Image.open(src/f'{i}-{h}.png').resize((w,t),Image.Resampling.LANCZOS),(x,y))
         draw.text((x,y+t+5),title,font=ImageFont.truetype('segoeuib.ttf',23),fill=(224,222,209))
     sheet.save(out/f'shoal-{h}u.png')
+
+# Copy pixels directly from the native 1440 x 1080 close renders.
+crops=[(4,.72,.30,'Drive drum / ring'),(4,.39,.78,'Gearbox / C2'),
+       (2,.44,.41,'Roof caps / contacts'),(2,.68,.66,'Deck / gallery'),
+       (3,.53,.51,'Houseboat / panes'),(5,.50,.50,'Bales / binding seats')]
+cw,ch=360,260
+proof=Image.new('RGB',(3*(cw+12)+12,2*(ch+43)+67),(27,31,34))
+draw=ImageDraw.Draw(proof)
+draw.text((12,12),'Native render crops   ·   9-unit field   ·   1:1',font=ImageFont.truetype('segoeuib.ttf',24),fill=(232,228,211))
+for j,(index,x,y,title) in enumerate(crops):
+    with Image.open(src/f'{index}-9.png') as frame:
+        left=round(x*frame.width-cw/2);top=round(y*frame.height-ch/2)
+        tile=frame.crop((left,top,left+cw,top+ch))
+    dest=(12+(j%3)*(cw+12),54+(j//3)*(ch+43))
+    proof.paste(tile,dest)
+    draw.text((dest[0],dest[1]+ch+4),title,font=ImageFont.truetype('segoeui.ttf',18),fill=(224,222,209))
+proof.save(out/'native-crops.png')
