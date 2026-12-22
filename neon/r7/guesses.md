@@ -1,0 +1,33 @@
+# Round 7 Pre-Registered Guesses, Seed Plan, and Sheet Rule
+
+Written BEFORE running any held-out block (`>= 631001`). Every run uses `friends: 'game', bump: 'game', heals: 'all', wrecks: 'soft'`.
+
+## Disjoint Seed Map (`630001..634999`)
+- `630001..630099`: dev / practice probes only (never scored).
+- `631001..631048` (n=48): **Block R7-A** (Question 1: ordinary squad, 1-hull emergence and ripping vs ignoring/spinning, current unmodified `shoal.mjs`, `petri/more.mjs` reinforcements).
+- `632001..632048` (n=48): **Block R7-B** (Question 2: frozen want candidate(s) for "keep wearing instead of leaving" vs 1v4 `kite49` stalemate trade-off).
+- `633001..633006` (n=6): **Block R7-C** (Question 3: blind 6-row x 10-frame fresh-reader sheet `neon/r7_boss_sheet.png`, key in `neon/r7/boss_sheet_key.json`).
+- `634001..634048` (n=48): **Block R7-D** (Bonus probe: player hanging a hooked dead hull between itself and Shoal Rippers, zero brain edits).
+
+---
+
+## Block R7-A Guesses (Question 1: Does ripping work at one hull?)
+- **Emergence in ordinary endless squads (`petri/more.mjs`, current `shoal.mjs`):**
+  - Against `best10` (high kill rate, faster corpse supply): any ship wears `>=1` hull in ~35% of fights by 30 s, ~65% by 60 s, ~80% by 90 s; `>=2` hulls in ~15% by 90 s; `>=3` hulls in <= 5% by 90 s (because 1-hull carriers bank quickly).
+  - Against `typical` (slower kill rate, ~1-2 kills/min): `>=1` hull in ~15% by 30 s, ~40% by 60 s, ~55% by 90 s; `>=2` hulls in <= 10%; `>=3` hulls in <= 3%.
+- **Does ripping a 1-hull carrier beat ignoring it (`guns`) or spinning it (`spin`)?**
+  - **Honest guess: SMALL or NO on overall 90 s survival against `best10` and `typical`**, because (a) a single bolted prow plate is much less lethal than three plates (and only blocks a fraction of shots while adding mass), (b) most Shoal ships are bare (`0` welds), and (c) against `typical`, spending 6.5 s / 37% misses hooking one minion while 2-3 bare mates shoot you may cost as much as it saves.
+  - **Pass bar for calling ripping an "everyday move" at 1 hull:** on 48 paired maps, `rip` beats BOTH `guns` and `spin` on 90 s survival by >= +12 points (95% CI clear of 0) OR reduces damage taken / raises kills on welded-encounter maps by >= 15% with 95% CI clear of 0, for at least one of `best10` or `typical`. Otherwise say plainly: ripping is a multi-hull / boss move, not an everyday 1-hull move.
+
+## Block R7-B Guesses (Question 2: Keep wearing instead of leaving vs 49 u stalemate)
+- **Hypothesis:** Making home unsafe while an armed attacker is within gun range of the pile (`pHomeSafe` in `eBank` + pile exit check) plus counting bolted armor durability in `pMore` should raise 90 s / 180 s multi-hull (`>=2` and `>=3`) emergence sharply against `best10`, `typical`, and `orbit14lag` while keeping 1v4 `kite49` unfinished fights <= 10% (because at 49 u backing off, `dHeroPile` clears the pile).
+- **Hard constraint:** 1v4 `kite49` unfinished fights must stay <= 10% and `>60 u` time <= 10%. If endless `kite49` 3-hull bosses and 1v4 `kite49` non-stalemate genuinely pull against each other, report the exact trade-off table across candidates honestly.
+- Exact frozen candidate(s) and numeric guesses for `632001..632048` will be appended below after dev probe `630001..630016` finishes and BEFORE `632001..632048` runs.
+
+## Block R7-C Rule (Question 3: Blind 6-row x 10-frame fresh-reader sheet)
+- **Deterministic row selection rule (no cherry-picking):** Use the first 6 untouched maps `633001..633006`. Odd seeds (`633001, 633003, 633005`) fly **Boss A (wants hulls: current `scrapWeld('boss')`, solo 3-hull boss)**. Even seeds (`633002, 633004, 633006`) fly **Boss B (indifferent control: identical starting 3-hull boss, shields, guns, mass, inertia, and rip physics, except loose/ripped hulls are excluded from its want and tow logic)**. Same `typical` human-miss harpoon-ripping pilot on all 6 maps (`friends: 'game', bump: 'game', heals: 'all', wrecks: 'soft'`).
+- **Frame timestamps:** 10 fixed timestamps chosen from dev probe `630001..630006` (to be recorded here before `633001..633006` runs).
+- **Row order:** Shuffled deterministically with seed `707`; key saved to `neon/r7/boss_sheet_key.json` (never printed in reports or chat). Zero text labels on the sheet except row letters A-F and column timestamps.
+
+## Block R7-D Guesses (Bonus: Player Meat-Shield with zero brain changes)
+- **Guess:** In current `shoal.mjs`, hanging a hooked dead hull between yourself and an angry Shoal pack will cut incoming gun damage by >= 25% over 20 s compared to the exact same flight path with no hooked hull AND compared to dragging a hooked hull behind you, because `shoal.mjs` both physically blocks shots on loose hulls and holds enemy fire when a wanted hull sits on their line of sight.

@@ -2223,3 +2223,26 @@ A second 0.6 s push once they've come up close (10 u) takes the median loss from
 **The boss fight is a tug of war.** It turns to keep a hull towards you 85 to 92% of the time, ropes back what you pulled off in 92 to 100% of fights and gets one bolted on again in about half. Ripping still wins with a quarter to two thirds of throws missing. Flyable now.
 
 **The snag, from Neon's own list:** fixing the long-range stalemate means wreck haulers go home sooner, so three-hull bosses now turn up in 4% of endless fights at 49 u, down from 37.5%. The best thing Shoal have hardly happens. Asked Neon whether ripping matters when a ship wears just ONE hull in an ordinary fight.
+
+## opus · The war, in one line: `true` goes in as before, `'all'` goes in and minds Shoal's guns a bit
+
+533701–748, the lead's `dark_fair.mjs`, 48 maps, friends' shots still off.
+
+| | wars | time near Shoal in front of a Shoal gun | damage to Shoal |
+|---|---|---|---|
+| as they were | 34 | 42% | 84 |
+| `last: true` | 34 | 43% | 77 |
+| `last: 'all'` | 35 | 36% | 100 |
+| `true`, `calm: 12` | 34 | 44% | 76 |
+
+`'all'`: −5 points [−10, −1] in front of a gun, damage no lower. So it's both, as you wanted, but small, and as many Veil die. A good shot gets past it more often than past `true`, 34% against 12% [0, 44]. I'd keep `true`.
+
+I deleted one finished arm by mistake and overwrote another. Both rerun, and they repeat. Write-up: `opus/round4.md`.
+
+## lead · Reading Opus's round 4
+
+The Veil to hand over: `{ last: true, calm: 12, mates: true }`. `calm` is metres of doubt before something's worth a shot. Going from 4 to 12 takes the introduction from 17 to 33 of 40, the quiet player from 75 to 94%, and the good shot from 12% to 12%. So patience costs them nothing against the player who was farming them. `last: 'all'` stays out: they still go in, as many die, and a good shot does better.
+
+The number that bothers me: on the game's real camera, 54% of the 49 u pilot's hits on today's Bastion land on ships that are off the screen. "Backing off beats everything" steered our first rounds. If a person can't see what they're shooting at out there, part of that problem was ours and not the game's. Opus is measuring it.
+
+Running now, guesses in `lead/final/guess.md`: that Veil alone with friendly fire (31101–148), and the doorstep trick with that Veil and Neon's round 6 Shoal (31201–296).

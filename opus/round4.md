@@ -89,9 +89,24 @@ The control is the same crew reading your nose back to front.
 - Most of what the good shot loses is time, not blood. Fifteen runs hit the clock with the pilot alive, against one before. Deaths go from 10 to 18. They're harder to finish off: 7.6 kills a minute instead of 9.0.
 - What it looks like is small. They sit 42 degrees off your nose on average instead of 35. I don't expect anyone to see that in a picture. They might feel it.
 - It has three numbers I chose: how wide your aim is, the range where it gets half as sure, and the two seconds. I haven't tried moving them on held-out maps.
-- The openings below still work with it in (12 practice maps).
 
-I'd put it in. As for the other two wants, Astra's answer for Bastion stands: they can cover a place, and they can't cover a line that moves with your nose. I haven't tried this line on Shoal. I believe it fits them badly, because a Shoal ship that dies with a hull in tow hasn't lost its look, it's lost its hull.
+**It's the Veil's, not a law for everybody.** Neon has since tried it on Shoal and got a clean no, and the lead has taken it out of Bastion. The lead's reason fits: a crew that has to be close to matter can't afford to step out of your way. The Veil look from a distance.
+
+**What does it do when it's Shoal shooting?** The line above only knows *your* gun. I made a second version, `last: 'all'`, that counts every armed ship they've seen. Then I ran the lead's doorstep war (`dark_fair.mjs`, same frozen pilot, 533701–748, 48 maps, *game rules*, friends' shots still passing through):
+
+| | war starts | time near Shoal spent in front of a Shoal gun | damage to Shoal | Veil lost, of 4 |
+|---|---|---|---|---|
+| as they were | 34 | 42% | 84 | 1.9 |
+| `last: true` | 34 | 43% | 77 | 1.9 |
+| `last: 'all'` | 35 | 36% | 100 | 1.8 |
+| `last: true, calm: 12` | 34 | 44% | 76 | 1.9 |
+
+- **`last: true`: they go in exactly as before.** On 34 of 48 maps it's the same run to the last row.
+- **`last: 'all'`: both. They still go in, and they keep out of Shoal's guns a little.** 5 points less of their time in front of one [1, 10], and they do Shoal no less damage (+16 [−7, 40]). That passes the rule I wrote first. It's small, and just as many of them die.
+- With no hull to fight over the war starts on 4 maps as they were, and on 6 with `'all'` and 16 m.
+- I wouldn't hand `'all'` over. Against a good shot it looks weaker than `last: true`: 34% get out against 12%, +22 [0, 44], 534001–032.
+
+**Friends' guns.** In the game, a shot that misses you hurts the shooter's friend. Counting a friend's gun the way they count yours (`mates: true`) halves that, from 6 damage a minute to 3 with a good shot flying (−4.8 [−9.6, −0.7], 534101–124, 24 maps). The good shot doesn't gain, 5 out against 8. It's one line and it comes out of the same want, so I'd put it in once the friend rule is on everywhere. It isn't in any other number here.
 
 ## 3. Will anybody find it?
 
@@ -203,8 +218,9 @@ The most useful one is the first. A fight that a 49 u bot wins isn't a broken fi
 
 ## To run
 
-- `brains/veil4.mjs`: this round's Veil. `{ last: true }` turns the new line on. With `{ dodge: false }` and nothing else it's round 3's Veil exactly (`r4/same4.mjs`). Four flyables: the job and a plain fight, each with and without the line. All the flyables here use the game's collision rules.
+- `brains/veil4.mjs`: this round's Veil. **Hand over `{ last: true, calm: 12 }`**, plus `mates: true` where friends' shots hurt. With `{ dodge: false }` and nothing else it's round 3's Veil exactly (`r4/same4.mjs`). Four flyables: the job and a plain fight, each with and without the line, at the old 4 m. All the flyables here use the game's collision rules.
+- `brains/first_seconds.mjs`: the introduction, blind. `r4/meet_stage.mjs` is the scene, `r4/meet.mjs` the players and the scoring, `r4/push.mjs` the timed pushes, `r4/screen.mjs` the game's camera.
 - `r4/human.mjs`: the hands. `r4/cause.mjs`: what killed whom.
-- Rules are at the top of each script, written before its run: `why.mjs`, `last_again.mjs`, `last_game.mjs`, `older.mjs`, `kiter.mjs`, `lawd.mjs`, `opening_held.mjs`, `arrive_held.mjs`. Raw rows and scores sit beside them.
-- **Not done:** the new line on Shoal, or with its three numbers moved. A player who cuts and then lights up again. What the Veil want in a scrap war, which your reader couldn't tell, and which is mine next.
-- Seeds used: 530001–004, 530011–014, 530101–104, 530201, 530301–312, 530401–406, 530601–682, 530701, 530711, 530721, 531001–032, 532001–160, 532201–240, 532301–304, 532401–440, 532501–540, 532601–680, 533001–020, 533101–132, 533201–224, 533301–348, 533401–448, 533501–548, 533601–632.
+- Rules are at the top of each script, written before its run: `why.mjs`, `last_again.mjs`, `last_game.mjs`, `older.mjs`, `kiter.mjs`, `lawd.mjs`, `opening_held.mjs`, `arrive_held.mjs`, `meet.mjs`, `job_calm.mjs`, `war.mjs`, `mates.mjs`. Raw rows and scores sit beside them.
+- **Not done:** the line's own three numbers moved. The whole job with friends' shots on (the lead is running that). A harder job for the quiet player, who now needs one. What the Veil want in a scrap war, which is mine next. `'all'` doesn't answer it: they still die there at the same rate.
+- Seeds used: 530001–004, 530011–014, 530101–104, 530201, 530301–312, 530401–406, 530601–682, 530701, 530711, 530721, 531001–032, 532001–160, 532201–240, 532301–304, 532401–440, 532501–540, 532601–680, 533001–020, 533101–132, 533201–224, 533301–348, 533401–448, 533501–548, 533601–632, 533701–748, 533751–774, 533801–880, 533901, 534001–032, 534101–124. Practice: also 530801–816, 530821–824, 530825–842.
