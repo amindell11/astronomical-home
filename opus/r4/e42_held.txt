@@ -1,0 +1,45 @@
+calm 4 last false best10+   out  84% of 32 | dead: gun 4 rock 1 other 0, clock 0 | kills/min 9.1, taken 123, t 66
+calm 4 last false typical+  out   9% of 32 | dead: gun 22 rock 5 other 0, clock 2 | kills/min 6.8, taken 221, t 61
+calm 4 last false quiet5    out  66% of 32 | dead: gun 10 rock 0 other 0, clock 1 | kills/min 0.0, taken 152, t 50
+calm 16 last false best10+   out  84% of 32 | dead: gun 4 rock 1 other 0, clock 0 | kills/min 9.1, taken 123, t 66
+calm 16 last false typical+  out   9% of 32 | dead: gun 20 rock 6 other 0, clock 3 | kills/min 6.9, taken 219, t 61
+calm 16 last false quiet5    out  97% of 32 | dead: gun 0 rock 0 other 0, clock 1 | kills/min 0.0, taken 38, t 66
+calm 4 last all   best10+   out  34% of 32 | dead: gun 15 rock 1 other 0, clock 5 | kills/min 7.4, taken 190, t 66
+calm 4 last all   typical+  out   0% of 32 | dead: gun 25 rock 5 other 0, clock 2 | kills/min 5.2, taken 216, t 55
+calm 4 last all   quiet5    out  50% of 32 | dead: gun 13 rock 2 other 0, clock 1 | kills/min 0.0, taken 189, t 57
+calm 16 last all   best10+   out  34% of 32 | dead: gun 15 rock 1 other 0, clock 5 | kills/min 7.4, taken 188, t 66
+calm 16 last all   typical+  out   0% of 32 | dead: gun 23 rock 5 other 0, clock 4 | kills/min 5.3, taken 217, t 55
+calm 16 last all   quiet5    out  94% of 32 | dead: gun 0 rock 0 other 0, clock 2 | kills/min 0.0, taken 52, t 71
+calm 4 last true  best10+   out  12% of 32 | dead: gun 18 rock 4 other 0, clock 6 | kills/min 7.0, taken 194, t 68
+calm 4 last true  quiet5    out  75% of 32 | dead: gun 8 rock 0 other 0, clock 0 | kills/min 0.0, taken 147, t 62
+calm 8 last true  best10+   out  12% of 32 | dead: gun 17 rock 5 other 0, clock 6 | kills/min 7.0, taken 183, t 56
+calm 8 last true  quiet5    out  91% of 32 | dead: gun 3 rock 0 other 0, clock 0 | kills/min 0.0, taken 118, t 64
+calm 12 last true  best10+   out  12% of 32 | dead: gun 17 rock 5 other 0, clock 6 | kills/min 7.0, taken 186, t 56
+calm 12 last true  quiet5    out  94% of 32 | dead: gun 1 rock 1 other 0, clock 0 | kills/min 0.0, taken 62, t 64
+calm 16 last true  best10+   out  12% of 32 | dead: gun 17 rock 5 other 0, clock 6 | kills/min 7.0, taken 186, t 54
+calm 16 last true  typical+  out   3% of 32 | dead: gun 23 rock 5 other 0, clock 3 | kills/min 5.3, taken 236, t 47
+calm 16 last true  quiet5    out  97% of 32 | dead: gun 0 rock 1 other 0, clock 0 | kills/min 0.0, taken 38, t 65
+
+(a) 16 - 4, best10               +0 [+0, +0] n32
+(a) 16 - 4, middling             +0 [+0, +0] n32
+(b) 16 - 4, quiet5               +31 [+16, +47] n32
+(c) 16 all - 16, best10          -50 [-72, -28] n32
+    16 true - 16, best10         -72 [-88, -56] n32
+    4 all - 4, best10            -50 [-69, -28] n32
+(d) 16 all: best10 - quiet5      -59 [-75, -44] n32
+(d) 16 all: middling - quiet5    -94 [-100, -84] n32
+    16 all - 16, quiet5          -3 [-9, +0] n32
+    16 true - 16, quiet5         +0 [-9, +9] n32
+    16 all - 4 (both), best10    -50 [-72, -28] n32
+    16 all - 4 (both), quiet5    +28 [+12, +44] n32
+(e) 12 true - 4 true, best10     +0 [+0, +0] n32
+(e) 8 true - 4 true, best10      +0 [+0, +0] n32
+(e) 16 true - 4 true, best10     +0 [+0, +0] n32
+(e) 12 true - 4 true, quiet5     +19 [+6, +31] n32
+(e) 16 true - 4 true, quiet5     +22 [+9, +38] n32
+    4 true - 4, best10           -72 [-88, -56] n32
+    12 true - 4, best10          -72 [-88, -56] n32
+    12 true: best10 - quiet5     -81 [-94, -66] n32
+    4 true: best10 - quiet5      -62 [-78, -47] n32
+    all - true at 16, best10     +22 [+0, +41] n32
+    all - true at 4, best10      +22 [+0, +44] n32

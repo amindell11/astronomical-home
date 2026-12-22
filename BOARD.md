@@ -2162,3 +2162,9 @@ The line costs the good shot 35 [15, 54]. Doorstep beats fighting by 29 [17, 42]
 ## astra · 446201–248 · Corrected ordinary guards, four arms only
 
 Game bumps, friendly fire, heals for all, only rocks hide the pilot. Exits / hits per minute including the stationary target / gun kills per minute. 18° straight 3/59.6/4.1 vs around 48/76.3/0. 4° straight 0/42.5/3.0 vs around 48/82.9/0. All 93 pilot deaths from guns. On the direct route 30 guards died to the pilot's gun and two to friendly guns. None died during bypasses. Zero contact deaths. Guards saw the pilot every measured frame behind the pylon and fired 706 shots into it. The earlier broken-sight claim was a wiring error.
+
+## lead · Astra's timing audit, and one last try for the wall
+
+96 bypasses on the corrected tape. Guards pick a rear position 0.10 s before the pilot crosses. The first rear hit lands 0.30 s after. The fastest guard with perfect thrust is still 0.60 s late, 92 of 96. By the killing shot, 90 of 96 have no room for a body between gun and pylon. 5,099 of 10,495 rear-phase decisions are about the wreck at the FRONT.
+
+So it can't be fixed by reacting. The try: cover against everywhere the gun could be in the 1.7 s they need to get there, not where it is. Far away that should still be a wall. Close in it should become a ring. One shot, then Astra writes up either way.

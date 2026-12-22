@@ -10,7 +10,7 @@ function pose(s){return [s.x,s.y,s.vx,s.vy,s.yaw,s.yawRate];}
 function trial(seed,c){
   const frames=[],hits=[],shots=[],arrival=[];
   const z={friendlyHits:0,friendlyDamage:0,friendlyDeath:0,stopped:0,playerGuard:0,playerRock:0,
-    liveClarity:0,spot:0,possible:0,sight:0,ready:0,friendShots:0,through:0};
+    liveClarity:0,spot:0,possible:0,sight:0,ready:0,guardShots:0,through:0};
   function onImpact(w,b,t){
     const k=Math.round((b.by.gun.range/b.by.gun.speed-b.left)/DT);
     const a={impact:w.tick+1,launch:w.tick+2-k,
@@ -57,9 +57,11 @@ function trial(seed,c){
         if(w.events[j+1]?.e==='kill')z.friendlyDeath++;
       }
     }
+    z.guardShots=w.shotId;
     if(g.friendly!==z.stopped)throw Error('Different numbers of stops');
   }
   const old=job(seed,{...c,pylon:true,lifetime:false,cap:90,rockSight:true,friends:'game',watch,finish});
+  z.guardShots-=old.shots;
   if(hits.length!==old.hits||old.bGunDead!==z.friendlyDeath+old.guardKills)throw Error('Death or hit count');
   for(const a of hits)if(frames[a.launch].h[1]<-4.5)z.through++;
   const info={...old,...z};
@@ -69,7 +71,7 @@ function trial(seed,c){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const m=JSON.parse(fs.readFileSync('pylon.json'));
   const arms=Object.fromEntries(Object.entries(m.arms).filter(([k])=>k.endsWith('_old_straight')||k.endsWith('_old_around')));
-  const [name='corrected']=process.argv.slice(2);
+  const [name='finalPylon']=process.argv.slice(2);
   const file=open(name,m.base,m.count,arms,{pylon:true,friends:'game',rockSight:true,bump:'game',heals:'all',cap:90});
   const tape=fs.openSync(name+'-frames.jsonl.gz','wx');
   for(let i=0;i<m.count;i++){
