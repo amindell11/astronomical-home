@@ -504,12 +504,13 @@ namespace AI.Pilots
                     if (mate.circleCut.BlocksStart(now, tactics.cutCooldown)) return;
 
                     var allyPos = ally.Kinematics.pos;
-                    var allyDistanceSq = (point - allyPos).sqrMagnitude;
-                    if ((allyDistanceSq < distanceSq || allyDistanceSq == distanceSq && id.Value < self.Value)
-                        && flight.isActiveAndEnabled && mate.isActiveAndEnabled && mate.target == target
-                        && mate.CanStartCircleCut(flight.context, now)
-                        && CircleCut.TryPickPoint(mate.circleRead, allyPos, ally.Dynamics.maxSpeed, mate.tactics, out _))
-                        return;
+                    if (!flight.isActiveAndEnabled || !mate.isActiveAndEnabled || mate.target != target
+                        || !mate.CanStartCircleCut(flight.context, now)
+                        || !CircleCut.TryPickPoint(mate.circleRead, allyPos, ally.Dynamics.maxSpeed, mate.tactics, out var allyPoint))
+                        continue;
+                    // Each is measured to its own point, so two mates never both yield.
+                    var allyDistanceSq = (allyPoint - allyPos).sqrMagnitude;
+                    if (allyDistanceSq < distanceSq || allyDistanceSq == distanceSq && id.Value < self.Value) return;
                 }
             }
 
