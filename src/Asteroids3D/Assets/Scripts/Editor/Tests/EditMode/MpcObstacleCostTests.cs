@@ -1,7 +1,10 @@
 #if UNITY_EDITOR
 using AI.Navigation.MPC;
+using AI.Scanning;
 using Movement;
 using NUnit.Framework;
+using Ships.Registry;
+using Substrate;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEditor;
@@ -12,7 +15,6 @@ namespace Tests.EditMode
     /// <summary>
     /// Unit tests for the obstacle costs: the hard hull-overlap collision term (bank narrowing
     /// applied to the hull radius, not padding) and the collision-course-gated turn-away term.
-    /// All closed-form — these call the cost statics directly with hand-built obstacle buffers.
     /// </summary>
     [Category("MPC")]
     public class MpcObstacleCostTests
@@ -65,6 +67,63 @@ namespace Tests.EditMode
                 Assert.That(Cost.Evaluate(default, default, default, input, cfg, stepTime: 0f), Is.Zero);
                 Assert.That(Cost.Evaluate(default, default, default, input, cfg, stepTime: 1f), Is.GreaterThanOrEqualTo(CollisionPenalty));
             });
+        }
+
+        [TestCase(0f, 8f, true, false, TestName = "WingmanPlan_CurvesAwayFromLinearCollision")]
+        [TestCase(8f, 0f, true, true, TestName = "WingmanPlan_CurvesIntoPath")]
+        [TestCase(0f, 8f, false, true, TestName = "WingmanWithoutPlan_StaysLinear")]
+        public void FriendlyObstacle_UsesMatchingPlan(float liveY, float plannedY, bool hasPlan, bool collides)
+        {
+            var cfg = CollisionOnlyConfig();
+            cfg.dt = 0.5f;
+            cfg.horizon = 2;
+            cfg.wObstacle = 1f;
+            cfg.wingmanSeparationRadius = 1f;
+            cfg.wWingmanSeparation = 1f;
+
+            var id = new ShipId(1);
+            var pos = new float2(5f, liveY);
+            var vel = new float2(-10f, 0f);
+            var obstacle = new DetectedObstacle(GamePlane.PlanePointToWorld(new Vector2(pos.x, pos.y)),
+                1f, null, new Vector2(vel.x, vel.y), isFriendly: true, shipId: id);
+            var plan = new[]
+            {
+                new State { pos = new float2(0f, plannedY), vel = new float2(0f, plannedY > 0f ? 10f : -10f) },
+                new State { pos = new float2(0f, 8f - plannedY) },
+            };
+            var otherPlan = new[] { new State { pos = new float2(0f, collides ? 8f : 0f) } };
+            var mates = new[]
+            {
+                new SquadMatePlan(otherPlan, default, default, new ShipId(2)),
+                new SquadMatePlan(hasPlan ? plan : null, pos, vel, id),
+            };
+            var inputs = new MpcInputs
+            {
+                enemyYaw = float.NaN,
+                obstacleScan = new ObstacleScan(new[] { obstacle }, 1),
+                squadPlans = new SquadPlanScan(mates, mates.Length),
+                enableObstacleAvoidance = true,
+            };
+
+            using var solver = new SolverBuffers(0u);
+            var settings = ScriptableObject.CreateInstance<MpcSettings>();
+            try
+            {
+                settings.samples = 1;
+                var input = solver.Load(default, in inputs, in cfg, settings);
+                CostBreakdown AtSecondStep(float2 ship) => Cost.EvaluateBreakdown(new State { pos = ship },
+                    default, default, input, cfg, step: 1, stepTime: cfg.StepDt(0));
+
+                var onPath = AtSecondStep(float2.zero);
+                Assert.That(onPath.collision, Is.EqualTo(collides ? cfg.collisionPenalty : 0f));
+                Assert.That(onPath.wingman > 0f, Is.EqualTo(collides), "separation uses the predicted position");
+                Assert.That(AtSecondStep(new float2(0f, -5f)).obstacle > 0f, Is.EqualTo(hasPlan && collides),
+                    "turn-away uses the predicted velocity");
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
         }
 
         [Test]

@@ -3,6 +3,7 @@ using AI;
 using AI.Navigation.MPC;
 using Movement;
 using NUnit.Framework;
+using Ships.Registry;
 using Ships;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -15,7 +16,7 @@ namespace Tests.EditMode
     [Category("MPC")]
     public class SquadMpcEditModeTests
     {
-        private NativeArray<float2> plans;
+        private NativeArray<float4> plans;
         private NativeArray<ObstacleData> rocks;
 
         [TearDown]
@@ -262,7 +263,7 @@ namespace Tests.EditMode
             {
                 settings.wSquadSpread = 40f;
                 var dynamics = AssetDatabase.LoadAssetAtPath<Ship>("Assets/Prefabs/Ships/Vanguard.prefab").ResolveStats().Dynamics;
-                var mate = new SquadMatePlan(matePlan, pos: new float2(0f, 18f), vel: new float2(15f, 0f));
+                var mate = new SquadMatePlan(matePlan, new float2(0f, 18f), new float2(15f, 0f), new ShipId(1));
                 var inputs = new MpcInputs
                 {
                     kinematics = new Kinematics(new Vector2(0f, 20f), Vector2.zero, 0f, 0f, 0f),
@@ -281,7 +282,7 @@ namespace Tests.EditMode
             }
         }
 
-        private float Squad(State state, Config cfg, CostInput? enemy = null, NativeArray<float2> plans = default,
+        private float Squad(State state, Config cfg, CostInput? enemy = null, NativeArray<float4> plans = default,
             NativeArray<ObstacleData> rocks = default, float hurt = 0f, float bearing = float.NaN, int step = 0)
         {
             var input = enemy ?? Enemy();
@@ -290,7 +291,7 @@ namespace Tests.EditMode
             return Cost.Squad(state, ctx, input, cfg, step, 0f, Cost.StageEffects.None);
         }
 
-        private static CostInput InputFor(CostInput enemy, NativeArray<float2> plans, NativeArray<ObstacleData> rocks,
+        private static CostInput InputFor(CostInput enemy, NativeArray<float4> plans, NativeArray<ObstacleData> rocks,
             float hurt, float bearing) => new()
         {
             enemyPos = enemy.enemyPos,
@@ -308,23 +309,23 @@ namespace Tests.EditMode
             initialBearingRad = bearing,
         };
 
-        private NativeArray<float2> Plans(params float2[] mates)
+        private NativeArray<float4> Plans(params float2[] mates)
         {
             const int stride = 4;
             Replace(ref plans, mates.Length * stride);
             for (var m = 0; m < mates.Length; m++)
                 for (var j = 0; j < stride; j++)
-                    plans[m * stride + j] = mates[m];
+                    plans[m * stride + j] = new float4(mates[m], float2.zero);
             return plans;
         }
 
-        private NativeArray<float2> Heading(float2 direction)
+        private NativeArray<float4> Heading(float2 direction)
         {
             const int stride = 4;
             Replace(ref plans, stride);
             var step = math.normalizesafe(direction);
             for (var j = 0; j < stride; j++)
-                plans[j] = new float2(8f, 0f) + step * j;
+                plans[j] = new float4(new float2(8f, 0f) + step * j, float2.zero);
             return plans;
         }
 
@@ -341,15 +342,15 @@ namespace Tests.EditMode
             return rocks;
         }
 
-        private static void Replace(ref NativeArray<float2> buffer, int length)
+        private static void Replace(ref NativeArray<float4> buffer, int length)
         {
             if (buffer.IsCreated) buffer.Dispose();
-            buffer = new NativeArray<float2>(length, Allocator.Persistent);
+            buffer = new NativeArray<float4>(length, Allocator.Persistent);
         }
 
-        private static int Stride(NativeArray<float2> buffer) => 4;
+        private static int Stride(NativeArray<float4> buffer) => 4;
 
-        private static int CountMates(NativeArray<float2> buffer) => buffer.Length / 4;
+        private static int CountMates(NativeArray<float4> buffer) => buffer.Length / 4;
 
         private static State At(float x, float y, float2 vel = default) =>
             new() { pos = new float2(x, y), vel = vel };
