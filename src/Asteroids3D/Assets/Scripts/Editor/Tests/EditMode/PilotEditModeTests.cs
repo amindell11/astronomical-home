@@ -1,15 +1,13 @@
 #if UNITY_EDITOR
-using Ships.Status;
-using Ships.Command;
 using System;
 using AI;
 using AI.Context;
 using AI.Jobs.Search;
 using AI.Tactics;
 using Movement;
-using Substrate;
 using NUnit.Framework;
 using Ships;
+using Ships.Command;
 using UnityEditor;
 using UnityEngine;
 using Ships.Registry;
@@ -37,12 +35,12 @@ namespace Tests.EditMode
         private sealed class StubStatus : IShipStatus
         {
             public Kinematics Kinematics { get; set; }
-            public ShipId Id { get; set; }
+            public ShipId Id => default;
             public Transform Transform => null;
             public Dynamics Dynamics => Movement.Dynamics.Default;
             public float HealthPct { get; set; } = 1f;
-            public float ShieldPct { get; set; } = 1f;
-            public bool BoostAvailable { get; set; } = true;
+            public float ShieldPct => 1f;
+            public bool BoostAvailable => true;
             public float BoostCooldownRemaining => 0f;
             public float BoostCooldownPct => 0f;
             public float MaxSpeed => 10f;

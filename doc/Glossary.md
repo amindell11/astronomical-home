@@ -925,7 +925,8 @@ Format: **term** — definition. *(authority)*
   *(`WeaponComponent.HoldTrigger`; #1133)*
 - **hold range** (AI) — the distance from its target that a weapon asks an AI
   pilot to fly at, in place of the pilot's own range, as a mine carrier holds
-  outside its own blast. Only the primary weapon's counts, and
+  outside its own blast. Only a pilot with no temper flies it; a tempered one
+  flies its squad ring. Only the primary weapon's counts, and
   it reaches the brain on `AIContext`, never on `IShipStatus`, because it is
   how the AI uses a weapon, not a fact about the ship. Not a firing range.
   *(`WeaponComponent.HoldRange`; #1139)*
@@ -1087,8 +1088,9 @@ Format: **term** — definition. *(authority)*
   ⚠ Not to be confused with `FlightInput`/`IThrusters`, which are the actuator end.
   *(Brain, BrainDecision, KeystoneUse)*
 - **pilot** — the brain every shipped AI ship flies (`Pilot`, ex-`ArchetypeBrain`).
-  A temper flies *fight outlook* into a *tactical stance*, then the planner.
-  An untempered pilot holds the weapon's range on the line of sight. Both apply
+  With a *temper*, it scores its *fight outlook*, steps to a *tactical stance*, and
+  the planner flies that stance on the *squad* ring. Without one, it holds the
+  weapon's *hold range* on the line of sight. Both apply
   missile evasion and the border steer. It also takes an owner's route over every
   decision (`SteerTo`), and a limping ship never uses its keystone. Its senses
   (`AIContext.Senses`, ex-`Combat`) hold its target (`Senses.Target`). Like every
@@ -1104,8 +1106,9 @@ Format: **term** — definition. *(authority)*
   `Ship.Flight` holds either. Always qualified (collision table).
   *(Flight, AIFlight, PlayerFlight, FlightInput)*
 - **job** — one ship's instruction against a referent: the target, the rival, a
-  teammate or a rock. The last-seen search in `AI/Jobs/Search` returns the
-  `BrainDecision` the solver flies. *(AI.Jobs.Search)*
+  teammate or a rock. The *last-seen search* (`AI/Jobs/Search`) is the only job
+  with code of its own, and it returns the `BrainDecision` the solver flies.
+  *(AI.Jobs.Search)*
 - **enemy phrase**. A timed enemy behavior pattern the player can read and
   answer, spanning seconds and sometimes several ships. A phrase has a tell the
   player can spot at its start, teeth that make it dangerous in a new way while
@@ -1131,14 +1134,14 @@ Format: **term** — definition. *(authority)*
   `archetype`.
   *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions)*
 - **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. The
-  minion observes that ship's position and velocity and nothing of its brain. When the temper's MPC settings carry
-  *squad* weights, each ship coordinates from its mates' predicted trajectories and weighs leader loss as one decaying
-  term in its *fight outlook* rather than an unconditional break.
+  minion observes that ship's position and velocity and nothing of its brain. Its *squad*
+  weights coordinate it with its mates' predicted trajectories, and its *fight outlook* weighs leader loss as one
+  decaying term.
   *(AIContext.Leader, AIContext.LeaderState, AIFlight.FollowLeader, Cost.Squad)*
 - **fight outlook**. One tempered ship's sensor-only read of how its fight is going, scored from -1 to +1 across its own
   vitals, target vitals, nearby friendly count, and leader status with decaying shock, weighted by its temper. Only
   local sensors feed it, never wave-director totals. *(FightOutlook, Situation)*
-- **tactical stance**. One of five readable states a squad pilot steps through from *fight outlook*: `Engage`,
+- **tactical stance**. One of five readable states a tempered pilot steps through from *fight outlook*: `Engage`,
   `Press`, `LastStand`, `Withdraw`, and `JumpOut`. `Press` starts only while the target's shield is down, and
   ends once that shield is coming back. Each stance modulates the MPC sentence through `SquadMod` instead of
   a scripted velocity law. `Withdraw` is reversible through hysteresis and flips the nose away via zero aim authority

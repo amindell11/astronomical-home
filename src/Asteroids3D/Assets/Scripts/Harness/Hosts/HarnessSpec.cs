@@ -86,6 +86,7 @@ namespace Harness.Hosts
             "RL_EVAL_ONNX", "RL_EVAL_DENSITY", "RL_EVAL_OPPONENT",
             "RL_HARNESS_ONNX", "RL_HARNESS_OPPONENT", "RL_HARNESS_DENSITY", "RL_HARNESS_BUNDLE",
             "RL_HARNESS_SENTENCE", "RL_HARNESS_DUEL", "RL_HARNESS_PAINTERS",
+            "RL_HARNESS_MATRIX_REFERENCE_BREAKOFF",
         };
 
         private static readonly string[] RosterOnlyNames =
@@ -353,7 +354,7 @@ namespace Harness.Hosts
                     throw new ArgumentException($"{name} is retired; set {replacement} instead.");
             foreach (var name in RemovedNames)
                 if (getEnv(name) != null)
-                    throw new ArgumentException($"{name} was removed; only the matrix lane remains — unset it.");
+                    throw new ArgumentException($"{name} was removed; unset it.");
         }
 
         private static int[] ParseSeeds(string selector, out string tag)

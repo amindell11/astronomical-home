@@ -1,6 +1,4 @@
 using AI.Context;
-using Ships;
-using UnityEngine;
 
 namespace AI.Tactics
 {

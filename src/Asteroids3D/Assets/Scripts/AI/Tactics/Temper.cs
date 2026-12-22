@@ -62,7 +62,7 @@ namespace AI.Tactics
         [Min(0f)] public float jumpsBeyond = 70f;
 
         [Header("Waves")]
-        [Tooltip("On, WaveDirector sends this temper's rival on an ambush arrival: concealed ahead of the player when that point is clear, and the rival's keystone activates on arrival. Off, a faction with no authored wave recipes sends the rival on a front-screen arrival.")]
+        [Tooltip("On, a rival of this temper whose wave places it ahead of the player activates its keystone as it arrives, so a stealth rival starts hidden. A faction with no authored wave recipes also places its rival there. Off, the keystone waits for the fight, and a faction with no recipes sends its rival in on the front screen.")]
         public bool ambushes;
         [Tooltip("On, WaveDirector holds a minion of this temper that jumped out of the sector and sends it again with the next rival's wave. Off, a jumped minion stays gone.")]
         public bool regroupsWithoutLeader;

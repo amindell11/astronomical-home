@@ -15,10 +15,11 @@ namespace AI.Pilots
     /// <summary>Opponent decisions, recomputed at 5 Hz. The matrix lane flies a pinned target;
     /// an authored pilot follows its temper and can track the target from its context.
     /// On losing a target, it searches or roams around the last live position until recall.
-    /// A temper flies <see cref="FightOutlook"/> and <see cref="StanceRules"/>; the squad ring
-    /// scales the engagement and withdrawal. An untempered pilot holds the weapon's range on the
-    /// line of sight. Missile evasion and border steering wrap both, except that jump-out may
-    /// cross the border. An owner's route (<see cref="SteerTo"/>) overrides every decision.</summary>
+    /// With a temper, <see cref="FightOutlook"/> and <see cref="StanceRules"/> pick a stance and
+    /// <see cref="SquadMod"/> scales the squad ring to it; withdrawal and jump-out use repulsion.
+    /// Without one, it holds the weapon's range on the line of sight. Missile evasion and border
+    /// steering wrap both, except that jump-out may cross the border.
+    /// An owner's route (<see cref="SteerTo"/>) overrides every decision.</summary>
     public sealed class Pilot : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -37,7 +38,7 @@ namespace AI.Pilots
         [Tooltip("This pilot's temper: outlook weights, stance thresholds, and how it roams. Empty flies the untempered hold-range law.")]
         [SerializeField] private Temper tactics;
 
-        [Tooltip("Lean away from and fire the keystone clear of missiles tracking this ship. Off flies the archetype law alone. The Dummy never evades.")]
+        [Tooltip("Lean away from and fire the keystone clear of missiles tracking this ship. Off flies the stance or hold-range law alone. The Dummy never evades.")]
         [SerializeField] private bool evadeMissiles;
 
         // The matrix lane's Configure sets these; an authored pilot flies the defaults.
@@ -269,13 +270,12 @@ namespace AI.Pilots
                 return new BrainDecision(NavObjective.Planar(Vector2.zero));
 
             var self = ctx.Self.Kinematics;
-            var maxSpeed = ctx.Self.Dynamics.maxSpeed;
             if (tactics) return FlySquadStance(ctx, in self);
 
             var gunRange = ctx.HoldRange ?? shape.desiredRange;
             var nav = NavObjective.Anchored(target.Id)
                 .Planar(ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, gunRange,
-                    shape.speedFraction * maxSpeed))
+                    shape.speedFraction * ctx.Self.Dynamics.maxSpeed))
                 .Facing(0f, 1f);
             return Reflexes(ctx.Self, new BrainDecision(nav, engagePrimary: true, engageSecondary: true),
                 keepBorder: true);
