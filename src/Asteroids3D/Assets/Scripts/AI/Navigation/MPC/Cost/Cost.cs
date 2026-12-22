@@ -153,8 +153,10 @@ namespace AI.Navigation.MPC
             var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
             var hullRadius = cfg.shipRadius * BankProfileScale(u.strafe, cfg) + cfg.collisionSafetyMargin;
 
+            // Plans hold step ends and costs read step starts, so step 0 is the live position.
+            var obstaclePlanStep = math.min(step, input.squadPlanHorizon) - 1;
             ObstacleCosts(s, input, cfg, hullRadius, out var collision, out var obstacle,
-                resolvedTime, effects.exemptEnemyCollision && ctx.hasEnemy);
+                obstaclePlanStep, resolvedTime, effects.exemptEnemyCollision && ctx.hasEnemy);
             terms = new CostBreakdown
             {
                 velocityTrack = VelocityTrackCost(s.vel, ctx.velocityRef, cfg.maxSpeedSq) * cfg.wVelTrack * ctx.velTrackScale,
@@ -163,7 +165,7 @@ namespace AI.Navigation.MPC
                 pos = Pos(s, ctx, cfg),
                 yawRate = YawRateCost(s.yawRate, cfg.maxYawRateSq) * cfg.wYawRate,
                 obstacle = obstacle,
-                wingman = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy),
+                wingman = WingmanCost(s, input, cfg, hullRadius, obstaclePlanStep, resolvedTime, ctx.enemyPos, ctx.hasEnemy),
                 squad = Squad(s, ctx, input, cfg, step, resolvedTime, in effects),
                 collision = collision,
                 momentum = cfg.wMomentum > 0f ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum : 0f,
