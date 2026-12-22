@@ -1,9 +1,4 @@
-"""From the slot root: blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/build.py
-
-Builds the three active comparison subjects and renders the same-world clay sheet.
-Requires a system Python with Pillow on PATH. Optional arguments after --:
-build, verify, or render (default: all). Blender 5.1.
-"""
+"""Shoal generator shared by the archived studies and current full kit. See STYLE.md."""
 import json
 import math
 from pathlib import Path
@@ -80,18 +75,13 @@ def shading(shade):
 
 
 def build():
-    from world_standard import build as build_comparison_subjects
-    build_comparison_subjects()
+    from full_kit import build_group,ORDER
+    for group_name in ORDER:build_group(group_name)
 
 
 def verify():
-    rows=json.loads((ROOT/'manifest.json').read_text())
-    for row in rows:
-        if row['id'] not in [1,13,18]:continue
-        bpy.ops.wm.open_mainfile(filepath=str(ROOT/row['file']))
-        dims,center,tris=measure()
-        assert tris==row['triangles'] and center.length<.0001,row
-        assert all(abs(v-row['dimensions'][k])<.0001 for v,k in zip(dims,'xyz')),row
+    from full_kit import verify as verify_sources
+    verify_sources()
 
 
 def vanguard():
@@ -149,12 +139,10 @@ def photograph(i, key, out):
 
 
 def render():
-    from world_compare import render as render_comparison
-    render_comparison()
+    from full_kit_views import render_all
+    render_all()
 
 
 if __name__=='__main__':
-    mode=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'all'
-    if mode in ['all','build']:build()
-    if mode in ['all','verify']:verify()
-    if mode in ['all','render']:render()
+    from full_kit import main
+    main(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])

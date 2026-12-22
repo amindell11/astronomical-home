@@ -16,7 +16,7 @@ ASSETS=[
     ('18','Chain Ferry',ROOT/'source/18-chain-ferry.blend',1,'XY')]
 
 
-def load_asset(path):
+def load_asset(path,*,grey_glass=False):
     if path.suffix=='.fbx':
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.fbx(filepath=str(path),use_image_search=False)
@@ -33,10 +33,20 @@ def load_asset(path):
     bsdf=mat.node_tree.nodes.get('Principled BSDF')
     bsdf.inputs['Roughness'].default_value=1
     bsdf.inputs['Base Color'].default_value=(.42,.42,.42,1)
+    if grey_glass:
+        glass=mat.copy();glass.name='Neutral review glazing'
+        pane=glass.node_tree.nodes.get('Principled BSDF')
+        pane.inputs['Base Color'].default_value=(.115,.115,.115,1)
+        pane.inputs['Roughness'].default_value=.42
     for o in meshes:
         slots=list(o.data.materials)
+        panes=[p.index for p in o.data.polygons if grey_glass and p.material_index<len(slots) and slots[p.material_index]
+               and slots[p.material_index].name.split('.')[0] in ('Roof glass','Glass','Work lamp lens')]
         if len(slots)==1 and slots[0] and slots[0].name.startswith('contour'):o.hide_render=True
         o.data.materials.clear();o.data.materials.append(mat)
+        if panes:
+            o.data.materials.append(glass)
+            for index in panes:o.data.polygons[index].material_index=1
     return scene,lo,hi
 
 

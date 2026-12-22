@@ -27,7 +27,9 @@ Give large plates a **flat 0.05–0.10-unit edge break**. The plan outline can s
 
 Give a home a 0.20 × 0.44-unit clear door, a threshold and a walk that reaches it. Step neighbouring roofs in length and elevation. A short pressure connection can join the ends of two houses, while a gallery and stair give access to the shared yard. Reserve a small part of that yard for stores and services. Use the rock to shelter the backs of the buildings; keep the occupied faces visible from the hollow.
 
-Cut a common window reveal into a pitched shoulder facing the walk. A typical strip spans 1–3 units with roughly 0.2–0.3 units of exposed glazing across the slope. A head flashing, recessed glazing and a few mullions give the row depth in plain clay. The source glazing can carry a modest neutral emission. The comparison uses the same matte grey across glazing and armour.
+Build glazing into the roof rather than relying on a side elevation. Place the main strip on a 35–55° shoulder and recess a second, horizontal skylight into a clear part of the roof. Cut both openings into the shell, seat the panes behind the reveal, and keep flashing and pipework clear of the apertures. A typical domestic strip spans 1–3 units; a one-person control cell has a shorter band. Growth tunnels can have a longer run of glazing with transverse pressure frames.
+
+For new occupied envelopes, use `world_shapes.housing` to generate both apertures. The six archived module files retain their original construction datums. Assign the glazing its own **Roof glass** material. Its emission is adjustable independently of the hull. The overhead reviews use neutral grey glazing against matte grey structure to test visibility without paint or bloom. Check the clear parts of the pane from +Z; a centre ray can hit a legitimate mullion.
 
 ## Working detail
 
@@ -35,4 +37,10 @@ Group middle-sized features, mostly **0.12–1.0 units**, at a few functional po
 
 Leave an open view of a working vessel’s load. Stow a lifting boom beside the loading rectangle, support the case on transverse bearers and secure the long stock separately. For a hauling chain, alternate the plane of adjacent forged links so their eyes interlock in three dimensions. A closed drum, wear bands and a bearing cover should share one axis.
 
-The current review covers **01 Lantern Rock, 13 Scrap Hauler and 18 Chain Ferry**. Rebuild those three and their comparison sheets from the slot root with `blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/world_standard.py`. The history sheet renders the committed sources from `e64cf9e60` and `636117e08` at a fixed scale within each row. The earlier Ferry cell is intentionally empty. The other 27 pieces remain at their committed versions.
+## Full-kit review
+
+The west district has seven homes on connected terraces. Let a change in ledge height, a common service run or an inhabited entrance explain each change of direction. Use groups of supplies sparingly. Small loose props need only a primary silhouette and one or two fittings visible from overhead. For wrecks, put actual thickness at a tear and let a girder, banded vessel, open pipe or exposed rib explain which part of the hull broke.
+
+Use the approved round-six [reference sheet](renders/world-standard/comparison.png) for massing, and its [history sheet](renders/world-standard/history.png) for the progression. Numerical crew dimensions remain useful even where a fitting is left to paint. Use the [current review sheets](renders/full-kit/) to check the new kit.
+
+Run `blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/full_kit.py` from the slot root. The builder retains the approved Scrap Hauler and Chain Ferry. Each group is shown alongside the capital warship and the +Y face of the Bastion hangar at 30 units tall. The five fitted sheets use a separate scale per piece; the full game-height sheet holds scale constant. The close views use a 9-unit field above 8 units of measured length and fit smaller pieces individually.

@@ -1,27 +1,3 @@
-Round 6 changes relative to 636117e08
-Paths relative to art/scenery/shoal-sector/blockout
-
-STYLE.md
-manifest.json
-renders/world-standard/01-close.png
-renders/world-standard/01-game.png
-renders/world-standard/01-quay-close.png
-renders/world-standard/01-whole.png
-renders/world-standard/13-close.png
-renders/world-standard/13-game.png
-renders/world-standard/13-whole.png
-renders/world-standard/18-close.png
-renders/world-standard/18-game.png
-renders/world-standard/18-whole.png
-renders/world-standard/assessment.png
-renders/world-standard/changed-files.txt
-renders/world-standard/comparison.png
-renders/world-standard/districts.png
-renders/world-standard/history.png
-source/01-lantern-rock.blend
-source/13-scrap-hauler.blend
-source/18-chain-ferry.blend
-world_compare.py
-world_shapes.py
-world_sheet.py
-world_standard.py
+The current working-tree inventory is ../full-kit/changed-files.txt.
+The approved round-six comparison and history sheets are retained in this directory.
+The previous inventory is preserved in commit 0dc2f4bf2.

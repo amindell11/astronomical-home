@@ -108,12 +108,13 @@ def access(x,y,z,size=.34):
     slab("Flush service cover",x,y,size*1.12,size*.82,z+.018,z+.064,.049,.017,mat=PATCH)
 
 
-def housing(name,length,width,height,windows,door=True):
+def housing(name,length,width,height,windows,door=True,*,grow_glass=False):
     """Punched faces share the shell vertices. The glazing follows the pitched front shoulder."""
     a,b=length/2,width/2
     foot=.07
-    head=max(.64,height-.36) if door else max(.20,height-.32)
-    roof_front=-b+min(.45,width*.24)
+    rise=min(.41,width*.30,height-(.68 if door else .235))
+    head=height-.065-rise
+    roof_front=-b+rise*1.06
     def ring(x,s):
         return [(x,-b*s,.16),(x,-b*s,head),(x,roof_front*s,height-.065),
                 (x,(roof_front+.075)*s,height),(x,b*s-.12,height),(x,b*s,height-.12),
@@ -122,7 +123,7 @@ def housing(name,length,width,height,windows,door=True):
     vs=sum(cs,[]);fs=[tuple(range(7,-1,-1)),tuple(range(24,32))]
     for j in range(3):
         for k in range(8):
-            if j==1 and (k==1 or (door and k==0)):continue
+            if j==1 and (k in (1,3) or (door and k==0)):continue
             fs.append((j*8+k,j*8+(k+1)%8,(j+1)*8+(k+1)%8,(j+1)*8+k))
     finishes={}
     left=-a+.28;right=a-.36
@@ -133,7 +134,7 @@ def housing(name,length,width,height,windows,door=True):
         x0=max(left+.052,cx-l/2);x1=min(right-.052,cx+l/2);l=x1-x0
         corners=[8+k,16+k,17+k,9+k]
         hole=[p(x0,t0),p(x1,t0),p(x1,t1),p(x0,t1)]
-        off=Vector((0,reveal,-reveal*.51 if v1.y!=v0.y else 0))
+        off=Vector((0,0,-reveal)) if k==3 else Vector((0,reveal,-reveal*.66 if k==1 else 0))
         base=len(vs);vs.extend(hole+[v+off for v in hole])
         for i in range(4):
             j=(i+1)%4
@@ -144,15 +145,21 @@ def housing(name,length,width,height,windows,door=True):
         fs.append(tuple(range(base+4,base+8)))
         for u in mullions:
             x=x0+l*u
-            beam("Window frame",p(x,t0)+off*.40,p(x,t1)+off*.40,.095,.085,HULL)
+            beam("Window frame",p(x,t0)+off*.40,p(x,t1)+off*.40,min(.095,l*.13),.085,HULL)
     cx,l=windows
-    recess(1,cx,l,.06,.92,.154,LIGHT,
+    recess(1,cx,l,.07,.94,.055,"Roof glass",
            [.25,.50,.75] if l>2.1 else ([.34,.67] if l>1.2 else [.50]))
+    roof_span=cs[1][4][1]-cs[1][3][1]
+    skylight_width=min(.27,roof_span*.32)
+    if grow_glass:
+        recess(3,0,length*.92,.07,.88,.055,"Roof glass",[.18,.39,.61,.82])
+    else:
+        recess(3,-length*.14,min(length*.46,1.74),.075,.075+skylight_width/roof_span,.062,"Roof glass",[.51])
     # The eyebrow shields the strip; a thin sill catches light below the recessed panes.
     x0=max(left+.052,cx-l/2);x1=min(right-.052,cx+l/2)
-    brow_y=-b+.92*(roof_front+b)
+    brow_y=-b+.96*(roof_front+b)
     brow_z=head+.92*(height-.065-head)
-    beam("Window head flashing",(x0-.055,brow_y-.026,brow_z+.015),(x1+.055,brow_y-.026,brow_z+.015),.154,.072,HULL)
+    beam("Window head flashing",(x0-.055,brow_y+.028,brow_z+.014),(x1+.055,brow_y+.028,brow_z+.014),.079,.055,HULL)
     beam("Continuous window sill",(x0,-b+.025,head+.025),(x1,-b+.025,head+.025),.088,.054,PATCH)
     if door:
         dx=left+.31
@@ -160,13 +167,17 @@ def housing(name,length,width,height,windows,door=True):
         slab("Door threshold",dx,-b-.055,.38,.25,.095,.16,.05,.016,mat=HULL)
     from geometry import materials
     obj=mesh(name,vs,fs,HULL)
-    glass=materials[LIGHT];glass.use_nodes=True
+    import bpy
+    glass=bpy.data.materials.get("Roof glass") or bpy.data.materials.new("Roof glass")
+    glass.diffuse_color=(.19,.19,.19,1)
+    glass.use_nodes=True
+    materials["Roof glass"]=glass
     shader=glass.node_tree.nodes.get('Principled BSDF')
     if shader:
         shader.inputs['Base Color'].default_value=glass.diffuse_color
         shader.inputs['Emission Color'].default_value=(.78,.78,.78,1)
-        shader.inputs['Emission Strength'].default_value=.32
-    for slot,mat in enumerate([IRON,LIGHT,PATCH],1):
+        shader.inputs['Emission Strength'].default_value=.12
+    for slot,mat in enumerate([IRON,'Roof glass',PATCH],1):
         obj.data.materials.append(materials[mat])
         for index,finish in finishes.items():
             if finish==mat:obj.data.polygons[index].material_index=slot

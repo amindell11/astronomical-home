@@ -59,8 +59,8 @@ def home(name,x,y,az,base,l,w,h,kind):
             louvres(l*.26,.18,h,1.02,.54,4)
             pipe_run("Extract duct",[(l*.42,.30,h-.04),(l*.42,.65,h+.10),(.72,.68,h+.10),(.56,.40,h+.06)],.079)
         else:
-            slab("Loft head over sleeping berths",.23,.16,l*.64,w*.61,h-.07,h+.26,.29,.065)
-            access(-.61,.14,h+.26,.34)
+            slab("Loft head over sleeping berths",.19,w*.24,l*.65,w*.40,h-.07,h+.23,.24,.060)
+            access(-.61,w*.25,h+.23,.34)
             pipe_run("Roof water return",[(-l*.41,.57,h-.07),(-l*.32,.70,h+.04),(.56,.70,h+.04),(.73,.59,h+.02)],.075,PATCH)
     return walkpoint(-l*.5+.18),walkpoint(l*.5-.18)
 
@@ -73,6 +73,11 @@ def west():
            (4.89,-.61),(4.89,2.81),(3.94,3.35),(-4.59,3.35),(-5.55,2.49)]
     site.cut("Upper habitation cut",upper,2.49,15)
     site.cut("Lower habitation cut",lower,1.30,15)
+    ridge=[(-4.48,5.38),(-2.6,5.75),(-.16,5.65),(1.76,5.26),(4.09,5.60),(4.76,7.65),
+           (3.85,8.44),(.15,8.10),(-2.93,8.74),(-4.55,7.84)]
+    spur=[(3.43,-1.20),(4.35,-2.44),(6.79,-1.35),(7.42,.27),(6.71,2.02),(4.26,2.47)]
+    site.cut("Back row of the west bench",ridge,3.94,16)
+    site.cut("Housing in the north notch",spur,2.15,16)
     with site.space():
         plate("Lower residential terrace",lower,.78,2.16,.085,mat=IRON)
         plate("Upper residential terrace",upper,1.94,3.22,.095,mat=HULL)
@@ -80,6 +85,25 @@ def west():
         low_b=home("Family stores and living quarters",2.11,.21,-11,2.16,3.39,1.62,1.32,'stores')
         high_a=home("West gallery home",-2.75,3.84,-3,3.22,4.54,2.15,1.37,'gallery')
         high_b=home("Stepped loft home",1.84,4.20,-11,3.22,3.92,1.96,1.66,'loft')
+        plate("Back row bearing terrace",ridge,3.44,4.45,.075,mat=IRON)
+        plate("Northern landing extension",spur,1.60,2.64,.075,mat=HULL)
+        ridge_a=home("Former assay crew bunkhouse",-2.33,7.20,-8,4.45,3.62,1.50,1.13,'stores')
+        ridge_b=home("Short upper family hab",2.05,6.99,10,4.45,3.03,1.53,1.40,'barrel')
+        north=home("North notch dwelling",5.66,.02,50,2.64,3.00,1.46,1.05,'gallery')
+        ridgemid=(ridge_a[1]+ridge_b[0])*.5
+        deck_walk("Back terrace gallery",[*ridge_a,ridgemid,*ridge_b],.49)
+        deck_walk("North notch gallery",list(north),.49)
+        stair_flight(low_b[1],north[0])
+        side=Vector((-5.13,2.11,3.366));turn=Vector((-5.08,5.90,4.596))
+        deck_walk("West stair foot",[high_a[0],side],.44)
+        stair_flight(side,turn)
+        deck_walk("Back terrace head",[turn,ridge_a[0]],.44)
+        with at(.12,7.18,4.45,90):
+            slab("Shared water sled",0,0,1.51,.79,0,.16,.11,.04)
+            pressure_bottle(0,0,.40,1.39,.26)
+        pipe_run("Back terrace water supply",[(-2.12,6.35,4.62),(-.44,6.37,4.62),(-.08,6.67,4.73),(.13,6.67,4.87)],.073)
+        slab("Delivery pallet",4.70,-.77,.83,.55,2.63,2.76,.08,.035,mat=IRON)
+        slab("Transfer stores case",4.68,-.77,.72,.47,2.74,3.16,.09,.038)
         lowmid=(low_a[1]+low_b[0])*.5
         highmid=(high_a[1]+high_b[0])*.5
         deck_walk("Lower door gallery",[*low_a,lowmid,*low_b],.49)

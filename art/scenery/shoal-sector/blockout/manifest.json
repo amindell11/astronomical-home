@@ -9,7 +9,7 @@
       "y": 37.7848,
       "z": 16.3231
     },
-    "triangles": 27798,
+    "triangles": 31760,
     "round1_triangles": 11250
   },
   {
@@ -18,11 +18,11 @@
     "file": "source/02-meeting-hall.blend",
     "group": "homes",
     "dimensions": {
-      "x": 34.5,
+      "x": 34.43,
       "y": 10.4,
-      "z": 2.694
+      "z": 3.1047
     },
-    "triangles": 11112,
+    "triangles": 8648,
     "round1_triangles": 3652
   },
   {
@@ -35,7 +35,7 @@
       "y": 6.3108,
       "z": 5.2055
     },
-    "triangles": 7876,
+    "triangles": 6424,
     "round1_triangles": 1994
   },
   {
@@ -48,7 +48,7 @@
       "y": 14.0,
       "z": 7.3044
     },
-    "triangles": 12024,
+    "triangles": 9148,
     "round1_triangles": 2204
   },
   {
@@ -61,7 +61,7 @@
       "y": 11.509,
       "z": 6.6699
     },
-    "triangles": 11450,
+    "triangles": 9498,
     "round1_triangles": 2612
   },
   {
@@ -74,7 +74,7 @@
       "y": 11.5551,
       "z": 5.9969
     },
-    "triangles": 15058,
+    "triangles": 11370,
     "round1_triangles": 4642
   },
   {
@@ -83,11 +83,11 @@
     "file": "source/07-play-yard.blend",
     "group": "homes",
     "dimensions": {
-      "x": 8.2294,
-      "y": 8.2294,
-      "z": 0.6865
+      "x": 8.1988,
+      "y": 8.375,
+      "z": 1.2692
     },
-    "triangles": 12956,
+    "triangles": 12700,
     "round1_triangles": 3504
   },
   {
@@ -100,7 +100,7 @@
       "y": 23.6912,
       "z": 16.6008
     },
-    "triangles": 25818,
+    "triangles": 25222,
     "round1_triangles": 6494
   },
   {
@@ -111,9 +111,9 @@
     "dimensions": {
       "x": 14.7742,
       "y": 6.2152,
-      "z": 2.2497
+      "z": 2.3348
     },
-    "triangles": 4060,
+    "triangles": 3620,
     "round1_triangles": 2668
   },
   {
@@ -126,7 +126,7 @@
       "y": 9.4118,
       "z": 8.1573
     },
-    "triangles": 9136,
+    "triangles": 8668,
     "round1_triangles": 2006
   },
   {
@@ -139,7 +139,7 @@
       "y": 7.1346,
       "z": 4.6041
     },
-    "triangles": 8224,
+    "triangles": 8436,
     "round1_triangles": 2318
   },
   {
@@ -149,10 +149,10 @@
     "group": "mining",
     "dimensions": {
       "x": 18.39,
-      "y": 2.8628,
-      "z": 1.7777
+      "y": 2.8786,
+      "z": 1.9844
     },
-    "triangles": 5768,
+    "triangles": 5152,
     "round1_triangles": 4176
   },
   {
@@ -175,10 +175,10 @@
     "group": "ships",
     "dimensions": {
       "x": 7.0,
-      "y": 2.25,
-      "z": 1.31
+      "y": 2.0654,
+      "z": 1.444
     },
-    "triangles": 8282,
+    "triangles": 4692,
     "round1_triangles": 1416
   },
   {
@@ -188,10 +188,10 @@
     "group": "ships",
     "dimensions": {
       "x": 4.5,
-      "y": 2.03,
-      "z": 1.177
+      "y": 2.06,
+      "z": 1.2805
     },
-    "triangles": 5004,
+    "triangles": 3360,
     "round1_triangles": 1212
   },
   {
@@ -201,10 +201,10 @@
     "group": "ships",
     "dimensions": {
       "x": 2.99,
-      "y": 0.8065,
-      "z": 0.7461
+      "y": 0.91,
+      "z": 0.9727
     },
-    "triangles": 1428,
+    "triangles": 1056,
     "round1_triangles": 968
   },
   {
@@ -228,9 +228,9 @@
     "dimensions": {
       "x": 20.0,
       "y": 18.1037,
-      "z": 6.6462
+      "z": 5.4465
     },
-    "triangles": 13860,
+    "triangles": 12836,
     "round1_triangles": 9612
   },
   {
@@ -243,7 +243,7 @@
       "y": 8.09,
       "z": 4.0837
     },
-    "triangles": 9728,
+    "triangles": 10184,
     "round1_triangles": 1792
   },
   {
@@ -252,11 +252,11 @@
     "file": "source/21-hull-fragment-a.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 2.41,
-      "y": 1.36,
-      "z": 0.5727
+      "x": 2.5171,
+      "y": 1.2913,
+      "z": 0.9798
     },
-    "triangles": 344,
+    "triangles": 204,
     "round1_triangles": 76
   },
   {
@@ -265,11 +265,11 @@
     "file": "source/22-hull-fragment-b.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 4.2306,
-      "y": 1.7133,
-      "z": 1.0141
+      "x": 4.3953,
+      "y": 2.7028,
+      "z": 1.3676
     },
-    "triangles": 1680,
+    "triangles": 1780,
     "round1_triangles": 596
   },
   {
@@ -278,11 +278,11 @@
     "file": "source/23-hull-fragment-c.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 6.4743,
-      "y": 4.5078,
-      "z": 1.5716
+      "x": 6.5118,
+      "y": 4.05,
+      "z": 2.1554
     },
-    "triangles": 920,
+    "triangles": 1120,
     "round1_triangles": 532
   },
   {
@@ -292,10 +292,10 @@
     "group": "wrecks",
     "dimensions": {
       "x": 8.5503,
-      "y": 3.8,
-      "z": 2.5591
+      "y": 3.4411,
+      "z": 2.5069
     },
-    "triangles": 1120,
+    "triangles": 804,
     "round1_triangles": 352
   },
   {
@@ -304,11 +304,11 @@
     "file": "source/25-tank-cluster.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 8.6739,
+      "x": 8.6776,
       "y": 2.88,
-      "z": 2.1762
+      "z": 2.1982
     },
-    "triangles": 4124,
+    "triangles": 3788,
     "round1_triangles": 1224
   },
   {
@@ -317,11 +317,11 @@
     "file": "source/26-lantern-string.blend",
     "group": "filler",
     "dimensions": {
-      "x": 14.0,
-      "y": 2.5071,
-      "z": 1.3629
+      "x": 13.99,
+      "y": 1.0162,
+      "z": 0.8004
     },
-    "triangles": 12376,
+    "triangles": 1636,
     "round1_triangles": 2324
   },
   {
@@ -330,11 +330,11 @@
     "file": "source/27-buoy-a.blend",
     "group": "filler",
     "dimensions": {
-      "x": 2.827,
-      "y": 3.0,
-      "z": 1.5801
+      "x": 2.95,
+      "y": 1.33,
+      "z": 1.2534
     },
-    "triangles": 2600,
+    "triangles": 704,
     "round1_triangles": 340
   },
   {
@@ -343,11 +343,11 @@
     "file": "source/28-buoy-b.blend",
     "group": "filler",
     "dimensions": {
-      "x": 3.0,
-      "y": 2.2659,
-      "z": 1.4695
+      "x": 3.0874,
+      "y": 1.6554,
+      "z": 1.1961
     },
-    "triangles": 2044,
+    "triangles": 792,
     "round1_triangles": 512
   },
   {
@@ -356,11 +356,11 @@
     "file": "source/29-crew-banner.blend",
     "group": "filler",
     "dimensions": {
-      "x": 6.0,
-      "y": 4.0288,
-      "z": 1.2124
+      "x": 5.7337,
+      "y": 3.6379,
+      "z": 0.6262
     },
-    "triangles": 2068,
+    "triangles": 900,
     "round1_triangles": 588
   },
   {
@@ -369,11 +369,11 @@
     "file": "source/30-netted-cargo.blend",
     "group": "filler",
     "dimensions": {
-      "x": 4.0,
-      "y": 3.5381,
-      "z": 2.4189
+      "x": 4.066,
+      "y": 1.3649,
+      "z": 1.206
     },
-    "triangles": 4932,
+    "triangles": 4944,
     "round1_triangles": 4144
   },
   {
@@ -382,11 +382,11 @@
     "file": "source/31-scrap-bales.blend",
     "group": "filler",
     "dimensions": {
-      "x": 4.0,
-      "y": 3.0784,
-      "z": 1.7897
+      "x": 4.0256,
+      "y": 1.7897,
+      "z": 1.6684
     },
-    "triangles": 3068,
+    "triangles": 1872,
     "round1_triangles": 1332
   }
 ]

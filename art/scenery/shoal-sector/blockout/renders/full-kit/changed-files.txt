@@ -1,0 +1,152 @@
+Round 7 changes relative to 0dc2f4bf2
+Paths relative to art/scenery/shoal-sector/blockout
+
+ D  renders/closeups/01-west-district-overhead.png
+ D  renders/closeups/01-west-district-three-quarter.png
+ D  renders/closeups/02-meeting-hall.png
+ D  renders/closeups/03-hab-rock-a.png
+ D  renders/closeups/04-hab-rock-b.png
+ D  renders/closeups/05-hab-rock-c.png
+ D  renders/closeups/06-grow-terrace.png
+ D  renders/closeups/07-play-yard.png
+ D  renders/closeups/08-headframe-rock.png
+ D  renders/closeups/09-ore-sorter-barge.png
+ D  renders/closeups/10-drill-rock-a.png
+ D  renders/closeups/11-drill-rock-b.png
+ D  renders/closeups/12-ore-drum-string.png
+ D  renders/closeups/16-ore-skiff.png
+ D  renders/closeups/18-chain-ferry.png
+ D  renders/closeups/19-peel-open-berth.png
+ D  renders/closeups/20-rib-cage-hulk.png
+ D  renders/closeups/21-hull-fragment-a.png
+ D  renders/closeups/22-hull-fragment-b.png
+ D  renders/closeups/23-hull-fragment-c.png
+ D  renders/closeups/24-hull-fragment-d.png
+ D  renders/closeups/25-tank-cluster.png
+ D  renders/filler-overhead.png
+ D  renders/filler-three-quarter.png
+ D  renders/homes-game.png
+ D  renders/homes-overhead.png
+ D  renders/mining-game.png
+ D  renders/mining-overhead.png
+ D  renders/mining-three-quarter.png
+ D  renders/ships-game.png
+ D  renders/ships-overhead.png
+ D  renders/ships-three-quarter.png
+ D  renders/style-test/13-overhead.png
+ D  renders/style-test/13-three-quarter.png
+ D  renders/style-test/14-overhead.png
+ D  renders/style-test/14-three-quarter.png
+ D  renders/style-test/15-overhead.png
+ D  renders/style-test/15-three-quarter.png
+ D  renders/style-test/lantern-dock-overhead.png
+ D  renders/style-test/lantern-dock-three-quarter.png
+ D  renders/style-test/lantern-main-overhead.png
+ D  renders/style-test/lantern-main-three-quarter.png
+ D  renders/style-test/lantern-plant-overhead.png
+ D  renders/style-test/lantern-plant-three-quarter.png
+ D  renders/style-test/modules-overhead.png
+ D  renders/style-test/modules-three-quarter.png
+ D  renders/world-standard/01-close.png
+ D  renders/world-standard/01-game.png
+ D  renders/world-standard/01-quay-close.png
+ D  renders/world-standard/01-whole.png
+ D  renders/world-standard/13-close.png
+ D  renders/world-standard/13-game.png
+ D  renders/world-standard/13-whole.png
+ D  renders/world-standard/18-close.png
+ D  renders/world-standard/18-game.png
+ D  renders/world-standard/18-whole.png
+ D  renders/world-standard/assessment.png
+ D  renders/wrecks-game.png
+ D  renders/wrecks-overhead.png
+ M  STYLE.md
+ M  build.py
+ M  manifest.json
+ M  renders/world-standard/changed-files.txt
+ M  source/01-lantern-rock.blend
+ M  source/02-meeting-hall.blend
+ M  source/03-hab-rock-a.blend
+ M  source/04-hab-rock-b.blend
+ M  source/05-hab-rock-c.blend
+ M  source/06-grow-terrace.blend
+ M  source/07-play-yard.blend
+ M  source/08-headframe-rock.blend
+ M  source/09-ore-sorter-barge.blend
+ M  source/10-drill-rock-a.blend
+ M  source/11-drill-rock-b.blend
+ M  source/12-ore-drum-string.blend
+ M  source/14-houseboat.blend
+ M  source/15-tug.blend
+ M  source/16-ore-skiff.blend
+ M  source/19-peel-open-berth.blend
+ M  source/20-rib-cage-hulk.blend
+ M  source/21-hull-fragment-a.blend
+ M  source/22-hull-fragment-b.blend
+ M  source/23-hull-fragment-c.blend
+ M  source/24-hull-fragment-d.blend
+ M  source/25-tank-cluster.blend
+ M  source/26-lantern-string.blend
+ M  source/27-buoy-a.blend
+ M  source/28-buoy-b.blend
+ M  source/29-crew-banner.blend
+ M  source/30-netted-cargo.blend
+ M  source/31-scrap-bales.blend
+ M  world_compare.py
+ M  world_shapes.py
+ M  world_standard.py
+??  full_kit.py
+??  full_kit_sheets.py
+??  full_kit_views.py
+??  kit_filler.py
+??  kit_hardware.py
+??  kit_homes.py
+??  kit_mining.py
+??  kit_vessels.py
+??  kit_wrecks.py
+??  renders/full-kit/01-game.png
+??  renders/full-kit/01-whole.png
+??  renders/full-kit/changed-files.txt
+??  renders/full-kit/close/01-lantern-rock.png
+??  renders/full-kit/close/02-meeting-hall.png
+??  renders/full-kit/close/03-hab-rock-a.png
+??  renders/full-kit/close/04-hab-rock-b.png
+??  renders/full-kit/close/05-hab-rock-c.png
+??  renders/full-kit/close/06-grow-terrace.png
+??  renders/full-kit/close/07-play-yard.png
+??  renders/full-kit/close/08-headframe-rock.png
+??  renders/full-kit/close/09-ore-sorter-barge.png
+??  renders/full-kit/close/10-drill-rock-a.png
+??  renders/full-kit/close/11-drill-rock-b.png
+??  renders/full-kit/close/12-ore-drum-string.png
+??  renders/full-kit/close/13-scrap-hauler.png
+??  renders/full-kit/close/14-houseboat.png
+??  renders/full-kit/close/15-tug.png
+??  renders/full-kit/close/16-ore-skiff.png
+??  renders/full-kit/close/18-chain-ferry.png
+??  renders/full-kit/close/19-peel-open-berth.png
+??  renders/full-kit/close/20-rib-cage-hulk.png
+??  renders/full-kit/close/21-hull-fragment-a.png
+??  renders/full-kit/close/22-hull-fragment-b.png
+??  renders/full-kit/close/23-hull-fragment-c.png
+??  renders/full-kit/close/24-hull-fragment-d.png
+??  renders/full-kit/close/25-tank-cluster.png
+??  renders/full-kit/close/26-lantern-string.png
+??  renders/full-kit/close/27-buoy-a.png
+??  renders/full-kit/close/28-buoy-b.png
+??  renders/full-kit/close/29-crew-banner.png
+??  renders/full-kit/close/30-netted-cargo.png
+??  renders/full-kit/close/31-scrap-bales.png
+??  renders/full-kit/filler.png
+??  renders/full-kit/game-height.png
+??  renders/full-kit/group-checks/filler-game.png
+??  renders/full-kit/group-checks/homes-game.png
+??  renders/full-kit/group-checks/mining-game.png
+??  renders/full-kit/group-checks/ships-game.png
+??  renders/full-kit/group-checks/wrecks-game.png
+??  renders/full-kit/homes.png
+??  renders/full-kit/mining.png
+??  renders/full-kit/removed-renders.txt
+??  renders/full-kit/review.md
+??  renders/full-kit/ships.png
+??  renders/full-kit/wrecks.png
