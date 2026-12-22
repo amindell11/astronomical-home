@@ -1,5 +1,4 @@
 using System;
-using Asteroids.Fields.Core;
 using Objectives;
 using Objectives.Presentation;
 using Substrate.Sectors.Activation;

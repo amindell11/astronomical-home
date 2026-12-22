@@ -51,7 +51,8 @@ namespace Substrate.Sectors.Elements.Phases
         [Tooltip("Use two ordered repair circles with a radius of 25 world units and 10 seconds of accumulated time in range per relay. " +
                  "The lead mod pick starts the opening wave. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
         [SerializeField] private bool repairRelays;
-        [Tooltip("Flight-plane offsets in world units from the player start, one per repair relay in repair order. Only repair relay sectors read them.")]
+        [Tooltip("Flight-plane offsets in world units from the player start, one per repair relay in repair order. Needs exactly two when Repair Relays is on. " +
+                 "Larger offsets put a relay farther from the start. Keep relays more than 50 units apart so their repair circles stay separate.")]
         [SerializeField] private Vector2[] relayOffsets = Array.Empty<Vector2>();
 
         [Tooltip("Start with two shield pylons and their patrols. Each destroyed pylon opens its mod station. " +
@@ -214,7 +215,7 @@ namespace Substrate.Sectors.Elements.Phases
             };
             InteractionPrompt? Prompt() => mods && mods.AwaitingDockConfirm ? DockPrompt : null;
             if (repairRelays)
-                relays = new RepairRelayRun(ctx.Bus, Enumerable.Range(0, RepairRelayRun.Count).Select(i => RelayPosition(ctx.Sector, i)).ToArray(),
+                relays = new RepairRelayRun(ctx.Bus, relayOffsets.Select((_, i) => RelayPosition(ctx.Sector, i)).ToArray(),
                     GamePlane.WorldPointToPlane(fixedGate.transform.position),
                     () => hero && hero.gameObject.activeInHierarchy
                         ? GamePlane.WorldPointToPlane(hero.Body.position)
