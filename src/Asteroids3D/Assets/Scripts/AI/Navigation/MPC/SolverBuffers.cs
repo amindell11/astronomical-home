@@ -83,6 +83,10 @@ namespace AI.Navigation.MPC
             initialVel = initialState.vel,
             sentence = inputs.sentence,
             aimReference = inputs.aimReference,
+            anchorAimOffset = inputs.aimReference.followsAnchor && !math.isnan(inputs.enemyYaw)
+                ? Cost.WrapRadians(inputs.aimReference.heading
+                    - Cost.AnchorYaw(initialState.pos, inputs.enemyPos, inputs.enemyVel, inputs.projectileSpeed))
+                : 0f,
             squadPlans = squadPlans,
             squadMateCount = lastSquadMateCount,
             squadPlanHorizon = lastSquadPlanHorizon,
