@@ -1,0 +1,81 @@
+
+veil new
+  as is      n 32  out 100%  dead   0%  unfinished   0%  kills/min 10.0  hits/min  30  a kill costs  11.2  alive 2.1, able to shoot you 0.76
+  R14        n 32  out  94%  dead   6%  unfinished   0%  kills/min 10.7  hits/min  31  a kill costs  15.6  alive 2.2, able to shoot you 0.87   as is minus this   +6 [+0, +16]
+  R38        n 32  out  91%  dead   9%  unfinished   0%  kills/min  9.3  hits/min  28  a kill costs  12.1  alive 2.2, able to shoot you 0.65   as is minus this   +9 [+0, +22]
+  anyone     n 32  out 100%  dead   0%  unfinished   0%  kills/min 10.2  hits/min  30  a kill costs  10.8  alive 2.1, able to shoot you 0.71   as is minus this   +0 [+0, +0]
+  healthiest n 32  out  91%  dead   9%  unfinished   0%  kills/min  9.9  hits/min  30  a kill costs  13.2  alive 2.6, able to shoot you 0.89   as is minus this   +9 [+0, +19]
+  hot        n 32  out 100%  dead   0%  unfinished   0%  kills/min  9.9  hits/min  30  a kill costs  10.5  alive 2.1, able to shoot you 0.76   as is minus this   +0 [+0, +0]
+  noclear    n 32  out  91%  dead   9%  unfinished   0%  kills/min 10.0  hits/min  31  a kill costs  14.2  alive 2.1, able to shoot you 0.81   as is minus this   +9 [+0, +22]
+  fours      n 32  out 100%  dead   0%  unfinished   0%  kills/min  9.2  hits/min  27  a kill costs  13.4  alive 2.5, able to shoot you 0.90   as is minus this   +0 [+0, +0]
+  reach      n 32  out  97%  dead   3%  unfinished   0%  kills/min 10.0  hits/min  30  a kill costs  11.8  alive 2.1, able to shoot you 0.96   as is minus this   +3 [+0, +9]
+  sharp      n 32  out  94%  dead   6%  unfinished   0%  kills/min 10.0  hits/min  29  a kill costs  13.9  alive 2.1, able to shoot you 0.87   as is minus this   +6 [+0, +16]
+  noheal     n 32  out  97%  dead   3%  unfinished   0%  kills/min 10.0  hits/min  30  a kill costs  11.3  alive 2.1, able to shoot you 0.77   as is minus this   +3 [+0, +9]
+  best10     n 32  out   6%  dead  72%  unfinished  22%  kills/min  7.5  hits/min  25  a kill costs  31.8  alive 2.9, able to shoot you 1.09   as is minus this  +94 [+84, +100]
+  typical    n 32  out   0%  dead 100%  unfinished   0%  kills/min  4.0  hits/min  17  a kill costs  84.2  alive 3.8, able to shoot you 1.37   as is minus this +100 [+100, +100]
+  quiet      n 32  out  75%  dead  22%  unfinished   3%  kills/min  0.5  hits/min   1  a kill costs 237.9  alive 4.1, able to shoot you 0.34   as is minus this  +25 [+9, +41]
+  quiet5     n 32  out  47%  dead  53%  unfinished   0%  kills/min  0.3  hits/min   2  a kill costs 587.4  alive 4.0, able to shoot you 0.48   as is minus this  +53 [+38, +72]
+  as is+     n 32  out 100%  dead   0%  unfinished   0%  kills/min 11.2  hits/min  17  a kill costs   7.3  alive 2.3, able to shoot you 0.63   as is minus this   +0 [+0, +0]
+  best10+    n 32  out  88%  dead   9%  unfinished   3%  kills/min  9.0  hits/min  15  a kill costs  15.2  alive 2.2, able to shoot you 0.85   as is minus this  +12 [+3, +25]
+  typical+   n 32  out   3%  dead  84%  unfinished  12%  kills/min  6.9  hits/min  13  a kill costs  37.3  alive 3.0, able to shoot you 1.13   as is minus this  +97 [+91, +100]
+  best10+ minus quiet5: +41 [+19, +62] on 32 maps
+  typical+ minus quiet5: -44 [-62, -25] on 32 maps
+  as is minus quiet: +25 [+12, +41] on 32 maps
+  as is+ minus best10+: +12 [+3, +25] on 32 maps
+
+veil today
+  as is      n 32  out  72%  dead  28%  unfinished   0%  kills/min  9.5  hits/min  30  a kill costs  17.9  alive 2.3, able to shoot you 0.96
+  R14        n 32  out  94%  dead   6%  unfinished   0%  kills/min 10.5  hits/min  31  a kill costs  13.2  alive 2.2, able to shoot you 0.77   as is minus this  -22 [-38, -9]
+  R38        n 32  out  75%  dead  16%  unfinished   9%  kills/min  8.8  hits/min  28  a kill costs  13.0  alive 2.3, able to shoot you 0.77   as is minus this   -3 [-28, +22]
+  anyone     n 32  out  94%  dead   6%  unfinished   0%  kills/min  9.6  hits/min  29  a kill costs  11.5  alive 2.2, able to shoot you 0.85   as is minus this  -22 [-41, -3]
+  healthiest n 32  out  88%  dead  12%  unfinished   0%  kills/min  9.0  hits/min  30  a kill costs  18.6  alive 2.7, able to shoot you 1.11   as is minus this  -16 [-34, +3]
+  hot        n 32  out  75%  dead  25%  unfinished   0%  kills/min  9.2  hits/min  29  a kill costs  16.3  alive 2.2, able to shoot you 0.91   as is minus this   -3 [-9, +0]
+  noclear    n 32  out  94%  dead   6%  unfinished   0%  kills/min  9.6  hits/min  29  a kill costs  13.0  alive 2.2, able to shoot you 0.87   as is minus this  -22 [-41, -3]
+  fours      n 32  out  88%  dead  12%  unfinished   0%  kills/min  8.8  hits/min  26  a kill costs  16.9  alive 2.6, able to shoot you 1.07   as is minus this  -16 [-28, -3]
+  reach      n 32  out  91%  dead   9%  unfinished   0%  kills/min  9.1  hits/min  29  a kill costs  15.4  alive 2.4, able to shoot you 1.15   as is minus this  -19 [-34, -3]
+  sharp      n 32  out  78%  dead  22%  unfinished   0%  kills/min  9.3  hits/min  29  a kill costs  18.0  alive 2.3, able to shoot you 1.02   as is minus this   -6 [-22, +9]
+  noheal     n 32  out  66%  dead  34%  unfinished   0%  kills/min  9.6  hits/min  30  a kill costs  17.7  alive 2.3, able to shoot you 0.97   as is minus this   +6 [+0, +16]
+  best10     n 32  out   0%  dead  91%  unfinished   9%  kills/min  4.4  hits/min  18  a kill costs  54.9  alive 3.9, able to shoot you 1.26   as is minus this  +72 [+56, +88]
+  typical    n 32  out   0%  dead  91%  unfinished   9%  kills/min  2.6  hits/min  11  a kill costs 114.0  alive 4.2, able to shoot you 1.30   as is minus this  +72 [+56, +88]
+  as is+     n 32  out 100%  dead   0%  unfinished   0%  kills/min 10.7  hits/min  17  a kill costs   7.3  alive 2.2, able to shoot you 0.78   as is minus this  -28 [-44, -12]
+  best10+    n 32  out  47%  dead  25%  unfinished  28%  kills/min  8.0  hits/min  15  a kill costs  20.6  alive 2.6, able to shoot you 1.00   as is minus this  +25 [+0, +47]
+  typical+   n 32  out   0%  dead  84%  unfinished  16%  kills/min  4.5  hits/min   9  a kill costs  45.2  alive 3.7, able to shoot you 1.16   as is minus this  +72 [+56, +88]
+  as is+ minus best10+: +53 [+34, +69] on 32 maps
+
+bastion new
+  as is      n 16  out  81%  dead   0%  unfinished  19%  kills/min  8.3  hits/min  56  a kill costs   7.0  alive 2.4, able to shoot you 0.50
+  R14        n 15  out 100%  dead   0%  unfinished   0%  kills/min  9.1  hits/min  62  a kill costs  11.6  alive 2.3, able to shoot you 0.47   as is minus this  -20 [-40, +0]
+  R38        n 15  out   0%  dead   7%  unfinished  93%  kills/min  6.9  hits/min  51  a kill costs   7.8  alive 3.4, able to shoot you 0.50   as is minus this  +80 [+60, +100]
+  anyone     n 15  out  87%  dead   0%  unfinished  13%  kills/min  8.5  hits/min  56  a kill costs   7.8  alive 2.3, able to shoot you 0.48   as is minus this   -7 [-27, +13]
+  hot        n 15  out  47%  dead   0%  unfinished  53%  kills/min  8.0  hits/min  56  a kill costs   7.6  alive 2.5, able to shoot you 0.51   as is minus this  +33 [+7, +60]
+  quiet5     n 15  out  93%  dead   7%  unfinished   0%  kills/min  0.0  hits/min   2  a kill costs 441.0  alive 4.0, able to shoot you 0.34   as is minus this  -13 [-33, +0]
+  as is+     n 24  out 100%  dead   0%  unfinished   0%  kills/min 10.1  hits/min  37  a kill costs   4.2  alive 2.3, able to shoot you 0.44   as is minus this  -19 [-38, +0]
+  best10+    n 24  out  38%  dead   0%  unfinished  62%  kills/min  7.9  hits/min  30  a kill costs   9.1  alive 2.6, able to shoot you 0.54   as is minus this  +44 [+12, +75]
+  typical+   n 24  out   0%  dead  29%  unfinished  71%  kills/min  4.6  hits/min  20  a kill costs  24.9  alive 4.2, able to shoot you 1.00   as is minus this  +81 [+62, +100]
+  best10+ minus quiet5: -53 [-80, -20] on 15 maps
+  typical+ minus quiet5: -93 [-100, -80] on 15 maps
+  as is+ minus best10+: +62 [+42, +79] on 24 maps
+
+shoal new
+  as is      n 32  out  25%  dead  69%  unfinished   6%  kills/min  6.0  hits/min  28  a kill costs  24.4  alive 3.1, able to shoot you 0.57
+  R14        n 32  out  34%  dead  66%  unfinished   0%  kills/min  7.8  hits/min  35  a kill costs  28.4  alive 2.5, able to shoot you 0.69   as is minus this   -9 [-34, +16]
+  R38        n 32  out   9%  dead  88%  unfinished   3%  kills/min  4.9  hits/min  24  a kill costs  29.3  alive 3.4, able to shoot you 0.49   as is minus this  +16 [-3, +34]
+  anyone     n 32  out  16%  dead  53%  unfinished  31%  kills/min  5.7  hits/min  26  a kill costs  25.5  alive 3.2, able to shoot you 0.58   as is minus this   +9 [-9, +28]
+  healthiest n 32  out   3%  dead  84%  unfinished  12%  kills/min  5.1  hits/min  32  a kill costs  40.8  alive 3.4, able to shoot you 0.82   as is minus this  +22 [+6, +38]
+  hot        n 32  out   9%  dead  69%  unfinished  22%  kills/min  5.5  hits/min  25  a kill costs  27.4  alive 3.1, able to shoot you 0.58   as is minus this  +16 [+0, +31]
+  noclear    n 32  out   9%  dead  78%  unfinished  12%  kills/min  5.5  hits/min  27  a kill costs  31.7  alive 3.2, able to shoot you 0.61   as is minus this  +16 [+0, +34]
+  fours      n 32  out  44%  dead  53%  unfinished   3%  kills/min  5.6  hits/min  25  a kill costs  25.5  alive 2.9, able to shoot you 0.61   as is minus this  -19 [-41, +3]
+  reach      n 32  out   3%  dead  91%  unfinished   6%  kills/min  5.3  hits/min  26  a kill costs  37.6  alive 3.4, able to shoot you 1.04   as is minus this  +22 [+9, +38]
+  sharp      n 32  out  25%  dead  69%  unfinished   6%  kills/min  6.0  hits/min  28  a kill costs  24.4  alive 3.1, able to shoot you 0.57   as is minus this   +0 [+0, +0]
+  noheal     n 32  out  19%  dead  75%  unfinished   6%  kills/min  6.2  hits/min  29  a kill costs  23.2  alive 3.0, able to shoot you 0.58   as is minus this   +6 [+0, +16]
+  best10     n 32  out   0%  dead  91%  unfinished   9%  kills/min  3.5  hits/min  19  a kill costs  72.4  alive 4.0, able to shoot you 0.85   as is minus this  +25 [+12, +41]
+  typical    n 32  out   0%  dead  97%  unfinished   3%  kills/min  0.7  hits/min  11  a kill costs 506.0  alive 4.1, able to shoot you 1.16   as is minus this  +25 [+12, +41]
+  quiet      n 32  out  62%  dead  38%  unfinished   0%  kills/min  0.6  hits/min   6  a kill costs 611.5  alive 4.0, able to shoot you 0.81   as is minus this  -38 [-59, -12]
+  quiet5     n 32  out  53%  dead  47%  unfinished   0%  kills/min  0.6  hits/min   7  a kill costs 661.2  alive 4.0, able to shoot you 0.80   as is minus this  -28 [-50, -6]
+  as is+     n 32  out  75%  dead  22%  unfinished   3%  kills/min  8.0  hits/min  20  a kill costs  12.7  alive 2.5, able to shoot you 0.47   as is minus this  -50 [-72, -28]
+  best10+    n 32  out   3%  dead  88%  unfinished   9%  kills/min  4.6  hits/min  15  a kill costs  44.5  alive 3.5, able to shoot you 0.67   as is minus this  +22 [+6, +38]
+  typical+   n 32  out   0%  dead  97%  unfinished   3%  kills/min  1.8  hits/min  10  a kill costs 177.1  alive 4.1, able to shoot you 1.02   as is minus this  +25 [+12, +41]
+  best10+ minus quiet5: -50 [-66, -34] on 32 maps
+  typical+ minus quiet5: -53 [-72, -38] on 32 maps
+  as is minus quiet: -38 [-62, -12] on 32 maps
+  as is+ minus best10+: +72 [+56, +88] on 32 maps

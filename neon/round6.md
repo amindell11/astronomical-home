@@ -35,21 +35,21 @@ Dev tuning stayed inside `620001..620199` (never scored). Held-out scoring used 
 | | After (`game+rock`) | **3/48** wreck kills, 19 knocks, 280 dmg | loose 1 (6 kn), self-tow 0 (2 kn), mate-tow 2 (11 kn) |
 | **Noses & 5 s turnback** (`622001..622048`, n=48; game `627501..627548`) | `shoal_r6` (legacy) | `clock` **2/48 (4.2%, 0 shots)**; `nose30` **8.15 deg** | vs `today` 36/48 (`-70.8 [-81.4, -53.9]`); decoy 109.9 deg; blind sheet 11.35 deg |
 | | `shoal_r6` (`game+soft`) | `clock` **0/48 (0.0%, 0 shots)**; `nose30` **9.54 deg** | foe deaths: `0/10/0/0` (zero wreck/hull deaths) |
-| | `shoal_r6` (`game+rock`) | PENDING_G2_ROCK_CLOCK | PENDING_G2_ROCK_CLOCK2 |
+| | `shoal_r6` (`game+rock`) | `clock` **0/48 (0.0%, 0 shots)**; `nose30` **9.54 deg** | foe deaths: `0/10/3/0` (3 wreck deaths over 40 s across 192 ships) |
 | | `shoal_r5` / `wonder_r14` / `today` | `clock` 2/48 (4 shots) / 4/48 (1 shot) / 36/48 (36 shots) | `nose30`: 102.0 / 9.3 / 75.9 deg |
 | **1v4 stalemate & human hands** (`623001..623048` legacy; `627501..627548` game, n=48) | `kite49` (`r6` vs `r5` vs `today`) | `unf` **4.2%** vs 39.6% (`-35.4 [-49.8, -19.5]`) vs 0% | `r6` clr 0%, bank **95.8%**, >60 u 2.3% (10.7 h/m, 2.74 k/m); `today` clr 100% |
-| | `kite49` (`game+soft` / `rock`) | `unf` **2.1%** / PENDING_G2_K49R; `bank` **97.9%** / PENDING_G2_K49RB | `soft` >60 u 3.6%, 17.1 h/m, 5.13 k/m, foeDead `63/0/0/0` |
-| | `kite49_best10` (`game+soft`) | `unf` **2.1%**, `bank` **97.9%**, clr 0%, >60 u 4.1% | 6.3 h/m, 1.00 k/m; dmg 25.1 (`4.2/20.9/0/0`); foeDead `19/0/0/0` |
-| | `flank_best10` (mid-range, nearest first; `soft`) | clr **6.3%**, bank 83.3%, alive 93.8%, >60 u 3.7% | 15.5 h/m, 4.06 k/m; dmg 84.0 (`48.5/35.5/0/0`); foeDead `90/1/0/0` |
+| | `kite49` (`game+soft` / `rock`) | `unf` **2.1%** / **2.1%**; `bank` **97.9%** / **97.9%** | `soft` >60 u 3.6%, 17.1 h/m, 5.13 k/m, foeDead `63/0/0/0`; `rock` `64/0/0/0` |
+| | `kite49_best10` (`game+soft` / `rock`) | `unf` **2.1%** / **0%**, `bank` **97.9%** / **100%**, >60 u 4.1% | `soft` 6.3 h/m, 1.00 k/m, dmg `4.2/20.9/0/0`; `rock` 6.2 h/m, 1.24 k/m |
+| | `flank_best10` (mid-range, nearest first; `soft` / `rock`) | clr **6.3%** / **6.3%**, bank 83.3% / 79.2%, alive 93.8% / 87.5% | `soft` 15.5 h/m, 4.06 k/m, dmg `48.5/35.5/0/0`; `rock` dmg `46.4/40.7/13.2/0` |
 | | `quiet_pass` / `shove_help` (`game+soft`) | alive **100%** (0.0 dmg) / **66.7%** (73.4 dmg) | `shove_help` dmg `69.9/3.6/0/0`; foeDead `0/0/0/0` |
 | **3-stop job under game bumps** (`627001..627048`, n=48, `bump=game, heals=all`) | `soft`: `throw` vs `burn` / `throw_rock` / `noseaway` | **66.7%** (45.6 hp) vs 60.4% (27.7) / 54.2% (20.4) / 14.6% (5.2) | gun dmg: **84.7** vs 112.7 / 117.7 / 143.8; heroDead `throw`: `14/2/0/0`; foeDead `0/7/0/0` |
 | | `rock`: `throw` vs `burn` / `throw_rock` / `noseaway` | **64.6%** (39.4 hp) vs 47.9% (19.5) / 45.8% (17.4) / 14.6% (4.9) | gun dmg: **81.7** vs 109.0 / 110.9 / 137.9; heroDead `throw`: `12/2/3/0`; foeDead `0/5/2/0` |
-| | `soft` / `rock`: `behind_best10` (full gun) | **35.4%** (46.1 hp) / **27.1%** (22.0 hp) | `soft` 11.8 h/m, 3.68 k/m, hDead `4/15/0/0`; `rock` 12.2 h/m, 3.98 k/m, hDead `6/21/7/0` |
-| | `soft` control: `shoal_r5_nohelp` | PENDING_G1_R5 | PENDING_G1_R5_2 |
+| | `soft` / `rock`: `behind_best10` (mid-range, nearest first; full gun) | **35.4%** (46.1 hp) / **27.1%** (22.0 hp) | `soft` 11.8 h/m, 3.68 k/m, hDead `4/15/0/0`; `rock` 12.2 h/m, 3.98 k/m, hDead `6/21/7/0` |
+| | `soft` control: `shoal_r5_nohelp` | `3stop` burn 77.1% (41.8) vs throw 79.2% (47.3); `sit` 12.5% vs 8.3% | R6 lowers `3stop burn` -16.7 [-33.7, +1.9] and lifts `sit throw` **+29.2 [+12.5, +44.2]** |
 | **Sit 8 s at 6 u under game bumps** (`627001..627048`, n=48) | `soft`: `throw` vs `burn` / `throw_rock` | **37.5%** vs 12.5% (`+25.0 [+7.7, +40.6]`) / 10.4% (`+27.1 [+10.1, +42.4]`) | gun dmg: **123.8** vs 140.0 / 136.4; heroDead `throw`: `27/3/0/0`; foeDead `0/5/0/0` |
 | | `rock`: `throw` vs `burn` / `throw_rock` | **31.3%** vs 8.3% (`+22.9 [+7.0, +37.9]`) / 6.3% (`+25.0 [+9.5, +39.7]`) | gun dmg: **118.3** vs 136.1 / 131.7; heroDead `throw`: `27/4/2/0`; foeDead `0/5/3/0` |
 | **Real `Harpoons.cs` Trawl Q1 & Q3** (`624001..624032`, `624501..624532`, `628001..628032`, n=32) | Q1 legacy: `throw_past` / `back` vs `timeout` / `hold` | esc **84.4%** / 78.1% vs 37.5% (`+46.9 [+23.3, +63.9]`) / 0% | mean turned: **2.41** / 2.59 vs 1.66 / 0.00; half-shooter ctrl 68.8% |
-| | Q1 `game+soft`: `throw_past` / `back` vs `timeout` | esc **93.8%** (41.8 dmg) / **90.6%** (41.1 dmg, 100% alive) vs PENDING_G2_Q1T | `throw_past` hDead `0/1/0/0`, foeDead `0/6/0/0` |
+| | Q1 `game+soft`: `throw_past` / `back` vs `timeout` | esc **93.8%** (41.8 dmg) / **90.6%** (41.1 dmg, 100% alive) vs 59.4% (`+34.4 [+13.8, +52.1]`) | `throw_past` hDead `0/1/0/0`, foeDead `0/6/0/0`; `timeout` hDead `2/3/0/0` |
 | | Q3 3-hull boss (`allowBank:false`, legacy): `best10_rip` vs `best10_guns` | won **93.8%** (12.6 h/m, 1.97 k/m, 33.3 dmg) vs 28.1% (`+65.6 [+43.5, +79.0]`) | bot `orbit_wreck` (throw loose hull in front) 50.0% vs `orbit_guns` 15.6% (`+34.4 [+11.4, +52.9]`) |
 | **One-hull two-crew** (`625001..625048`, n=48; `625101..625132`, n=32) | Empty (`both_quiet` / `both_live`) | first pile **48/48** / 44/48; end pile **35.4%** / 0%; sun **58.3%** / 100% | `noWant` ctrl: shade **91.7%**, first shade 48/48; `today` war ctrl: 0% pile, 2.1% shade |
 | | Trawl throw (`both_throw_bast` vs `no_throw`) | first shade flips **0/32 -> 13/32** (`+40.6 [+22.8, +57.8]`), swaps 0.41 | `both_live` swaps 0.00; `freeCable` overlap 15.88 s vs 0.07 s |

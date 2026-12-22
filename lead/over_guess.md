@@ -19,3 +19,11 @@ Astra's shared sky (petri/sky.mjs through astra/r6/crews.mjs). Same frozen pilot
 - Middling hands: over - fight still above zero, about +15. It can fail. The Veil will see you AND the Shoal, and nothing says they pick the Shoal.
 - Best tenth: a tie again.
 Holds if over - fight for middling hands has its low end above 0. If it's positive but the interval crosses 0, I say "smaller, not certain" and pool nothing.
+
+Part 3 result, 29201-248: middling 11 against 6, +10 [-6, 27]. Best tenth 23 against 30, -15 [-33, 4]. Fails my rule. "Smaller, not certain."
+
+# Part 4, written before running: the same with Shoal's grudge kept per attacker
+Found after part 3 failed, so it gets new maps and one shot. Shoal added up everybody's harm and aimed it at whoever was nearest, so Veil shots made them angry at the drifter. Now each attacker has their own tally, only hits on Shoal count, and a Shoal picks whoever hurt them most, then the nearest. All arms use the same Shoal.
+Maps 30001-30096, middling hands only, arms fight, over, overwait.
+- fight 14 of 96, over 31, overwait 14.
+Holds if over - fight has its low end above 0 AND over - overwait has its low end above 0. If either misses, the doorstep trick is a good way to start a war and not a proven way to win one, and that's what the page says.

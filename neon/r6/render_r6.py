@@ -235,7 +235,7 @@ def render_summary_chart():
         for bar in list(b1) + list(b2):
             h = bar.get_height()
             a.text(bar.get_x() + bar.get_width() / 2, h + 1.5, f'{h:.0f}%', ha='center', va='bottom', color='#e6edf3', fontsize=7.5)
-        a.set_xticks(x4); a.set_xticklabels(jcats, fontsize=8.5); a.set_ylim(0, max(65, max(vsf + vrk) + 14))
+        a.set_xticks(x4); a.set_xticklabels(jcats, fontsize=8.5); a.set_ylim(0, max(82, max(vsf + vrk) + 20))
         a.set_title('C. 3-stop under game bumps: soft vs rock (n=48)', color='#e6edf3', fontsize=10.5, weight='bold')
         a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=7.8)
     elif f_r6:
@@ -274,9 +274,9 @@ def render_summary_chart():
     a.bar(x5, shd, color='#7fd4ff', label='Saved in shade')
     a.bar(x5, pil, bottom=shd, color='#ffb454', label='Held alive in pile')
     a.bar(x5, lst, bottom=[s + p for s, p in zip(shd, pil)], color='#ff7b72', label='Burned in sun')
-    a.set_xticks(x5); a.set_xticklabels(elabs, fontsize=8.5); a.set_ylim(0, 108)
+    a.set_xticks(x5); a.set_xticklabels(elabs, fontsize=8.5); a.set_ylim(0, 134)
     a.set_title('D. One hull, two crews, nobody there (n=48)', color='#e6edf3', fontsize=10.5, weight='bold')
-    a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=8)
+    a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=7.8, ncol=3, loc='upper center')
 
     fig.tight_layout(pad=1.6)
     out = os.path.join(BASE, 'fig8_r6_summary.png')

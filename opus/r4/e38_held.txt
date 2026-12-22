@@ -1,0 +1,9 @@
+32 maps
+  photograph was      you clear them  97%  they get their picture   3%  you die   0% (rocks 0)  either   3%  hurt 18  13 s
+  photograph best10   you clear them  66%  they get their picture  34%  you die   0% (rocks 0)  either  34%  hurt 89  27 s
+  photograph typical  you clear them   0%  they get their picture  81%  you die  16% (rocks 1)  either  97%  hurt 90  17 s
+  pass       was      you clear them  94%  they get their picture   6%  you die   0% (rocks 0)  either   6%  hurt 19  12 s
+  pass       best10   you clear them  59%  they get their picture  38%  you die   3% (rocks 1)  either  41%  hurt 80  24 s
+  pass       typical  you clear them   3%  they get their picture  88%  you die   3% (rocks 1)  either  91%  hurt 72  19 s
+  best10 minus perfect aim, picture or death: +33 [+19, +47]
+  typical minus perfect aim, picture or death: +89 [+81, +95]

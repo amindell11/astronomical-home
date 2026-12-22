@@ -80,11 +80,13 @@ Same job, clear out both crews and live, on 48 maps nobody had used, with the gu
 | **Leave Shoal on the Veil's doorstep, then clean up** | 31 | **18** |
 | The same trip and the same wait, no hull | 23 | 4 |
 
-For a middling player that's 21 points better than fighting [4, 38]. For a good shot it's a tie. **So a war is what you start when you can't outshoot them.** It's the first tactic here where knowing what each faction wants beats shooting.
+For a middling player that's 21 points better than fighting [4, 38]. For a good shot it's a tie. **So a war is what you start when you can't outshoot them.** It's the first tactic here where knowing what each faction wants beats shooting, though see below for how firm that is.
 
 It starts a war on 40 of 48 maps, against 6 for the same flight without a hull, and you live through 30 of those. You're not invisible while you drift: the Veil hit you at least once on 21 of 48. Throwing the hull beats just dropping it by 15 points [4, 27], but not because it flies far. A Shoal always has a line on it already.
 
-**Not settled:** those fights ran with each crew seeing only its nearest enemy. When everybody can see everybody, the war still starts (40 of 48 against 6), but you live less often, because Shoal shoot at you while you drift. Whether it's still worth it is running now. And only a simulated pilot has done any of this.
+**This isn't settled.** Those fights ran with each crew seeing only its nearest enemy. With everybody seeing everybody (Astra), on 48 more maps, the war still starts just as often (40 of 48 against 6), but the win shrinks. A middling player clears both crews 11 times against 6 for fighting, +10 points and possibly nothing [-6, 27]. A good shot does worse, 23 against 30. By the rule written beforehand, that's "smaller, not certain".
+
+One cause is a bug. Shoal added up all the harm anybody did them and took it out on whoever was nearest, so when the Veil shot them they turned on you, drifting beside them. With a separate grudge for each attacker, Shoal do half as much damage to you on 16 practice maps. The full test with that fixed is running on 96 maps. Only a simulated pilot has done any of this.
 
 You can fly it: *Two crews, one of you* and *One sky* on the list, see *Fly it* below.
 

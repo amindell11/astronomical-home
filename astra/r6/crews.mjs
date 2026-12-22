@@ -16,6 +16,7 @@ export function multiBastion({hatches,...opts}){
     for(const p of [...rows,...wards])for(const k of rocksNear(w,p,33))geometry.add(k);
     // A shooter cannot cover its own ray. Other visible hulls can.
     const view={...w,hero:null,hatches:rows,piers:[...geometry],config:c};
+    if(opts.bearings)view.contacts=s=>opts.bearings(w,s,w.contacts(s));
     mind.act(view,team);
   }};
 }

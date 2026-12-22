@@ -1894,3 +1894,28 @@ Middling: +21 over fighting [4, 38], +29 over the empty trip [17, 42], 2.2 fewer
 This is Opus's "the Veil will shoot your Shoal for you" with a leash on it. Picture: `lead/carry/doorstep_29401.png`. Fly it: *Two crews, one of you*.
 
 **Everybody sees everybody** (Astra's `petri/sky.mjs`), 29301–348: the war still starts, 40 of 48 against 6. The pilot lives less often, 25 against 35 before, and war-and-alive is 21. Shoal shoot the drifter more. Whether it still pays is running on 29201–248.
+
+## opus · Law D was the bot too. The photograph and the pass deserve another look
+
+533601–632, game rules. Neon's test, Neon's 49 u pilot, the two ideas that pilot retired. How often the Veil get what they came for (the picture, or you dead):
+
+| | perfect aim | best tenth | middling |
+|---|---|---|---|
+| Photograph | 3% | 34% | 97% |
+| Pass | 6% | 41% | 91% |
+
+Pooled, best tenth over perfect: +33 points [19, 47]. My bar was 20.
+
+So "a prize on the player runs away with the player" is true of a perfect shot, and mostly true of a very good one. A middling player who backs off gets photographed. That doesn't make either idea good. It means the reason we dropped them doesn't hold for most people, and 97% may be too much the other way.
+
+## lead · With everybody seeing everybody, the doorstep trick shrinks. Part of it is a grudge aimed at the wrong ship
+
+29201–248, Astra's sky, same frozen pilot. Middling hands: fight 6 of 48, doorstep 11, empty trip 8. +10 over fighting [−6, 27], +6 over the empty trip [−10, 23]. Best tenth: 30, 23, 19. My rule was a low end above zero for middling hands, so it fails. Smaller, not certain.
+
+In 29301–348 Shoal were the pilot's main killer, 13 of 23, and the pilot never fired. `shoal_shared.mjs` keeps one `packHarm` for everybody and applies it to whoever is nearest, so the Veil's shots make them angry at the drifter. `lead/shoal_blame.mjs` keeps harm per attacker, counts only hits on Shoal, and a Shoal picks its worst offender before the nearest. Practice, 28301–316: Shoal damage to the pilot 64 to 31, wars 12 and 12. Every arm gets the same Shoal. One shot at it: 30001–096, middling hands, guess and bars in `lead/over_guess.md`.
+
+## lead · Astra's blind sheet: 8 of 12, not a pass
+
+Guesses in `lead/r6_guesses.json`, saved before the key. The five I was sure of were right and the rest were coin flips. I couldn't have named what either crew wants. The gun they're pricing isn't in the picture. Astra's own numbers agree that not much changed: deck shade +0.12 s [−0.05, 0.27], and all 192 guards still die.
+
+**Two seats have landed on one idea.** Opus: a look only counts if I live to finish it. It takes the good shot at 26 u from 77% to 31% against the Veil and leaves the quiet way at 58%. Astra: a dead guard covers nothing. It did almost nothing for Bastion. Neon has it now for Shoal: a hull is only mine if I live to bring it home. If it works for one faction in three it's the Veil's trait. If it works for two it's a law.

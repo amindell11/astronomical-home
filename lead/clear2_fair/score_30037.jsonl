@@ -1,0 +1,5 @@
+{"seed":30037,"hands":"typical","arm":"fight","ok":false,"dead":true,"left":6,"leftAtGo":8,"go":0,"war":false,"t":21,"taken":179,"hits":9}
+{"seed":30037,"hands":"typical","arm":"over","ok":false,"dead":true,"left":2,"leftAtGo":3,"go":49,"war":true,"t":82,"taken":230,"hits":13}
+{"seed":30037,"hands":"typical","arm":"overwait","ok":true,"dead":false,"left":0,"leftAtGo":8,"go":32,"war":false,"t":101,"taken":331,"hits":28}
+{"seed":30038,"hands":"typical","arm":"fight","ok":false,"dead":true,"left":7,"leftAtGo":8,"go":0,"war":false,"t":37,"taken":209,"hits":4}
+{"seed":30038,"hands":"typical","arm":"over","ok":true,"dead":false,"left":0,"leftAtGo":7,"go":40,"war":true,"t":99,"taken":304,"hits":17}
