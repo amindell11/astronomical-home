@@ -111,12 +111,9 @@ namespace AI
             return aimWeight * (1f - sprint * Mathf.Clamp01(relax));
         }
 
-        public FlightInput ComputeCommand(in AimReference aim) =>
-            ComputeCommand(in aim, default, ShipId.Invalid, null);
-
         /// <summary><paramref name="servoForced"/> hands the aim servo yaw whatever the sentence's aim authority, for a reflex that must point the nose, such as shooting free of a tethered rock.</summary>
-        public FlightInput ComputeCommand(in AimReference aim, in ActuatorPack actuators,
-            ShipId enemyAnchorId, Dynamics? unscaledDynamicsOverride, bool servoForced = false)
+        public FlightInput ComputeCommand(in AimReference aim, in ActuatorPack actuators = default,
+            ShipId enemyAnchorId = default, Dynamics? unscaledDynamicsOverride = null, bool servoForced = false)
         {
             using var _ = EditorProfilingScope.Begin("MPC.Navigator.GenerateNavCommands");
             var kin = context.Kinematics;
@@ -124,7 +121,7 @@ namespace AI
             var mpcDynamics = unscaledDynamicsOverride ?? dynamics;
             mpc.SetDynamics(in mpcDynamics);
             var effectiveSentence = sentence;
-            if (effectiveSentence.aim.armed && mpcSettings && mpcSettings.squadSprintAimRelax > 0f && !float.IsNaN(enemyYaw))
+            if (effectiveSentence.aim.armed && mpcSettings.squadSprintAimRelax > 0f && !float.IsNaN(enemyYaw))
             {
                 var ringRadius = Cost.EffectiveSquadRingRadius(mpcSettings.ToConfig(), in actuators,
                     ringScale: effectiveSentence.squadMod.EffectiveRingScale);
@@ -145,14 +142,12 @@ namespace AI
 
             var scan = AvoidanceExempt.IsValid ? scout.ObstacleScanWithout(AvoidanceExempt) : scout.ObstacleScan;
 
-            // Idle gaps skip solves, so dt spans whole ticks since the last solve — tick-counted
-            // from the double clock so absolute session time never perturbs the float dt — capped
-            // at one horizon (beyond that the warm start is fully consumed either way).
+            // Whole ticks off the double clock, so absolute session time never perturbs the float dt.
             var now = Time.fixedTimeAsDouble;
             var tickSeconds = Time.fixedDeltaTime;
             var ticksSinceSolve = double.IsNaN(lastSolveFixedTime)
                 ? 1
-                : System.Math.Max(1, (int)System.Math.Round((now - lastSolveFixedTime) / tickSeconds));
+                : Math.Max(1, (int)Math.Round((now - lastSolveFixedTime) / tickSeconds));
             lastSolveFixedTime = now;
             var sinceLastSolve = Mathf.Min(ticksSinceSolve * tickSeconds, mpcSettings.horizonSeconds);
 
@@ -183,7 +178,7 @@ namespace AI
                 sentence = effectiveSentence,
                 aimReference = costAimReference,
                 obstacleScan = scan,
-                squadPlans = scout ? scout.SquadPlanScan : default,
+                squadPlans = scout.SquadPlanScan,
                 hurtFraction = hurtFraction,
                 enableObstacleAvoidance = enableObstacleAvoidance,
                 actuators = actuators,
@@ -195,17 +190,7 @@ namespace AI
 #if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew();
 #endif
-            MpcResult result;
-            if (replan)
-            {
-                using (EditorProfilingScope.Begin("MPC.Navigator.Solve"))
-                    result = mpc.Plan(in inputs);
-            }
-            else
-            {
-                using (EditorProfilingScope.Begin("MPC.Navigator.Playback"))
-                    result = mpc.Playback(in inputs);
-            }
+            var result = replan ? mpc.Plan(in inputs) : mpc.Playback(in inputs);
 #if UNITY_EDITOR
             sw.Stop();
             lastSolveTimeMs = (float)sw.Elapsed.TotalMilliseconds;
@@ -215,7 +200,9 @@ namespace AI
 #endif
 
             LastResult = result;
-            ApplyControl(in result);
+            currentCommand.thrust = result.thrust;
+            currentCommand.strafe = result.strafe;
+            currentCommand.yawTorque = result.yawTorque;
             handover.ObserveThreat(ObstacleThreat(in kin, result.strafe), sinceLastSolve);
             if (servoOwnsYaw)
                 currentCommand.yawTorque = AimServo.YawTorque(in kin, in servoAim, in dynamics, mpcSettings);
@@ -256,32 +243,21 @@ namespace AI
         // The spawn seed's phase spreads one wave across ticks. Interval 1 solves every tick.
         private bool ShouldReplan(in Kinematics kin, ObstacleScan scan, ShipId anchorId)
         {
-            var interval = mpcSettings ? Mathf.Max(1, mpcSettings.solveIntervalTicks) : 1;
-            if (interval <= 1) return true;
-            if (mpc == null || !mpc.HasPredictedStates) return true;
+            var interval = mpcSettings.solveIntervalTicks;
+            if (interval <= 1 || !mpc.HasPredictedStates) return true;
             if (mpc.Solver.LastCollisionFraction > CollisionReplanFraction) return true;
 
             mpc.Solver.ConvertObstacles(scan, enableObstacleAvoidance, mpcSettings.multiSphereObstacles,
                 new float2(kin.pos.x, kin.pos.y), anchorId);
             if (ObstacleThreat(in kin, currentCommand.strafe)) return true;
 
-            var tick = StaggerTickOverride ?? FixedStepTick();
-            var phase = StaggerPhase(navScope, interval);
-            var slot = tick % interval;
-            if (slot < 0) slot += interval;
-            return slot == phase;
+            var tick = StaggerTickOverride ?? (int)Math.Round(Time.fixedTimeAsDouble / Time.fixedDeltaTime);
+            return tick % interval == StaggerPhase(navScope, interval);
         }
 
         // Never the ship's id: Unity hands every ship an even one.
         internal static int StaggerPhase(SeedScope navScope, int interval) =>
             (int)(navScope.Derive(StaggerStream).ToUint() % (uint)interval);
-
-        internal static int FixedStepTick()
-        {
-            var dt = Time.fixedDeltaTime;
-            if (dt <= 1e-8f) return 0;
-            return (int)Math.Round(Time.fixedTimeAsDouble / dt);
-        }
 
         // The obstacle buffer is valid only until the next solve: classify the step just solved.
         private bool ObstacleThreat(in Kinematics kin, float strafe)
@@ -299,55 +275,38 @@ namespace AI
         internal float2 CostVelocityReference =>
             hasVelocityReference ? velocityReference : new float2(float.NaN, float.NaN);
 
-        internal void ApplyControl(in MpcResult r)
-        {
-            currentCommand.thrust = r.thrust;
-            currentCommand.strafe = r.strafe;
-            currentCommand.yawTorque = r.yawTorque;
-        }
-
-        /// <summary>The single production entry point for driving the navigator, resetting every field each call so the result depends only on the objective, never on prior state or call order. Composes the granular Set*/Clear* seam below (which tests also drive directly). The objective names its anchor by identity; <paramref name="resolvedAnchor"/> is its kinematics as the host resolved them this tick, so re-applying a held decision tracks the live anchor.</summary>
+        /// <summary>Replaces every order with <paramref name="objective"/>. The objective names its anchor by identity; <paramref name="resolvedAnchor"/> is its kinematics this tick, so re-applying a held decision tracks the live anchor.</summary>
         public void ApplyObjective(in NavObjective objective, in EnemyTarget resolvedAnchor)
         {
-            if (objective.IsIdle)
-            {
-                ResetNavigation();
-                return;
-            }
+            ResetNavigation();
+            if (objective.IsIdle) return;
 
-            if (objective.hasPlanarVelocity)
-                SetVelocityReference(objective.planarVelocity);
-            else
-            {
-                hasVelocityReference = false;
-                velocityReference = default;
-            }
+            if (objective.hasPlanarVelocity) SetVelocityReference(objective.planarVelocity);
             sentence = objective.sentence;
-
             // The builder can only arm instance slots through an anchor, so the anchor is live whenever one is.
-            if (sentence.aim.armed || sentence.pos.armed)
-                SetEnemyState(resolvedAnchor);
-            else
-                ClearEnemyState();
+            if (sentence.AnyArmed) SetEnemyState(resolvedAnchor);
         }
 
-        /// <summary>Resets all navigation overrides to idle. Mirrors a fresh, unarmed navigator.</summary>
+        // Leaves projectileSpeed alone: it is our own ballistics, not an order.
         public void ResetNavigation()
         {
             hasVelocityReference = false;
             velocityReference = default;
             sentence = default;
-            ClearEnemyState();
+            enemyPos = default;
+            enemyVel = default;
+            enemyYaw = float.NaN;
+            enemyYawRate = 0f;
+            enemyDynamics = default;
         }
 
-        /// <summary>Arms the tracker with a commanded world-plane velocity — the reference IS the command, so <see cref="ShouldIdle"/> keys off the arm flag and a zero reference is a valid "stop".</summary>
         public void SetVelocityReference(Vector2 reference)
         {
             velocityReference = new float2(reference.x, reference.y);
             hasVelocityReference = true;
         }
 
-        // Converts the enemy snapshot to MPC inputs; the MPC yaw convention (fwd = (-sin, cos)) lives here at the boundary, not in the policy layer.
+        // The MPC yaw convention is fwd = (-sin, cos).
         private void SetEnemyState(in EnemyTarget anchor)
         {
             var k = anchor.kinematics;
@@ -359,20 +318,7 @@ namespace AI
             enemyDynamics = anchor.dynamics;
         }
 
-        // Leaves projectileSpeed alone: it is our own ballistics, injected once, not part of the enemy snapshot.
-        private void ClearEnemyState()
-        {
-            enemyPos = default;
-            enemyVel = default;
-            enemyYaw = float.NaN;
-            enemyYawRate = 0f;
-            enemyDynamics = default;
-        }
-
-        private void OnDestroy()
-        {
-            mpc?.Dispose();
-        }
+        private void OnDestroy() => mpc?.Dispose();
 
 #if UNITY_EDITOR
         internal SolverBuffers solver => mpc?.Solver;

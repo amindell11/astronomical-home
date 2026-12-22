@@ -1,9 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using Cameras;
 using Substrate;
-using Substrate.Services.Units;
 using UI.Recap;
 using UI.Screens;
 using UnityEngine;
@@ -20,11 +18,7 @@ namespace Game.Preview
     public sealed class RecapPreviewSubject : IPreviewSubject
     {
         private readonly RecapFeelProfile feel;
-        private Transform uiRoot;
-        private PlayerRig rig;
-        private IUnitService units;
-        private ObserverCam observer;
-        private Action<bool> freezeSimulation;
+        private PreviewWorld world;
         private RecapOutcomeSequence sequence;
         private RunRecapScreen screen;
         private RecapPresenter presenter;
@@ -41,11 +35,7 @@ namespace Game.Preview
 
         public IEnumerator Compose(PreviewWorld world)
         {
-            uiRoot = world.Ui;
-            rig = world.Rig;
-            units = world.Session.Units;
-            observer = world.Observer;
-            freezeSimulation = world.FreezeSimulation;
+            this.world = world;
             SelectFixture(0);
             yield break;
         }
@@ -68,12 +58,14 @@ namespace Game.Preview
         {
             if (screen) UnityEngine.Object.Destroy(screen.gameObject);
             presenter?.Restore();
-            freezeSimulation(false);
+            world.FreezeSimulation(false);
+            var rig = world.Rig;
+            var units = world.Session.Units;
             if (!rig.Player.gameObject.activeInHierarchy) units.RespawnShip(rig.Player.Id, PlayerPoint(), 0f);
             sequence = new RecapOutcomeSequence(feel, context);
-            screen = RunRecapScreen.Create(uiRoot, context, rig.Screens);
+            screen = RunRecapScreen.Create(world.Ui, context, rig.Screens);
             presenter = context.Outcome == RecapOutcome.Extraction ? null
-                : new RecapPresenter(context, rig.Overlay, units.ActiveRegistry.ActiveShips, observer);
+                : new RecapPresenter(context, rig.Overlay, units.ActiveRegistry.ActiveShips, world.Observer);
             shownSpan = -1;
         }
 
@@ -85,21 +77,21 @@ namespace Game.Preview
             screen.Apply(state);
             if (presenter == null) return;
             presenter.Apply(state);
-            freezeSimulation(state.SimulationFrozen);
+            world.FreezeSimulation(state.SimulationFrozen);
         }
 
         private void StageDeath()
         {
-            units.RespawnShip(rig.Player.Id, sequence.Context.DeathPoint, 0f);
-            StagedMoments.Kill(rig.Player);
+            world.Session.Units.RespawnShip(world.Rig.Player.Id, sequence.Context.DeathPoint, 0f);
+            StagedMoments.Kill(world.Rig.Player);
         }
 
-        private Vector2 PlayerPoint() => GamePlane.WorldPointToPlane(rig.Player.transform.position);
+        private Vector2 PlayerPoint() => GamePlane.WorldPointToPlane(world.Rig.Player.transform.position);
 
         public void Dispose()
         {
             presenter?.Restore();
-            freezeSimulation(false);
+            world.FreezeSimulation(false);
             if (screen) UnityEngine.Object.Destroy(screen.gameObject);
         }
     }

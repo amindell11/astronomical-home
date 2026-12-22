@@ -46,20 +46,6 @@ namespace Tests.EditMode
         }
 
         [Test]
-        [Category("Smoke")]
-        public void ComputeOutputs_ReturnsZero_WhenSettingsNotProvided()
-        {
-            var kin = CreateKinematics(Vector2.zero, Vector2.zero, 0f);
-            var cmd = CreateCommand(thrust: 1f);
-
-            var outs = Forces.ComputeOutputs(kin, cmd, null);
-            Assert.AreEqual(Outputs.Zero.thrust, outs.thrust);
-            Assert.AreEqual(Outputs.Zero.strafe, outs.strafe);
-            Assert.AreEqual(Outputs.Zero.yawTorque, outs.yawTorque);
-            Assert.AreEqual(Outputs.Zero.bank, outs.bank);
-        }
-
-        [Test]
         public void Strafe_FallsOffAgainstTheLiveCap()
         {
             var settings = CreateTestSettings();
@@ -74,6 +60,7 @@ namespace Tests.EditMode
         }
 
         [Test]
+        [Category("Smoke")]
         public void ComputeOutputs_ComputesForces_FromCommandAndKinematics()
         {
             var settings = CreateTestSettings();

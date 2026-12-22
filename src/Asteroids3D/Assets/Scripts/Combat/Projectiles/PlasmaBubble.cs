@@ -4,6 +4,7 @@ using Ships;
 using Ships.Damage;
 using Substrate;
 using UnityEngine;
+using Utils;
 
 namespace Combat.Projectiles
 {
@@ -30,7 +31,6 @@ namespace Combat.Projectiles
         [Tooltip("Top planar speed in metres per second while a bubble is curving toward a ship. Higher closes the gap faster; lower keeps the approach lazy.")]
         [Stat, SerializeField, Min(0f)] private float maxSeekSpeed = 13.5f;
 
-        private readonly Collider[] seekBuffer = new Collider[32];
         private SphereCollider hitbox;
         private float age;
 
@@ -48,10 +48,8 @@ namespace Combat.Projectiles
 
         public override void Launch(Vector3 direction, Vector3 targetPoint)
         {
-            var shooterComponent = Shooter as Component;
-            var shooterVelocity = shooterComponent ? Shooter.Velocity : Vector3.zero;
             rb.linearDamping = bubbleDrag;
-            rb.linearVelocity = direction * bubbleSpeed + Vector3.ProjectOnPlane(shooterVelocity, GamePlane.Normal) * inheritVelocity;
+            rb.linearVelocity = direction * bubbleSpeed + Vector3.ProjectOnPlane(Shooter.Velocity, GamePlane.Normal) * inheritVelocity;
             age = 0f;
             base.Launch(direction, targetPoint);
         }
@@ -72,7 +70,6 @@ namespace Combat.Projectiles
 
         protected override void OnReturnToPool()
         {
-            age = 0f;
             Seeking = false;
         }
 
@@ -100,31 +97,21 @@ namespace Combat.Projectiles
 
         private Ship ClosestEnemy()
         {
-            var count = Physics.OverlapSphereNonAlloc(transform.position, seekRadius, seekBuffer,
-                LayerIds.Mask(LayerIds.Ship), QueryTriggerInteraction.Collide);
+            var hits = PhysicsBuffers.GetColliderBuffer();
+            var count = Physics.OverlapSphereNonAlloc(transform.position, seekRadius, hits, 1 << LayerIds.Ship,
+                QueryTriggerInteraction.Collide);
             var owner = Shooter as Ship;
             Ship closest = null;
             var bestSqr = float.PositiveInfinity;
             for (var i = 0; i < count; i++)
             {
-                if (!DamageableColliders.TryGet(seekBuffer[i], out var hit)) continue;
+                if (!DamageableColliders.TryGet(hits[i], out var hit)) continue;
                 var hull = hit as DamageController;
-                if (!hull || !hull.Ship) continue;
+                if (!hull || !hull.Ship || hull.Health.CurrentValue <= 0f) continue;
                 var ship = hull.Ship;
-                if (!ship.gameObject.activeInHierarchy) continue;
-                if (ship.Damage && ship.Damage.Health != null && ship.Damage.Health.CurrentValue <= 0f) continue;
-                if (owner)
-                {
-                    if (ship == owner || ship.teamNumber == owner.teamNumber) continue;
-                }
-                else
-                {
-                    var shooterComponent = Shooter as Component;
-                    if (shooterComponent && Shooter.Body && ship.Body == Shooter.Body) continue;
-                }
+                if (!ship.gameObject.activeInHierarchy || owner && ship.teamNumber == owner.teamNumber) continue;
 
-                var offset = ship.transform.position - transform.position;
-                var sqr = offset.sqrMagnitude;
+                var sqr = (ship.transform.position - transform.position).sqrMagnitude;
                 if (sqr >= bestSqr) continue;
                 bestSqr = sqr;
                 closest = ship;

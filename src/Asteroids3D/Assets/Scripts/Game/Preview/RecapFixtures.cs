@@ -19,53 +19,32 @@ namespace Game.Preview
         private static readonly DateTime Ended = new(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc);
         private const int SectorCount = 3;
 
-        private readonly struct Shape
-        {
-            public readonly RecapOutcome Outcome;
-            public readonly int Kills;
-            public readonly bool TopFive;
+        private static readonly (RecapOutcome outcome, int kills, bool topFive)[] Shapes =
+            (from outcome in new[] { RecapOutcome.Victory, RecapOutcome.Defeat }
+             from kills in KillCounts
+             from topFive in new[] { true, false }
+             select (outcome, kills, topFive))
+            .Concat(KillCounts.Select(kills => (RecapOutcome.Extraction, kills, false))).ToArray();
 
-            public Shape(RecapOutcome outcome, int kills, bool topFive)
-            {
-                Outcome = outcome;
-                Kills = kills;
-                TopFive = topFive;
-            }
-
-            public string Name => Outcome == RecapOutcome.Extraction
-                ? $"Extraction · {Kills} kills"
-                : $"{Outcome} · {Kills} kills · rank {(TopFive ? "3 of 7" : "9 of 9")}";
-        }
-
-        private static readonly Shape[] Shapes = BuildShapes();
-
-        public static IReadOnlyList<string> Names { get; } = Shapes.Select(shape => shape.Name).ToArray();
+        public static IReadOnlyList<string> Names { get; } = Shapes.Select(shape =>
+            $"{shape.outcome} · {shape.kills} kills" + (shape.outcome == RecapOutcome.Extraction ? ""
+                : $" · rank {(shape.topFive ? "3 of 7" : "9 of 9")}")).ToArray();
 
         public static RecapOutcomeContext Build(int index, Vector2 deathPoint)
         {
-            var shape = Shapes[index];
-            var kills = Enumerable.Range(0, shape.Kills).Select(i => Chassis[i % Chassis.Length]).ToArray();
-            switch (shape.Outcome)
+            var (outcome, killCount, topFive) = Shapes[index];
+            var kills = Enumerable.Range(0, killCount).Select(i => Chassis[i % Chassis.Length]).ToArray();
+            var kit = Loadout(0);
+            return outcome switch
             {
-                case RecapOutcome.Extraction:
-                    return RecapOutcomeContext.Extraction(kills, 2, 222.8f);
-                case RecapOutcome.Victory:
-                {
-                    var kit = Loadout(0);
-                    return RecapOutcomeContext.Victory(kills, SectorCount, SectorCount,
-                        Board(shape.TopFive, new Scoreboard.Row(SectorCount, shape.Kills, 1234f, Ended, kit)),
-                        kit.chassis, kit.primary, kit.secondary);
-                }
-                case RecapOutcome.Defeat:
-                {
-                    var kit = Loadout(0);
-                    return RecapOutcomeContext.Defeat(kills, 1, SectorCount,
-                        Board(shape.TopFive, new Scoreboard.Row(1, shape.Kills, 420f, Ended, kit)), deathPoint,
-                        kit.chassis, kit.primary, kit.secondary);
-                }
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(index), shape.Outcome, "Unknown recap outcome.");
-            }
+                RecapOutcome.Extraction => RecapOutcomeContext.Extraction(kills, 2, 222.8f),
+                RecapOutcome.Victory => RecapOutcomeContext.Victory(kills, SectorCount, SectorCount,
+                    Board(topFive, new Scoreboard.Row(SectorCount, killCount, 1234f, Ended, kit)),
+                    kit.chassis, kit.primary, kit.secondary),
+                _ => RecapOutcomeContext.Defeat(kills, 1, SectorCount,
+                    Board(topFive, new Scoreboard.Row(1, killCount, 420f, Ended, kit)), deathPoint,
+                    kit.chassis, kit.primary, kit.secondary)
+            };
         }
 
         private static LoadoutRow Loadout(int index) => new()
@@ -86,20 +65,6 @@ namespace Game.Preview
                 for (var i = 0; i < 4; i++)
                     rows.Add(new Scoreboard.Row(0, i, 100f + i, Ended.AddDays(-10 - i), Loadout(i + 3)));
             return new Scoreboard(rows, thisRun);
-        }
-
-        private static Shape[] BuildShapes()
-        {
-            var shapes = new List<Shape>();
-            foreach (var outcome in new[] { RecapOutcome.Victory, RecapOutcome.Defeat })
-                foreach (var kills in KillCounts)
-                {
-                    shapes.Add(new Shape(outcome, kills, true));
-                    shapes.Add(new Shape(outcome, kills, false));
-                }
-            foreach (var kills in KillCounts)
-                shapes.Add(new Shape(RecapOutcome.Extraction, kills, false));
-            return shapes.ToArray();
         }
     }
 }

@@ -14,10 +14,8 @@ using Harness.Probes;
 namespace Harness.Hosts.Lanes
 {
     /// <summary>The matrix lane client. For each seed, one block per unordered weapon pair, or one block per roster ship against a fixed reference. A roster block fields 1, 2, or 3 copies of that ship, and can replace the reference pilot's break-off shield. Both sides are scripted. The matrix probe's sidecar is the instrument; this summary fingerprints the run.</summary>
-    public sealed class MatrixLane : ILaneClient
+    public static class MatrixLane
     {
-        IEnumerator ILaneClient.Run(HarnessHost host, HarnessSpec spec) => RunLane(host, spec);
-
         public const string SchemaId = "matrix-lane-v1";
         public const string ResultsFolder = "rl-eval";
         /// <summary>An episode ends on a death or here: 90 sim-seconds.</summary>
@@ -65,16 +63,11 @@ namespace Harness.Hosts.Lanes
 
         private static bool IsRoster(HarnessSpec spec) => spec.matrixRoster is { Length: > 0 };
 
-        public static string PairLabel(WeaponComponent weaponA, WeaponComponent weaponB) =>
+        /// <summary>A block is named by its matchup.</summary>
+        public static string Block(WeaponComponent weaponA, WeaponComponent weaponB) =>
             $"{weaponA.name}-{weaponB.name}";
 
-        public static OpponentSpec Block(WeaponComponent weaponA, WeaponComponent weaponB) => new()
-        {
-            archetype = OpponentArchetype.Aggressor,
-            labelOverride = PairLabel(weaponA, weaponB),
-        };
-
-        public static string RosterBlockLabel(MatrixSide reference, MatrixSide roster, bool kitsOff = false,
+        public static string Block(MatrixSide reference, MatrixSide roster, bool kitsOff = false,
             int enemies = 1, bool breakOffSet = false, float breakOff = 0f)
         {
             var label = reference.Label + "_vs_" + roster.Label;
@@ -84,12 +77,6 @@ namespace Harness.Hosts.Lanes
             return label;
         }
 
-        public static OpponentSpec Block(MatrixSide reference, MatrixSide roster, bool kitsOff = false,
-            int enemies = 1, bool breakOffSet = false, float breakOff = 0f) => new()
-        {
-            labelOverride = RosterBlockLabel(reference, roster, kitsOff, enemies, breakOffSet, breakOff),
-        };
-
         public static IEnumerator RunLane(HarnessHost host, HarnessSpec spec)
         {
             var baseSpec = IsRoster(spec) ? RosterSpec() : MatrixSpec();
@@ -97,7 +84,7 @@ namespace Harness.Hosts.Lanes
             var matchups = Matchups(host, spec);
             var blocks = new BlockSummary[matchups.Count];
             for (var i = 0; i < matchups.Count; i++)
-                blocks[i].label = matchups[i].block.Label;
+                blocks[i].label = matchups[i].block;
 
             foreach (var seed in spec.seeds)
             {
@@ -133,10 +120,10 @@ namespace Harness.Hosts.Lanes
             Debug.Log($"[MatrixLane] summary → {summaryPath}");
         }
 
-        private static List<(OpponentSpec block, Func<EpisodeSpec, IHarnessComposition> spawn)> Matchups(
+        private static List<(string block, Func<EpisodeSpec, MatrixComposition> spawn)> Matchups(
             HarnessHost host, HarnessSpec spec)
         {
-            var matchups = new List<(OpponentSpec, Func<EpisodeSpec, IHarnessComposition>)>();
+            var matchups = new List<(string, Func<EpisodeSpec, MatrixComposition>)>();
             if (IsRoster(spec))
             {
                 var reference = spec.matrixReference;

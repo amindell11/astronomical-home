@@ -36,7 +36,7 @@ namespace Cameras
         [Tooltip("Widest the manual camera can zoom out, as a multiple of its framing.")]
         [SerializeField] private float maxZoomScale = 2f;
 
-        private HashSet<Transform> secondarySubjects;
+        private readonly HashSet<Transform> secondarySubjects = new();
         private Transform subject;
         private Rigidbody leadBody;
         private IShipStatus hull;
@@ -52,9 +52,9 @@ namespace Cameras
         private Vector2 cursorLeadVelocity;
         private Vector2 fightShift;
         private Vector2 fightShiftVelocity;
-        private HashSet<Transform> engaged;
-        private HashSet<Transform> nextEngaged;
-        private List<Transform> fightCandidates;
+        private HashSet<Transform> engaged = new();
+        private HashSet<Transform> nextEngaged = new();
+        private readonly List<Transform> fightCandidates = new();
         private Comparison<Transform> byDistanceFromSubject;
         private float lockedZoom;
         private float lockedZoomVelocity;
@@ -78,10 +78,6 @@ namespace Cameras
             lockedZoom = feel.zoom;
             base.Awake();
             impactHold = new ImpactHoldPass(Cam, Cam.GetUniversalAdditionalCameraData());
-            secondarySubjects = new HashSet<Transform>();
-            engaged = new HashSet<Transform>();
-            nextEngaged = new HashSet<Transform>();
-            fightCandidates = new List<Transform>();
             byDistanceFromSubject = CompareDistanceFromSubject;
         }
 
@@ -309,19 +305,17 @@ namespace Cameras
             (engaged, nextEngaged) = (nextEngaged, engaged);
         }
 
-        private int CompareDistanceFromSubject(Transform a, Transform b)
-        {
-            var origin = GamePlane.WorldPointToPlane(subject.position);
-            var aDistance = Vector2.Distance(origin, GamePlane.WorldPointToPlane(a.position));
-            var bDistance = Vector2.Distance(origin, GamePlane.WorldPointToPlane(b.position));
-            return aDistance.CompareTo(bDistance);
-        }
+        private int CompareDistanceFromSubject(Transform a, Transform b) =>
+            DistanceFromSubject(a).CompareTo(DistanceFromSubject(b));
+
+        private float DistanceFromSubject(Transform ship) =>
+            Vector2.Distance(GamePlane.WorldPointToPlane(subject.position), GamePlane.WorldPointToPlane(ship.position));
 
         private bool IsEngaged(Transform ship)
         {
-            if (!subject || !ship || ship == subject || !ship.gameObject.activeInHierarchy)
+            if (!ship || ship == subject || !ship.gameObject.activeInHierarchy)
                 return false;
-            var distance = Vector2.Distance(GamePlane.WorldPointToPlane(subject.position), GamePlane.WorldPointToPlane(ship.position));
+            var distance = DistanceFromSubject(ship);
             return engaged.Contains(ship)
                 ? distance <= feel.fightRadius + feel.releaseMargin
                 : distance < feel.fightRadius;
@@ -388,11 +382,7 @@ namespace Cameras
                 CameraUtils.ExpandBounds(ref min, ref max, GamePlane.WorldPointToPlane(t.position));
             }
 
-            var valid = CameraUtils.AreBoundsValid(min, max);
-            if (!valid)
-                min = max = Vector2.zero;
-        
-            return valid;
+            return CameraUtils.AreBoundsValid(min, max);
         }
 
         public void SetSubject(Transform newSubject, Rigidbody newLeadBody = null, bool removeOldSubject = true,
@@ -452,22 +442,8 @@ namespace Cameras
             }
         }
 
-        public void AddSecondarySubject(Transform target)
-        {
-            if (target) secondarySubjects.Add(target);
-        }
-        public void AddSecondarySubjects(IEnumerable<Transform> targets)
-        {
-            foreach (var target in targets)
-            {
-                if (target) secondarySubjects.Add(target);
-            }
-        }
-        public void RemoveSecondarySubject(Transform target)
-        {
-            if (target) secondarySubjects.Remove(target);
-        }
-        public void ClearSecondarySubjects() => secondarySubjects.Clear();
+        public void AddSecondarySubject(Transform target) => secondarySubjects.Add(target);
+        public void RemoveSecondarySubject(Transform target) => secondarySubjects.Remove(target);
 
         public void SetVisible(bool visible)
         {
@@ -488,8 +464,5 @@ namespace Cameras
 
         public void StepZoom(float notchesIn) =>
             zoomScale = Mathf.Clamp(zoomScale * Mathf.Pow(zoomStep, -notchesIn), minZoomScale, maxZoomScale);
-
-        public Vector2 CurrentCenter2D => manualCenter
-            ?? (subject ? GamePlane.WorldPointToPlane(subject.position) : Vector2.zero);
     }
 }

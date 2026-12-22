@@ -15,7 +15,7 @@ namespace UI.Screens.Windows
         public RectTransform Under { get; private set; }
 
         /// <summary>The canopy the screen draws through; null on an overlay canvas.</summary>
-        public CanopyProjection Projection { get; private set; }
+        public CanopyProjection Projection => Cameras?.Projection;
 
         public bool Canopy => Projection;
 
@@ -25,8 +25,7 @@ namespace UI.Screens.Windows
             CanvasScaler.ScreenMatchMode match = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight)
         {
             var layers = root.AddComponent<ScreenLayers>();
-            var ink = ScreenKit.ScaledCanvas(root, match);
-            root.AddComponent<GraphicRaycaster>();
+            var ink = ScreenKit.Canvas(root, match);
             if (cameras == null)
             {
                 layers.Under = (RectTransform)root.transform;
@@ -38,7 +37,6 @@ namespace UI.Screens.Windows
             under.transform.SetParent(root.transform.parent, false);
             cameras.ConfigureUnder(ScreenKit.ScaledCanvas(under, match));
             layers.Under = (RectTransform)under.transform;
-            layers.Projection = cameras.Projection;
             layers.Cameras = cameras;
             return layers;
         }

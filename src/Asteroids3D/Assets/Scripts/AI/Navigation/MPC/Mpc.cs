@@ -51,7 +51,7 @@ namespace AI.Navigation.MPC
         private readonly SolverBuffers solver;
 
         private Config config;
-        private Control[] bestSequence;
+        private Control[] bestSequence = Array.Empty<Control>();
         private Control[] shiftScratch;
         private State[] predictedStates;
         private Control lastControl;
@@ -61,7 +61,6 @@ namespace AI.Navigation.MPC
         private float actionShiftAccum;
         private byte lastActuatorControlled;
         private byte lastEngagePrimary;
-        private byte lastEngageSecondary;
         public bool HasPredictedStates { get; private set; }
         public int SolveCount { get; private set; }
 
@@ -72,11 +71,7 @@ namespace AI.Navigation.MPC
             this.settings = settings;
             this.dynamics = dynamics;
 
-            config = settings.ToConfig();
-            config.ApplyDynamics(in dynamics);
-            bestSequence = new Control[config.horizon];
-            shiftScratch = new Control[config.horizon];
-            predictedStates = new State[config.horizon];
+            RefreshConfig();
             solver = new SolverBuffers(seed);
         }
 
@@ -88,7 +83,6 @@ namespace AI.Navigation.MPC
             SolveCount++;
             var mpcState = ToMpcState(inputs.kinematics);
             RefreshConfig();
-            lastInitialState = mpcState;
 
             // Slide the warm start's time origin forward by dt so its plan clock tracks sim time at solve rate.
             ShiftWarmStartByTime(inputs.dt);
@@ -108,33 +102,21 @@ namespace AI.Navigation.MPC
 
             warmStartAction = solver.LastWinningAction;
             actionShiftAccum = 0f;
-            UpdatePredictedStates(mpcState, in costInput, out var step0Applied);
-            lastControl = step0Applied;
+            PredictFrom(mpcState, in costInput);
 
-            var controlled = (byte)(solver.LastActuatorControlled ? 1 : 0);
             var mask = warmStartAction.step0Mask;
-            lastActuatorControlled = controlled;
+            lastActuatorControlled = (byte)(solver.LastActuatorControlled ? 1 : 0);
             lastEngagePrimary = (byte)((mask & CandidateAction.Step0PrimaryBit) != 0 ? 1 : 0);
-            lastEngageSecondary = (byte)((mask & CandidateAction.Step0SecondaryBit) != 0 ? 1 : 0);
+            var engageSecondary = (byte)((mask & CandidateAction.Step0SecondaryBit) != 0 ? 1 : 0);
             var triggerKeystone = (byte)((mask & CandidateAction.Step0KeystoneBit) != 0 ? 1 : 0);
 
             // Consume spent step-0 one-shot triggers so the next warm-start doesn't re-request them.
-            if (lastEngageSecondary != 0 && warmStartAction.secondaryStep == 0)
+            if (engageSecondary != 0 && warmStartAction.secondaryStep == 0)
                 warmStartAction.secondaryFire = 0;
             if (triggerKeystone != 0 && warmStartAction.keystoneStep == 0)
                 warmStartAction.keystoneFire = 0;
 
-            return new MpcResult
-            {
-                thrust = step0Applied.thrust,
-                strafe = step0Applied.strafe,
-                yawTorque = step0Applied.yawTorque,
-                cost = lastBestCost,
-                actuatorControlled = controlled,
-                engagePrimary = lastEngagePrimary,
-                engageSecondary = lastEngageSecondary,
-                triggerKeystone = triggerKeystone,
-            };
+            return Result(engageSecondary, triggerKeystone);
         }
 
         /// <summary>Advances the last plan by <paramref name="inputs"/>.dt and emits its current control. Does not solve.</summary>
@@ -144,22 +126,21 @@ namespace AI.Navigation.MPC
             config.ApplyDynamics(in dynamics);
             ShiftWarmStartByTime(inputs.dt);
             ShiftWarmStartAction(inputs.dt);
-            var costInput = solver.BuildCostInput(mpcState, in inputs);
-            UpdatePredictedStates(mpcState, in costInput, out var step0Applied);
-            lastInitialState = mpcState;
-            lastControl = step0Applied;
-            return new MpcResult
-            {
-                thrust = step0Applied.thrust,
-                strafe = step0Applied.strafe,
-                yawTorque = step0Applied.yawTorque,
-                cost = lastBestCost,
-                actuatorControlled = lastActuatorControlled,
-                engagePrimary = lastEngagePrimary,
-                engageSecondary = 0,
-                triggerKeystone = 0,
-            };
+            PredictFrom(mpcState, solver.BuildCostInput(mpcState, in inputs));
+            return Result(engageSecondary: 0, triggerKeystone: 0);
         }
+
+        private MpcResult Result(byte engageSecondary, byte triggerKeystone) => new()
+        {
+            thrust = lastControl.thrust,
+            strafe = lastControl.strafe,
+            yawTorque = lastControl.yawTorque,
+            cost = lastBestCost,
+            actuatorControlled = lastActuatorControlled,
+            engagePrimary = lastEngagePrimary,
+            engageSecondary = engageSecondary,
+            triggerKeystone = triggerKeystone,
+        };
 
         private void ShiftWarmStartAction(float dt)
         {
@@ -226,9 +207,6 @@ namespace AI.Navigation.MPC
 
             // Exact ZOH time resample over stretched step intervals: new[i] averages old slots overlapping [t_i + dt, t_{i+1} + dt].
             var n = bestSequence.Length;
-            if (shiftScratch == null || shiftScratch.Length != n)
-                shiftScratch = new Control[n];
-
             var tStart = 0f;
             var oldIdx = 0;
             var oldEnd = config.StepDt(0);
@@ -285,14 +263,14 @@ namespace AI.Navigation.MPC
             Array.Copy(shiftScratch, bestSequence, n);
         }
 
-        private void UpdatePredictedStates(State initial, in CostInput costInput, out Control step0Applied)
+        private void PredictFrom(State initial, in CostInput costInput)
         {
+            lastInitialState = initial;
             var rollout = new Rollout(initial, lastControl, in warmStartAction, in costInput, in config);
-            step0Applied = default;
             for (var i = 0; i < predictedStates.Length; i++)
             {
                 rollout.Advance(bestSequence[i], i, in costInput, in config, in dynamics);
-                if (i == 0) step0Applied = rollout.applied;
+                if (i == 0) lastControl = rollout.applied;
                 predictedStates[i] = rollout.state;
             }
             HasPredictedStates = true;
@@ -309,9 +287,8 @@ namespace AI.Navigation.MPC
             predictedStates = new State[config.horizon];
         }
 
-        public void Dispose() => solver?.Dispose();
+        public void Dispose() => solver.Dispose();
 
-        internal Dynamics Dynamics => dynamics;
         internal SolverBuffers Solver => solver;
         internal Config Config => config;
         internal Control[] BestSequence => bestSequence;
@@ -319,6 +296,5 @@ namespace AI.Navigation.MPC
         internal Control LastControl => lastControl;
         internal State LastInitialState => lastInitialState;
         internal float LastBestCost => lastBestCost;
-        internal SolveTelemetry LastTelemetry => solver.LastTelemetry;
     }
 }

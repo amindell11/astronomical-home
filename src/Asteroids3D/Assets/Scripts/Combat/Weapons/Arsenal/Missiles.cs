@@ -59,17 +59,7 @@ namespace Combat.Weapons.Arsenal
         // Missiles are semi-auto: one launch per trigger press, not a held stream.
         public override bool AutoFire => false;
         public override float? HoldRange => holdRange;
-        public override float FireRange =>
-            targetingComputer ? Mathf.Max(targetingComputer.MaxLockDistance, fallbackRange) : fallbackRange;
-
-        protected override void Awake()
-        {
-            base.Awake();
-            if (!rounds) rounds = GetComponent<Rounds>();
-            if (!cooldown) cooldown = GetComponent<Cooldown>();
-            if (!targetingComputer)
-                targetingComputer = GetComponent<LockOnSensor>();
-        }
+        public override float FireRange => Mathf.Max(targetingComputer.MaxLockDistance, fallbackRange);
 
         protected override void Prime(Missile missile)
         {
@@ -95,13 +85,10 @@ namespace Combat.Weapons.Arsenal
                 return proj;
             }
 
-            if (targetingComputer)
-            {
-                var holdFor = targetingComputer.GraceLeft;
-                var lockedTarget = targetingComputer.ConsumeLock();
-                if (lockedTarget != null)
-                    proj.SetTarget(lockedTarget, holdFor);
-            }
+            var holdFor = targetingComputer.GraceLeft;
+            var lockedTarget = targetingComputer.ConsumeLock();
+            if (lockedTarget != null)
+                proj.SetTarget(lockedTarget, holdFor);
 
             return proj;
         }
@@ -123,8 +110,7 @@ namespace Combat.Weapons.Arsenal
             InLockCone(in context) || InFallbackEnvelope(in context);
 
         private bool InLockCone(in TargetingContext context) =>
-            targetingComputer
-            && context.Within(targetingComputer.MaxLockDistance, targetingComputer.lockOnConeAngle * 0.5f);
+            context.Within(targetingComputer.MaxLockDistance, targetingComputer.lockOnConeAngle * 0.5f);
 
         private bool InFallbackEnvelope(in TargetingContext context) =>
             context.Within(fallbackRange, fallbackAngleTolerance);
@@ -136,11 +122,7 @@ namespace Combat.Weapons.Arsenal
             if (!CanFire())
                 return false;
 
-            var lockState = LockState.Idle;
-            if (targetingComputer)
-                lockState = targetingComputer.State;
-
-            return lockState switch
+            return targetingComputer.State switch
             {
                 LockState.Locked => targetingComputer.LockedFor >= aiLockWindUp,
                 LockState.Idle or LockState.Locking => InFallbackEnvelope(in context),

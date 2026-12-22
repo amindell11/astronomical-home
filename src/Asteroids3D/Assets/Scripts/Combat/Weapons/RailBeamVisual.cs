@@ -51,9 +51,6 @@ namespace Combat.Weapons
         private float streakPhase;
         private MaterialPropertyBlock properties;
         private Coroutine fade;
-        private bool zipBackward;
-        private Vector3 zipFrom;
-        private Vector3 zipTo;
 
         private void Awake()
         {
@@ -143,19 +140,15 @@ namespace Combat.Weapons
         {
             properties.SetFloat(ShotId, 1f);
             properties.SetFloat(ShotAgeId, 0f);
-            zipBackward = weapon.DeepStrikeHeld;
-            if (zipBackward)
-            {
-                zipFrom = end;
-                zipTo = start;
+            var zipsBackward = weapon.DeepStrikeHeld;
+            if (zipsBackward)
                 Draw(end, Vector3.Lerp(end, start, 0.08f), beamWidth * 1.54f, 1f);
-            }
             else
                 Draw(start, end, beamWidth * 1.54f, 1f);
             line.enabled = true;
 
             if (fade != null) StopCoroutine(fade);
-            fade = StartCoroutine(FadeOut());
+            fade = StartCoroutine(FadeOut(zipsBackward, end, start));
         }
 
         private void Draw(Vector3 start, Vector3 end, float width, float opacity)
@@ -177,21 +170,18 @@ namespace Combat.Weapons
 
         private static Color Faded(Color color, float opacity) => new(color.r, color.g, color.b, color.a * opacity);
 
-        private IEnumerator FadeOut()
+        private IEnumerator FadeOut(bool zipsBackward, Vector3 strike, Vector3 muzzle)
         {
             var elapsed = 0f;
-            var reverse = zipBackward;
-            var from = zipFrom;
-            var to = zipTo;
             while (elapsed < fadeTime)
             {
                 yield return null;
                 elapsed += Time.deltaTime;
-                if (reverse)
+                if (zipsBackward)
                 {
-                    var tip = Vector3.Lerp(from, to, Mathf.Clamp01(elapsed / reverseZipTime));
+                    var tip = Vector3.Lerp(strike, muzzle, Mathf.Clamp01(elapsed / reverseZipTime));
                     line.SetPosition(1, tip + ShotDepth.Offset);
-                    properties.SetFloat(BeamLengthId, Vector3.Distance(from, tip));
+                    properties.SetFloat(BeamLengthId, Vector3.Distance(strike, tip));
                 }
                 var decay = Mathf.InverseLerp(flashTime, fadeTime, elapsed);
                 var collapse = Mathf.SmoothStep(0f, 1f, decay);

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AI;
 using Combat.Projectiles;
 using Combat.Targeting;
@@ -48,7 +49,7 @@ namespace Capture.Views
             typeof(DamageController),
         };
 
-        private static readonly Type[] Everything = Combine(Steering, Combat);
+        private static readonly Type[] Everything = Steering.Concat(Combat).ToArray();
 
         /// <summary>None films plain gameplay; any gizmo profile films presentation-off — silhouettes plus gizmos are the footage.</summary>
         public static bool PresentationFor(GizmoCaptureProfile profile) => profile == GizmoCaptureProfile.None;
@@ -62,13 +63,5 @@ namespace Capture.Views
             GizmoCaptureProfile.Everything => Everything,
             _ => throw new ArgumentException($"Gizmo capture profile {profile} does not select any component types."),
         };
-
-        private static Type[] Combine(Type[] a, Type[] b)
-        {
-            var combined = new Type[a.Length + b.Length];
-            Array.Copy(a, combined, a.Length);
-            Array.Copy(b, 0, combined, a.Length, b.Length);
-            return combined;
-        }
     }
 }

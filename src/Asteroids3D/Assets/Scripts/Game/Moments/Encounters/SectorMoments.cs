@@ -96,17 +96,12 @@ namespace Game.Moments.Encounters
 
         private void OnWaveSent(int sectorIndex, Ship rival)
         {
-            if (combatStarted)
-            {
-                moments.Raise(new CombatStarted(sectorIndex + 1, faction, laterWave: true));
-                return;
-            }
-
+            var laterWave = combatStarted;
             combatStarted = true;
-            if (introduces(rival))
+            if (!laterWave && introduces(rival))
                 moments.Raise(new RivalIntroduced(sectorIndex + 1, faction, rival, factionShipEarned));
             else
-                moments.Raise(new CombatStarted(sectorIndex + 1, faction, laterWave: false));
+                moments.Raise(new CombatStarted(sectorIndex + 1, faction, laterWave));
         }
 
         private void OnRivalFell(int sectorIndex) => moments.Raise(new RivalFell(sectorIndex + 1, faction));

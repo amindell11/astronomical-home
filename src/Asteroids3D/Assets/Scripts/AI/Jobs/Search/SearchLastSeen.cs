@@ -1,4 +1,5 @@
 using System;
+using AI.Pilots;
 using AI.Strategy;
 using Movement;
 using Ships.Registry;
@@ -82,16 +83,14 @@ namespace AI.Jobs.Search
             if (!Active || GaveUp)
                 throw new InvalidOperationException("The last-seen search flies only while it is hunting.");
             var waypoint = sweeping ? passPoint : PressPoint;
-            var velocity = (waypoint - self.pos).normalized * (settings.speedFraction * maxSpeed);
+            var velocity = ArchetypeRoam.SeekVelocity(self.pos, waypoint, settings.speedFraction * maxSpeed);
             return new BrainDecision(NavObjective.LastSeen(Hunted, velocity), keystone: KeystoneUse.Hold);
         }
 
         private Vector2 PassPoint(int index)
         {
             var step = 2f * Mathf.PI / settings.sweepPasses;
-            return PressPoint + settings.inspectionDistance * Direction(startAngle + lane * step * (index + 1));
+            return PressPoint + settings.inspectionDistance * ArchetypeRoam.Direction(startAngle + lane * step * (index + 1));
         }
-
-        private static Vector2 Direction(float radians) => new(Mathf.Cos(radians), Mathf.Sin(radians));
     }
 }

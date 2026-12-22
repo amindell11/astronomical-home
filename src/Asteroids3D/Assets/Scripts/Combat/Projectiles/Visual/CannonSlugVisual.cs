@@ -49,14 +49,14 @@ namespace Combat.Projectiles.Visual
         {
             phase = UnityEngine.Random.value;
             rollAngle = UnityEngine.Random.Range(0f, 360f);
-            laser.ReturnedToPool += HandleReturn;
+            laser.ReturnedToPool += ResetVisuals;
             ApplyPoseAndFade();
             if (presentationVisible && pressureHoops) pressureHoops.Play(true);
         }
 
         private void OnDisable()
         {
-            laser.ReturnedToPool -= HandleReturn;
+            laser.ReturnedToPool -= ResetVisuals;
             ResetVisuals();
         }
 
@@ -83,19 +83,12 @@ namespace Combat.Projectiles.Visual
         {
             slugPivot.localRotation = Quaternion.AngleAxis(rollAngle, Vector3.up);
             if (!bowShockRenderer) return;
-            var maxDistance = laser.MaxDistance;
-            if (maxDistance <= 0f) return;
-            var normalized = Mathf.Clamp01(laser.DistanceTraveled / maxDistance);
-            var alphaFactor = Mathf.Lerp(1f, LaserVisual.AlphaAtRangeEnd, fadeCurve.Evaluate(normalized));
             block.SetFloat(PhaseId, phase);
-            var tint = laser.Tint ?? Color.white;
-            var color = bowShockColor * tint;
-            color.a *= alphaFactor;
+            var color = bowShockColor * (laser.Tint ?? Color.white);
+            color.a *= LaserVisual.RangeAlpha(laser, fadeCurve);
             block.SetColor(BaseColorId, color);
             bowShockRenderer.SetPropertyBlock(block);
         }
-
-        private void HandleReturn() => ResetVisuals();
 
         private void ResetVisuals()
         {

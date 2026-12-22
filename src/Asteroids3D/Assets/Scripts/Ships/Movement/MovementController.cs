@@ -59,15 +59,10 @@ namespace Ships.Movement
         public void PopulateSettings(ResolvedShipStats s)
         {
             if (s == null) return;
-            ApplySettings(s);
             settings = s;
-        }
-
-        private void ApplySettings(ResolvedShipStats s)
-        {
+            // Ship's OnEnable calls this before Awake has fetched the body.
             if (!rb) return;
             rb.maxLinearVelocity = speedCap = Mathf.Max(speedCap, s.maxSpeed);
-            // Rigidbody.maxAngularVelocity is in radians/second, but Settings.maxYawRate is in degrees/second.
             rb.maxAngularVelocity = s.maxYawRate * Mathf.Deg2Rad;
             rb.linearDamping = s.linearDrag;
             rb.angularDamping = s.angularDrag;
@@ -126,7 +121,6 @@ namespace Ships.Movement
             ConstrainRotation();
         }
 
-
         // The respawn teleport, keeping velocity: sync the transform for same-step queries, then write the body with interpolation off so it doesn't smear the jump.
         private void Jump(Vector2 displacement)
         {
@@ -181,7 +175,11 @@ namespace Ships.Movement
                 bankTorqueApplied / (settings.bankTorque * settings.maxBankAngle * Mathf.Deg2Rad));
 
 #if UNITY_EDITOR
-            DebugForces(thrust, strafe, boost, yawTorque, brakeForce);
+            dbgThrust = thrust;
+            dbgStrafe = strafe;
+            dbgBoost = boost;
+            dbgBrake = brakeForce;
+            dbgYaw = yawTorque;
 #endif
         }
         private void ConstrainRotation()
@@ -211,15 +209,6 @@ namespace Ships.Movement
 #if UNITY_EDITOR
         internal Vector2 dbgThrust, dbgStrafe, dbgBoost, dbgBrake;
         internal float dbgYaw;
-
-        private void DebugForces(Vector2 thrust, Vector2 strafe, Vector2 boost, float yaw, Vector2 brake)
-        {
-            dbgThrust = thrust;
-            dbgStrafe = strafe;
-            dbgBoost = boost;
-            dbgBrake = brake;
-            dbgYaw = yaw;
-        }
 #endif
     }
 }

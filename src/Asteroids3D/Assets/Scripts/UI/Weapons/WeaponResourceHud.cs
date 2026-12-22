@@ -25,7 +25,6 @@ namespace UI.Weapons
         private sealed class Resource
         {
             public IWeaponReadout Source;
-            public GameObject Root;
             public Image Fill;
             public Image[] Rounds;
             public float RoundSpan;
@@ -35,15 +34,14 @@ namespace UI.Weapons
         private sealed class Flash
         {
             public IRecoveryReadout Source;
-            public GameObject Root;
             public Image Arc;
             public float StartedAt = float.NegativeInfinity;
-            public Action Trigger;
+            public void Trigger() => StartedAt = Time.unscaledTime;
         }
 
         private readonly List<Resource> resources = new();
         private readonly List<Flash> flashes = new();
-        private readonly List<Image> icons = new();
+        private readonly List<GameObject> parts = new();
         private IWeaponReadouts readouts;
 
         private void Awake()
@@ -70,29 +68,19 @@ namespace UI.Weapons
                 throw new InvalidOperationException("WeaponResourceHud requires a keystone icon.");
             keystoneGlyph.sprite = keystoneIcon;
             readouts = weapons;
-            foreach (var resource in resources)
+            foreach (var part in parts)
             {
-                resource.Root.SetActive(false);
-                Destroy(resource.Root);
+                part.SetActive(false);
+                Destroy(part);
             }
+            parts.Clear();
             resources.Clear();
-            foreach (var icon in icons)
-            {
-                icon.gameObject.SetActive(false);
-                Destroy(icon.gameObject);
-            }
-            icons.Clear();
             Unsubscribe();
-            foreach (var flash in flashes)
-            {
-                flash.Root.SetActive(false);
-                Destroy(flash.Root);
-            }
             flashes.Clear();
             if (weapons == null) return;
             foreach (var slot in weapons.Slots)
             {
-                icons.Add(BuildIcon(slot, weapons.Icon(slot)));
+                BuildIcon(slot, weapons.Icon(slot));
                 var index = 0;
                 foreach (var readout in weapons.Readouts(slot))
                     if (readout is IHeatReadout or IAmmoReadout or IChargeReadout)
@@ -108,9 +96,7 @@ namespace UI.Weapons
         {
             var root = InstrumentRoot(slot + "ReadyFlash", slot, 1f);
             var left = slot == WeaponSlot.Primary;
-            var flash = new Flash { Source = source, Root = root.gameObject };
-            flash.Arc = AddArc(resourceTemplate, root, "Arc", left ? 120f : 60f, 120f, left, Color.clear);
-            flash.Trigger = () => flash.StartedAt = Time.unscaledTime;
+            var flash = new Flash { Source = source, Arc = AddArc(root, "Arc", left ? 120f : 60f, 120f, left, Color.clear) };
             source.Recovered += flash.Trigger;
             return flash;
         }
@@ -118,6 +104,7 @@ namespace UI.Weapons
         private RectTransform InstrumentRoot(string name, WeaponSlot slot, float scale)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+            parts.Add(rect.gameObject);
             rect.SetParent(transform, false);
             rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
             rect.anchoredPosition = InstrumentCenter(slot);
@@ -126,11 +113,12 @@ namespace UI.Weapons
             return rect;
         }
 
-        private Image BuildIcon(WeaponSlot slot, Sprite sprite)
+        private void BuildIcon(WeaponSlot slot, Sprite sprite)
         {
             if (!sprite)
                 throw new InvalidOperationException($"WeaponResourceHud requires an icon for the equipped {slot} weapon.");
             var icon = Instantiate(resourceTemplate, transform);
+            parts.Add(icon.gameObject);
             icon.name = slot + "Icon";
             icon.sprite = sprite;
             icon.type = Image.Type.Simple;
@@ -144,7 +132,6 @@ namespace UI.Weapons
             rect.localScale = Vector3.one;
             rect.localRotation = Quaternion.identity;
             icon.gameObject.SetActive(true);
-            return icon;
         }
 
         private static Vector2 InstrumentCenter(WeaponSlot slot) =>
@@ -155,7 +142,7 @@ namespace UI.Weapons
             var resourceRect = InstrumentRoot(slot + "Resources", slot, 1f + index * .5f);
             var left = slot == WeaponSlot.Primary;
             var start = left ? 120f : 60f;
-            var resource = new Resource { Source = source, Root = resourceRect.gameObject };
+            var resource = new Resource { Source = source };
             if (source is IAmmoReadout { MaxAmmo: <= 8, Refill: not Rounds.RefillMode.Sequential } ammo)
             {
                 const float gap = 4f;
@@ -165,22 +152,22 @@ namespace UI.Weapons
                 for (var i = 0; i < ammo.MaxAmmo; i++)
                 {
                     var angle = start + (left ? 1f : -1f) * i * (span + gap);
-                    AddArc(resourceTemplate, resourceRect, "RoundTrack" + i, angle, span, left, empty);
-                    resource.Rounds[i] = AddArc(resourceTemplate, resourceRect, "Round" + i,
+                    AddArc(resourceRect, "RoundTrack" + i, angle, span, left, empty);
+                    resource.Rounds[i] = AddArc(resourceRect, "Round" + i,
                         angle, 0f, left, ink);
                 }
             }
             else
             {
-                AddArc(resourceTemplate, resourceRect, "Track", start, 120f, left, track);
-                resource.Fill = AddArc(resourceTemplate, resourceRect, "Fill", start, 0f, left, ink);
+                AddArc(resourceRect, "Track", start, 120f, left, track);
+                resource.Fill = AddArc(resourceRect, "Fill", start, 0f, left, ink);
                 if (source is IAmmoReadout { Refill: Rounds.RefillMode.Sequential } shared)
                 {
                     const float width = 2f;
                     for (var i = 1; i < shared.MaxAmmo; i++)
                     {
                         var angle = start + (left ? 1f : -1f) * (i * 120f / shared.MaxAmmo - width * .5f);
-                        AddArc(resourceTemplate, resourceRect, "Threshold" + i, angle, width, left, threshold);
+                        AddArc(resourceRect, "Threshold" + i, angle, width, left, threshold);
                     }
                 }
             }
@@ -188,10 +175,9 @@ namespace UI.Weapons
             return resource;
         }
 
-        private static Image AddArc(Image template, Transform parent, string name, float start, float span,
-            bool clockwise, Color color)
+        private Image AddArc(Transform parent, string name, float start, float span, bool clockwise, Color color)
         {
-            var image = Instantiate(template, parent);
+            var image = Instantiate(resourceTemplate, parent);
             image.name = name;
             image.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -start);
             image.fillClockwise = clockwise;

@@ -12,13 +12,13 @@ using Substrate.Services.Projectiles;
 using Combat.Weapons.Conditions;
 using Combat.Weapons.Mods;
 using Loot;
+using Ships;
 
 namespace Combat.Weapons
 {
     /// <summary>Target geometry fed to <see cref="WeaponComponent.InEnvelope"/>/<see cref="WeaponComponent.HoldTrigger"/>.</summary>
     public struct TargetingContext
     {
-        public Vector2 targetPosition;
         public float distanceToTarget;
         public float angleToTarget;
         public bool hasLineOfSight;
@@ -90,6 +90,13 @@ namespace Combat.Weapons
             var scale = shooter?.ClaimShotDamageScale(damage * BaseShotDamageFactor) ?? 1f;
             if (scale <= 1f) word = null;
             return BaseShotDamageFactor * scale;
+        }
+
+        /// <summary>Whether this weapon may hurt the ship: not its own, nor one on its team.</summary>
+        protected bool IsFoe(Ship ship)
+        {
+            var own = shooter as Ship;
+            return ship && !(own && own.teamNumber == ship.teamNumber);
         }
 
         /// <summary>Multiplier on how fast this weapon's conditions reload and cool, from its shooter.</summary>

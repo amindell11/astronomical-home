@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace UI.Hangar.Displays.Range
 {
     /// <summary>
@@ -18,8 +20,7 @@ namespace UI.Hangar.Displays.Range
 
         public float Ppu { get; }
         public float X(float units) => look.LaneX0 + units * Ppu;
-
         public float Y(float units) => look.LaneY + units * Ppu;
-
+        public Vector2 At(float along, float across = 0f) => new(X(along), Y(across));
     }
 }

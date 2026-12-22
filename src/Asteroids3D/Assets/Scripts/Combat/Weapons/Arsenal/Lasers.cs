@@ -45,15 +45,6 @@ namespace Combat.Weapons.Arsenal
         public float Damage => projectilePrefab.Damage;
         protected override float DamageMultiplierBeforeFire =>
             hotDamageBonus == 0f ? 1f : 1f + hotDamageBonus * Mathf.Clamp01(heat.HeatPct);
-        public float? ShotsPerSecond =>
-            cooldown && cooldown.SecondsBetweenShots > 0f ? 1f / cooldown.SecondsBetweenShots : (float?)null;
-
-        protected override void Awake()
-        {
-            base.Awake();
-            if (!heat) heat = GetComponent<Heat>();
-            if (!cooldown) cooldown = GetComponent<Cooldown>();
-        }
 
         protected override void Prime(Laser bolt)
         {
@@ -61,19 +52,16 @@ namespace Combat.Weapons.Arsenal
             if (Behaviours.Holds(pointDefence)) bolt.Intercept();
         }
 
-        public override bool InEnvelope(in TargetingContext context) =>
-            context.Within(fireDistance, fireAngleTolerance);
-
         public override bool HoldTrigger(TargetingContext context) =>
-            Heat && !UpdateVenting() && InEnvelope(in context);
+            !UpdateVenting() && InEnvelope(in context);
 
         private bool UpdateVenting() =>
-            venting = Heat && (Heat.WouldOverheatOnNextShot() || (venting && Heat.HeatPct > ventTo));
+            venting = heat.WouldOverheatOnNextShot() || (venting && heat.HeatPct > ventTo);
 
         internal bool Venting => UpdateVenting();
         internal float VentTo => ventTo;
         internal float BaseDamage => Damage * BaseShotDamageFactor * (dualFire ? 2f : 1f);
-        internal float FireAngleTolerance => fireAngleTolerance;
+        internal override float FireAngleTolerance => fireAngleTolerance;
         internal Cooldown CooldownCondition => cooldown;
 
         public override void Reset()

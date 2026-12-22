@@ -53,14 +53,13 @@ namespace Combat.Weapons.Arsenal
 
         private Laser liveShell;
         private bool releasedSinceShot;
-        public bool SiegeBraced => siegeBrace && Behaviours.Holds(siegeBrace) && shooter?.Body
+        public bool SiegeBraced => Behaviours.Holds(siegeBrace) && shooter?.Body
             && GamePlane.WorldDirToPlane(shooter.Body.linearVelocity).sqrMagnitude <= siegeSpeedThreshold * siegeSpeedThreshold;
 
         [Header("Conditions")]
-        [Tooltip("Cooldown condition that spaces shots; its seconds-between-shots sets the fire rate. Unwired, Awake takes the one on this object.")]
+        [Tooltip("Cooldown condition that spaces shots; its seconds-between-shots sets the fire rate.")]
         [Stat, SerializeField] private Cooldown cooldown;
 
-        public override FirePattern FirePattern => FirePattern.Single;
         public override float ProjectileSpeed => projectilePrefab.LaserSpeed * (SiegeBraced ? siegeSpeedScale : 1f);
         public override float FireRange => fireDistance;
         protected override WeaponCondition[] AuthoredConditions => new WeaponCondition[] { cooldown };
@@ -78,8 +77,7 @@ namespace Combat.Weapons.Arsenal
         protected override void Awake()
         {
             base.Awake();
-            if (!cooldown) cooldown = GetComponent<Cooldown>();
-            if (airburstShrapnel) SimplePool<Laser>.Warm(airburstShrapnel);
+            SimplePool<Laser>.Warm(airburstShrapnel);
         }
 
         private void OnDestroy() => ClearLiveShell();
@@ -90,24 +88,15 @@ namespace Combat.Weapons.Arsenal
                 thrustStallRemaining = Mathf.Max(0f, thrustStallRemaining - Time.fixedDeltaTime);
             if (recoilCapSteps <= 0) return;
             recoilCapSteps--;
-            if (recoilCapSteps == 0)
-                recoilCapBoost = 0f;
         }
 
         public override void HandleTrigger(in WeaponCommand cmd, IProjectileService projectiles)
         {
-            if (!airburstDetonator || !Behaviours.Holds(airburstDetonator))
-            {
-                base.HandleTrigger(in cmd, projectiles);
-                return;
-            }
             if (!cmd.held) releasedSinceShot = true;
-            if (liveShell)
-            {
-                if (releasedSinceShot && cmd.pressed) Detonate(projectiles);
-                return;
-            }
-            base.HandleTrigger(in cmd, projectiles);
+            if (!liveShell || !Behaviours.Holds(airburstDetonator))
+                base.HandleTrigger(in cmd, projectiles);
+            else if (releasedSinceShot && cmd.pressed)
+                Detonate(projectiles);
         }
 
         protected override void Prime(Laser slug)
@@ -117,7 +106,7 @@ namespace Combat.Weapons.Arsenal
                 slug.TuneFlight(siegeSpeedScale, 1f, siegeShoveScale, maxPierceAsteroidMass);
                 slug.Paint(new Color(2f, 1.8f, 1.2f));
             }
-            if (airburstDetonator && Behaviours.Holds(airburstDetonator)) slug.ArmAirburst();
+            if (Behaviours.Holds(airburstDetonator)) slug.ArmAirburst();
         }
 
         private void Detonate(IProjectileService projectiles)
@@ -157,30 +146,31 @@ namespace Combat.Weapons.Arsenal
         public override ProjectileBase Fire(Vector3 targetPoint, IProjectileService projectiles)
         {
             var braced = SiegeBraced;
-            var airburst = airburstDetonator && Behaviours.Holds(airburstDetonator);
+            var airburst = Behaviours.Holds(airburstDetonator);
             if (airburst && liveShell) return null;
             var first = base.Fire(targetPoint, projectiles);
-            if (first && airburst)
+            if (!first) return null;
+            if (airburst)
             {
                 liveShell = (Laser)first;
                 liveShell.ReturnedToPool += ClearLiveShell;
                 releasedSinceShot = false;
             }
-            if (first && braced)
+            if (braced)
             {
                 thrustStallRemaining = recoilCapBoost = 0f;
                 recoilCapSteps = 0;
                 return first;
             }
             var body = shooter?.Body;
-            if (!first || !body) return first;
+            if (!body) return first;
             if (recoil > 0f)
             {
                 body.AddForceAtPosition(-FireDirection * recoil, FireOrigin, ForceMode.Impulse);
                 thrustStallRemaining = thrustStall;
                 recoilCapBoost = body.mass > 0f ? recoil / body.mass : 0f;
                 // Two steps guarantee order-50 movement reads the boost before drag bleed starts.
-                recoilCapSteps = recoilCapBoost > 0f ? 2 : 0;
+                recoilCapSteps = 2;
             }
             return first;
         }
@@ -195,14 +185,8 @@ namespace Combat.Weapons.Arsenal
             recoilCapSteps = 0;
         }
 
-        public override bool InEnvelope(in TargetingContext context) =>
-            context.Within(fireDistance, fireAngleTolerance);
-
-        public override bool HoldTrigger(TargetingContext context) =>
-            CanFire() && InEnvelope(in context);
-
         internal float BaseDamage => Damage * BaseShotDamageFactor;
-        internal float FireAngleTolerance => fireAngleTolerance;
+        internal override float FireAngleTolerance => fireAngleTolerance;
         internal Cooldown CooldownCondition => cooldown;
     }
 }

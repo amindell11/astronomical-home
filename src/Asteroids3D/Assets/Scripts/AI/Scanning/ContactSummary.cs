@@ -13,10 +13,7 @@ namespace AI.Scanning
 
         public static readonly ContactSummary Empty = new(ShipId.Invalid);
 
-        public static ContactSummary Build(in ShipScanResult scan, ShipId self, Vector3 selfPos, IShipRegistry registry)
-        {
-            if (registry == null) return Empty;
-            return new ContactSummary(scan.NearestEnemy(self, selfPos, registry));
-        }
+        public static ContactSummary Build(in ShipScanResult scan, ShipId self, Vector3 selfPos, IShipRegistry registry) =>
+            new(scan.NearestEnemy(self, selfPos, registry));
     }
 }

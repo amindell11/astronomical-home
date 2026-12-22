@@ -22,95 +22,77 @@ namespace UI.Hangar.Displays.Range
         private const float ImpactFlash = .35f;
         private const float ShieldBurst = 1.5f;
 
-        private readonly struct Shot
+        private struct Shot
         {
-            public Shot(float fired, float ends, float stop, bool hit, bool dents, bool breaks, bool kills,
-                float speed)
-            {
-                Fired = fired;
-                Ends = ends;
-                Stop = stop;
-                Hit = hit;
-                Dents = dents;
-                Breaks = breaks;
-                Kills = kills;
-                Speed = speed;
-            }
-
-            public float Fired { get; }
-            public float Ends { get; }
-            public float Stop { get; }
-            public bool Hit { get; }
-            public bool Dents { get; }
-            public bool Breaks { get; }
-            public bool Kills { get; }
-            public float Speed { get; }
+            public float Fired;
+            public float Ends;
+            public float Stop;
+            public bool Hit;
+            public bool Dents;
+            public bool Breaks;
+            public bool Kills;
         }
 
         private readonly List<Shot> shots = new();
+        private readonly CoastingTarget target;
         private readonly float speed;
-        private readonly float reach;
         private readonly float mark;
         private readonly float interval;
         private readonly float stall;
         private readonly float drift;
         private readonly float recover;
+        private readonly float kickSpeed;
         private readonly float drifted;
         private readonly float driftRate;
         private readonly float shooterDrag;
         private readonly float start;
-        private readonly float targetDrag;
         private readonly float shieldDownAt;
-        private readonly float killedAt;
+        private readonly float killedAt = float.PositiveInfinity;
 
         public CannonScene(Cannons weapon, Ship shooter, RangeLook look, RangeLane lane) : base(weapon, look, lane)
         {
-            if (!shooter) throw new ArgumentNullException(nameof(shooter));
             var slug = weapon.projectilePrefab;
             var cooldown = weapon.CooldownCondition;
             if (!slug || !cooldown || slug.LaserSpeed <= 0f || cooldown.SecondsBetweenShots <= 0f)
                 throw new InvalidOperationException($"{weapon.name} needs its moving slug and positive cooldown.");
             var kicked = StagedHull.Of(shooter);
-            var target = look.Rival;
-            if (kicked.Mass <= 0f || target.Mass <= 0f)
-                throw new InvalidOperationException($"{weapon.name} needs a shooter and a target with mass.");
+            var rival = look.Rival;
 
             speed = slug.LaserSpeed;
-            reach = slug.MaxDistance;
             mark = look.BoltLength(weapon.FirePattern);
             interval = cooldown.SecondsBetweenShots;
             Compress = look.DeadCompress(weapon.FirePattern);
 
             // The gun stalls thrust only on a shot that kicks.
             var kicks = weapon.Recoil > 0f;
-            KickSpeed = weapon.Recoil / kicked.Mass;
+            kickSpeed = weapon.Recoil / kicked.Mass;
             shooterDrag = kicked.Drag;
             stall = kicks ? weapon.ThrustStall : 0f;
             drift = kicks ? Mathf.Max(weapon.ThrustStall, look.RecoilDrift) : 0f;
             recover = Mathf.Max(interval - drift, interval * .5f);
-            drifted = StagedHull.Coast(KickSpeed, shooterDrag, drift);
-            driftRate = KickSpeed * Mathf.Exp(-shooterDrag * drift);
+            drifted = StagedHull.Coast(kickSpeed, shooterDrag, drift);
+            driftRate = kickSpeed * Mathf.Exp(-shooterDrag * drift);
 
-            var shove = slug as Pellet;
-            PushSpeed = shove ? shove.Knockback / target.Mass : 0f;
-            targetDrag = target.Drag;
+            var pellet = slug as Pellet;
+            var pushSpeed = pellet ? pellet.Knockback / rival.Mass : 0f;
+            var reach = slug.MaxDistance;
             start = Mathf.Min(look.TargetNear, reach);
-            var shield = target.Shield;
-            var hull = target.Hull;
+            target = new CoastingTarget(start, rival.Drag);
+            var shield = rival.Shield;
+            var hull = rival.Hull;
             shieldDownAt = shield > 0f ? float.PositiveInfinity : float.NegativeInfinity;
-            killedAt = float.PositiveInfinity;
             for (var n = 0; n < MaxShots; n++)
             {
                 var fired = Lead + n * interval;
                 var closing = 0f;
                 // The target is still coasting while the slug closes.
                 for (var pass = 0; pass < 16; pass++)
-                    closing = Mathf.Min(Target(fired + closing), reach) / speed;
+                    closing = Mathf.Min(target.At(fired + closing), reach) / speed;
                 var ends = fired + closing;
-                var nose = Target(ends);
+                var nose = target.At(ends);
                 if (nose > reach)
                 {
-                    shots.Add(new Shot(fired, ends, reach, false, false, false, false, 0f));
+                    shots.Add(new Shot { Fired = fired, Ends = ends, Stop = reach });
                     break;
                 }
 
@@ -118,11 +100,15 @@ namespace UI.Hangar.Displays.Range
                 var dent = Mathf.Min(hull, weapon.Damage - soaked);
                 shield -= soaked;
                 hull -= dent;
-                var breaks = soaked > 0f && shield <= 0f;
-                var kills = hull <= 0f;
-                shots.Add(new Shot(fired, ends, nose, true, dent > 0f, breaks, kills, Carried(ends) + PushSpeed));
-                if (breaks) shieldDownAt = ends;
-                if (!kills) continue;
+                var shot = new Shot
+                {
+                    Fired = fired, Ends = ends, Stop = nose, Hit = true, Dents = dent > 0f,
+                    Breaks = soaked > 0f && shield <= 0f, Kills = hull <= 0f,
+                };
+                shots.Add(shot);
+                target.Shove(ends, pushSpeed);
+                if (shot.Breaks) shieldDownAt = ends;
+                if (!shot.Kills) continue;
                 killedAt = ends;
                 break;
             }
@@ -136,82 +122,40 @@ namespace UI.Hangar.Displays.Range
             SimLength = Mathf.Max(Dead0, last.Fired + drift + recover);
         }
 
-        public override float SimLength { get; }
-        public override float Dead0 { get; }
-        public override float Compress { get; }
-
-        internal float KickSpeed { get; }
-        internal float PushSpeed { get; }
         internal int Shots => shots.Count;
 
         internal float Fired(int shot) => shots[shot].Fired;
 
-        internal float Ends(int shot) => shots[shot].Ends;
-
-        internal bool Landed(int shot) => shots[shot].Hit;
-
-        internal bool Kills(int shot) => shots[shot].Kills;
-
-        internal float Shooter(float time)
-        {
-            var back = 0f;
-            for (var i = 0; i < shots.Count; i++)
-                back += Kicked(time - shots[i].Fired);
-            return -back;
-        }
-
-        internal float Target(float time)
-        {
-            var nose = start;
-            for (var i = 0; i < shots.Count; i++)
-            {
-                var shot = shots[i];
-                if (shot.Hit && time >= shot.Ends)
-                    nose = shot.Stop + StagedHull.Coast(shot.Speed, targetDrag, time - shot.Ends);
-            }
-
-            return nose;
-        }
-
-        public override RangeReach Reach() => new(reach, Mathf.RoundToInt(reach).ToString());
-
         public override void DrawLane(RangeInk ink, float t, float tau)
         {
-            var lane = Lane;
-            var y = lane.Y(0f);
             var shown = ShownLength(Compress);
-            DrawTarget(ink, new Vector2(lane.X(Target(t)), y), shown, t, tau);
-            for (var i = 0; i < shots.Count; i++)
+            DrawTarget(ink, Lane.At(target.At(t)), shown, t, tau);
+            var back = 0f;
+            foreach (var shot in shots)
             {
-                var shot = shots[i];
                 var age = t - shot.Fired;
                 if (age < 0f) break;
+                back += Kicked(age);
                 var head = speed * age;
                 var tail = head - mark;
                 if (tail < shot.Stop)
-                    RangeShapes.HeavySlug(ink, new Vector2(lane.X(tail), y), new Vector2(lane.X(head), y),
-                        -tail * lane.Ppu, (shot.Stop - tail) * lane.Ppu, Look.InkWeight, Look.Ink);
-                DrawImpact(ink, shot, new Vector2(lane.X(shot.Stop), y), shown, t);
+                    RangeShapes.HeavySlug(ink, Look, Lane.At(tail), Lane.At(head), -tail * Lane.Ppu,
+                        (shot.Stop - tail) * Lane.Ppu);
+                DrawImpact(ink, shot, Lane.At(shot.Stop), shown, t);
                 if (age >= MuzzleFlash) continue;
                 var flash = age / MuzzleFlash;
-                var muzzle = new Vector2(lane.X(0f), y);
-                ink.Disc(muzzle, Look.InkWeight * (1f - flash), Look.Ink);
-                Burst(ink, muzzle, 0f, Look.ShipLength * MuzzleSpan, flash, Look.InkWeight, Look.Ink);
+                ink.Disc(Lane.At(0f), Look.InkWeight * (1f - flash), Look.Ink);
+                Burst(ink, Lane.At(0f), 0f, Look.ShipLength * MuzzleSpan, flash, Look.InkWeight, Look.Ink);
             }
 
-            RangeShapes.Kite(ink, new Vector2(lane.X(Shooter(t)), y), Look.ShipLength, 1f, Look.Blue,
-                Since(t, stall) ? 0f : Look.Plume, Look.JetGap, tau, Look.Ink);
+            RangeShapes.Kite(ink, Look, Lane.At(-back), tau, burning: !Since(t, stall));
         }
 
         public override void DrawReadout(RangeReadouts readouts, float t)
         {
             var left = 0f;
-            for (var i = 0; i < shots.Count; i++)
-            {
-                var age = t - shots[i].Fired;
-                if (age >= 0f) left = 1f - age / interval;
-            }
-
+            foreach (var shot in shots)
+                if (t >= shot.Fired) left = 1f - (t - shot.Fired) / interval;
             readouts.Bar("COOLDOWN", left, false);
         }
 
@@ -222,24 +166,18 @@ namespace UI.Hangar.Displays.Range
             if (t >= killedAt)
             {
                 var age = t - killedAt;
-                if (age >= Look.BreakTime) return;
-                var sway = RangeShapes.Idle(start, Look.IdleSway, Look.IdleYaw, shown, killedAt);
-                RangeShapes.Shatter(ink, new Vector2(nose.x + sway.X, nose.y + sway.Y), Look.EnemyLength, -1f,
-                    Look.Enemy, age / Look.BreakTime);
+                if (age < Look.BreakTime)
+                    RangeShapes.Shatter(ink, Look, nose + RangeShapes.Idle(Look, start, shown, killedAt).sway,
+                        age / Look.BreakTime);
                 return;
             }
 
             if (t < shieldDownAt)
                 ink.Ring(Middle(nose, shown, tau), Look.ShieldRadius, Look.FrameWeight, Look.Blue);
             var lit = false;
-            for (var i = 0; i < shots.Count; i++)
-            {
-                var since = t - shots[i].Ends;
-                if (shots[i].Dents && since >= 0f && since < Look.HitHold) lit = true;
-            }
-
-            RangeShapes.Enemy(ink, nose, Look.EnemyLength, -1f, Look.Enemy, lit, Look.HitHalo, Look.FrameWeight,
-                Look.Ink, start, Look.IdleSway, Look.IdleYaw, shown, tau);
+            foreach (var shot in shots)
+                if (shot.Dents && t >= shot.Ends && t - shot.Ends < Look.HitHold) lit = true;
+            RangeShapes.Enemy(ink, Look, nose, -1f, Look.Enemy, lit, start, shown, tau);
         }
 
         private void DrawImpact(RangeInk ink, Shot shot, Vector2 at, float shown, float t)
@@ -253,41 +191,20 @@ namespace UI.Hangar.Displays.Range
                     Look.FrameWeight, Look.Blue);
         }
 
-        private Vector2 Middle(Vector2 nose, float shown, float tau)
-        {
-            var sway = RangeShapes.Idle(start, Look.IdleSway, Look.IdleYaw, shown, tau);
-            return new Vector2(nose.x + Look.EnemyLength * .5f + sway.X, nose.y + sway.Y);
-        }
+        private Vector2 Middle(Vector2 nose, float shown, float tau) =>
+            nose + new Vector2(Look.EnemyLength * .5f, 0f) + RangeShapes.Idle(Look, start, shown, tau).sway;
 
         private bool Since(float time, float window)
         {
-            for (var i = 0; i < shots.Count; i++)
-            {
-                var age = time - shots[i].Fired;
-                if (age >= 0f && age < window) return true;
-            }
-
+            foreach (var shot in shots)
+                if (time >= shot.Fired && time - shot.Fired < window) return true;
             return false;
-        }
-
-        private float Carried(float time)
-        {
-            var carried = 0f;
-            for (var i = 0; i < shots.Count; i++)
-            {
-                var shot = shots[i];
-                if (shot.Hit && time >= shot.Ends)
-                    carried = shot.Speed * Mathf.Exp(-targetDrag * (time - shot.Ends));
-            }
-
-            return carried;
         }
 
         // The return starts at the drift's speed, so the hand-over has no kink.
         private float Kicked(float age)
         {
-            if (age <= 0f) return 0f;
-            if (age < drift) return StagedHull.Coast(KickSpeed, shooterDrag, age);
+            if (age < drift) return StagedHull.Coast(kickSpeed, shooterDrag, age);
             var s = (age - drift) / recover;
             if (s >= 1f) return 0f;
             return drifted * (2f * s * s * s - 3f * s * s + 1f) + driftRate * recover * s * (1f - s) * (1f - s);

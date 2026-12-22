@@ -1,7 +1,5 @@
 using System;
-using Asteroids;
-using Asteroids.Fragnetics;
-using Asteroids.Spawning;
+using System.Linq;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using UnityEngine;
@@ -14,31 +12,19 @@ namespace UI.Hangar.Displays.Range
     /// </summary>
     internal sealed class RailgunScene : RangeScene
     {
-        private readonly struct Fragment
+        private struct Fragment
         {
-            public Fragment(float ax, float ay, float dx, float dy, float speed, float size, float seed)
-            {
-                Ax = ax;
-                Ay = ay;
-                Dx = dx;
-                Dy = dy;
-                Speed = speed;
-                Size = size;
-                Seed = seed;
-            }
-
-            public float Ax { get; }
-            public float Ay { get; }
-            public float Dx { get; }
-            public float Dy { get; }
-            public float Speed { get; }
-            public float Size { get; }
-            public float Seed { get; }
+            public Vector2 Out;
+            public Vector2 Heading;
+            public float Speed;
+            public float Size;
+            public float Seed;
         }
 
         private readonly float fireT;
         private readonly float fadeTime;
         private readonly BeamTarget[] targets;
+        private readonly BeamStrike beam;
         private readonly Fragment[] fragments;
 
         public RailgunScene(WeaponComponent weapon, RangeLook look, RangeLane lane)
@@ -56,74 +42,45 @@ namespace UI.Hangar.Displays.Range
                 new BeamTarget(look.TargetNear, hull.Hull, hull.Shield, false),
                 new BeamTarget(look.TargetFar, hull.Hull, hull.Shield, false),
             };
-            Beam = BeamStrike.Fire(gun.Damage, gun.BeamRange, targets);
-            fragments = Fragments(look.RockHull, look.RockDamage, look.RockSpawn, look.RockFrag);
+            beam = BeamStrike.Fire(gun.Damage, gun.BeamRange, targets);
+            fragments = Fragments(look);
             SimLength = fireT + gun.CooldownCondition.FireRate;
-            var killed = false;
-            var lived = false;
-            for (var i = 0; i < Beam.Hits.Count; i++)
-            {
-                if (Beam.Hits[i].Killed) killed = true;
-                else lived = true;
-            }
-
-            var shows = Mathf.Max(fadeTime, killed ? look.BreakTime : 0f, lived ? look.HitHold : 0f);
+            var shows = Mathf.Max(fadeTime, beam.Hits.Any(hit => hit.Killed) ? look.BreakTime : 0f,
+                beam.Hits.Any(hit => !hit.Killed) ? look.HitHold : 0f);
             Dead0 = Mathf.Min(SimLength, fireT + shows + .25f);
             Compress = look.RailgunDeadCompress;
         }
 
-        public override float SimLength { get; }
-        public override float Dead0 { get; }
-        public override float Compress { get; }
-
-        internal BeamResult Beam { get; }
-
-        public override RangeReach Reach()
-        {
-            var range = ((Railguns)Weapon).BeamRange;
-            return new RangeReach(range, Mathf.RoundToInt(range).ToString());
-        }
-
         public override void DrawLane(RangeInk ink, float t, float tau)
         {
-            var lane = Lane;
-            var y = lane.Y(0f);
             var charging = t < fireT;
             var age = t - fireT;
             if (!charging && age < fadeTime)
-                ink.Stroke(new Vector2(lane.X(0f), y), new Vector2(lane.X(Beam.End), y), Look.BeamWidth, Look.Ink);
+                ink.Stroke(Lane.At(0f), Lane.At(beam.End), Look.BeamWidth, Look.Ink);
 
             var shown = ShownLength(Compress);
-            for (var i = 0; i < targets.Length; i++)
+            foreach (var target in targets)
             {
-                var target = targets[i];
                 var struck = TryHit(target, out var hit);
-                var x = lane.X(target.Distance);
+                var at = Lane.At(target.Distance);
                 if (!charging && struck && hit.Killed)
                 {
                     if (target.Rock)
-                        DrawFragments(ink, lane, x, y, tau - fireT);
+                        DrawFragments(ink, at, tau - fireT);
                     else if (age < Look.BreakTime)
-                    {
-                        var drift = RangeShapes.Idle(target.Distance, Look.IdleSway, Look.IdleYaw, shown, fireT);
-                        RangeShapes.Shatter(ink, new Vector2(x + drift.X, y + drift.Y), Look.EnemyLength, -1f,
-                            Look.Enemy, age / Look.BreakTime);
-                    }
-
+                        RangeShapes.Shatter(ink, Look,
+                            at + RangeShapes.Idle(Look, target.Distance, shown, fireT).sway, age / Look.BreakTime);
                     continue;
                 }
 
                 var lit = !charging && struck && age < Look.HitHold;
                 if (target.Rock)
-                    RangeShapes.Rock(ink, new Vector2(x, y), Look.RockSize, lit, 17f, 0f, Look.Leader, Look.HitHalo,
-                        Look.FrameWeight, Look.Ink);
+                    RangeShapes.Rock(ink, Look, at, Look.RockSize, 17f, hit: lit);
                 else
-                    RangeShapes.Enemy(ink, new Vector2(x, y), Look.EnemyLength, -1f, Look.Enemy, lit, Look.HitHalo,
-                        Look.FrameWeight, Look.Ink, target.Distance, Look.IdleSway, Look.IdleYaw, shown, tau);
+                    RangeShapes.Enemy(ink, Look, at, -1f, Look.Enemy, lit, target.Distance, shown, tau);
             }
 
-            RangeShapes.Kite(ink, new Vector2(lane.X(0f), y), Look.ShipLength, 1f, Look.Blue,
-                charging ? 0f : Look.Plume, Look.JetGap, tau, Look.Ink);
+            RangeShapes.Kite(ink, Look, Lane.At(0f), tau, burning: !charging);
         }
 
         public override void DrawReadout(RangeReadouts readouts, float t)
@@ -134,25 +91,19 @@ namespace UI.Hangar.Displays.Range
 
         public override string Caution(float t) => t < fireT ? "ENGINES CUT" : null;
 
-        private void DrawFragments(RangeInk ink, RangeLane lane, float x, float y, float drift)
+        private void DrawFragments(RangeInk ink, Vector2 at, float drift)
         {
             var rock = Look.RockSize;
-            for (var i = 0; i < fragments.Length; i++)
-            {
-                var piece = fragments[i];
-                var px = x + piece.Ax * rock * .5f + piece.Dx * piece.Speed * drift * lane.Ppu;
-                var py = y + piece.Ay * rock * .5f + piece.Dy * piece.Speed * drift * lane.Ppu;
-                var turn = drift * (RangeShapes.Hash(piece.Seed) - .5f) * 1.6f;
-                RangeShapes.Rock(ink, new Vector2(px, py), rock * piece.Size, false, piece.Seed, turn, Look.Leader,
-                    Look.HitHalo, Look.FrameWeight, Look.Ink);
-            }
+            foreach (var piece in fragments)
+                RangeShapes.Rock(ink, Look,
+                    at + piece.Out * rock * .5f + piece.Heading * piece.Speed * drift * Lane.Ppu, rock * piece.Size,
+                    piece.Seed, drift * (RangeShapes.Hash(piece.Seed) - .5f) * 1.6f);
         }
 
         private bool TryHit(BeamTarget target, out BeamHit hit)
         {
-            for (var i = 0; i < Beam.Hits.Count; i++)
+            foreach (var candidate in beam.Hits)
             {
-                var candidate = Beam.Hits[i];
                 if (candidate.Rock != target.Rock || candidate.Distance != target.Distance) continue;
                 hit = candidate;
                 return true;
@@ -163,10 +114,10 @@ namespace UI.Hangar.Displays.Range
         }
 
         // Fixed at the middle roll, so the break repeats.
-        private static Fragment[] Fragments(float health, AsteroidDamage damage, AsteroidSpawnSettings spawn,
-            AsteroidFragSettings frag)
+        private static Fragment[] Fragments(RangeLook look)
         {
-            var mass = health / damage.HealthPerUnitVolume * spawn.density;
+            var frag = look.RockFrag;
+            var mass = look.RockHull / look.RockDamage.HealthPerUnitVolume * look.RockSpawn.density;
             var feasible = (int)Math.Min(frag.maxFragments,
                 Math.Floor(mass * (double)frag.massLossFactor / frag.minMass));
             if (feasible < frag.minFragments) return Array.Empty<Fragment>();
@@ -189,12 +140,14 @@ namespace UI.Hangar.Displays.Range
                 var dy = frag.outwardBias * Math.Sin(angle) + frag.randomBias * Math.Sin(spin);
                 var span = Math.Sqrt(dx * dx + dy * dy);
                 if (span < 1e-6) span = 1;
-                pieces[i] = new Fragment(
-                    (float)Math.Cos(angle), (float)Math.Sin(angle),
-                    (float)(dx / span), (float)(dy / span),
-                    frag.baseSeparationSpeed * (0.8f + 0.4f * RangeShapes.Hash(i + 53)),
-                    (float)Math.Pow(frag.massLossFactor * share[i] / total, 1d / 3d),
-                    40 + i * 11);
+                pieces[i] = new Fragment
+                {
+                    Out = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)),
+                    Heading = new Vector2((float)(dx / span), (float)(dy / span)),
+                    Speed = frag.baseSeparationSpeed * (0.8f + 0.4f * RangeShapes.Hash(i + 53)),
+                    Size = (float)Math.Pow(frag.massLossFactor * share[i] / total, 1d / 3d),
+                    Seed = 40 + i * 11,
+                };
             }
 
             return pieces;
