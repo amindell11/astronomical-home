@@ -465,17 +465,22 @@ namespace AI.Pilots
             return circleCut.Active ? Reflexes(self, circleCut.Fly(), keepBorder: true) : null;
         }
 
-        private bool CanStartCircleCut(IShipStatus self, double now) =>
-            UsesOutlookTactics && tactics.cutsCircles && !Steered && circleRead.HasCircle
-            && circleRead.HeldDegrees >= tactics.cutAfterDegrees
-            && archetype != OpponentArchetype.Dummy
-            && (CurrentStance is TacticalStance.Engage or TacticalStance.Press)
-            && self is not LimpingShip { Limping: true } && !circleCut.BlocksStart(now, tactics.cutCooldown);
+        private bool CanStartCircleCut(AIContext ctx, double now)
+        {
+            if (!UsesOutlookTactics || !tactics.cutsCircles || Steered || archetype == OpponentArchetype.Dummy
+                || !circleRead.HasCircle || circleRead.HeldDegrees < tactics.cutAfterDegrees
+                || CurrentStance is not (TacticalStance.Engage or TacticalStance.Press)
+                || ctx.Self is LimpingShip { Limping: true } || circleCut.BlocksStart(now, tactics.cutCooldown))
+                return false;
+            // A cloaked ship shows no wind-up, and a ram is already committed.
+            var me = Situation.Myself(ctx);
+            return !me.Lock.IsConcealed && !(me.Keystone && me.Keystone.SeeksContact);
+        }
 
         private void TryStartCircleCut(AIContext ctx, Vector2 from, double now)
         {
             var maxSpeed = ctx.Self.Dynamics.maxSpeed;
-            if (!CanStartCircleCut(ctx.Self, now)
+            if (!CanStartCircleCut(ctx, now)
                 || !CircleCut.TryPickPoint(circleRead, from, maxSpeed, tactics, out var point))
                 return;
 
@@ -500,7 +505,7 @@ namespace AI.Pilots
                     var allyDistanceSq = (point - allyPos).sqrMagnitude;
                     if ((allyDistanceSq < distanceSq || allyDistanceSq == distanceSq && id.Value < self.Value)
                         && flight.isActiveAndEnabled && mate.isActiveAndEnabled && mate.target == target
-                        && mate.CanStartCircleCut(flight.context.Self, now)
+                        && mate.CanStartCircleCut(flight.context, now)
                         && CircleCut.TryPickPoint(mate.circleRead, allyPos, ally.Dynamics.maxSpeed, mate.tactics, out _))
                         return;
                 }

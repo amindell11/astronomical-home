@@ -79,7 +79,7 @@ namespace AI.Tactics
         [Tooltip("When on, a squad pilot can cut across the path of a target that keeps circling. Off disables the manoeuvre for this pilot.")]
         public bool cutsCircles = true;
         [Tooltip("Degrees the target must sweep in one direction before a pilot can cut. From 0 degrees upward. Raise it to let the target circle longer before the pilot reacts.")]
-        [Min(0f)] public float cutAfterDegrees = 220f;
+        [Min(0f)] public float cutAfterDegrees = 120f;
         [Tooltip("Seconds the pilot crawls along the chosen heading before dashing. From 0 seconds upward. Raise it to give the target more time to read the wind-up.")]
         [Min(0f)] public float cutWindup = 0.6f;
         [Tooltip("Units beyond the chosen point the pilot tries to dash before recovering. From 0 units upward. Raise it to carry the dash farther past the point.")]

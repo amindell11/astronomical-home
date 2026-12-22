@@ -51,10 +51,10 @@ namespace AI
         // Per-slot engage gates, latched from the last decision. A weapon fires only when the MPC's engagePrimary and the Gunner's gunsight both agree.
         private bool engagePrimary;
         private bool engageSecondary;
-        private bool holdsCourse;
         // The keystone lane, latched beside the triggers.
         private KeystoneUse keystoneUse;
         private bool hasEngaged;
+        private bool holdsCourse;
         private float engagedFor;
         private EnemyTarget anchorTarget;
 
@@ -208,7 +208,7 @@ namespace AI
 
             var keystone = control.Keystone;
             var anchored = context.Anchor;
-            var seeking = !holdsCourse && keystone && anchored.HasValue && keystone.SeeksContact;
+            var seeking = keystone && anchored.HasValue && keystone.SeeksContact;
             Navigator.ExemptFromAvoidance(seeking ? anchored.Value : ShipId.Invalid);
 
             hasEngaged |= Engaged;
@@ -228,7 +228,7 @@ namespace AI
                 : holdsCourse || keystone && keystone.FliesNavigatorHeading || !Gunner
                     ? AimReference.None
                     : Gunner.PrimaryAimReference();
-            var command = Navigator.ComputeCommand(in aimRef, in pack, holdsCourse ? ShipId.Invalid : anchored ?? ShipId.Invalid, baseDynamics,
+            var command = Navigator.ComputeCommand(in aimRef, in pack, anchored ?? ShipId.Invalid, baseDynamics,
                 ShootingFree);
             if (seeking) command.thrust = 1f;
             command.abilityTarget = Navigator.PlanEnd;
@@ -304,7 +304,9 @@ namespace AI
             engagePrimary = anchorResolved && decided.engagePrimary;
             engageSecondary = anchorResolved && decided.engageSecondary;
             keystoneUse = decided.keystone;
-            context.BindAnchor(anchorResolved && nav.TryGetAnchorId(out var bound) ? bound : null, anchorShip, anchor.kinematics);
+            // A search after the cut needs the anchor that hid.
+            if (!concealed)
+                context.BindAnchor(anchorResolved && nav.TryGetAnchorId(out var bound) ? bound : null, anchorShip, anchor.kinematics);
             anchorTarget = anchor;
             if (decided.jump && !jumpRequested)
             {

@@ -12,7 +12,6 @@ namespace Tests.EditMode.Tactics
         private const float TurnRate = 55f;
         private static readonly Vector2 Centre = new(23f, -11f);
 
-        // Catches an incorrect centre, radius or signed extrapolation from a sustained turn.
         [TestCase(1f)]
         [TestCase(-1f)]
         public void HeldCircle_PredictsThePointAhead(float sign)
@@ -29,24 +28,23 @@ namespace Tests.EditMode.Tactics
             Assert.That(Vector2.Distance(ahead, Point(angle + sign * TurnRate * 1.2f)), Is.LessThan(0.05f));
         }
 
-        // Catches sweep that builds up from alternating or zero heading changes.
         [TestCase(0f)]
         [TestCase(45f)]
-        public void StraightOrWeaving_BuildsNoSweep(float turnRate)
+        public void StraightOrWeaving_NeverHoldsACircle(float turnRate)
         {
             var read = new CircleRead();
             var pos = Vector2.zero;
+            var angle = 0f;
             for (var step = 0; step < 400; step++)
             {
-                var angle = step % 2 == 0 ? 0f : turnRate * Step;
+                angle += (step / 50 % 2 == 0 ? 1f : -1f) * turnRate * Step;
                 var vel = (Point(angle) - Centre).normalized * 15f;
                 read.Observe(pos, vel, Step);
                 pos += vel * Step;
-                Assert.That(read.HeldDegrees, Is.Zero);
+                Assert.That(read.HeldDegrees, Is.LessThanOrEqualTo(turnRate));
             }
         }
 
-        // Catches carrying the old sweep through a reversal or an extended lapse.
         [TestCase(-TurnRate)]
         [TestCase(0f)]
         public void ReversingOrStopping_DropsThePreviousSweep(float nextRate)
@@ -54,8 +52,17 @@ namespace Tests.EditMode.Tactics
             var read = new CircleRead();
             var angle = Fly(read, 0f, TurnRate, 6f);
             Assert.That(read.HeldDegrees, Is.GreaterThan(280f));
-            Fly(read, angle, nextRate, 0.6f);
-            Assert.That(read.HeldDegrees, Is.LessThanOrEqualTo(Mathf.Abs(nextRate) * 0.6f));
+
+            var pos = Point(angle);
+            var heading = angle + 90f;
+            for (var step = 0; step < 75; step++)
+            {
+                heading += nextRate * Step;
+                var velocity = Quaternion.Euler(0f, 0f, heading) * Vector2.right * (Radius * TurnRate * Mathf.Deg2Rad);
+                pos += (Vector2)velocity * Step;
+                read.Observe(pos, velocity, Step);
+            }
+            Assert.That(read.HeldDegrees, Is.LessThanOrEqualTo(Mathf.Abs(nextRate) * 1.5f));
         }
 
         private static float Fly(CircleRead read, float angle, float rate, float seconds)

@@ -31,7 +31,7 @@ namespace AI.Navigation.MPC
     }
 
     /// <summary>
-    /// Per-decision scales on the squad cost. Inactive (the default) preserves the authored cost.
+    /// Per-decision scales on the squad cost, and whether the ship flies a fixed course with no enemy. Inactive (the default) preserves the authored cost.
     /// Formation scales ring and neighbor terms together; exposure and cover have independent weights.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]

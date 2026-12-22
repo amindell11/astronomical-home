@@ -5,7 +5,7 @@ namespace AI.Tactics
     internal sealed class CircleRead
     {
         private const float SmoothSeconds = 0.3f;
-        private const float LapseSeconds = 0.4f;
+        private const float LapseSeconds = 0.8f;
         private const float MinSpeed = 6f;
         private const float MinTurnRate = 15f;
 
