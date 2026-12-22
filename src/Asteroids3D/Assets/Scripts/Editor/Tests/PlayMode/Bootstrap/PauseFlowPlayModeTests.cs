@@ -729,6 +729,7 @@ namespace Tests.PlayMode.Bootstrap
 
                     yield return WaitFor(() => hostGo.GetComponentInChildren<HangarConsole>() && !title, "Play reopens hangar");
                     console = hostGo.GetComponentInChildren<HangarConsole>();
+                    Assert.IsFalse(console.PoweringUp, "the title power-up only plays once per session");
                     Assert.IsFalse(console.InputLocked);
                     Assert.IsFalse(hostGo.GetComponentInChildren<PauseScreen>());
                     Assert.AreSame(ship, console.Selection.Ship);
@@ -854,8 +855,11 @@ namespace Tests.PlayMode.Bootstrap
             if (checkHangar != null)
             {
                 yield return WaitFor(() => hostGo.GetComponentInChildren<HangarConsole>(), "hangar opens");
+                var console = hostGo.GetComponentInChildren<HangarConsole>();
+                TapKey(keyboard.enterKey);
+                yield return WaitFor(() => !console.PoweringUp, "the console is ready");
                 rig = hostGo.GetComponentInChildren<PlayerRig>();
-                yield return checkHangar(hostGo.GetComponentInChildren<HangarConsole>());
+                yield return checkHangar(console);
             }
             yield return WaitFor(() =>
             {
