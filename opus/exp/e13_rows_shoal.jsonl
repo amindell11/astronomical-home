@@ -47,3 +47,9 @@
 {"faction":"shoal","rule":"seen","policy":"early","seed":503004,"taken":750.8,"kills":8,"left":1,"t":134.5,"quiet":28,"errs":[357,189,170],"ages":[23.1,8.5,43.6],"done":true}
 {"faction":"shoal","rule":"seen","policy":"captainlate","seed":503004,"taken":209.6,"kills":6,"left":3,"t":99,"quiet":47.1,"errs":[305,203,212],"ages":[19.7,8.5,13.4],"done":true}
 {"faction":"shoal","rule":"seen","policy":"letgo","seed":503004,"taken":470.1,"kills":6,"left":4,"t":111.8,"quiet":35.3,"errs":[154,121,169],"ages":[8.2,10.6,11.2],"done":true}
+{"faction":"shoal","rule":"today","policy":"ignore","seed":503004,"taken":663.2,"kills":8,"left":1,"t":117.6,"quiet":10.9,"errs":[0,0,0],"ages":[20.2,75,98.1],"done":true}
+{"faction":"shoal","rule":"today","policy":"afterlast","seed":503004,"taken":751.8,"kills":7,"left":2,"t":121.8,"quiet":21.7,"errs":[0,0,0],"ages":[20.2,10.6,45.2],"done":true}
+{"faction":"shoal","rule":"today","policy":"captainfirst","seed":503004,"taken":841.2,"kills":8,"left":1,"t":116.2,"quiet":9.5,"errs":[0,0,0],"ages":[25.9,62,10.7],"done":true}
+{"faction":"shoal","rule":"today","policy":"captainlast","seed":503004,"taken":367.8,"kills":6,"left":4,"t":93.1,"quiet":27.6,"errs":[0,0,0],"ages":[8.2,10.6,11.2],"done":true}
+{"faction":"shoal","rule":"today","policy":"early","seed":503004,"taken":947,"kills":9,"left":0,"t":129,"quiet":3.4,"errs":[0,0,0],"ages":[23.1,63.4,107.1],"done":true}
+{"faction":"shoal","rule":"today","policy":"captainlate","seed":503004,"taken":589.5,"kills":8,"left":1,"t":99.6,"quiet":16.7,"errs":[0,0,0],"ages":[19.7,10.6,37.9],"done":true}

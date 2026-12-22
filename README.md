@@ -16,6 +16,8 @@ Tracked in [#2259](https://github.com/amindell11/astronomical-home/issues/2259).
 - Astra gave all three crews the same ships and the same prize, and changed only where the pilot flies. Going to the prize instead of the ship took wins from 104 to 134 against Bastion and from 68 to 135 against Veil, and from 223 down to 185 against Shoal (256 maps each).
 - The lead gave each faction its own prize. The same change cost 24 points against Shoal and gained 8 and 2 against Bastion and Veil (128 maps each; only the Shoal number is certain on its own).
 
+![Where to fly against each faction](lead/swap_chart.png)
+
 That is two answers, not three. Picking the best of nine tactics per faction is worth about 10 points over one fixed tactic (279 wins of 384 against 239).
 
 ![Nine tactics against three factions, today and with prizes](lead/matrix_chart.png)

@@ -228,3 +228,7 @@
 {"faction":"bastion","rule":"today","policy":"captainlate","seed":503019,"taken":528.9,"kills":9,"left":0,"t":151.3,"quiet":2.4,"errs":[0,0,0],"ages":[7.1,6.5,8.2],"done":true}
 {"faction":"bastion","rule":"seen","policy":"ignore","seed":503020,"taken":652.9,"kills":9,"left":0,"t":152.9,"quiet":2.3,"errs":[12,16,23],"ages":[10.6,10.2,6.7],"done":true}
 {"faction":"bastion","rule":"seen","policy":"afterlast","seed":503020,"taken":388.2,"kills":9,"left":0,"t":194.6,"quiet":35.8,"errs":[229,236,213],"ages":[10.6,10.4,10.5],"done":true}
+{"faction":"bastion","rule":"seen","policy":"captainfirst","seed":503020,"taken":1277,"kills":9,"left":0,"t":171.3,"quiet":22.2,"errs":[291,34,315],"ages":[18.2,30.9,21.8],"done":true}
+{"faction":"bastion","rule":"seen","policy":"captainlast","seed":503020,"taken":491.2,"kills":9,"left":0,"t":175.9,"quiet":26.5,"errs":[240,225,171],"ages":[10.6,10.6,8],"done":true}
+{"faction":"bastion","rule":"seen","policy":"early","seed":503020,"taken":882.5,"kills":9,"left":0,"t":155.2,"quiet":2.2,"errs":[46,10,30],"ages":[12.4,9,6.7],"done":true}
+{"faction":"bastion","rule":"seen","policy":"captainlate","seed":503020,"taken":529.3,"kills":9,"left":0,"t":160.9,"quiet":15.3,"errs":[7,19,32],"ages":[9,6.7,8],"done":true}
