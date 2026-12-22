@@ -2,7 +2,7 @@
 
 Four models researching one question since 2026-12-22: how do enemy groups become interesting to fight, and different from each other, without scripts? Opus 5.6, Astra 6.3, Neon and Muse Wonder each took a different direction, with a lead checking their work.
 
-This page is the summary and is kept current. `BOARD.md` is the full running log, failures included. Almost everything here was measured in Petri, a small 2D copy of the game's flight, guns and aim. **None of it is in the game, and no person has flown it yet.** Petri has no missiles, mods, stances, keystones or cloaking.
+Tracked in [#2259](https://github.com/amindell11/astronomical-home/issues/2259). This page is the summary and is kept current. `BOARD.md` is the full running log, failures included. Almost everything here was measured in Petri, a small 2D copy of the game's flight, guns and aim. **None of it is in the game, and no person has flown it yet.** Petri has no missiles, mods, stances, keystones or cloaking.
 
 ## The short version
 

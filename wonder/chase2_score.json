@@ -1,54 +1,54 @@
 {
  "meta": {
-  "seeds": "601-602",
+  "seeds": "601-616",
   "ships": "3 shoal minions, same base shoal both variants",
   "seconds": 14
  },
  "out": {
   "trailer2": {
    "straight": {
-    "ships": 6,
-    "overlap": 0.538,
+    "ships": 48,
+    "overlap": 0.577,
     "stopFrac": 0,
-    "crossesPerShip": 0,
-    "meanSpeed": 24.8
+    "crossesPerShip": 0.23,
+    "meanSpeed": 24.6
    },
    "weave": {
-    "ships": 6,
-    "overlap": 0.13,
+    "ships": 48,
+    "overlap": 0.161,
     "stopFrac": 0,
-    "crossesPerShip": 1.5,
-    "meanSpeed": 25
+    "crossesPerShip": 2.44,
+    "meanSpeed": 24.6
    },
    "stopgo": {
-    "ships": 6,
-    "overlap": 0.607,
+    "ships": 48,
+    "overlap": 0.639,
     "stopFrac": 0,
-    "crossesPerShip": 0,
-    "meanSpeed": 20.9
+    "crossesPerShip": 0.38,
+    "meanSpeed": 20.7
    }
   },
   "shoulder2": {
    "straight": {
-    "ships": 5,
-    "overlap": 0.344,
+    "ships": 46,
+    "overlap": 0.296,
     "stopFrac": 0,
-    "crossesPerShip": 0.4,
-    "meanSpeed": 27.2
+    "crossesPerShip": 0.74,
+    "meanSpeed": 26.5
    },
    "weave": {
-    "ships": 6,
-    "overlap": 0.108,
-    "stopFrac": 0,
-    "crossesPerShip": 3.83,
-    "meanSpeed": 26.2
+    "ships": 46,
+    "overlap": 0.091,
+    "stopFrac": 0.001,
+    "crossesPerShip": 3.72,
+    "meanSpeed": 27
    },
    "stopgo": {
-    "ships": 5,
-    "overlap": 0.262,
-    "stopFrac": 0,
-    "crossesPerShip": 0.8,
-    "meanSpeed": 23.8
+    "ships": 46,
+    "overlap": 0.258,
+    "stopFrac": 0.001,
+    "crossesPerShip": 1.83,
+    "meanSpeed": 22.4
    }
   }
  }
