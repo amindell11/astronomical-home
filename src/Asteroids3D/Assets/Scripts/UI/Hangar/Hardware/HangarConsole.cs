@@ -8,6 +8,7 @@ using UI.Comms;
 using UI.Hangar.Audio;
 using UI.Hangar.Displays;
 using UI.Hangar.Displays.Range;
+using UI.Hangar.Hardware.Optics;
 using UI.Hangar.Hologram;
 using UI.Hangar.Selection;
 using UnityEngine;
@@ -18,16 +19,10 @@ using UnityEngine.UI;
 namespace UI.Hangar.Hardware
 {
     /// <summary>
-    /// The hangar: its console world, the composite image, and the choices on its screens.
-    /// The left screen shows the ship; the right screen shows and animates the selected weapon.
-    /// Z and C select the primary and secondary slots, as the on-screen tabs do. The launch key
-    /// breathes green inside a lit rim while launch is available, and the control under the
-    /// pointer brightens and takes an outline.
-    /// The weapon label reads CHANGE PRIMARY or CHANGE SECONDARY for the shown slot.
-    /// An accepted Launch locks input, presses the button and powers the screens down, then hands
-    /// the caller the pending loadout once. Each frame the painted parts take the light of the
-    /// screens, hologram, Launch and overheads. The six status lamps blink on Perlin noise.
-    /// With tutorial prompts on, the bay's comm line is handed over once, shortly after the bay comes up.
+    /// Composes the console, its displays and the ship hologram into one interactive view.
+    /// During power-up, only the skip action answers console input. Finishing or skipping restores
+    /// the seated camera and enables the same controls as a direct visit to the hangar.
+    /// An accepted launch locks input until the screens go dark and the caller takes the loadout.
     /// </summary>
     public sealed class HangarConsole : MonoBehaviour
     {
@@ -151,6 +146,14 @@ namespace UI.Hangar.Hardware
         private int lastStepSoundFrame = -1;
         private Action onLaunch;
         private bool launching;
+        private bool paused;
+        private bool tutorials;
+        private bool skipRequested;
+        private bool projectorSoundStarted;
+        private Action<CommLine> greeting;
+        private InputAction skipPowerUp;
+        private HangarPowerUp powerUp;
+        private Text shipProjectedLabel;
         private float launchPressedAt;
         private bool launchLegendLit = true;
 
@@ -170,6 +173,7 @@ namespace UI.Hangar.Hardware
         internal HangarDisplay WeaponDisplay => weaponDisplay;
         internal HangarSelection Selection => selection;
         internal bool InputLocked => launching;
+        internal bool PoweringUp => powerUp != null;
         internal bool LaunchLegendLit => launchLegendLit;
         internal Text WeaponProjectedLabel => weaponProjectedLabel;
         internal bool ChecklistShown => checklist.gameObject.activeSelf;
@@ -215,15 +219,21 @@ namespace UI.Hangar.Hardware
                 () => lightProfile.MainScreenSpill, () => lightProfile.DisplayBacking);
             weaponDisplay.Initialize(hardwareCamera, weaponScreenGlass, () => displayProfile.WeaponDisplay,
                 () => lightProfile.WeaponScreenSpill, () => lightProfile.DisplayBacking);
+            foreach (var label in GetComponentsInChildren<ProjectedLabelGlow>(true))
+            {
+                var text = label.GetComponent<Text>();
+                if (text && text != weaponProjectedLabel) shipProjectedLabel = text;
+            }
         }
 
         public void Show(ItemSubset offer, ShipLoadout loadout, Func<Ship, bool> earned, bool tutorial,
-            Action<CommLine> greet, Action launch)
+            Action<CommLine> greet, Action launch, bool playPowerUp = false)
         {
             if (selection != null)
                 throw new InvalidOperationException("HangarConsole.Show was called twice.");
             onLaunch = launch;
-            checklist.gameObject.SetActive(tutorial);
+            tutorials = tutorial;
+            greeting = greet;
             selection = new HangarSelection(offer, loadout, earned);
             lastSlot = selection.ShownWeaponSlot;
             commLine.Shown += hangarAudio.PlayCommMessage;
@@ -243,18 +253,44 @@ namespace UI.Hangar.Hardware
             selection.OptionChanged += mainDisplay.Glitch;
             selection.OptionChanged += weaponDisplay.Glitch;
             selection.WeaponChanged += PlayStepSound;
-            EnableKeys();
+            BuildKeys();
             ApplyLaunch();
             RefreshWeaponLabel();
-            hangarAudio.Open();
-            if (tutorial && greet != null) StartCoroutine(Greet(greet));
+            hangarAudio.Open(igniteProjector: !playPowerUp);
+            if (playPowerUp) BeginPowerUp();
+            else OpenControls();
+        }
+
+        private void BeginPowerUp()
+        {
+            powerUp = new HangarPowerUp(hardwareCamera.transform, compositeImage);
+            skipPowerUp = new InputAction("Skip Hangar Power-up", InputActionType.Button, "<Mouse>/leftButton");
+            skipPowerUp.AddBinding("<Touchscreen>/primaryTouch/press");
+            skipPowerUp.AddBinding("<Pen>/tip");
+            skipPowerUp.AddBinding("<Keyboard>/enter");
+            skipPowerUp.AddBinding("<Keyboard>/numpadEnter");
+            skipPowerUp.AddBinding("<Keyboard>/space");
+            skipPowerUp.AddBinding("<Gamepad>/buttonSouth");
+            skipPowerUp.AddBinding("<Gamepad>/start");
+            skipPowerUp.performed += _ => skipRequested = true;
+            skipPowerUp.Enable();
+            SetInputEnabled(false);
+            checklist.gameObject.SetActive(false);
+        }
+
+        private void OpenControls()
+        {
+            SetInputEnabled(true);
+            checklist.gameObject.SetActive(tutorials);
+            if (tutorials && greeting != null) StartCoroutine(Greet(greeting));
+            greeting = null;
         }
 
         public void Launch()
         {
             if (selection == null)
                 throw new InvalidOperationException("HangarConsole.Launch was called before Show.");
-            if (launching) return;
+            if (launching || PoweringUp) return;
             if (!selection.CanLaunch)
             {
                 hangarAudio.PlayLaunchDenied();
@@ -273,8 +309,19 @@ namespace UI.Hangar.Hardware
 
         public void SetPaused(bool paused, bool tutorial)
         {
+            this.paused = paused;
+            tutorials = tutorial;
+            if (PoweringUp)
+            {
+                if (paused)
+                {
+                    skipRequested = false;
+                    skipPowerUp.Disable();
+                }
+                else skipPowerUp.Enable();
+            }
             SetInputEnabled(!paused);
-            checklist.gameObject.SetActive(tutorial);
+            checklist.gameObject.SetActive(tutorial && !PoweringUp);
             checklist.alpha = paused ? 0f : 1f;
             // Pause can unlock the browsed ship without a selection step.
             if (!paused) selection.Refresh();
@@ -283,7 +330,7 @@ namespace UI.Hangar.Hardware
 
         private void SetInputEnabled(bool enabled)
         {
-            enabled &= !launching;
+            enabled &= !launching && !PoweringUp;
             foreach (var action in actions)
             {
                 if (enabled) action.Enable();
@@ -319,10 +366,47 @@ namespace UI.Hangar.Hardware
 
         private void LateUpdate()
         {
+            if (PoweringUp)
+            {
+                if (!paused) powerUp.Advance(Time.unscaledDeltaTime);
+                if (skipRequested || powerUp.Complete) FinishPowerUp();
+                else ApplyPowerUp();
+            }
             ApplyLight();
             compositeImage.rectTransform.GetWorldCorners(corners);
             Resize(Vector2Int.CeilToInt(corners[2] - corners[0]));
             compositeImage.texture = texture;
+        }
+
+        private void ApplyPowerUp()
+        {
+            mainDisplay.SetPowerUpAge(powerUp.LeftAge);
+            weaponDisplay.SetPowerUpAge(powerUp.RightAge);
+            if (shipProjectedLabel) shipProjectedLabel.canvasRenderer.SetAlpha(mainDisplay.PowerUpLight);
+            weaponProjectedLabel.canvasRenderer.SetAlpha(weaponDisplay.PowerUpLight);
+            projector.SetPowerUp(powerUp.Beam, powerUp.BeamLength, powerUp.Scan, powerUp.ScanStrength);
+            if (powerUp.ProjectorIgnited && !projectorSoundStarted) StartProjectorSound();
+        }
+
+        private void StartProjectorSound()
+        {
+            projectorSoundStarted = true;
+            hangarAudio.IgniteProjector();
+        }
+
+        private void FinishPowerUp()
+        {
+            powerUp.Dispose();
+            powerUp = null;
+            skipPowerUp.Dispose();
+            skipPowerUp = null;
+            mainDisplay.SetPowerUpAge(float.PositiveInfinity);
+            weaponDisplay.SetPowerUpAge(float.PositiveInfinity);
+            if (shipProjectedLabel) shipProjectedLabel.canvasRenderer.SetAlpha(1f);
+            weaponProjectedLabel.canvasRenderer.SetAlpha(1f);
+            projector.SetPowerUp(1f, 1f, 1f, 0f);
+            if (!projectorSoundStarted) StartProjectorSound();
+            OpenControls();
         }
 
         public void Resize(Vector2Int pixels)
@@ -341,16 +425,23 @@ namespace UI.Hangar.Hardware
                 projection.m11 *= TallerViewOverscan;
             }
             hardwareCamera.projectionMatrix = projection;
+            powerUp?.RestorePose();
             projector.Fit(hardwareCamera);
-            if (texture && texture.width == pixels.x && texture.height == pixels.y) return;
-
-            ReleaseTexture();
-            texture = new RenderTexture(pixels.x, pixels.y, 24, RenderTextureFormat.ARGB32)
+            if (!texture || texture.width != pixels.x || texture.height != pixels.y)
             {
-                name = "HangarConsoleRT",
-                antiAliasing = 2
-            };
-            hardwareCamera.targetTexture = texture;
+                ReleaseTexture();
+                texture = new RenderTexture(pixels.x, pixels.y, 24, RenderTextureFormat.ARGB32)
+                {
+                    name = "HangarConsoleRT",
+                    antiAliasing = 2
+                };
+                hardwareCamera.targetTexture = texture;
+            }
+            if (PoweringUp)
+            {
+                powerUp.ApplyPose();
+                powerUp.ApplyComposite(hardwareCamera, projectorLens.bounds.center, overheadGlows);
+            }
         }
 
         private void ApplyLight()
@@ -358,11 +449,13 @@ namespace UI.Hangar.Hardware
             var count = 0;
             count = AddLight(count, mainDisplay.Light);
             count = AddLight(count, weaponDisplay.Light);
+            var lens = powerUp?.Lens ?? projector.Level;
             count = AddLight(count, new HangarLight(
                 projectorLens.transform.position + hologramLightOffset,
-                lightProfile.HologramSpillColor.linear * (lightProfile.HologramSpill * projector.Level),
+                lightProfile.HologramSpillColor.linear * (lightProfile.HologramSpill * lens),
                 HologramLightRange));
-            var launchScale = LaunchLegendLit ? 1f : LaunchDim;
+            var launchPower = powerUp?.Launch ?? 1f;
+            var launchScale = (LaunchLegendLit ? 1f : LaunchDim) * launchPower;
             count = AddLight(count, new HangarLight(
                 launchButton.RestPosition + launchLightOffset,
                 lightProfile.LaunchSpillColor.linear * (lightProfile.LaunchSpill * launchScale),
@@ -371,7 +464,8 @@ namespace UI.Hangar.Hardware
             {
                 var glow = overheadGlows[i];
                 count = AddLight(count, new HangarLight(glow.card.transform.position,
-                    glow.color.linear * lightProfile.OverheadLight, OverheadLightRange));
+                    glow.color.linear * (lightProfile.OverheadLight * (powerUp?.Overhead(i) ?? 1f)),
+                    OverheadLightRange));
             }
             for (var i = count; i < LightSlots; i++)
             {
@@ -380,11 +474,13 @@ namespace UI.Hangar.Hardware
             }
 
             var emission = lightProfile.EmissionStrength;
+            var ambient = lightProfile.Ambient * (powerUp?.Ambient ?? 1f);
+            var instrument = powerUp?.Instrument ?? 1f;
             for (var i = 0; i < paintedParts.Length; i++)
             {
                 paintedParts[i].GetPropertyBlock(lightBlock);
-                lightBlock.SetColor(StarlightId, lightProfile.Ambient);
-                lightBlock.SetFloat(EmissionStrengthId, emission);
+                lightBlock.SetColor(StarlightId, ambient);
+                lightBlock.SetFloat(EmissionStrengthId, emission * instrument);
                 lightBlock.SetFloat(LightResponseId, lightProfile.LightResponse);
                 lightBlock.SetVectorArray(HangarLightPositionsId, hangarLightPositions);
                 lightBlock.SetVectorArray(HangarLightColorsId, hangarLightColors);
@@ -394,21 +490,24 @@ namespace UI.Hangar.Hardware
 
             projectorLens.GetPropertyBlock(lightBlock);
             lightBlock.SetColor(EmissionTintId, lightProfile.LensTint);
+            if (PoweringUp) lightBlock.SetFloat(EmissionStrengthId, emission * lens);
             projectorLens.SetPropertyBlock(lightBlock);
 
-            ApplyArrow(previousSurface, previousLegend, previousOutline, previousButton);
-            ApplyArrow(nextSurface, nextLegend, nextOutline, nextButton);
-            ApplyArrow(weaponPreviousSurface, weaponPreviousLegend, weaponPreviousOutline, weaponPreviousButton);
-            ApplyArrow(weaponNextSurface, weaponNextLegend, weaponNextOutline, weaponNextButton);
-            ApplyLaunchGlow(emission);
+            var leftArrow = powerUp?.Arrow(0) ?? 1f;
+            var rightArrow = powerUp?.Arrow(1) ?? 1f;
+            ApplyArrow(previousSurface, previousLegend, previousOutline, previousButton, leftArrow);
+            ApplyArrow(nextSurface, nextLegend, nextOutline, nextButton, leftArrow);
+            ApplyArrow(weaponPreviousSurface, weaponPreviousLegend, weaponPreviousOutline, weaponPreviousButton, rightArrow);
+            ApplyArrow(weaponNextSurface, weaponNextLegend, weaponNextOutline, weaponNextButton, rightArrow);
+            ApplyLaunchGlow(emission, launchPower);
 
             for (var i = 0; i < lampGlows.Length; i++)
             {
                 var glow = lampGlows[i];
                 var span = glow.size + Vector2.one * lightProfile.LampGlowSize;
-                ApplyGlow(glow, glow.color * lightProfile.LampGlow, new Vector3(span.x, span.y, 1f));
+                ApplyGlow(glow, glow.color * (lightProfile.LampGlow * instrument), new Vector3(span.x, span.y, 1f));
             }
-            var launchLampColor = launchArmed;
+            var launchLampColor = launchArmed * launchPower;
             if (launching)
             {
                 var cycle = (Time.unscaledTime - launchPressedAt) * LaunchBlinkPerSecond;
@@ -423,6 +522,7 @@ namespace UI.Hangar.Hardware
                 var noise = Mathf.PerlinNoise(Time.unscaledTime * lightProfile.StatusLampBlinkSpeed,
                     StatusLampNoiseRowOrigin + i * StatusLampNoiseRowSpacing);
                 var lit = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(litThreshold - halfStep, litThreshold + halfStep, noise));
+                lit = powerUp?.Status(i, lit) ?? lit;
                 var glow = statusLampGlows[i];
                 ApplyLamp(statusLamps[i], glow, glow.color * (lightProfile.StatusLampBrightness * lit),
                     lightProfile.StatusLampGlow);
@@ -431,22 +531,23 @@ namespace UI.Hangar.Hardware
             {
                 var glow = overheadGlows[i];
                 var span = glow.size + Vector2.one * lightProfile.OverheadGlowSize;
-                ApplyGlow(glow, glow.color * lightProfile.OverheadGlow, new Vector3(span.x, span.y, 1f));
+                ApplyGlow(glow, glow.color * (lightProfile.OverheadGlow * (powerUp?.Overhead(i) ?? 1f)),
+                    new Vector3(span.x, span.y, 1f));
             }
-            ApplyGlow(lensGlow, projector.BeamColor * lightProfile.LensGlow * projector.Level,
+            ApplyGlow(lensGlow, projector.BeamColor * lightProfile.LensGlow * lens,
                 new Vector3(lightProfile.LensGlowSize, lightProfile.LensGlowSize * .45f, 1f));
         }
 
-        private void ApplyArrow(MeshRenderer cap, MeshRenderer legend, MeshRenderer outline, HangarControl control)
+        private void ApplyArrow(MeshRenderer cap, MeshRenderer legend, MeshRenderer outline, HangarControl control, float power)
         {
             var hovered = control.Hovered;
             cap.GetPropertyBlock(lightBlock);
             lightBlock.SetColor(ConstantEmissionId,
-                lightProfile.ButtonTint * (lightProfile.ButtonGlow + (hovered ? lightProfile.ButtonHoverGlow : 0f)));
+                lightProfile.ButtonTint * (power * (lightProfile.ButtonGlow + (hovered ? lightProfile.ButtonHoverGlow : 0f))));
             cap.SetPropertyBlock(lightBlock);
 
             legend.GetPropertyBlock(lightBlock);
-            lightBlock.SetColor(ConstantEmissionId, legendLit * (hovered ? 1.35f : 1f));
+            lightBlock.SetColor(ConstantEmissionId, legendLit * (power * (hovered ? 1.35f : 1f)));
             legend.SetPropertyBlock(lightBlock);
 
             var show = hovered && !launching;
@@ -457,7 +558,7 @@ namespace UI.Hangar.Hardware
             outline.SetPropertyBlock(lightBlock);
         }
 
-        private void ApplyLaunchGlow(float emission)
+        private void ApplyLaunchGlow(float emission, float power)
         {
             var hovered = launchButton.Hovered;
             var breath = 1f + lightProfile.LaunchPulseDepth *
@@ -489,17 +590,17 @@ namespace UI.Hangar.Hardware
             }
 
             launchSurface.GetPropertyBlock(lightBlock);
-            lightBlock.SetFloat(EmissionStrengthId, emission);
-            lightBlock.SetColor(StarlightId, lightProfile.LaunchGlow * bodyScale);
+            lightBlock.SetFloat(EmissionStrengthId, emission * power);
+            lightBlock.SetColor(StarlightId, lightProfile.LaunchGlow * (bodyScale * power));
             launchSurface.SetPropertyBlock(lightBlock);
-            legendBlock.SetColor(ConstantEmissionId, legendLit * legendScale);
+            legendBlock.SetColor(ConstantEmissionId, legendLit * (legendScale * power));
             launchLegend.SetPropertyBlock(legendBlock);
             for (var i = 0; i < launchChevrons.Length; i++)
                 launchChevrons[i].SetPropertyBlock(legendBlock);
-            launchRim.gameObject.SetActive(rimLit);
-            if (!rimLit) return;
+            launchRim.gameObject.SetActive(rimLit && power > 0f);
+            if (!rimLit || power <= 0f) return;
             launchRim.GetPropertyBlock(lightBlock);
-            lightBlock.SetColor(OutlineColorId, rimColor);
+            lightBlock.SetColor(OutlineColorId, rimColor * power);
             launchRim.SetPropertyBlock(lightBlock);
         }
 
@@ -581,7 +682,7 @@ namespace UI.Hangar.Hardware
 
         private void ApplyLaunch() => launchLegendLit = selection.CanLaunch;
 
-        private void EnableKeys()
+        private void BuildKeys()
         {
             Key("PreviousShip", "<Keyboard>/leftArrow", previousButton.Press, "<Keyboard>/a");
             Key("NextShip", "<Keyboard>/rightArrow", nextButton.Press, "<Keyboard>/d");
@@ -593,7 +694,6 @@ namespace UI.Hangar.Hardware
             launch.AddBinding("<Keyboard>/numpadEnter");
             launch.AddBinding("<Keyboard>/space");
             launch.performed += _ => launchButton.Press();
-            launch.Enable();
             actions.Add(launch);
         }
 
@@ -602,12 +702,13 @@ namespace UI.Hangar.Hardware
             var action = new InputAction(name, InputActionType.Button, binding);
             if (extra != null) action.AddBinding(extra);
             action.performed += _ => act();
-            action.Enable();
             actions.Add(action);
         }
 
         private void OnDestroy()
         {
+            skipPowerUp?.Dispose();
+            powerUp?.Dispose();
             if (commLine && hangarAudio) commLine.Shown -= hangarAudio.PlayCommMessage;
             for (var i = 0; i < actions.Count; i++) actions[i].Dispose();
             actions.Clear();

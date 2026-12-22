@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using Cameras;
 using Game;
+using Game.Player;
 using Game.Runs;
 using NUnit.Framework;
 using Ships.Loadout;
@@ -15,6 +16,7 @@ using Substrate.Services.Units;
 using Substrate.Sessions;
 using Tests.PlayMode.Common;
 using Tests.PlayMode.Common.Locales;
+using Tests.PlayMode.Common.SimulatedInput;
 using UI.Audio;
 using UI.Hangar;
 using UI.Hangar.Hardware;
@@ -23,6 +25,8 @@ using UI.Screens;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -32,6 +36,8 @@ namespace Tests.PlayMode.Bootstrap
     [Category("Bootstrap")]
     public class TitleFlowPlayModeTests : PlayModeWorldFixture
     {
+        public enum SkipInput { Enter, GamepadStart, Click }
+
         private const string GameHostPrefabPath = "Assets/Prefabs/Game/GameHost.prefab";
         private const string RigPrefabPath = "Assets/Prefabs/MiscObjects/PlayerRig.prefab";
         private const string ObserverCamPrefabPath = "Assets/Prefabs/Cameras/Main Camera.prefab";
@@ -49,10 +55,12 @@ namespace Tests.PlayMode.Bootstrap
         private string exportFolder;
         private string revealedExport;
         private LightingSnapshot bootLighting;
+        private readonly PlayModeInputTestFixture input = new();
 
         public override void SetUp()
         {
             bootLighting = LightingSnapshot.Capture();
+            input.Setup();
             base.SetUp();
         }
 
@@ -69,11 +77,12 @@ namespace Tests.PlayMode.Bootstrap
             if (exportFolder != null && Directory.Exists(exportFolder)) Directory.Delete(exportFolder, true);
             bootLighting.Restore();
             base.TearDown();
+            input.TearDown();
         }
 
         [UnityTest]
         [Category("RequiresGraphics")]
-        public IEnumerator PresentedHost_OpensOnTheTitle_AndPlayOpensTheHangar()
+        public IEnumerator PresentedHost_OpensOnTheTitle_AndPlayPowersUpTheHangar()
         {
             BootPresented();
 
@@ -90,6 +99,63 @@ namespace Tests.PlayMode.Bootstrap
                 "Play opens the hangar");
             yield return null;
             Assert.IsNull(Object.FindFirstObjectByType<TitleScreen>(), "the title is gone");
+            var console = hostGo.GetComponentInChildren<HangarConsole>();
+            var rest = host.hangarConsolePrefab.HardwareCamera.transform;
+            var seat = console.HardwareCamera.transform;
+            var raycaster = console.GetComponent<HangarConsoleRaycaster>();
+            Assert.AreNotEqual(rest.localPosition, seat.localPosition, "the camera lifts into its seated pose");
+            Assert.IsFalse(raycaster.isActiveAndEnabled, "the controls cannot be clicked while waking up");
+            Assert.IsFalse(console.ChecklistShown, "the checklist waits until the console is ready");
+
+            yield return AsyncAssert.WaitUntil(() => raycaster.isActiveAndEnabled, 15f,
+                "the console takes input when the hologram locks");
+            Assert.AreEqual(rest.localPosition, seat.localPosition);
+            Assert.AreEqual(rest.localRotation, seat.localRotation);
+            Assert.AreEqual(TutorialSetting.On, console.ChecklistShown);
+            Assert.IsNull(host.ActiveSector, "the power-up leaves the player in the hangar");
+        }
+
+        [UnityTest]
+        [Category("RequiresGraphics")]
+        public IEnumerator ConfirmOrClick_SkipsThePowerUp_WithoutLaunching([Values] SkipInput skip)
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var gamepad = InputSystem.AddDevice<Gamepad>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            ButtonControl play = gamepad.buttonSouth;
+            ButtonControl confirm = skip switch
+            {
+                SkipInput.Enter => keyboard.enterKey,
+                SkipInput.GamepadStart => gamepad.startButton,
+                SkipInput.Click => mouse.leftButton,
+                _ => throw new ArgumentOutOfRangeException(nameof(skip))
+            };
+            BootPresented();
+            yield return AsyncAssert.WaitUntil(() => hostGo.GetComponentInChildren<TitleScreen>(), 60f,
+                "the host opens on the title");
+            input.Press(play);
+            yield return AsyncAssert.WaitUntil(() => hostGo.GetComponentInChildren<HangarConsole>(), 60f,
+                "the gamepad Play opens the hangar");
+            yield return null;
+            var console = hostGo.GetComponentInChildren<HangarConsole>();
+            var raycaster = console.GetComponent<HangarConsoleRaycaster>();
+            Assert.IsFalse(raycaster.isActiveAndEnabled, "holding Play does not skip the power-up");
+            input.Release(play);
+
+            if (skip == SkipInput.Click)
+            {
+                var button = console.LaunchButton.GetComponent<Renderer>().bounds.center;
+                var viewport = console.HardwareCamera.WorldToViewportPoint(button);
+                var rect = console.CompositeImage.rectTransform;
+                var point = Rect.NormalizedToPoint(rect.rect, viewport);
+                input.Set(mouse.position, RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(point)));
+                yield return null;
+            }
+            yield return input.Tap(confirm);
+            Assert.IsTrue(raycaster.isActiveAndEnabled, "the console is live after the skip tap");
+            Assert.IsFalse(console.InputLocked, "the skip press and release do not launch");
+            Assert.IsNull(hostGo.GetComponentInChildren<PauseScreen>(), "Start skips without pausing");
+            Assert.IsNull(host.ActiveSector);
         }
 
         [UnityTest]
