@@ -1,0 +1,212 @@
+{
+ "Cargo Stack": {
+  "name": "Cargo Stack",
+  "group": "SmallCraft",
+  "dimensions": {
+   "x": 4.066,
+   "y": 1.362,
+   "z": 1.1534
+  },
+  "triangles": 2994
+ },
+ "Freight Container": {
+  "name": "Freight Container",
+  "group": "SmallCraft",
+  "dimensions": {
+   "x": 1.34,
+   "y": 0.55,
+   "z": 0.602
+  },
+  "triangles": 180
+ },
+ "Grow Terrace B": {
+  "name": "Grow Terrace B",
+  "group": "Homes",
+  "dimensions": {
+   "x": 12.0,
+   "y": 6.3108,
+   "z": 5.2055
+  },
+  "triangles": 7304
+ },
+ "Grow Terrace C": {
+  "name": "Grow Terrace C",
+  "group": "Homes",
+  "dimensions": {
+   "x": 16.0,
+   "y": 11.509,
+   "z": 6.6699
+  },
+  "triangles": 9734
+ },
+ "Houseboat Rust": {
+  "name": "Houseboat Rust",
+  "group": "Homestead",
+  "dimensions": {
+   "x": 7.0,
+   "y": 2.1039,
+   "z": 1.7412
+  },
+  "triangles": 4684
+ },
+ "Houseboat Sage": {
+  "name": "Houseboat Sage",
+  "group": "Homestead",
+  "dimensions": {
+   "x": 7.0,
+   "y": 1.8777,
+   "z": 1.5421
+  },
+  "triangles": 3692
+ },
+ "Houseboat Tan": {
+  "name": "Houseboat Tan",
+  "group": "Homestead",
+  "dimensions": {
+   "x": 7.0,
+   "y": 1.814,
+   "z": 1.4054
+  },
+  "triangles": 4184
+ },
+ "Open Carrier": {
+  "name": "Open Carrier",
+  "group": "Mining",
+  "dimensions": {
+   "x": 9.56,
+   "y": 2.82,
+   "z": 0.3583
+  },
+  "triangles": 576
+ },
+ "Ore Carrier A": {
+  "name": "Ore Carrier A",
+  "group": "Mining",
+  "dimensions": {
+   "x": 9.56,
+   "y": 2.8786,
+   "z": 1.9844
+  },
+  "triangles": 2916
+ },
+ "Ore Carrier B": {
+  "name": "Ore Carrier B",
+  "group": "Mining",
+  "dimensions": {
+   "x": 9.56,
+   "y": 2.8308,
+   "z": 1.9844
+  },
+  "triangles": 2156
+ },
+ "Ore Carrier C": {
+  "name": "Ore Carrier C",
+  "group": "Mining",
+  "dimensions": {
+   "x": 9.56,
+   "y": 2.8308,
+   "z": 1.9844
+  },
+  "triangles": 2156
+ },
+ "Ore Skiff Box": {
+  "name": "Ore Skiff Box",
+  "group": "SmallCraft",
+  "dimensions": {
+   "x": 2.99,
+   "y": 0.84,
+   "z": 1.0573
+  },
+  "triangles": 1108
+ },
+ "Ore Skiff Empty": {
+  "name": "Ore Skiff Empty",
+  "group": "SmallCraft",
+  "dimensions": {
+   "x": 2.99,
+   "y": 0.84,
+   "z": 0.8831
+  },
+  "triangles": 946
+ },
+ "Scrap Bale": {
+  "name": "Scrap Bale",
+  "group": "Homestead",
+  "dimensions": {
+   "x": 2.1555,
+   "y": 1.5849,
+   "z": 0.988
+  },
+  "triangles": 324
+ },
+ "Scrap Bale Row": {
+  "name": "Scrap Bale Row",
+  "group": "Homestead",
+  "dimensions": {
+   "x": 3.9883,
+   "y": 1.5968,
+   "z": 1.138
+  },
+  "triangles": 744
+ },
+ "Scrap Barge": {
+  "name": "Scrap Barge",
+  "group": "Homestead",
+  "dimensions": {
+   "x": 7.0,
+   "y": 1.814,
+   "z": 1.8347
+  },
+  "triangles": 4280
+ },
+ "Scrap Hauler Boxes": {
+  "name": "Scrap Hauler Boxes",
+  "group": "SmallCraft",
+  "dimensions": {
+   "x": 8.0,
+   "y": 2.8,
+   "z": 1.472
+  },
+  "triangles": 4198
+ },
+ "Scrap Hauler Empty": {
+  "name": "Scrap Hauler Empty",
+  "group": "SmallCraft",
+  "dimensions": {
+   "x": 8.0,
+   "y": 2.8,
+   "z": 1.472
+  },
+  "triangles": 3246
+ },
+ "Tank": {
+  "name": "Tank",
+  "group": "Wrecks",
+  "dimensions": {
+   "x": 6.68,
+   "y": 1.448,
+   "z": 1.448
+  },
+  "triangles": 676
+ },
+ "Tank Pair": {
+  "name": "Tank Pair",
+  "group": "Wrecks",
+  "dimensions": {
+   "x": 7.8569,
+   "y": 2.88,
+   "z": 1.5781
+  },
+  "triangles": 2623
+ },
+ "Tow Cable": {
+  "name": "Tow Cable",
+  "group": "SmallCraft",
+  "dimensions": {
+   "x": 13.99,
+   "y": 0.5606,
+   "z": 0.5941
+  },
+  "triangles": 400
+ }
+}

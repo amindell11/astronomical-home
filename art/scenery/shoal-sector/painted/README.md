@@ -53,6 +53,26 @@ Use `--maps-only` with the group to check fresh packing against the saved UVs be
 
 If earlier grey layouts are generated again, inspect sockets, spoil, buried lips and both skins at cutters and fittings. Run `blender -b --factory-startup --python-exit-code 1 -P mining_benches.py` for the three mining rocks. Append `-- --small-craft` or `-- --wrecks` for those groups. It trims covered portions only, validates the result before replacing the source and updates the manifest. Its planning step uses Shapely 2.1 or later in system Python. [Habitat bench audit and cleanup record](renders/homes/terrace-audit.md)
 
+## Variants
+
+[variants.py](variants.py) rearranges painted parts into sibling pieces, so two neighbours need not be the same model. Parts keep their UVs and share the group's atlas; nothing is repainted. Sizes and triangle counts are in [variants.json](variants.json).
+
+| Group | Variants | Use |
+|---|---|---|
+| `smallcraft` | Tow Cable | Tow and mooring line, 14 units long. Scale it along its length only, and end it on something at both ends |
+| `smallcraft` | Ore Skiff Empty, Ore Skiff Box, Scrap Hauler Empty, Scrap Hauler Boxes, Cargo Stack, Freight Container | Craft before and after loading, and mixed cargo |
+| `mining` | Open Carrier | Bare frame: a jetty, or a rack to strap stock to |
+| `mining` | Ore Carrier A, B, C | Single ore wagons with different loads. Couple them into trains |
+| `homestead` | Houseboat Rust, Sage, Tan, Scrap Barge, Scrap Bale, Scrap Bale Row | Lantern Rock homes or bales on the houseboat hull, and part-used bales |
+| `wrecks` | Tank, Tank Pair | Part-used tank stock |
+| `homes` | Grow Terrace B, C | Growing gear on the Hab Rock A and C stones |
+
+```text
+blender -b --factory-startup --python-exit-code 1 -P variants.py -- --group mining
+```
+
+Rebuild a group's variants after repacking its atlas or changing one of its painted sources.
+
 ## Inspection sheets
 
 The sheets use orthographic Blender previews. The two locale rigs approximate the in-game directional lights, shadow response and exposure. Unity supplies the final fog and post-processing.
