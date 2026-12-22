@@ -1,4 +1,5 @@
 using System;
+using Ships.Command;
 using Ships.Movement;
 using Ships.Presentation;
 using Substrate;
@@ -11,9 +12,10 @@ namespace Ships.Visuals
     /// Drives the main exhaust and the RCS jets from the thrust the movement system applied.
     /// The main exhaust is a flipbook flame on each nozzle, grown from an idle pilot while
     /// the ship thrusts forward, and past full with forward thrust above full, as a keystone's
-    /// thrust scale gives. A jet lights when its push and its torque about the ship help the
-    /// applied thrust, its size and opacity grow with that share up to full, and it stays on
-    /// for a minimum time. Each jet is a card the RCS jet shader draws from <see cref="RcsJetFeel"/>;
+    /// thrust scale gives. The flight's posture also shapes the flame. A jet lights when its
+    /// push and its torque about the ship help the applied thrust. Its size and opacity grow
+    /// with that share up to full, and it stays on for a minimum time. Each jet is a card the
+    /// RCS jet shader draws from <see cref="RcsJetFeel"/>;
     /// the card's object −Y is the jet axis and its scale one drawing's size. A roll jet leans outward
     /// and starts at the hull's skin, so only the hull's own depth hides it.
     /// </summary>
@@ -50,6 +52,7 @@ namespace Ships.Visuals
         [SerializeField, Min(1f)] private float largestExhaust = 2f;
 
         private Func<AppliedThrust> thrust;
+        private Func<Posture> readPosture;
         private Vector3[] push;
         private float[] yawLever;
         private float[] rollLever;
@@ -130,6 +133,7 @@ namespace Ships.Visuals
         public void Bind(in ShipView view)
         {
             thrust = view.Thrust;
+            readPosture = view.Posture;
             if (!view.Root) return;
 
             for (var i = 0; i < rcsSockets.Length; i++)
@@ -168,8 +172,9 @@ namespace Ships.Visuals
             var applied = thrust();
             var thrusting = applied.Force.y > 0.05f;
             var size = Mathf.Clamp(applied.Force.y, 1f, largestExhaust);
+            var posture = readPosture?.Invoke() ?? Posture.Steady;
             for (var i = 0; i < mainFlames.Length; i++)
-                mainFlames[i].Tick(thrusting, size, Time.deltaTime);
+                mainFlames[i].Tick(thrusting, size, Time.deltaTime, posture);
 
             StepDrawings(Time.deltaTime);
             for (var i = 0; i < rcsSockets.Length; i++)
