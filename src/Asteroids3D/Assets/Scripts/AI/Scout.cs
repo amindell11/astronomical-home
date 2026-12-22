@@ -18,7 +18,7 @@ namespace AI
         [Header("Ship Scanning")]
         public float nearbyShipRadius = 30f;
 
-        [Tooltip("Sight radius in world units for seeing an enemy without cover and including active AI allies in ribbon-based formation planning. Larger values include ships farther away.")]
+        [Tooltip("Sight radius in world units for seeing an enemy without cover, including active AI allies in ribbon-based formation planning, and counting an ally as near enough to steady a pilot's nerve. Larger values include ships farther away.")]
         public float sightRange = 70f;
 
         [Tooltip("Seconds out of sight after which a ship limited to sight loses its enemy.")]

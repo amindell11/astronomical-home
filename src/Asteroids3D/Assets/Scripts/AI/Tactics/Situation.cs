@@ -12,7 +12,8 @@ namespace AI.Tactics
     /// <summary>
     /// A snapshot of the local fight, read from <see cref="AIContext"/> for tactic and outlook decisions.
     /// Weapon range follows the ordnance when the primary slot is empty. Allies come from the local
-    /// ship scan, never from another ship's brain. The hit and leader-loss clocks live on the context.
+    /// ship scan, never from another ship's brain. Nearby allies also sit within sight range.
+    /// The hit and leader-loss clocks live on the context.
     /// https://github.com/amindell11/astronomical-home/issues/1349
     /// </summary>
     public readonly struct Situation
@@ -180,6 +181,8 @@ namespace AI.Tactics
 
             var registry = context.Scout.Registry;
             var self = context.Self.Id;
+            var origin = context.Self.Kinematics.pos;
+            var sight = context.Scout.sightRange;
             var count = 0;
             for (var i = 0; i < scan.count; i++)
             {
@@ -187,6 +190,7 @@ namespace AI.Tactics
                 if (id == self || !registry.IsFriendly(self, id) || !registry.TryGetShip(id, out var ally) || !ally
                     || !ally.gameObject.activeInHierarchy)
                     continue;
+                if ((ally.Kinematics.pos - origin).sqrMagnitude > sight * sight) continue;
                 count++;
             }
             return count;
