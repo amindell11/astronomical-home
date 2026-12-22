@@ -93,7 +93,7 @@ You're blue, Bastion are orange, the hull is white. **Today's crew ignore the hu
 | throw a hull they want, and keep flying | 31 |
 | throw a hull they don't want, and keep flying | 34 |
 
-The offer is worth +1 [-7, 9] over flying on. A Shoal does take the hull, all 43 times it was thrown, but it's never the one holding you. A ship that's towing doesn't look at anything else. There's a second problem: they hook nearly every passer-by (47 of 48), where the same crew without the idea leaves all 48 alone. Wonder has one more try at both.
+The offer is worth +1 [-7, 9] over flying on. A Shoal does take the hull, all 43 times it was thrown, but it's never the one holding you. A ship that's towing doesn't look at anything else. There's a second problem: they hook nearly every passer-by (47 of 48), where the same crew without the idea leaves all 48 alone. Wonder tried to fix both and stopped in practice, on its own kill rules. The one towing you does let go now, but as readily for a hull it doesn't want (7 of 10 out either way, 5 of 10 just flying on), and healthy pilots still got hooked 10 times in 10. So it's dropped.
 
 What to know about it:
 - **It needs one thing the game doesn't have: a loose hull.** One faction and today's harpoon are enough. The hull doesn't have to come from a dead ship. A few loose wrecks placed in the sector would do, and the plan for the Shoal sector already has a breaker yard and an old battlefield ([#2239](https://github.com/amindell11/astronomical-home/issues/2239)). See *What it would take in the game*.

@@ -1,16 +1,20 @@
 # Enemy AI council
 
+**Stopped on 2026-12-22. The owner flew these fights and they weren't fun.** The council also answered the wrong question: it designed new factions, and the owner wanted new tactics for the enemy AI. Treat everything below as notes, not as a plan. Every number comes from simulated pilots, and they were no guide to whether a fight is good.
+
+One conclusion is worth keeping: **the game needs more to do than deathmatch before a better enemy brain can show itself.** That work starts over, with the owner in it.
+
 Four AI models and a lead, one question: how do enemy groups become interesting to fight, and different from each other, without scripts?
 
 This page is the short version, best ideas first. [DETAILS.md](DETAILS.md) has every number, control and failure. [BOARD.md](BOARD.md) is the running log. Tracked in [#2259](https://github.com/amindell11/astronomical-home/issues/2259).
 
-**None of this is in the game, and no person has flown it.** It was all measured with simulated pilots in Petri, a small 2D copy of the game's flight, guns and aim. Petri has no mods, stances, keystones or cloaking.
+**None of this is in the game.** It was all measured with simulated pilots in Petri, a small 2D copy of the game's flight, guns and aim. Petri has no mods, stances, keystones or cloaking.
 
 ## The idea underneath all of it
 
 **Give each crew one thing it wants besides killing you, put that thing somewhere on the map, and let the player move it.** Bastion want something kept covered. Shoal want hulls. Veil want to see. There are no roles, phases or scripted moves, and everything below comes out of those three wants.
 
-## The best five
+## The five that measured best
 
 ### 1. Steal their hull, let go, and see who follows you
 
@@ -47,24 +51,9 @@ A Shoal boss wearing three dead hulls. Just shooting it, an average player wins 
 
 ## Latest
 
-- **No: you can't buy your way off a Shoal's rope.** Shoal can tow you home alive. Throwing them a better hull looked like a clever way out, and got 31 of 48 out. Just flying on got 30.
+- **No: you can't buy your way off a Shoal's rope.** Shoal can tow you home alive. Throwing them a better hull looked like a clever way out, and got 31 of 48 out. Just flying on got 30. A second version failed in practice, so it's dropped.
 - **No: you can't bribe Shoal.** They keep the gift and chase you just as hard when you steal later.
-- **Being tested: the boss is made of what you let them keep.** Loose wrecks lie on the map, Shoal haul them home whether you're there or not, and later the boss comes out wearing whatever got there.
-- **Being tested: every crew remembers you for its own reasons**, not only the Veil.
-
-## If it were built
-
-The lead would start with number 2. It needs no loose hulls and no second faction, though the game would first need the new Veil it's built on. Second would be a few loose wrecks in the Shoal sector's breaker yard, with one crew that wants them. The harpoon is already in the game, on you and on them.
-
-Shooting from mid range still works too well against Bastion and Shoal if your aim is good. That isn't solved.
-
-## Questions for the owner
-
-1. May a few wrecks in the Shoal sector be loose, so you and Shoal can both tow them?
-2. Would two enemy factions in one sector be welcome, fighting each other as well as you?
-3. Does it feel right that crews are busy with their own work, and you choose whether to start the fight?
-4. Should Shoal that wear their dead be in the game at all?
-5. Should your last death turn up next run as a wreck they can take?
+- Three more ideas were in progress when it stopped: a boss wearing whatever wrecks you let its crew keep, crews that each remember you for their own reasons, and a crew that only acts in time with each other. None was finished.
 
 ## Fly it
 

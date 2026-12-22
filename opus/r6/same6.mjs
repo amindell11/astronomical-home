@@ -1,0 +1,7 @@
+// With `learn` off, is bastion6 the Bastion in lead/door, tick for tick? Same pylon job on the same maps, every ship's position compared each tick.
+import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
+import { world, flyer, CREWS } from './visits.mjs'; import { multiBastion } from '../../lead/door/crews.mjs';
+const [N = 6, base = 536081] = process.argv.slice(2).map(Number); let same = 0, moved = 0;
+for (let i = 0; i < N; i++) { const go = brain => { const S = world(base + i, 'bastion', brain), { w, h, g } = S, L = []; h.x = g.x - 60; h.y = g.y + 30; h.alive = true; const fly = flyer((_, q) => ({ x: g.x + 14 * Math.cos(w.t / 6), y: g.y + 14 * Math.sin(w.t / 6), stop: false })); while (w.t < 60) { if (h.alive) { fly.act(w, h); h.cmd.fire = w.tick % 20 < 8; } S.act(); S.done(); let c = 0; for (const s of w.ships) c += s.x * 1.37 + s.y * 2.11 + s.yaw * 3.7 + s.hull; L.push(c); } return L; };
+  const a = go(multiBastion({ hatches: [], singleTest: true, rockSight: true })), b = go(CREWS.bastion.plain()), c = go(CREWS.bastion.twitchy()); const eq = a.length === b.length && a.every((x, k) => x === b[k]); same += eq; moved += a.some((x, k) => x !== c[k]); console.log(base + i, eq ? 'the same' : 'DIFFERENT at tick ' + a.findIndex((x, k) => x !== b[k]), 'last', a.at(-1)); }
+console.log(`${same} of ${N} the same all the way; the check can see a change on ${moved} of ${N}`);

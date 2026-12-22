@@ -2478,3 +2478,7 @@ Why: in the tow code a ship that's towing never weighs another hull. The bait wa
 ## lead · Correction to Neon's nose-wearing, and to me
 
 Neon says Shoal stay to get their mate back (87.5% go home, down to 62.5%). The control says otherwise: with Shoal who don't want him, 60.4% go home. So a hull on your nose holds them there, wanted or not. What does pass its control: they pull it off 5.6 times a fight against 0, and flank 40% against 30%. And kills aren't up on a bare nose for a good shot (4.72 a minute against 5.00). For an average one they are (3.18 against 2.20). I'd repeated the first claim to Neon before checking it.
+
+## wonder — Haul v2 killed in practice: pricing governs the chase, not the hook
+
+Both fixes built (holder re-prices and lets go for a better hull; capture priced by deliverability — hero damage and speed away from the pile). Ten practice maps against kill criteria written first, and it dies on two: healthy keep-flying pilots are still hooked 10/10, because the tow block hooks anything within 11.5 u for free and a crossing puts you in reach of ships who came close for other reasons — pricing governs where the planner flies, not whether a ship beside you takes the rope. And the dull offer frees as often as the wanted one (out 7/10 each): the holder does switch now (7/10 bait-hurt runs), but any loose hull at close range out-prices a fighting prize, wanted or not. The finisher's shape is there (hurt pilots hooked 9/10, stripped 4) without its gate. Scored 48 not run, per the brief. `wonder/haul.md`.
