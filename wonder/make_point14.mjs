@@ -35,6 +35,7 @@ const frameOf = (w, b) => ({
 const rand = rng(777001);
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const rocksOf = (w, C, h) => rocksNear(w, { x: C.x, y: C.y, vx: 0, vy: 0, d: h.d }, 60).map(q => [q.x, q.y, q.r]);
+const drawCentre = (C, frame) => { const S = frame.ships; if (S.filter(s => Math.hypot(s[1] - C.x, s[2] - C.y) < 30).length >= 2) return { C, recentred: false }; return { C: { x: S.reduce((a, s) => a + s[1], 0) / S.length, y: S.reduce((a, s) => a + s[2], 0) / S.length }, recentred: true }; };
 fs.mkdirSync(new URL('./point14/', import.meta.url), { recursive: true });
 
 // --- Sheet A ---
@@ -60,8 +61,9 @@ fs.mkdirSync(new URL('./point14/', import.meta.url), { recursive: true });
       step(w); tr.push(frameOf(w, b));
       if (K.near ? (shot || dist(h, C) < 30) : w.t > 15) break;
     }
-    panels.push({ C, tr: tr.slice(-200), rocks: rocksOf(w, C, h) });
-    key.push({ panel: i + 1, seed, faction: K.f, present: K.near, angle: K.near ? +(Math.atan2(h.y - C.y, h.x - C.x) * 180 / Math.PI).toFixed(0) : null, d: +dist(h, C).toFixed(0), t: +(w.t - 10).toFixed(1) });
+    const dc = drawCentre(C, tr[tr.length - 1]);
+    panels.push({ C: dc.C, tr: tr.slice(-200), rocks: rocksOf(w, dc.C, h) });
+    key.push({ panel: i + 1, seed, faction: K.f, present: K.near, recentred: dc.recentred, angle: K.near ? +(Math.atan2(h.y - dc.C.y, h.x - dc.C.x) * 180 / Math.PI).toFixed(0) : null, d: +dist(h, dc.C).toFixed(0), t: +(w.t - 10).toFixed(1) });
     if (K.near) { // program-side proxy only: mean nose error vs true bearing, kept in the key file
       const errs = foes(w).filter(s => s.rank !== 'salvage').map(s => { const fx = -Math.sin(s.yaw), fy = Math.cos(s.yaw), bx = h.x - s.x, by = h.y - s.y, m = Math.hypot(bx, by) || 1; return Math.acos(Math.min(1, Math.max(-1, (fx * bx + fy * by) / m))) * 180 / Math.PI; });
       proxy.push({ panel: i + 1, faction: K.f, meanNoseErrDeg: +(errs.reduce((a, x) => a + x, 0) / errs.length).toFixed(1) });
@@ -98,13 +100,13 @@ fs.mkdirSync(new URL('./point14/', import.meta.url), { recursive: true });
       if (kind === 'shoot') {
         if (shotTick === null || shotTick < 60) continue;
         const cut = tr.slice(Math.max(0, shotTick - 50 - 200), shotTick - 50), last = cut[cut.length - 1];
-        const firer = last.ships.find(s => s[0] === firerId);
-        entries.push({ cls: 'shoot', seed: sd, C, tr: cut, rocks: rocksOf(w, C, h), diag: { heroAtCut: heroTr[shotTick - 50 - 1] ?? null, firerId, firerRopedAtCut: last.ropes.some(r => r[0] === firerId), firerSpeedAtCut: firer ? firer[4] : null, ropesAtCut: last.ropes.length, unropedStopped: last.ships.filter(s => s[4] < 5 && !last.ropes.some(r => r[0] === s[0])).length } });
+        const firer = last.ships.find(s => s[0] === firerId), dc = drawCentre(C, last);
+        entries.push({ cls: 'shoot', seed: sd, C: dc.C, tr: cut, rocks: rocksOf(w, dc.C, h), diag: { recentred: dc.recentred, heroAtCut: heroTr[shotTick - 50 - 1] ?? null, firerId, firerRopedAtCut: last.ropes.some(r => r[0] === firerId), firerSpeedAtCut: firer ? firer[4] : null, ropesAtCut: last.ropes.length, unropedStopped: last.ships.filter(s => s[4] < 5 && !last.ropes.some(r => r[0] === s[0])).length } });
         gotShoot++;
       } else {
         if (shotTick !== null) continue;
-        const cut = tr.slice(-200), last = cut[cut.length - 1];
-        entries.push({ cls: 'safe', seed: sd, C, tr: cut, rocks: rocksOf(w, C, h), diag: { heroAtCut: heroTr[heroTr.length - 1] ?? null, ropesAtCut: last.ropes.length, unropedStopped: last.ships.filter(s => s[4] < 5 && !last.ropes.some(r => r[0] === s[0])).length } });
+        const cut = tr.slice(-200), last = cut[cut.length - 1], dc = drawCentre(C, last);
+        entries.push({ cls: 'safe', seed: sd, C: dc.C, tr: cut, rocks: rocksOf(w, dc.C, h), diag: { recentred: dc.recentred, heroAtCut: heroTr[heroTr.length - 1] ?? null, ropesAtCut: last.ropes.length, unropedStopped: last.ships.filter(s => s[4] < 5 && !last.ropes.some(r => r[0] === s[0])).length } });
         gotSafe++;
       }
     }

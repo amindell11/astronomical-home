@@ -1,0 +1,71 @@
+{
+  "name": "direct",
+  "base": 435001,
+  "count": 128,
+  "plan": {
+    "old": {},
+    "lens": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5
+    },
+    "blind": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "blind": "velocity"
+    },
+    "all": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "blind": "all"
+    },
+    "power": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "full": true
+    },
+    "slow": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "speed": 12
+    },
+    "fast": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "speed": 24
+    },
+    "long": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "duration": 45
+    },
+    "clear": {
+      "brain": "off"
+    }
+  },
+  "common": {
+    "hold": true,
+    "duration": 15,
+    "follow": true
+  }
+}

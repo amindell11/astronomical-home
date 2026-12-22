@@ -88,8 +88,8 @@ export function createWorld({ seed = 1, density = 0.35, hero = 'Vanguard', heroG
   return w;
 }
 export const foes = w => w.ships.filter(s => s.side === 1 && s.alive);
-/** A brain may set w.verdict to a short sentence to win without killing anyone. */
-export const over = w => !!w.verdict || !w.hero.alive || !w.ships.some(s => s.side === 1 && s.alive);
+/** A brain may set w.verdict to a short sentence to win without killing anyone, and w.goesOn when more of them are on the way. */
+export const over = w => !!w.verdict || !w.hero.alive || !w.goesOn && !w.ships.some(s => s.side === 1 && s.alive);
 
 // ---------- flight: the game's own integrator ----------
 export function integrate(s, thrust, strafe, yawIn, d, dt, ax = 0, ay = 0, cap = d.maxSpeed) {

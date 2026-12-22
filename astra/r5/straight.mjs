@@ -21,6 +21,7 @@ export function straight(seed,options={},save=0){
   const frames=[],queue=[];
   let aim=h.yaw,target=c.speed,lateral=0,nearest=Infinity,near=0,stop=0,bounce=0,bump=0,first=-1,reach=-1;
   let approach=0,expected=0,guards=0,inside=0,sample=0,closest=Infinity,contacts=0,ahead=0,firstHit=0,preSpeed=0;
+  let firstBounce=-1,idealSpeed=null,firstTouch=-1,finish=-1,brake=0;
   const sign=(q)=>q.x*nx+q.y*ny;
   for(let k=0;k<Math.ceil((c.range/c.speed+c.duration)/DT)&&h.alive;k++){
     const D=dist(h,origin),d=sign(h),v=-(h.vx*nx+h.vy*ny),y=-h.x*ny+h.y*nx;
@@ -33,7 +34,7 @@ export function straight(seed,options={},save=0){
     const damp=1/(1+h.d.linearDrag*DT);
     const ax=clamp(((-target*nx-lateral*ny)-h.vx)*2.4+h.d.linearDrag*damp*h.vx,-40,40);
     const ay=clamp(((-target*ny+lateral*nx)-h.vy)*2.4+h.d.linearDrag*damp*h.vy,-40,40);
-    const s=Math.sin(h.yaw),co=Math.cos(h.yaw),force=h.d.mass*clamp(-ax*s+ay*co,-h.d.rev/h.d.mass,h.d.rev/h.d.mass);
+    const s=Math.sin(h.yaw),co=Math.cos(h.yaw),force=h.d.mass*clamp(-ax*s+ay*co,-h.d.rev/h.d.mass,(c.full?h.d.fwd:h.d.rev)/h.d.mass);
     const strafe=h.d.maxStrafe+(h.d.minStrafe-h.d.maxStrafe)*Math.min(1,Math.hypot(h.vx,h.vy)/h.d.maxSpeed);
     h.cmd={thrust:force/(force>=0?h.d.fwd:h.d.rev),strafe:clamp((ax*co+ay*s)*h.d.mass/strafe,-1,1),yaw:aimYaw(h,aim),fire:false};
     const team=foes(w);
@@ -48,6 +49,9 @@ export function straight(seed,options={},save=0){
       sample++;
     }
     if(d>28&&d<31){approach+=v;expected++;}
+    if(idealSpeed===null&&d<60)idealSpeed=v;
+    if(near>=3&&finish<0)finish=w.t;
+    if(d>7&&v<0)brake+=DT;
     const prior=w.events.length;
     if(first<0)preSpeed=v;
     step(w);
@@ -57,13 +61,14 @@ export function straight(seed,options={},save=0){
       if(first<0){first=w.t;firstHit=D;}
       closest=Math.min(closest,D);
       if(D>=7)bump=1;
-      if(v>0&&newv<0&&D>=7)bounce=1;
+      if(v>0&&newv<0&&D>=7){bounce=1;if(firstBounce<0)firstBounce=w.t;}
+      if(firstTouch<0)firstTouch=D;
       if(D>=7&&reach<0)ahead=1;
     }
     if(!c.hold&&(sign(h)<-8||w.t>c.range/c.speed+1.5))break;
   }
   const row={seed,reverse:+!!c.reverse,closest:nearest,entered:+(reach>=0),dwell:near,worked:+(near>=3),continuous:inside,reach,
-    first,bump,bounce,ahead,contacts,atHit:firstHit,guard:guards/(sample||1),speed:approach/(expected||1),preSpeed,damage:h.taken,dead:+!h.alive,time:w.t};
+    first,bump,bounce,ahead,contacts,firstBounce,idealSpeed,firstTouch,finish,brake,atHit:firstHit,guard:guards/(sample||1),speed:approach/(expected||1),preSpeed,damage:h.taken,dead:+!h.alive,time:w.t};
   return save?{row,c,frames,angle}:row;
 }
 

@@ -1,0 +1,63 @@
+{
+  "name": "circuit",
+  "base": 435201,
+  "count": 32,
+  "plan": {
+    "burn": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5
+    },
+    "away": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "pilot": "noseaway"
+    },
+    "oldBurn": {},
+    "oldAway": {
+      "pilot": "noseaway"
+    },
+    "blind": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "blind": "velocity"
+    },
+    "blindAway": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "blind": "velocity",
+      "pilot": "noseaway"
+    },
+    "quiet": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "mute": true
+    },
+    "quietAway": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "mute": true,
+      "pilot": "noseaway"
+    }
+  },
+  "common": {
+    "study": "route"
+  }
+}

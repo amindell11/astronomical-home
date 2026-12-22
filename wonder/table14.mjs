@@ -30,7 +30,7 @@ export const PILOTS = { burn: S => worker(S.J.goal, {}), coast: S => worker(S.J.
  * wide: between stops go back out to a ring 78 u from the work's middle and come at each stop straight from outside.
  * hush: burn only while no enemy nose is on you (worker's cost, patience 8 s). noseaway: holster's heading (max angle from stops and centre).
  * wait: hold at the start point, engines cold, until waitT. shield: pay for keeping a loose hull on the line between you and the nearest foe. Never fires, never touches a hull. */
-function dumb(S, { wide = 0, hush = 0, watch = 0, noseaway = 0, waitT = 0, shield = 0 } = {}) { const plan = makePlanner({ samples: 40 }); let o = { thrust: 0, strafe: 0 }, burnt = 0, leg = -1, phase = 'out', start = null;
+function dumb(S, { wide = 0, hush = 0, watch = 0, noseaway = 0, waitT = 0, shield = 0, cold = 0 } = {}) { const plan = makePlanner({ samples: 40 }); let o = { thrust: 0, strafe: 0 }, burnt = 0, leg = -1, phase = 'out', start = null;
   const segD = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy || 1e-9, u = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L)); return { d: Math.hypot(p.x - a.x - dx * u, p.y - a.y - dy * u), u }; };
   return { act(w, h) { if (!start) start = { x: h.x, y: h.y };
     let G = S.J.goal(w, h);
@@ -45,9 +45,12 @@ function dumb(S, { wide = 0, hush = 0, watch = 0, noseaway = 0, waitT = 0, shiel
         if (nf) for (const cHull of hulls) { const s = segD(cHull, nf, q); if (s.u > .12 && s.u < .9) c -= 6 * Math.exp(-((s.d / 3.5) ** 2)); }
         return c; }, () => hd); }
     let { thrust, strafe } = o; if (hush || watch) { if (Math.abs(thrust) < .15) thrust = 0; if (Math.abs(strafe) < .15) strafe = 0; if (thrust || strafe) burnt = w.t; }
+    if (cold && G.stop && Math.hypot(h.x - G.x, h.y - G.y) < 12 && Math.hypot(h.vx, h.vy) < 9) { thrust = 0; strafe = 0; }
     h.cmd = { thrust, strafe, yaw: aimYaw(h, hd), fire: false }; } }; }
 Object.assign(PILOTS, { wide: S => dumb(S, { wide: 1 }), widehush: S => dumb(S, { wide: 1, hush: 6 }), hushnose: S => dumb(S, { hush: 6, noseaway: 1 }), allquiet: S => dumb(S, { wide: 1, hush: 6, noseaway: 1 }), shieldwide: S => dumb(S, { wide: 1, hush: 6, shield: 1 }), waitquiet: S => dumb(S, { wide: 1, hush: 6, noseaway: 1, waitT: 35 }) });
 Object.assign(PILOTS, { widemissile: S => few(dumb(S, { wide: 1 }), S.J), burnmissile: S => few(worker(S.J.goal, {}), S.J), widewatch: S => dumb(S, { wide: 1, watch: 6 }), throwmissile: S => few(thrower(S, worker(S.J.goal, {})), S.J), waitwide: S => dumb(S, { wide: 1, waitT: 35 }), shieldburn: S => dumb(S, { wide: 1, shield: 1 }), nosemissile: S => few(holster(S), S.J), watchnose: S => dumb(S, { watch: 6, noseaway: 1 }) });
+const widefighter = (S, name) => { const g = getR3Player(name, S.b), j = dumb(S, { wide: 1 }); return { act(w, h) { (foes(w).some(f => dist(f, h) < 60) ? g : j).act(w, h); } }; };
+Object.assign(PILOTS, { widenose: S => dumb(S, { wide: 1, noseaway: 1 }), widenoseF: S => few(dumb(S, { wide: 1, noseaway: 1 }), S.J, { when: 'first' }), coldnose: S => dumb(S, { wide: 1, noseaway: 1, cold: 1 }), coldnoseF: S => few(dumb(S, { wide: 1, noseaway: 1, cold: 1 }), S.J, { when: 'first' }), coldnoseS: S => few(dumb(S, { wide: 1, noseaway: 1, cold: 1 }), S.J), widebehind: S => widefighter(S, 'flank_behind') });
 export function fly(seed, f, kind, name, each) { const S = scene(seed, f, kind), { w, b, J } = S, p = late(PILOTS[name](S)); let far = 0, n = 0; while (w.t < 150 && w.hero.alive) { S.land(); p.act(w, w.hero); b.act(w, foes(w)); step(w); flyFlares(w); each?.(S); n++; if (!foes(w).some(s => dist(s, w.hero) < 60)) far++; if (J.tick()) break; }
   return { f, kind, p: name, seed, ok: J.done && w.hero.alive, dead: !w.hero.alive, stops: J.i, t: +w.t.toFixed(1), taken: Math.round(w.hero.taken), far: +(far / n).toFixed(2), used: w.flares?.length ?? 0, thrown: S.thrown ?? 0, kills: w.ships.filter(s => s.side === 1 && !s.alive && !s.banked).length }; }
 if (process.argv[1]?.endsWith('table.mjs')) { const [N, s0, tag, F = 'bastion,shoal,veil', P = Object.keys(PILOTS).join(), K = 'both'] = process.argv.slice(2), out = `table/${tag}_${s0}_${F}.jsonl`; fs.writeFileSync(out, '');

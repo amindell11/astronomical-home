@@ -178,7 +178,7 @@ Wonder attacks all three. Earlier sketches are in `wonder/faction-sheets.md`.
 
 ## Fly it
 
-Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Ordinary Shoal*, *Ordinary Bastion*, *Ordinary Veil*, *Shoal · Scrap Weld*, *Shoal · Three-Hull Scrap Boss*, *Shoal · Racing for Your Last Hull*, *Bastion pushes*, *Shoal tows*, *Veil repels*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
+Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. **Start with the three *Same job* fights**, then the *mystery* ones, which don't say whether you're facing the new factions or today's. E is the harpoon, F fires a missile at nobody. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Ordinary Shoal*, *Ordinary Bastion*, *Ordinary Veil*, *Shoal · Scrap Weld*, *Shoal · Three-Hull Scrap Boss*, *Shoal · Racing for Your Last Hull*, *Bastion pushes*, *Shoal tows*, *Veil repels*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
 
 ## Where things are
 

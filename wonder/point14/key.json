@@ -5,6 +5,7 @@
    "seed": 612401,
    "faction": "bastion",
    "present": false,
+   "recentred": false,
    "angle": null,
    "d": 535,
    "t": 5
@@ -14,8 +15,9 @@
    "seed": 612402,
    "faction": "veil",
    "present": true,
+   "recentred": true,
    "angle": -136,
-   "d": 30,
+   "d": 179,
    "t": 9.5
   },
   {
@@ -23,6 +25,7 @@
    "seed": 612403,
    "faction": "shoal",
    "present": true,
+   "recentred": false,
    "angle": -169,
    "d": 30,
    "t": 5.1
@@ -32,6 +35,7 @@
    "seed": 612404,
    "faction": "veil",
    "present": true,
+   "recentred": false,
    "angle": 166,
    "d": 30,
    "t": 5.6
@@ -41,6 +45,7 @@
    "seed": 612405,
    "faction": "shoal",
    "present": true,
+   "recentred": false,
    "angle": 64,
    "d": 30,
    "t": 5.3
@@ -50,6 +55,7 @@
    "seed": 612406,
    "faction": "veil",
    "present": true,
+   "recentred": false,
    "angle": -25,
    "d": 30,
    "t": 6.2
@@ -59,6 +65,7 @@
    "seed": 612407,
    "faction": "veil",
    "present": true,
+   "recentred": false,
    "angle": 77,
    "d": 30,
    "t": 5.9
@@ -68,6 +75,7 @@
    "seed": 612408,
    "faction": "shoal",
    "present": true,
+   "recentred": false,
    "angle": -110,
    "d": 30,
    "t": 4.9
@@ -77,6 +85,7 @@
    "seed": 612409,
    "faction": "shoal",
    "present": true,
+   "recentred": false,
    "angle": -157,
    "d": 30,
    "t": 8
@@ -86,6 +95,7 @@
    "seed": 612410,
    "faction": "bastion",
    "present": true,
+   "recentred": false,
    "angle": -146,
    "d": 30,
    "t": 6.5
@@ -95,6 +105,7 @@
    "seed": 612411,
    "faction": "veil",
    "present": true,
+   "recentred": false,
    "angle": -129,
    "d": 30,
    "t": 6.4
@@ -104,6 +115,7 @@
    "seed": 612412,
    "faction": "bastion",
    "present": true,
+   "recentred": false,
    "angle": 74,
    "d": 30,
    "t": 6.2
@@ -113,6 +125,7 @@
    "seed": 612413,
    "faction": "shoal",
    "present": false,
+   "recentred": false,
    "angle": null,
    "d": 546,
    "t": 5
@@ -122,6 +135,7 @@
    "seed": 612414,
    "faction": "bastion",
    "present": true,
+   "recentred": false,
    "angle": -25,
    "d": 30,
    "t": 9.9
@@ -131,6 +145,7 @@
    "seed": 612415,
    "faction": "bastion",
    "present": false,
+   "recentred": false,
    "angle": null,
    "d": 592,
    "t": 5
@@ -140,6 +155,7 @@
    "seed": 612416,
    "faction": "bastion",
    "present": true,
+   "recentred": false,
    "angle": -153,
    "d": 30,
    "t": 4.8
@@ -149,6 +165,7 @@
    "seed": 612417,
    "faction": "bastion",
    "present": true,
+   "recentred": false,
    "angle": -162,
    "d": 30,
    "t": 8.6
@@ -158,6 +175,7 @@
    "seed": 612418,
    "faction": "shoal",
    "present": true,
+   "recentred": false,
    "angle": -150,
    "d": 30,
    "t": 6.2
@@ -167,6 +185,7 @@
    "seed": 612419,
    "faction": "veil",
    "present": false,
+   "recentred": false,
    "angle": null,
    "d": 554,
    "t": 5
@@ -176,6 +195,7 @@
    "seed": 612420,
    "faction": "veil",
    "present": false,
+   "recentred": false,
    "angle": null,
    "d": 536,
    "t": 5
@@ -185,6 +205,7 @@
    "seed": 612421,
    "faction": "bastion",
    "present": true,
+   "recentred": false,
    "angle": -24,
    "d": 30,
    "t": 5.2
@@ -194,6 +215,7 @@
    "seed": 612422,
    "faction": "veil",
    "present": true,
+   "recentred": false,
    "angle": 35,
    "d": 30,
    "t": 5.4
@@ -203,6 +225,7 @@
    "seed": 612423,
    "faction": "shoal",
    "present": false,
+   "recentred": false,
    "angle": null,
    "d": 547,
    "t": 5
@@ -212,6 +235,7 @@
    "seed": 612424,
    "faction": "shoal",
    "present": true,
+   "recentred": false,
    "angle": 73,
    "d": 30,
    "t": 6.4

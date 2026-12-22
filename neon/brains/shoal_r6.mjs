@@ -299,7 +299,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
     for (const c of hulls) {
       if (!c.alive) continue;
       const hauler = towedBy.get(c.id);
-      if (!hauler) { c.winching = false; c.d.maxSpeed = 30; }
+      if (!hauler) { c.winching = false; c.d.maxSpeed = 32; }
       const ox = c.x, oy = c.y;
       c.vx = c.vx * drag + c.pullX * DT; c.vy = c.vy * drag + c.pullY * DT;
       const sp = Math.hypot(c.vx, c.vy);
@@ -520,8 +520,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
           bankAdv = Math.max(0, carriedVal - (slotsOpen ? (carriedVal + 1.0) * pMore : 0));
         } else if (useEmptyLeave && !activeHulls.length && sortedNow > 0 && host > 0.28) {
           const share = sortedNow / Math.max(1, activeTeam.length);
-          const inGun = activeFire > 0.08 ? 1 : 0;
-          bankAdv = Math.max(0, (1.0 + share) * (1 - 1.75 * pMore) * (1 - inGun));
+          bankAdv = Math.max(0, (1.0 + share) * (1 - 1.75 * pMore) * Math.exp(-activeFire * 5));
         }
         if (bankAdv > 0) {
           const dPile = Math.hypot(q.x - pile.x, q.y - pile.y);
@@ -587,9 +586,11 @@ export default function shoal(arg = 'shoal', opts = {}) {
         }
 
         // Wonder's sight-stare weight: noses turn onto approaching stranger by sight while feet stay on the job.
+        // Smoothly yields nose to forward sprint thrust when combat erupts and a ship chooses planFree to haul/bank.
         const dSP = Math.hypot(p.x - s.x, p.y - s.y);
         const stareW = (useStare && heroAlive) ? clamp((62 - dSP) / 17, 0, 1) * clamp(1 - (p.age ?? 0) / 1.5, 0, 1) : 0;
-        const haulingArmedUnderFire = !!(myTow?.b?.armed && lastHostility > 0.28);
+        const calmFactor = clamp(1 - (lastHostility - 0.15) / 0.25, 0, 1);
+        const freeStare = stareW * calmFactor;
 
         if ((w.tick + s.id * 2) % 6 === 0) {
           const rocks = rocksNear(w, s, 40);
@@ -616,9 +617,9 @@ export default function shoal(arg = 'shoal', opts = {}) {
           const sprintTarget = gL > 1e-4 ? { x: s.x + (gx / gL) * 40, y: s.y + (gy / gL) * 40 } : (pile ?? { x: p.x, y: p.y });
           const faceFree = (q, t) => {
             const fw = headingOf(sprintTarget.x - q.x, sprintTarget.y - q.y);
-            if (!useStare || haulingArmedUnderFire || stareW <= 0.05) return fw;
+            if (!useStare || freeStare <= 0.05) return fw;
             const fh = headingOf((p.x + p.vx * t) - q.x, (p.y + p.vy * t) - q.y);
-            return wrap(fw + stareW * wrap(fh - fw));
+            return wrap(fw + freeStare * wrap(fh - fw));
           };
 
           const solHero = m.planHero.solve(w, s, costHero, faceHero);
@@ -664,19 +665,19 @@ export default function shoal(arg = 'shoal', opts = {}) {
         const wx = workPt.x - s.x, wy = workPt.y - s.y, wL = Math.hypot(wx, wy) || 1;
         s.aim.tracked = s.seesFoe ? s.aim.tracked + DT : 0;
 
-        if (!heroAlive || haulingArmedUnderFire) {
+        if (!heroAlive) {
           s.cmd.yaw = aimYaw(s, headingOf(wx, wy));
           s.cmd.fire = false;
         } else {
           const g = s.gun, L = lead(s, p, g.speed), hx = L.x - s.x, hy = L.y - s.y, hL = Math.hypot(hx, hy) || 1;
           const wHost = m.noseFree ? 0 : clamp(lastHostility * 1.35, 0, 1) ** 2;
-          const wAim = Math.max(stareW, wHost);
+          const wAim = m.noseFree ? freeStare : Math.max(stareW, wHost);
           const ax = (1 - wAim) * (wx / wL) + wAim * (hx / hL);
           const ay = (1 - wAim) * (wy / wL) + wAim * (hy / hL);
           s.cmd.yaw = aimYaw(s, Math.hypot(ax, ay) > 1e-4 ? headingOf(ax, ay) : headingOf(hx, hy));
 
           const D = Math.hypot(p.x - s.x, p.y - s.y), headH = headingOf(hx, hy);
-          const canShoot = lastHostility > 0.28 && !myTow?.b?.armed && !(m.noseFree && lastHostility <= 0.28);
+          const canShoot = lastHostility > 0.28 && !m.noseFree && !myTow?.b?.armed;
           let ok = canShoot && s.seesFoe && D < g.range * 0.95 && Math.abs(wrap(headH - s.yaw)) < Math.max(3.5 * RAD, Math.atan(1.6 / Math.max(1, D))) && clearLine(w, s, p);
           if (ok) {
             const n = nose(s);

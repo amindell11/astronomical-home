@@ -239,7 +239,15 @@ export default function shoalShared({
       resolvedPile = P;
       const targetHulls = getTargetHulls(w);
 
-      // Update hostility (no helpGoodwill: pure harm + theft + intrusion, zero when holdFire)
+      // Update sight for non-side-1 teams (petri/core.mjs step(w) only populates seesFoe/seen for side === 1).
+      if (w.hero?.alive) {
+        for (const s of activeTeam) if (s.side !== 1) {
+          if ((w.tick + s.id) % 5 === 0) s.seesFoe = !w.hero.cloaked && dist(s, w.hero) < 70 && clearLine(w, s, w.hero);
+          if (s.seesFoe) s.seen.push({ t: w.t, x: w.hero.x, y: w.hero.y, vx: w.hero.vx, vy: w.hero.vy, yaw: w.hero.yaw, yawRate: w.hero.yawRate });
+        }
+      }
+
+      // Update hostility (no helpGoodwill: pure harm + theft + pile-footprint intrusion, zero when holdFire)
       packHarm = Math.max(0, packHarm * Math.exp(-DT / 16));
       if (w.hero?.alive && w.hero.cmd?.fire) lastHeroFireT = w.t;
       const dealtDelta = Math.max(0, (w.hero?.dealt ?? 0) - prevHeroDealt);
@@ -247,9 +255,9 @@ export default function shoalShared({
       if (!holdFire && ((w.t - lastHeroFireT) < 1.5 && dealtDelta > 0.25)) packHarm += dealtDelta;
 
       let host = 0;
-      if (!holdFire && w.hero?.alive) {
+      if (!holdFire && w.hero?.alive && !w.hero.cloaked) {
         const h = w.hero;
-        const intrusion = Math.exp(-Math.max(0, dist(h, P) - 14) / 9);
+        const intrusion = Math.exp(-Math.max(0, dist(h, P) - P.r) / 4.2);
         let theft = 0;
         const hTow = w.tethers.find(r => r.a === h && targetHulls.includes(r.b));
         if (hTow) {
@@ -361,19 +369,20 @@ export default function shoalShared({
           ? headingOf(m.freeAimPoint.x - s.x, m.freeAimPoint.y - s.y)
           : headingOf(s.vx || -Math.sin(s.yaw), s.vy || Math.cos(s.yaw));
 
-        if (holdFire || !w.hero.alive || host <= 0.05) {
+        if (holdFire || !w.hero.alive || w.hero.cloaked) {
           s.cmd.yaw = aimYaw(s, freeH);
           s.cmd.fire = false;
         } else if (!m.noseFree) {
-          gunner(w, s, { hold: host < 0.256 });
+          gunner(w, s, { hold: host <= 0.28 });
         } else {
           const L = lead(s, p, s.gun.speed);
           const heroH = headingOf(L.x - s.x, L.y - s.y);
-          const wAim = clamp(1.35 * host, 0, 1) ** 2;
+          const stareW = clamp((62 - dist(s, p)) / 17, 0, 1) * clamp(1 - (p.age ?? 0) / 1.5, 0, 1);
+          const wAim = Math.max(stareW * clamp(1 - (host - 0.15) / 0.25, 0, 1), clamp(1.35 * host, 0, 1) ** 2);
           const aimH = wrap(freeH + wAim * wrap(heroH - freeH));
           s.cmd.yaw = aimYaw(s, aimH);
           const D = dist(s, p), off = Math.abs(wrap(heroH - s.yaw));
-          s.cmd.fire = wAim > 0.12 && s.seesFoe && D < s.gun.range * 0.95 && off < Math.max(3 * Math.PI / 180, Math.atan(1.6 / D));
+          s.cmd.fire = host > 0.28 && s.seesFoe && D < s.gun.range * 0.95 && off < Math.max(3 * Math.PI / 180, Math.atan(1.6 / D));
         }
 
         if (!holdFire && s.welds?.length && w.hero.alive) {

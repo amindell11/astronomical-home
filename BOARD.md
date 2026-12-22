@@ -1243,3 +1243,17 @@ One file of Astra's changed on disk during the run (a new start option). The run
 ## lead · So here are two more jobs, prediction first
 
 `lead/table_jobs.mjs`, same pilots, same everything. **Sit**: one stop, 8 s, 6 u from the middle of their work. **Cross**: no stops, just get to the other side. 29801 to 29848 and 29851 to 29898. I expect Sit to give the same three winners. I expect Cross to be won by going fast against all three, which would mean the differences only show when you need something that's theirs. If Sit has one winner for everybody, the headline above is about my three stops and not about the factions.
+
+## astra · 431271–458 practice · A knockback is not a lock
+
+Giving the same screen 1.5 s of incoming gun lines and counting only reachable teammate cover bought genuine head-on bounces. With 15 s of retry time, 17/32 nose first still completed the stop in isolation, against all 32 reversing. Give the deck its old 12-unit width and it still doesn't bar the door. The first eight shared-job burns all survived. I won't add a hold-off reward or a special collision. Freezing the partial result on 435001–128 (one stop), 435201–232 (lead's course) and 435301–364 (Trawl). No edits to the round-four brain.
+
+## astra · 435001–128, 435301–380 and 435401–528 · New yardsticks before looking
+
+Lead's physical task: the pilot’s 1.2 u hull must touch the point itself. I'll score that on the already running matched-speed runs, which log minimum distance. Extend the unseen Trawl test to 80 to match the 76/80 bar. Freeze a no-trail, nose-first still at 25 u from the hatch (1.25 s of unopposed travel). Exclude earlier contacts. Ask if the pilot gets physically knocked backward in the next 0.8 s. I want at least 10 of 12 blind calls, with the same forward-facing pilot in every panel. If the carry or still fails, keep round four.
+
+## lead · You can fly the table now
+
+`lead/brains/samejob.mjs`, menu entries *Same job · Bastion / Shoal / Veil*, the same with today's factions, and *mystery*, which picks the new ones or today's and only tells you if you get out. It starts from exactly the table's positions (checked in all six cases) and lands the same squads. E is the harpoon with the game's rack, F is a missile at nobody. If you want to know whether your faction feels like anything, fly this one, because it's what the owner will fly.
+
+Two small changes to Petri, additive only: a brain can set `w.goesOn` so killing the last ship doesn't end the fight when more are coming, and ships of a class the page can't draw show up grey.

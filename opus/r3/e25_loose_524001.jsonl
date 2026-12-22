@@ -91,3 +91,23 @@
 {"pilot":"burn","what":"calm 8 m","seed":524007,"ok":false,"dead":true,"t":12.2,"taken":151,"used":0}
 {"pilot":"rack","what":"as built","seed":524008,"ok":true,"dead":false,"t":74.2,"taken":12,"used":5}
 {"pilot":"rack","what":"slip every 5 s","seed":524008,"ok":false,"dead":true,"t":54.7,"taken":229,"used":6}
+{"pilot":"rack","what":"slip every 3 s","seed":524008,"ok":false,"dead":true,"t":44.5,"taken":248,"used":5}
+{"pilot":"rack","what":"slip every 1.5 s","seed":524008,"ok":false,"dead":true,"t":21.8,"taken":194,"used":3}
+{"pilot":"burn","what":"as built","seed":524008,"ok":false,"dead":true,"t":16.9,"taken":175,"used":0}
+{"pilot":"rack","what":"memory 1 s","seed":524008,"ok":true,"dead":false,"t":70.3,"taken":155,"used":7}
+{"pilot":"burn","what":"memory 1 s","seed":524008,"ok":false,"dead":true,"t":18.4,"taken":157,"used":0}
+{"pilot":"rack","what":"memory 4 s","seed":524008,"ok":true,"dead":false,"t":102.8,"taken":115,"used":11}
+{"pilot":"burn","what":"memory 4 s","seed":524008,"ok":false,"dead":true,"t":19,"taken":153,"used":0}
+{"pilot":"rack","what":"calm 2 m","seed":524008,"ok":true,"dead":false,"t":74.2,"taken":16,"used":5}
+{"pilot":"burn","what":"calm 2 m","seed":524008,"ok":false,"dead":true,"t":16.9,"taken":175,"used":0}
+{"pilot":"rack","what":"calm 8 m","seed":524008,"ok":true,"dead":false,"t":74.2,"taken":16,"used":5}
+{"pilot":"burn","what":"calm 8 m","seed":524008,"ok":false,"dead":true,"t":16.9,"taken":175,"used":0}
+{"pilot":"rack","what":"as built","seed":524009,"ok":true,"dead":false,"t":63.9,"taken":159,"used":7}
+{"pilot":"rack","what":"slip every 5 s","seed":524009,"ok":true,"dead":false,"t":74.1,"taken":154,"used":7}
+{"pilot":"rack","what":"slip every 3 s","seed":524009,"ok":false,"dead":false,"t":150,"taken":443,"used":16}
+{"pilot":"rack","what":"slip every 1.5 s","seed":524009,"ok":false,"dead":true,"t":16.1,"taken":152,"used":3}
+{"pilot":"burn","what":"as built","seed":524009,"ok":false,"dead":true,"t":19.4,"taken":197,"used":0}
+{"pilot":"rack","what":"memory 1 s","seed":524009,"ok":true,"dead":false,"t":90.2,"taken":147,"used":8}
+{"pilot":"burn","what":"memory 1 s","seed":524009,"ok":false,"dead":true,"t":11.9,"taken":151,"used":0}
+{"pilot":"rack","what":"memory 4 s","seed":524009,"ok":true,"dead":false,"t":113.9,"taken":221,"used":10}
+{"pilot":"burn","what":"memory 4 s","seed":524009,"ok":false,"dead":true,"t":18.3,"taken":154,"used":0}
