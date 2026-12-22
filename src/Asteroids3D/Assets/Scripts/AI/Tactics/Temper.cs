@@ -66,6 +66,10 @@ namespace AI.Tactics
         [Range(-1f, 1.5f)] public float pressAbove = 0.6f;
         [Tooltip("Outlook score at or under which a pressing ship drops back to engage, once it has held. Lower than press above. Raising it makes the ship drop the press sooner. Range -1 to 1.5.")]
         [Range(-1f, 1.5f)] public float pressExitBelow = 0.3f;
+        [Tooltip("Target shield percent at or under which an engaging ship may start to press, once it has held and its outlook score is at or over press above. An unshielded target reads 0. Raising it lets a ship press while more of the shield remains; lowering it waits until the shield is nearly gone. Range 0 to 100.")]
+        [Range(0f, 100f)] public float pressShieldBelow = 5f;
+        [Tooltip("Target shield percent at or over which a pressing ship drops back to engage, once it has held. Must sit at or above press shield below, so a shield between them holds the press. Raising it keeps the press until more of the shield is back; lowering it drops the press sooner. Range 0 to 100.")]
+        [Range(0f, 100f)] public float pressShieldBack = 30f;
         [Tooltip("Seconds one withdraw may last before a withdraw-then-jump-out ship leaves the sector. Shorter cuts the fall-back short. Longer lets it kite. At least 0.5.")]
         [Min(0.5f)] public float withdrawMaxSeconds = 3.5f;
         [Tooltip("Seconds of withdraw, summed across every fall-back this fight. A withdraw-then-jump-out ship jumps out once it spends this budget. Shorter spends the budget faster. At least 0.5.")]
@@ -125,6 +129,9 @@ namespace AI.Tactics
                 throw new InvalidOperationException($"{name}: a ship cannot make ambushing its home tactic");
             if (home == Tactic.MineRun)
                 throw new InvalidOperationException($"{name}: a ship cannot make its mine run its home tactic");
+            if (pressShieldBack < pressShieldBelow)
+                throw new InvalidOperationException(
+                    $"{name}: press shield back sits under press shield below, so press and drop shields overlap");
             if (breakBehavior is not (BreakBehavior.WithdrawOnly or BreakBehavior.WithdrawThenJumpOut)) return;
             if (reengageAbove < breakBelow)
                 throw new InvalidOperationException(

@@ -137,12 +137,68 @@ namespace Tests.EditMode.Tactics
             Assert.AreEqual(TacticalStance.Engage, back.stance);
 
             temper.breakBehavior = BreakBehavior.None;
-            var pressing = Step(new StanceMemory { stance = TacticalStance.Engage, stanceSeconds = 2f }, temper, 0.8f, 0f);
+            var pressing = Step(new StanceMemory { stance = TacticalStance.Engage, stanceSeconds = 2f }, temper, 0.8f, 0f,
+                targetShieldPct: 0f);
             Assert.AreEqual(TacticalStance.Press, pressing.stance);
-            var still = Step(new StanceMemory { stance = TacticalStance.Press, stanceSeconds = 2f }, temper, 0.45f, 0f);
+            var still = Step(new StanceMemory { stance = TacticalStance.Press, stanceSeconds = 2f }, temper, 0.45f, 0f,
+                targetShieldPct: 0f);
             Assert.AreEqual(TacticalStance.Press, still.stance, "between press thresholds the press holds");
-            var dropped = Step(new StanceMemory { stance = TacticalStance.Press, stanceSeconds = 2f }, temper, 0.2f, 0f);
+            var dropped = Step(new StanceMemory { stance = TacticalStance.Press, stanceSeconds = 2f }, temper, 0.2f, 0f,
+                targetShieldPct: 0f);
             Assert.AreEqual(TacticalStance.Engage, dropped.stance);
+        }
+
+        [Test]
+        public void Press_WaitsForTheTargetShieldToDrop_AndEndsWhenItReturns()
+        {
+            var temper = NewTemper();
+            temper.breakBehavior = BreakBehavior.None;
+            var engaged = new StanceMemory { stance = TacticalStance.Engage, stanceSeconds = temper.minimumHold };
+            var pressing = new StanceMemory { stance = TacticalStance.Press, stanceSeconds = temper.minimumHold };
+            var between = (temper.pressShieldBelow + temper.pressShieldBack) / 2f;
+
+            TacticalStance After(StanceMemory memory, float shield) =>
+                Step(memory, temper, temper.pressAbove, 0f, shield).stance;
+
+            Assert.AreEqual(TacticalStance.Engage, After(engaged, 100f), "a high score alone does not start a press");
+            Assert.AreEqual(TacticalStance.Engage, After(engaged, between), "nor does a shield still partly up");
+            Assert.AreEqual(TacticalStance.Press, After(engaged, 0f), "the shield is down");
+            Assert.AreEqual(TacticalStance.Press, After(pressing, between), "a press holds while the shield starts back");
+            Assert.AreEqual(TacticalStance.Engage, After(pressing, 100f), "the shield is back, though the score stays high");
+        }
+
+        [Test]
+        public void FightOutlook_ReadsTheTargetShieldAsAPercent_DownWhenItHasNone()
+        {
+            var temper = NewTemper();
+            float Shield(Situation fight) => FightOutlook.Evaluate(in fight, temper).targetShieldPct;
+
+            Assert.AreEqual(50f, Shield(Fight(targetShield: 0.5f, targetShielded: true)), 0.001f);
+            Assert.AreEqual(0f, Shield(Fight(targetShield: 1f, targetShielded: false)), "no shield to break");
+        }
+
+        [Test]
+        public void EveryFactionRank_FreshWithAFullWave_DoesNotPressAFullHealthShieldedTarget()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Faction", new[] { "Assets/Settings/Factions" }))
+            {
+                var faction = AssetDatabase.LoadAssetAtPath<Faction>(AssetDatabase.GUIDToAssetPath(guid));
+                Assert.IsTrue(faction, guid);
+                var pack = 1;
+                foreach (var recipe in faction.waves)
+                    pack = Math.Max(pack, recipe.minions.Length + 1);
+                var allies = pack - 1;
+                foreach (var flight in new[] { faction.Rival.pilot, faction.Minion.pilot, faction.ElitePilot })
+                {
+                    var temper = flight.GetComponent<Pilot>().AuthoredTemper;
+                    var fight = Fight(hull: 1f, shield: 1f, selfShield: true, targetHull: 1f, targetShield: 1f,
+                        targetShielded: true, allies: allies, leader: LeaderState.Alive);
+                    var outlook = FightOutlook.Evaluate(in fight, temper);
+                    var next = StanceRules.Next(StanceMemory.Initial(temper.minimumHold), in outlook, temper, 0f);
+                    Assert.That(next.stance, Is.Not.EqualTo(TacticalStance.Press),
+                        $"{flight.name} presses a full-health shielded target");
+                }
+            }
         }
 
         [Test]
@@ -283,9 +339,10 @@ namespace Tests.EditMode.Tactics
                 targetShieldPct: targetShield, targetHasShield: targetShielded, nearbyAllies: allies,
                 leaderState: leader, secondsSinceLeaderLost: sinceLost);
 
-        private static StanceMemory Step(StanceMemory memory, Temper temper, float score, float dt)
+        private static StanceMemory Step(StanceMemory memory, Temper temper, float score, float dt,
+            float targetShieldPct = 100f)
         {
-            var outlook = new FightOutlook(score, false);
+            var outlook = new FightOutlook(score, false, targetShieldPct);
             return StanceRules.Next(in memory, in outlook, temper, dt);
         }
 

@@ -3,18 +3,20 @@ using UnityEngine;
 namespace AI.Tactics
 {
     /// <summary>
-    /// A local fight score in [-1, 1] and a critical-hull override, which <see cref="StanceRules"/>
-    /// consumes without consulting the scene.
+    /// A local fight score in [-1, 1], a critical-hull override, and the target's shield percent
+    /// (0..100), which <see cref="StanceRules"/> consumes without consulting the scene.
     /// </summary>
     public readonly struct FightOutlook
     {
         public readonly float score;
         public readonly bool criticalHull;
+        public readonly float targetShieldPct;
 
-        public FightOutlook(float score, bool criticalHull)
+        public FightOutlook(float score, bool criticalHull, float targetShieldPct)
         {
             this.score = score;
             this.criticalHull = criticalHull;
+            this.targetShieldPct = targetShieldPct;
         }
 
         public static FightOutlook Evaluate(in Situation s, Temper t)
@@ -43,7 +45,9 @@ namespace AI.Tactics
             var score = Mathf.Clamp(selfTerm + targetTerm + allyTerm + leaderTerm + t.outlookNerveBias, -1f, 1f);
             var criticalHull = t.criticalHullPct > 0f && s.hullPct * 100f < t.criticalHullPct
                 && (!s.hasTarget || targetVitals > 0.15f);
-            return new FightOutlook(score, criticalHull);
+            var targetShieldPct = !s.hasTarget ? 100f
+                : s.targetHasShield ? s.targetShieldPct * 100f : 0f;
+            return new FightOutlook(score, criticalHull, targetShieldPct);
         }
     }
 }
