@@ -1,0 +1,5 @@
+learn    pass 1 same  out 5 of 5 | gun 0 rock 0 clock 0 | lost 62, 100.7 s, first shot 4.7 s | noses on you 46%, checked before a shot 0.6 s, door watched 5% | expects 0 | missiles 10, filed 0
+learn    pass 2 same  out 4 of 5 | gun 0 rock 0 clock 1 | lost 70, 81.4 s, first shot 14 s | noses on you 54%, checked before a shot 3.3 s, door watched 0% | expects 1.2 | missiles 8, filed 1
+learn    pass 3 same  out 2 of 5 | gun 2 rock 0 clock 1 | lost 258, 127.7 s, first shot 5.9 s | noses on you 69%, checked before a shot 1 s, door watched 5% | expects 2.1 | missiles 13, filed 2
+learn    pass 4 same  out 1 of 5 | gun 4 rock 0 clock 0 | lost 318, 97.6 s, first shot 2.5 s | noses on you 73%, checked before a shot 0.2 s, door watched 15% | expects 2.4 | missiles 10, filed 3
+learn    pass 4 door  out 5 of 5 | gun 0 rock 0 clock 0 | lost 24, 56.6 s, first shot 17.9 s | noses on you 44%, checked before a shot 2.7 s, door watched 0% | expects 0 | missiles 6, filed 3

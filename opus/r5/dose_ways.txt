@@ -1,0 +1,5 @@
+plain, same                out 10 of 10 | gun 0 rock 0 clock 0 | lost 44, 81.2 s, first shot 6.3 s | noses 46%, missiles 8
+plain, bare                out 6 of 10 | gun 0 rock 0 clock 4 | lost 54, 128.1 s, first shot 6.7 s | noses 57%, missiles 0
+plain, door                out 10 of 10 | gun 0 rock 0 clock 0 | lost 58, 65.9 s, first shot 5.6 s | noses 45%, missiles 6
+plain, burn                out 7 of 10 | gun 3 rock 0 clock 0 | lost 118, 19.9 s, first shot 3.2 s | noses 80%, missiles 0
+missiles never fool them   out 7 of 10 | gun 0 rock 0 clock 3 | lost 52, 130 s, first shot 6 s | noses 56%, missiles 14

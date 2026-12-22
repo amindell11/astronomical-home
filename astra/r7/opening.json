@@ -1,0 +1,31 @@
+{
+  "base": 448001,
+  "count": 4,
+  "arms": {
+    "empty": {
+      "empty": true
+    },
+    "burn": {},
+    "coast": {
+      "pilot": "coast",
+      "missiles": "stuck"
+    },
+    "straight": {
+      "pilot": "straight"
+    },
+    "quiet": {
+      "pilot": "park"
+    },
+    "fire": {
+      "pilot": "park",
+      "fire": true
+    },
+    "baseline": {
+      "layout": "base"
+    },
+    "soloV": {
+      "layout": "veil"
+    }
+  },
+  "config": {}
+}

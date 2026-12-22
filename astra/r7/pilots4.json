@@ -1,0 +1,45 @@
+{
+  "base": 448013,
+  "count": 8,
+  "arms": {
+    "burn": {},
+    "straight": {
+      "pilot": "straight"
+    },
+    "quiet": {
+      "pilot": "coast",
+      "missiles": "stuck"
+    },
+    "fighter": {
+      "pilot": "fight"
+    },
+    "stick": {
+      "pilot": "stick",
+      "after": true
+    },
+    "delayed": {
+      "after": true
+    },
+    "dark": {
+      "pilot": "quietEnd",
+      "after": true,
+      "missiles": "stuck"
+    },
+    "pulse": {
+      "pilot": "pulse",
+      "after": true,
+      "dx": 11,
+      "dy": 21,
+      "push": 0.9,
+      "corner": 6
+    },
+    "unlit": {
+      "pilot": "around",
+      "silent": true
+    }
+  },
+  "config": {
+    "distance": 85,
+    "hands": "best10"
+  }
+}

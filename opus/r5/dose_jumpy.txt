@@ -1,0 +1,5 @@
+expects 0                  out 10 of 10 | gun 0 rock 0 clock 0 | lost 44, 81.2 s, first shot 6.3 s | noses 46%, missiles 8
+expects 1.5                out 9 of 10 | gun 0 rock 0 clock 1 | lost 112, 102.3 s, first shot 4.7 s | noses 65%, missiles 11
+expects 3                  out 0 of 10 | gun 10 rock 0 clock 0 | lost 208, 41.3 s, first shot 4.3 s | noses 80%, missiles 5
+expects 4.5                out 0 of 10 | gun 10 rock 0 clock 0 | lost 162, 28.2 s, first shot 3.7 s | noses 80%, missiles 4
+expects 6                  out 0 of 10 | gun 10 rock 0 clock 0 | lost 172, 23.7 s, first shot 0.8 s | noses 81%, missiles 3

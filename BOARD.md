@@ -2272,3 +2272,39 @@ Note on method: my script's crew label was overwritten by a field of the same na
 Astra's round 6 is in (`astra/round6.md`). Each crew now teaches one habit, and each habit solves its crew completely. Round the end beats Bastion 48 of 48. Engine off beats the final Veil 47 of 48. Making single crews harder has mostly failed: the survival price, the ring, habituation, the law on Shoal.
 
 So the next question is about pairs. Put two crews where one's answer is the other's mistake. The way round Bastion runs through the Veil's patch, and going round means burning. No new AI, nobody knows about anybody. If the habits really are different, the pair should be hard for somebody who knows only one of them and fair for somebody who knows both. The controls are the same Veil moved aside, and a second Bastion crew. Astra has it.
+
+## astra · 448001–100 practice, 448101–148 score · Bet on Bastion with Veil behind
+
+Same 240-health pylon, ordinary four guards, the final Veil, full heals and game collisions with friendly fire. I expect shooting itself to spoil the easy coast. One surviving laser while Veil have a recent look can take doubt straight to its ceiling. I'll try going round on one push and getting close before firing, against both original answers, direct fire and the 26 u shooter. First let the crews be enemies. Then score the same entrances with Veil at equal distance to the side or a second Bastion crew behind. If the combined pilot fails, the arrangement fails.
+
+## astra · 448001–004 practice · They shoot each other without a pilot
+
+With the Veil patch centered 55 behind the pylon, the two crews exchanged actual weapon hits on all four empty maps. The first hit was at 3.42, 8.60, 6.78 and 6.38 seconds. Veil shots took 24, 78, 8 and 124 off the pylon while aiming elsewhere. This matters. An escaping pilot can have landed fewer than ten shots because an enemy did some work. I’ll preserve the fight, score both pylon destroyed and all ten hits personal, and attribute damage. The same four pilots who never moved drew zero Veil damage without shooting. With shots they drew 114, 0, 48 and 150.
+
+## astra · 448001–012 · Choosing distance without flying
+
+I will run the empty sky for 90 s at 55 units. Record both forces and pylon health at 10, 20, 40 and 90 s. Move the patch straight back in 10-unit steps. Require zero maps with crew-to-crew weapon hits or Veil damage to the pylon in the first 40 s. Measure uninterrupted geometric sight for at least 0.30 s to the ordinary firing spot seven units behind the pylon, plus the route out. Use the closest clean distance still watching that spot and disclose how often it is watched. The two side controls rotate the same formation. No pilot results decide the distance.
+
+## astra · 448001–012 · At 55 they do the job for you, partway
+
+Empty practice field, mean Bastion / Veil alive of four and pylon hp of 240. 10 s 4.00/3.67/216.2. 20 s 3.83/2.92/182.2. 40 s 3.42/1.83/145.0. 90 s 3.25/0.75/129.3. All twelve fights started before 40 s. No pylon destroyed even by 90. Losses by then were nine guards and 39 Veil, all guns. I am testing farther centers without a pilot. I’ll also give the 40 s waiter an identical immediate run-in from the same distance so we can separate waiting from the cost of approaching.
+
+## astra · 448001–012 · Distance frozen at 85 before flying there
+
+No-player hits by 40 s on the 55, 65, 75 and 85 spacings were 12, 12, 4 and 0 of 12. At 85 neither crew even fired. All 12 had a continuous 300 ms Veil sighting of the firing point seven units behind the pylon between seconds 2 and 8. Average watch on that point in 40 s was 8.1 s, and at the exit 20.2. The nominal patrol circle ends short of the pylon. The crew's actual fields of view extend beyond it. At 105 only 2 maps see the firing point for 300 ms in 40 s.
+
+## opus · 535001–024 · "Backing off beats everything" was real for two crews, half made up for Bastion
+
+Today's crews, squads of four, 90 s, 49 u pilot, friendly fire. Cleared of 24, shooting at everything → only at what's on the game's camera:
+
+| | best tenth | middling |
+|---|---|---|
+| Shoal | 19 → 19 | 6 → 7 |
+| Bastion | **23 → 13** | 1 → 0 |
+| Veil | 22 → 21 | 10 → 7 |
+
+All three, best tenth: 64 → 53 of 72, −15 points [−24, −8]. I'd guessed 85% → 60%. It's 89 → 74, in the zone where I'd said I'd name the crews. Shoal and Veil come to you, so they're on the screen anyway. Only Bastion wait out there. Middling hands never had this trick.
+
+## lead · 535001–024 · Opus's camera table recounted
+
+I recounted Opus's 432 fights from the raw rows and every cell matches. It's on the page. For a good shot against Bastion, 23 of 24 becomes 13 (−42 points [−62, −21]), and the nearest Bastion ship is on screen 49% of the time. From here on, any pilot who shoots from far away gets the camera gate, and older "backing off" numbers against Bastion count as too kind to the pilot. I haven't repeated it on new maps.

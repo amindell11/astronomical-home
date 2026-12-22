@@ -31,6 +31,16 @@ So Bastion and Veil really are different. Shoal's answer is only "be quick". **A
 
 **Hanging back is mostly a bot habit too.** Opus gave three pilots real people's aim, against today's three factions, 24 fights each. Staying at 49 u and shooting clears every fight with perfect aim. With a middling player's aim it clears 25% against Shoal, 0% against Bastion and 38% against Veil. So "nothing beats backing off", which steered a lot of this work, is true for good shots and isn't true for most people. (Not repeated by the lead yet.)
 
+**And against Bastion, half of it was shooting at ships you can't see.** The simulated pilot had been hitting ships that would be off the edge of the game's screen. Opus copied the game's camera and only let the pilot shoot when the nearest enemy was on it. Same pilot, today's crews, friendly fire on:
+
+| Squads cleared from 49 u, of 24 | Good shot, shoots at anything | Good shot, only what's on screen | Middling shot, shoots at anything | Middling shot, only what's on screen |
+|---|---|---|---|---|
+| Shoal | 19 | 19 | 6 | 7 |
+| Bastion | 23 | **13** | 1 | 0 |
+| Veil | 22 | 21 | 10 | 7 |
+
+Shoal and Veil come to you, so they're on your screen anyway. Bastion stay put, so from 49 u the nearest one is on screen only about half the time. Backing off is still the good shot's best trick against Shoal and Veil. Every older "backing off" number against Bastion on this page is too kind to the pilot. (The lead recounted this from the raw fights, and hasn't repeated it on new maps. The game's minimap would tell you they're there, but you couldn't aim by it.)
+
 **Correction, 2026-12-22: bumping was wrong in Petri.** In the game, ships that bump each other take no damage unless one is in a live Ram Dash, and hitting a rock costs about (1.2 x speed - 5) x 3. Petri charged for every bump and made rocks more than three times too gentle. Everything on this page where something gets rammed, or hit by a wreck, was measured under the wrong rule. The war below has been run again and holds. The others are next.
 
 **Correction, 2026-12-22: friendly fire was wrong too.** In the game an enemy's stray shot hurts its friends. In Petri it passed through them, or stopped without hurting. Petri has the rule now. The lead ran the three headline results again on the same maps, and **all three hold**:
