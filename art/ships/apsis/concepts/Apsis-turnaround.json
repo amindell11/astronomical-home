@@ -1,0 +1,32 @@
+{
+  "asset": "Apsis",
+  "stage": "concept",
+  "round": "2026-12-21-r03",
+  "variant": "A",
+  "name": "segmented-split-ring-turnaround",
+  "status": "blockout-candidate",
+  "provider": "OpenAI",
+  "tool": "image_gen.imagegen",
+  "model": null,
+  "output": "Apsis-turnaround.png",
+  "sha256": "a083e5b5ac09c51bcbb2d8652f87ffd3340151fbd85c2eacf52de261c89ed573",
+  "promptFile": "Apsis-turnaround.prompt.txt",
+  "parent": {
+    "path": "blockout/segmented/model-turnaround.png",
+    "sha256": "55381053a418dbb75eed854d1df620e35866abd305a79fc2d65c6234a9a68f5f",
+    "role": "Blender render of the segmented hull, sole edit target and design reference"
+  },
+  "parameters": {
+    "transparent_background": false
+  },
+  "views": [
+    "top",
+    "side",
+    "front",
+    "three-quarter"
+  ],
+  "createdAtUtc": "2026-12-22T01:53:37.2386419Z",
+  "visualReview": [
+    "The side view shows the pitched wing plates. Front and quarter views retain the rendered overlap."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "asset": "Apsis",
+  "stage": "concept",
+  "round": "2026-12-21-r03",
+  "variant": "A",
+  "name": "segmented-split-ring-top",
+  "status": "blockout-candidate",
+  "provider": "OpenAI",
+  "tool": "image_gen.imagegen",
+  "model": null,
+  "output": "Apsis-top.png",
+  "sha256": "4aad5b580a734d56f767fa4ac4fc22d5769b1ad4e87142211658284fa4b90f61",
+  "promptFile": "Apsis-top.prompt.txt",
+  "parent": {
+    "path": "blockout/segmented/lit/Apsis-plan-lit.png",
+    "sha256": "14c5e68293d44ea5ce05ff2deb831c8ce4cd6c0f3a004c5a1987f6344fd4fd01",
+    "role": "Blender render of the segmented hull, sole edit target and design reference"
+  },
+  "parameters": {
+    "transparent_background": false
+  },
+  "views": [
+    "top"
+  ],
+  "createdAtUtc": "2026-12-22T01:54:00.6612366Z",
+  "visualReview": [
+    "The plan preserves the four radial gaps per wing, talons, vents and flared fins."
+  ]
+}
