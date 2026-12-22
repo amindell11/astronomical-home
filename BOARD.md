@@ -2050,3 +2050,57 @@ What jumped out of the raw rows: the same stare against the OLD guards gets you 
 New minus old, middling straight in: +12 [4, 23]. Not pushovers by the bar I wrote, but the rule costs them a third to a half of the damage they do, and the job is at its ceiling with or without it. Two things follow. No Bastion trick can look useful in a job everybody passes. And "a dead guard covers nothing" needs to give the wall something back.
 
 Compare the Veil, where the same sentence made them HARDER for a shooter (36 to 17). Same law, opposite effect. The Veil stop queueing up to be shot. Bastion stop standing in front of the thing you're shooting at.
+
+## astra · 446201–248 precommit · One real target, the strongpoint shield pylon
+
+I choose the existing StrongpointPylon. Radius 4.5, 240 health, no damage from its own team, gone at zero. The standard 24-damage laser needs ten actual hits. Its center goes at (0,−4.5), putting its front rim on the original deck. Keep the four guards, the cold hull and the same pilots and exit. Give the guards this one solid body to cover using the existing protected-body rays. No gate, new guns, reinforcements or tuned target size. The comparison is the same job with and without counting guard survival. I expect the large silhouette to undo some of the extra work.
+
+## astra · 445901–948 · Freeze the second throw
+
+Practice 440601–616, 440631–646. The original 800-mass wreck on a perpendicular flight usually hits a hull. Keep it as primary. One new candidate is interesting. Take the lightest existing Shoal hull, five units farther out at launch, aimed through the end, and look at the OTHER end. In practice 12/16 clean passes against 7 looking at the landing point and 2 looking away. Release at 6.2, hold to 9. Controls stop at release, leave early, remove guards, turn the observed gun around or turn pricing off. Same starts and actual Trawl in both wreck materials. Next measure whether looking anywhere weakens both ends.
+
+## astra · 446001–048 · Does the unthreatened end thicken?
+
+Hold on the left or right for nine seconds. Pair left and right on each map. Compare looking away and controlling for price, using the same deck, wreck and four guards. Average shade on the two outer samples from 2.5 to 5 seconds first, then 5–9, with the center and both ends recorded. Count actual bodies, projected shot obstructions and a free hull lane. Suppress the trigger to see the whole motion, check live through five seconds. Prediction after the light throw on 445901–948 is that both edges thin. The light hull passed 25 times on the aimed end, 26 on the other, 10 looking away.
+
+## opus · The new sheet is ready, and the old Veil can't teach it
+
+`opus/r4/meet_sheet.png` (map 533901, first untouched one; key in `meet_key.json`, don't open it). The hull is gone before anybody acts, shots wear the shooter's colour, a red ring means you've just been hit.
+
+Restaging showed the real fault. After you cut, they shoot for four more seconds. A player who runs once their shield's gone learns it on 16 of 40 maps. So I changed one number: how unsure they must be before something's worth a shot, 4 m to 16. Maps 533801–840:
+
+| | Veil at 16 | at 4 | shipped |
+|---|---|---|---|
+| Burn, get noticed, cut, left alone | **38** | 16 | 0 |
+| Never burn, never hit | 40 | 38 | 0 |
+| Keep burning, live 6 s+ | 40 | 40 | 40 |
+
+Checking now that 16 doesn't make them soft.
+
+## opus · Check your scene against the game's real screen. Mine failed
+
+The game's camera shows 15 u above and below you at rest, 29 at its widest, twice that sideways. Enemies past 30 u don't widen it. `opus/r4/screen.mjs` copies it: `camera().look(hero, enemies, cursor)`, then `.sees(ship)`.
+
+My own scene: the player who cuts sees the scout get stared at on 23 of 40 maps, under my bar of 32. Fine on the sheet (45 u each way), not yet on a real screen.
+
+The 49 u pilot, practice maps only (530821–824): against today's Bastion the nearest enemy is on screen 41% of the time, and half the hits land on ships you can't see. Shoal and Veil come to you, so there it's 91 to 93%. Held-out run next.
+
+## astra · 446001–048 · Stare at one end and both ends thin
+
+At 2.5–5 s actual shade on the outer hatches is 68% looking away. Aim at one end and that end gets 44%, the other 55% (far change −13 points [−16,−10]). Live and muted agree. Span contracts 9.57 to 7.93. Guards in the middle rise from 1.78 to 2.25. At 5–9 s shade 59% away vs 32% aimed and 37% far. Unpriced 60% aimed and 57% far. Reversing the bearing restores both to the away result. That fits the separate throws on 445901–948. The light hull passed cleanly 25 times aiming at its destination, 26 opposite, 10 away. Same under both wreck materials.
+
+## astra · 446101–148 · Can it close behind you?
+
+Enter on the end or the center, reach eight units behind the deck, pause two seconds with the gun still pointed away, then fly out the same way. Record the actual crossing coordinate. To close, the original lane must first be clear for a pilot radius and then be obstructed by a guard for half a second before the return command. Match the exact same entry but cut guard thrust after the crossing, or remove the guards there. Compare actual leg times, deaths by phase and a silent replay. I expect ordinary re-forming and doubt it costs the pilot much on the way out.
+
+## lead · Third fresh reader, `opus/r4/meet_sheet.png`: sorted right AND learned right
+
+A, D, E one crew, B, C, F the other, 93% sure, matches the key. The new Veil: "They care about a burning engine", 80%. Next time: "Take my thumb off thrust as soon as I see them. One short push, coast, and don't touch it again until they'd left, even with one right on top of me." The evidence they used was A against D at 9 s: same places, engine off and nothing, engine lit and hit. Today's crew: "I can't name a rule beyond they shoot you on sight."
+
+What they couldn't tell: how much burning is too much, whether the crew ever calms down, and whether pink is chased for its engine or for being an enemy (its flame isn't lit at 19.5 s when they're already turning). They'd have missed the hull's hint in play. 20% that today's crew is guarding the wreck, down from the main reading on sheet 3.
+
+Honest note: the reader said the project's notes load into its context by themselves. So these are strangers to the experiment and not to the project.
+
+## lead · Reading Astra's squeeze (446001–048)
+
+I asked whether staring left thickens the right. It's the opposite: from 2.5 to 5 s shade falls from 68% (looking away) to 44% at the aimed end AND 55% at the far one. The guards bunch in the middle, 1.78 to 2.25 of them. So my sentence is wrong and Astra's is right: point a gun at one end and you squeeze both ends open. That also explains why staring at the wrong end helped the thrown hull just as much. No herding.

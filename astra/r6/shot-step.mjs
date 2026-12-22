@@ -62,10 +62,13 @@ function enter(b,q){
   return t<=1?t:Infinity;
 }
 function struck(w,b,target){
+  if(target.body&&!target.body.alive)return false;
   const t=enter(b,target);
   if(t===Infinity)return false;
-  for(const q of w.ships)if(q.alive&&q!==b.by&&enter(b,q)<=t)return false;
+  for(const q of w.ships)if(q.alive&&q!==b.by&&q!==target.body&&enter(b,q)<=t)return false;
   for(const q of rocksNear(w,b,Math.hypot(b.vx,b.vy)*DT))if(enter(b,q)<=t)return false;
+  if(b.by!==w.hero)return true;
+  if(target.body)hurt(w,target.body,b.dmg,b.by);
   target.hits.push(w.t+DT);
   return true;
 }
@@ -100,7 +103,7 @@ export function step(w,target) {
   const keep = [];
   for (const b of w.shots) {
     const x2 = b.x + b.vx * DT, y2 = b.y + b.vy * DT; let gone = (b.left -= DT) <= 0;
-    if (!gone && target && b.by === w.hero) gone = struck(w,b,target);
+    if (!gone && target && (b.by === w.hero || target.body)) gone = struck(w,b,target);
     if (!gone) for (const o of w.ships) if (o.alive && o.side !== b.by.side && segHits(b.x, b.y, x2, y2, { x: o.x, y: o.y, r: o.d.radius })) { hurt(w, o, b.dmg, b.by); gone = true; break; }
     if (!gone && w.hullsStopShots) for (const o of w.ships) if (o.alive && o !== b.by && o.side === b.by.side && segHits(b.x, b.y, x2, y2, { x: o.x, y: o.y, r: o.d.radius })) { gone = true; w.events.push({ t: w.t, e: 'block', id: o.id, by: b.by.id }); break; }
     if (!gone) for (const k of rocksNear(w, { x: x2, y: y2 }, 1)) if (segHits(b.x, b.y, x2, y2, k)) { gone = true; break; }

@@ -1,0 +1,120 @@
+{
+  "base": 446201,
+  "count": 48,
+  "arms": {
+    "typical_stare": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "typical"
+    },
+    "typical_old_stare": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "lifetime": false,
+      "hands": "typical"
+    },
+    "typical_around": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "typical"
+    },
+    "typical_old_around": {
+      "pilot": "around",
+      "edge": 15,
+      "lifetime": false,
+      "hands": "typical"
+    },
+    "typical_straight": {
+      "pilot": "straight",
+      "hands": "typical"
+    },
+    "typical_old_straight": {
+      "pilot": "straight",
+      "lifetime": false,
+      "hands": "typical"
+    },
+    "typical_fight": {
+      "pilot": "fight",
+      "hands": "typical"
+    },
+    "typical_old_fight": {
+      "pilot": "fight",
+      "lifetime": false,
+      "hands": "typical"
+    },
+    "typical_noGuard": {
+      "pilot": "around",
+      "edge": 15,
+      "noB": true,
+      "hands": "typical"
+    },
+    "typical_wrong": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "wrong": true,
+      "hands": "typical"
+    },
+    "best10_stare": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "best10"
+    },
+    "best10_old_stare": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "lifetime": false,
+      "hands": "best10"
+    },
+    "best10_around": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "best10"
+    },
+    "best10_old_around": {
+      "pilot": "around",
+      "edge": 15,
+      "lifetime": false,
+      "hands": "best10"
+    },
+    "best10_straight": {
+      "pilot": "straight",
+      "hands": "best10"
+    },
+    "best10_old_straight": {
+      "pilot": "straight",
+      "lifetime": false,
+      "hands": "best10"
+    },
+    "best10_fight": {
+      "pilot": "fight",
+      "hands": "best10"
+    },
+    "best10_old_fight": {
+      "pilot": "fight",
+      "lifetime": false,
+      "hands": "best10"
+    },
+    "best10_noGuard": {
+      "pilot": "around",
+      "edge": 15,
+      "noB": true,
+      "hands": "best10"
+    },
+    "best10_wrong": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "wrong": true,
+      "hands": "best10"
+    }
+  },
+  "config": {
+    "pylon": true,
+    "cap": 90
+  }
+}

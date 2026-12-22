@@ -146,12 +146,42 @@ if (bh?.h1) {
   if (bh.h2) for (const [k, r] of Object.entries(bh.h2)) console.log('  H2', k, JSON.stringify(r));
 }
 
-const bi = load('blockI_live.json');
-if (bi?.results) {
+const biParts = ['blockI_p1.json', 'blockI_p2.json', 'blockI_all.json', 'blockI_live.json'].map(load).filter(Boolean);
+if (biParts.length) {
+  const biRes = Object.assign({}, ...biParts.map(x => x.results ?? {}));
+  const biV4 = Object.assign({}, ...biParts.map(x => x.v4 ?? {}));
   console.log('\n=== BLOCK I: Live-to-Bring-Home vs As-Is & Backward Nose (628501..628548, n=48, game+soft) ===');
-  for (const [arm, pils] of Object.entries(bi.results)) {
-    for (const [pil, r] of Object.entries(pils)) {
-      console.log(`  ${arm.padEnd(10)} ${pil.padEnd(10)} ok=${r.okPct}% (${r.ok}/${r.n}) dead=${r.dead} to=${r.timeout} hull=${r.hull} off=${r.offDeg}deg >60u=${r.farPct}% h/m=${r.hm} k/m=${r.km} hDead=${JSON.stringify(r.heroDeathsBy)}`);
+  for (const arm of ['as_is', 'live', 'wrong']) {
+    if (!biRes[arm]) continue;
+    for (const [pil, r] of Object.entries(biRes[arm])) {
+      console.log(`  ${arm.padEnd(7)} ${pil.padEnd(10)} ok=${r.okPct}% (${r.ok}/${r.n}) dead=${r.dead} to=${r.timeout} hull=${r.hull} off=${r.offDeg}deg >60u=${r.farPct}% h/m=${r.hm} k/m=${r.km} hDead=${JSON.stringify(r.heroDeathsBy)}`);
     }
   }
+  if (biRes.live && biRes.as_is && biRes.wrong) {
+    for (const pil of ['best10+', 'typical+', 'throw', 'burn', 'noseaway']) {
+      if (!biRes.live[pil] || !biRes.as_is[pil] || !biRes.wrong[pil]) continue;
+      console.log(`  CI ${pil.padEnd(9)} live vs as_is:`, newcombe(biRes.live[pil].ok, 48, biRes.as_is[pil].ok, 48), '| live vs wrong:', newcombe(biRes.live[pil].ok, 48, biRes.wrong[pil].ok, 48));
+    }
+    console.log('  CI live throw vs best10+:', newcombe(biRes.live.throw.ok, 48, biRes.live['best10+'].ok, 48));
+    console.log('  CI live throw vs burn   :', newcombe(biRes.live.throw.ok, 48, biRes.live.burn.ok, 48));
+  }
+  if (Object.keys(biV4).length) {
+    console.log('  -- Block I 1v4 & clock5s (628601..628648, n=48) --');
+    for (const [k, v] of Object.entries(biV4)) console.log(`  ${k.padEnd(18)}`, JSON.stringify(v));
+  }
+}
+
+const bj = load('blockJ_boss.json');
+if (bj?.results) {
+  console.log('\n=== BLOCK J: Flyable Boss Parity & Tougher Boss Rip (629001..629048, n=48, game+soft) ===');
+  console.log('  J0 parity:', JSON.stringify(bj.parity));
+  for (const [k, r] of Object.entries(bj.results)) {
+    console.log(`  ${k.padEnd(20)} won=${r.wonPct}% (${r.won}/${r.n}) alive=${r.alivePct}% dmg=${r.dmg} t=${r.t}s hooks=${r.hooksFired} miss=${r.hookMissPct}% rips=${r.rips} rewelds=${r.rewelds} (${r.reweldAnyPct}%) chase=${r.chasedRippedPct}% shdFace=${r.shieldFacePct}% h/m=${r.hm} k/m=${r.km}`);
+  }
+  const R = bj.results;
+  if (R.boss0_b10_rip_human && R.boss0_b10_guns) console.log('  CI boss0 b10 human_rip vs guns:', newcombe(R.boss0_b10_rip_human.won, 48, R.boss0_b10_guns.won, 48));
+  if (R.boss0_b10_rip_human && R.boss0_b10_spin) console.log('  CI boss0 b10 human_rip vs spin:', newcombe(R.boss0_b10_rip_human.won, 48, R.boss0_b10_spin.won, 48));
+  if (R.boss0_typ_rip_human && R.boss0_typ_guns) console.log('  CI boss0 typ human_rip vs guns:', newcombe(R.boss0_typ_rip_human.won, 48, R.boss0_typ_guns.won, 48));
+  if (R.boss2_b10_rip_human && R.boss2_b10_guns) console.log('  CI boss2 b10 human_rip vs guns:', newcombe(R.boss2_b10_rip_human.won, 48, R.boss2_b10_guns.won, 48));
+  if (R.boss2_typ_rip_human && R.boss2_typ_guns) console.log('  CI boss2 typ human_rip vs guns:', newcombe(R.boss2_typ_rip_human.won, 48, R.boss2_typ_guns.won, 48));
 }

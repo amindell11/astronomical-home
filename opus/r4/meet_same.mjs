@@ -1,0 +1,2 @@
+// After moving the scene into its own file: do the scored rows still come out the same?
+import { readFileSync } from 'node:fs'; import { play } from './meet.mjs'; const R = readFileSync('meet_held_533801.jsonl', 'utf8').trim().split('\n').map(JSON.parse); for (const r of R.filter(r => r.seed < 533803 && r.last === 'false')) console.log(r.seed, r.who, r.calm, r.kind, JSON.stringify(play(r.seed, r.kind, { who: r.who, calm: r.calm ?? 4 })) === JSON.stringify(r) ? 'same' : 'DIFFERENT');

@@ -1,5 +1,5 @@
 import {pathToFileURL} from 'node:url';
-import {DT,dist,headingOf,integrate,makeShip} from '../../petri/core.mjs';
+import {SHIPS,DT,dist,headingOf,integrate,makeShip} from '../../petri/core.mjs';
 import {press,apply} from '../r4/trawl.mjs';
 import {scene} from './point.mjs';
 import {capture} from '../r5/sector.mjs';
@@ -19,8 +19,11 @@ function setup(seed,c){
   const {A,act,sky}=scene(seed,view),{w,B}=A;
   physics(w,c.kind);
   if(c.noB)for(const s of B)s.alive=false;
-  const b=inert(w,x,c.start,0,c.radius,c.mass);
-  const sender=inert(w,x+side*12,c.start,headingOf(-side,0),1.2,800);
+  const startX=x+side*(c.outside??0);
+  const kind=SHIPS[c.hull??'BulwarkRival'];
+  const b=inert(w,startX,c.start,0,kind.radius,kind.mass);
+  b.d={...kind,hull:1e6,shield:0,regenRate:0};
+  const sender=inert(w,startX+side*12,c.start,headingOf(-side,0),1.2,800);
   const target={x,y:0};
   return {A,act,sky,target,b,sender,side};
 }
@@ -31,11 +34,11 @@ function trawl(w,sender,b,target,k,c){
     if(k===Math.round((c.release-.7)/DT))press(w,b);
     if(k===Math.round(c.release/DT))press(w,target);
     if(w.trawl.flight||w.trawl.cable)apply(w,c);
-    if(w.trawl.id===b.id&&w.trawl.reason==='throw')b.loose=true;
+    if(w.trawl.id===b.id&&w.trawl.reason==='throw')b.loose=!c.fixedHull;
   }finally{w.hero=hero;}
 }
 export function relay(seed,options={},stride=0){
-  const c={range:24,release:3.2,until:7,start:28,mass:800,radius:1.6,kind:'game',lifetime:'flight',...options};
+  const c={range:24,release:3.2,until:7,start:28,kind:'game',lifetime:'flight',...options};
   const {A,act,sky,target,b,sender,side}=setup(seed,c),{w,B}=A,h=w.hero;
   const z={seed,side,pass:0,clean:0,living:0,onLine:0,free:0,freeAt:null,firstTouch:null,touchBy:null,
     timed:0,threw:0,hurt:0,dead:0,release:null,initial:null,atDeck:null,offset:null,past:null,

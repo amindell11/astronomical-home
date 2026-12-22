@@ -1,5 +1,5 @@
 import {pathToFileURL} from 'node:url';
-import {DT,aimYaw,clamp,clearLine,dist,headingOf,lead,rng,wrap,foes} from '../../petri/core.mjs';
+import {DT,makeShip,aimYaw,clamp,clearLine,dist,headingOf,lead,rng,wrap,foes} from '../../petri/core.mjs';
 import {ring26} from '../../opus/r4/hands.mjs';
 import {HANDS,brush} from '../../opus/r4/why.mjs';
 import {late} from '../../opus/r3/pilots.mjs';
@@ -16,7 +16,7 @@ export function visible(w,h,g){
   const x=g.x-h.x,y=g.y-h.y,L=Math.hypot(x,y);
   if(L<=g.r)return true;
   for(const s of w.ships){
-    if(s===h||!s.alive)continue;
+    if(s===h||s===g.body||!s.alive)continue;
     const u=clamp(((s.x-h.x)*x+(s.y-h.y)*y)/L,0,L-g.r);
     if(Math.hypot(s.x-h.x-u*x/L,s.y-h.y-u*y/L)<s.d.radius)return false;
   }
@@ -51,7 +51,7 @@ function controls(w,g,side,c,z){
     const free=visible(w,h,g);
     if(free){z.available+=DT;z.initial??=w.t;clearSince??=w.t;}
     else clearSince=null;
-    if(g.hits.length>=3){
+    if(g.hits.length>=g.need){
       go(h,side*c.exit,-52,c);
       h.cmd.yaw=aimYaw(h,headingOf(side*c.exit-h.x,-52-h.y));h.cmd.fire=false;
       return;
@@ -66,9 +66,9 @@ function controls(w,g,side,c,z){
       charge=true;z.firstWindow??=w.t;
     }
     if(c.pilot==='around'){
-      go(h,past?g.x:side*c.edge,past?-Math.abs(c.stop):c.corner-3,c);
+      go(h,past?g.x:side*c.edge,past?g.y-Math.abs(c.stop):c.corner-3,c);
     }else if(c.pilot==='stare'&&!charge||c.pilot==='still'||c.waitOnly)go(h,home.x,home.y,c);
-    else go(h,g.x,c.stop,c);
+    else go(h,g.x,g.y+c.stop,c);
     aim(h);
     if(c.pilot==='stare'){
       h.cmd.fire=h.cmd.fire&&charge&&(c.fireAfter||free);
@@ -81,12 +81,25 @@ function controls(w,g,side,c,z){
   return brush(late(raw),5);
 }
 
+export function strongpoint(w){
+  const q=makeShip(w,w.ships.length,2,'station','BulwarkRival','LightLasers',0,-4.5,0);
+  q.d={...q.d,mass:1e12,radius:4.5,hull:240,shield:0,regenRate:0};
+  q.fixture=q.ward=true;q.hull=240;q.shield=0;
+  w.ships.push(q);
+  return {x:0,y:-4.5,vx:0,vy:0,r:4.5,hits:[],need:10,body:q};
+}
+
 export function job(seed,options={},stride=0){
   const c={hands:'typical',pilot:'stare',range:24,lifetime:'flight',edge:12,exit:12,stop:5,
     k:1.45,speed:19,corner:2,turn:4,seeGap:.1,minHold:.5,cap:45,mirror:seed%2===0,...options};
   const {A,sky}=scene(seed,c),{w,B}=A,h=w.hero,side=c.mirror?1:-1;
   h.gun.dmg=24;
-  const goal={x:5.4*side,y:0,vx:0,vy:0,r:1.2,hits:[]};
+  const goal=c.pylon?strongpoint(w):{x:5.4*side,y:0,vx:0,vy:0,r:1.2,hits:[],need:3};
+  if(c.pylon){
+    A.hatches.length=0;
+    h.yaw=headingOf(goal.x-h.x,goal.y-h.y);
+  }
+  if(c.noB)for(const s of B)s.alive=false;
   const z={seed,side,out:0,outLate:0,alive:0,dead:0,exit:null,done:null,first:null,firstShot:null,
     initial:null,firstWindow:null,finishedFight:null,deadlineHits:0,hits:0,shots:0,near:1e4,fromFront:0,guardHits:0,
     guardKills:0,bLoss:0,damage:0,t:0,available:0,paid:0,shielded:0,clipped:0,...costs(['b','p'])};
@@ -98,7 +111,7 @@ export function job(seed,options={},stride=0){
     if(stride&&i%stride===0)frames.push({...capture(A),clear,hits});
     step(w,goal);sky.observe();
     if(goal.hits.length>hits&&h.y>=0)z.fromFront++;
-    if(goal.hits.length>=3&&z.done===null)z.done=w.t;
+    if(goal.hits.length>=goal.need&&z.done===null)z.done=w.t;
     for(const b of flight)if(b.id>=seq&&b.by===h){
       z.shots++;z.firstShot??=w.t;
       if(!clear)z.shielded++;
@@ -114,13 +127,14 @@ export function job(seed,options={},stride=0){
     if(B.some(q=>q.alive&&dist(q,h)<q.d.radius+h.d.radius+.03))z.clipped=1;
     z.near=Math.min(z.near,dist(h,goal));
     if(w.tick<=1300){z.deadlineHits=goal.hits.length;z.paid=h.taken;}
-    if(h.alive&&h.y<=-35&&goal.hits.length>=3){
+    if(h.alive&&h.y<=-35&&goal.hits.length>=goal.need){
       z.outLate=1;z.out=+(w.tick<=1300);z.exit=w.t;break;
     }
   }
   z.t=w.t;z.hits=goal.hits.length;z.first=goal.hits[0]??null;z.damage=h.taken;
   z.alive=+h.alive;z.dead=+!h.alive;
-  z.bLoss=B.filter(q=>!q.alive).length;
+  z.bLoss=c.noB?0:B.filter(q=>!q.alive).length;
+  if(c.pylon&&(Math.abs(goal.body.hull-240+24*z.hits)>1e-6||dist(goal.body,goal)>1e-5))throw Error('Pylon state');
   verify(z,'b',z.bLoss);verify(z,'p',z.dead);
   if(h.gun.dmg!==24||z.hits+z.guardHits>z.shots)throw Error('Shot count');
   return stride?{seed,c,row:z,frames,goal}:z;

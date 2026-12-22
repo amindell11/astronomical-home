@@ -3,7 +3,7 @@ import {createWorld,step,foes,makeShip,headingOf,tether,rng} from '../../petri/c
 import {ring26} from '../../opus/r4/hands.mjs';
 import {HANDS} from '../../opus/r4/why.mjs';
 import {step as withGoal} from './shot-step.mjs';
-import {aimHatch} from './job.mjs';
+import {aimHatch,strongpoint} from './job.mjs';
 
 function snapshot(w){
   const {t,tick,shotId,events}=w;
@@ -51,3 +51,18 @@ for(const hands of Object.values(HANDS)){
   }
 }
 console.log('1,500 exact core ticks, four blocker orders, 640 matching aim and trigger decisions.');
+
+for(const friendly of [false,true]){
+  const w=createWorld({seed:440506,team:[],density:0,bump:'game',heals:'all'});
+  const h=w.hero;h.hull=50;h.x=friendly?50:0;h.y=12;
+  const shooter=friendly?makeShip(w,1,1,'minion','Vanguard','Lasers',0,12,Math.PI):h;
+  if(friendly)w.ships.push(shooter);
+  const target=strongpoint(w);
+  shooter.yaw=Math.PI;shooter.cmd.fire=true;
+  for(let i=0;i<230;i++)withGoal(w,target);
+  assert.equal(target.hits.length,friendly?0:10);
+  assert.equal(target.body.hull,friendly?240:0);
+  assert.equal(target.body.alive,friendly);
+  assert.equal(h.hull,50);
+}
+console.log('Shield pylon takes ten shots, ignores friendly fire and grants no heal.');

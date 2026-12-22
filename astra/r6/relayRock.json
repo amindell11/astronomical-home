@@ -1,0 +1,63 @@
+{
+  "base": 445901,
+  "count": 48,
+  "arms": {
+    "look": {},
+    "other": {
+      "other": true
+    },
+    "away": {
+      "away": true
+    },
+    "stop": {
+      "other": true,
+      "quit": true
+    },
+    "early": {
+      "other": true,
+      "until": 3
+    },
+    "old": {
+      "lifetime": false
+    },
+    "oldOther": {
+      "lifetime": false,
+      "other": true
+    },
+    "wrong": {
+      "wrong": true
+    },
+    "wrongOther": {
+      "wrong": true,
+      "other": true
+    },
+    "fixed": {
+      "fixedHull": true,
+      "other": true
+    },
+    "unopposed": {
+      "noB": true
+    },
+    "heavy": {
+      "hull": "BulwarkRival",
+      "outside": 0
+    },
+    "heavyAway": {
+      "hull": "BulwarkRival",
+      "outside": 0,
+      "away": true
+    },
+    "heavyOther": {
+      "hull": "BulwarkRival",
+      "outside": 0,
+      "other": true
+    }
+  },
+  "config": {
+    "release": 6.2,
+    "until": 9,
+    "hull": "ValisMinion",
+    "outside": 5,
+    "kind": "rock"
+  }
+}

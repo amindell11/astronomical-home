@@ -1,0 +1,39 @@
+{
+  "base": 446001,
+  "count": 48,
+  "arms": {
+    "left": {},
+    "right": {
+      "mirror": true
+    },
+    "away": {
+      "away": true
+    },
+    "oldLeft": {
+      "lifetime": false
+    },
+    "oldRight": {
+      "lifetime": false,
+      "mirror": true
+    },
+    "oldAway": {
+      "lifetime": false,
+      "away": true
+    },
+    "wrongLeft": {
+      "wrong": true
+    },
+    "wrongRight": {
+      "wrong": true,
+      "mirror": true
+    },
+    "liveLeft": {
+      "live": true
+    },
+    "liveRight": {
+      "live": true,
+      "mirror": true
+    }
+  },
+  "config": {}
+}

@@ -293,16 +293,27 @@ def render_boss_tug():
     frames = D.get('frames', [])
     if len(frames) < 4:
         return
-    # Pick 4 frames spanning approach, first rip, boss chasing/re-welding, and climax
-    idxs = [int(len(frames) * f) for f in (0.12, 0.36, 0.66, 0.94)]
-    idxs = [min(len(frames) - 1, max(0, i)) for i in idxs]
+    # Pick 4 distinct tug-of-war moments:
+    # 1) player hooks 3-plate boss, 2) torn plate flies off & boss turns,
+    # 3) active tug (both ropes live, or boss roping a torn hull back), 4) boss re-welds a plate back on!
+    def nwelds(f): return len(f['boss'][3]) if f.get('boss') else 0
+    i_hook = next((i for i, f in enumerate(frames) if any(r[4] == 1 for r in f.get('ropes', []))), int(len(frames) * 0.12))
+    i_rip0 = next((i for i, f in enumerate(frames) if i > i_hook and any(h[3] == 1 for h in f.get('hulls', []))), int(len(frames) * 0.30))
+    i_rip = min(len(frames) - 1, i_rip0 + 6)
+    i_tug = next((i for i, f in enumerate(frames) if i > i_rip + 15 and any(r[4] == 1 for r in f.get('ropes', [])) and any(r[4] == 0 for r in f.get('ropes', []))),
+                 next((i for i, f in enumerate(frames) if i > i_rip + 20 and any(r[4] == 0 for r in f.get('ropes', []))), int(len(frames) * 0.65)))
+    i_reweld = next((i for i in range(i_rip + 10, len(frames)) if nwelds(frames[i]) > nwelds(frames[i - 1])),
+                    min(len(frames) - 1, max(i_tug + 15, int(len(frames) * 0.90))))
+    idxs = sorted({min(len(frames) - 1, max(0, i)) for i in (i_hook, i_rip, i_tug, i_reweld)})
+    while len(idxs) < 4:
+        idxs.append(min(len(frames) - 1, idxs[-1] + 20))
     fig, axes = plt.subplots(1, 4, figsize=(8.0, 2.0), dpi=100, facecolor=BG)
     for a, idx in zip(axes, idxs):
         fr = frames[idx]
         hx, hy, hyaw = fr['hero']
         cx, cy = (fr['boss'][0] * 0.5 + hx * 0.5, fr['boss'][1] * 0.5 + hy * 0.5) if fr['boss'] else (hx, hy)
         a.set_facecolor(BG)
-        a.set_xlim(cx - 32, cx + 32); a.set_ylim(cy - 32, cy + 32)
+        a.set_xlim(cx - 26, cx + 26); a.set_ylim(cy - 26, cy + 26)
         a.set_aspect('equal'); a.set_xticks([]); a.set_yticks([])
         for sp in a.spines.values():
             sp.set_color('#2a3140')
@@ -313,20 +324,20 @@ def render_boss_tug():
         if bpts:
             a.plot([b[0] for b in bpts], [b[1] for b in bpts], color='#c9a3ff', lw=1.3, alpha=0.7)
         for rx1, ry1, rx2, ry2, is_trawl in fr.get('ropes', []):
-            a.plot([rx1, rx2], [ry1, ry2], color='#7fd4ff' if is_trawl else '#ffd27f', lw=1.4, zorder=4)
+            a.plot([rx1, rx2], [ry1, ry2], color='#7fd4ff' if is_trawl else '#ffd27f', lw=2.0, zorder=5)
         if fr['boss']:
             bx, by, byaw, wlds = fr['boss']
             for wx, wy in wlds:
                 a.plot([bx, wx], [by, wy], color='#ffb454', lw=1.6, zorder=4)
-                a.add_patch(Polygon(ship_poly(wx, wy, byaw, 1.4), facecolor='#7c6a9c', edgecolor='#ffb454', lw=0.8, zorder=5))
-            a.add_patch(Polygon(ship_poly(bx, by, byaw, 2.0), facecolor='#c9a3ff', edgecolor='#ffffff', lw=0.8, zorder=6))
+                a.add_patch(Polygon(ship_poly(wx, wy, byaw, 1.5), facecolor='#7c6a9c', edgecolor='#ffb454', lw=0.9, zorder=5))
+            a.add_patch(Polygon(ship_poly(bx, by, byaw, 2.1), facecolor='#c9a3ff', edgecolor='#ffffff', lw=0.9, zorder=6))
         for lx, ly, armed, ripped in fr.get('hulls', []):
-            a.add_patch(Circle((lx, ly), 1.35, facecolor='#ffb454' if ripped else '#8e78b8', edgecolor='#ffffff' if ripped else '#2a3140', lw=0.9, zorder=4))
+            a.add_patch(Circle((lx, ly), 1.5, facecolor='#ffb454' if ripped else '#8e78b8', edgecolor='#ffffff' if ripped else '#2a3140', lw=0.9, zorder=4))
     fig.subplots_adjust(left=0.005, right=0.995, top=0.99, bottom=0.01, wspace=0.03)
     out = os.path.join(BASE, 'r6_boss_tug.png')
     fig.savefig(out, dpi=100, facecolor=BG)
     plt.close(fig)
-    print('rendered', out)
+    print('rendered', out, 'idxs=', idxs, 't=', [frames[i]['t'] for i in idxs])
 
 
 if __name__ == '__main__':

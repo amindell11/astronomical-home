@@ -1,0 +1,136 @@
+{
+  "base": 440631,
+  "count": 16,
+  "arms": {
+    "BulwarkRival0_look": {
+      "hull": "BulwarkRival",
+      "outside": 0
+    },
+    "BulwarkRival0_away": {
+      "hull": "BulwarkRival",
+      "outside": 0,
+      "away": true
+    },
+    "BulwarkRival0_other": {
+      "hull": "BulwarkRival",
+      "outside": 0,
+      "other": true
+    },
+    "BulwarkRival5_look": {
+      "hull": "BulwarkRival",
+      "outside": 5
+    },
+    "BulwarkRival5_away": {
+      "hull": "BulwarkRival",
+      "outside": 5,
+      "away": true
+    },
+    "BulwarkRival5_other": {
+      "hull": "BulwarkRival",
+      "outside": 5,
+      "other": true
+    },
+    "BulwarkRival10_look": {
+      "hull": "BulwarkRival",
+      "outside": 10
+    },
+    "BulwarkRival10_away": {
+      "hull": "BulwarkRival",
+      "outside": 10,
+      "away": true
+    },
+    "BulwarkRival10_other": {
+      "hull": "BulwarkRival",
+      "outside": 10,
+      "other": true
+    },
+    "ValisMinion0_look": {
+      "hull": "ValisMinion",
+      "outside": 0
+    },
+    "ValisMinion0_away": {
+      "hull": "ValisMinion",
+      "outside": 0,
+      "away": true
+    },
+    "ValisMinion0_other": {
+      "hull": "ValisMinion",
+      "outside": 0,
+      "other": true
+    },
+    "ValisMinion5_look": {
+      "hull": "ValisMinion",
+      "outside": 5
+    },
+    "ValisMinion5_away": {
+      "hull": "ValisMinion",
+      "outside": 5,
+      "away": true
+    },
+    "ValisMinion5_other": {
+      "hull": "ValisMinion",
+      "outside": 5,
+      "other": true
+    },
+    "ValisMinion10_look": {
+      "hull": "ValisMinion",
+      "outside": 10
+    },
+    "ValisMinion10_away": {
+      "hull": "ValisMinion",
+      "outside": 10,
+      "away": true
+    },
+    "ValisMinion10_other": {
+      "hull": "ValisMinion",
+      "outside": 10,
+      "other": true
+    },
+    "Vanguard0_look": {
+      "hull": "Vanguard",
+      "outside": 0
+    },
+    "Vanguard0_away": {
+      "hull": "Vanguard",
+      "outside": 0,
+      "away": true
+    },
+    "Vanguard0_other": {
+      "hull": "Vanguard",
+      "outside": 0,
+      "other": true
+    },
+    "Vanguard5_look": {
+      "hull": "Vanguard",
+      "outside": 5
+    },
+    "Vanguard5_away": {
+      "hull": "Vanguard",
+      "outside": 5,
+      "away": true
+    },
+    "Vanguard5_other": {
+      "hull": "Vanguard",
+      "outside": 5,
+      "other": true
+    },
+    "Vanguard10_look": {
+      "hull": "Vanguard",
+      "outside": 10
+    },
+    "Vanguard10_away": {
+      "hull": "Vanguard",
+      "outside": 10,
+      "away": true
+    },
+    "Vanguard10_other": {
+      "hull": "Vanguard",
+      "outside": 10,
+      "other": true
+    }
+  },
+  "config": {
+    "release": 6.2,
+    "until": 9
+  }
+}
