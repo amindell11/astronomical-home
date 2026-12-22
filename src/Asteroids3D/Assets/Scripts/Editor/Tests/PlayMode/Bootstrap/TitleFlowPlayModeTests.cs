@@ -142,12 +142,17 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsFalse(raycaster.isActiveAndEnabled, "holding Play does not skip the power-up");
             input.Release(play);
 
-            input.Press(confirm);
-            yield return null;
-            Assert.IsTrue(raycaster.isActiveAndEnabled, "confirm skips immediately");
-            input.Release(confirm);
-            yield return null;
-
+            if (skip == SkipInput.Click)
+            {
+                var button = console.LaunchButton.GetComponent<Renderer>().bounds.center;
+                var viewport = console.HardwareCamera.WorldToViewportPoint(button);
+                var rect = console.CompositeImage.rectTransform;
+                var point = Rect.NormalizedToPoint(rect.rect, viewport);
+                input.Set(mouse.position, RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(point)));
+                yield return null;
+            }
+            yield return input.Tap(confirm);
+            Assert.IsTrue(raycaster.isActiveAndEnabled, "the console is live after the skip tap");
             Assert.IsFalse(console.InputLocked, "the skip press and release do not launch");
             Assert.IsNull(hostGo.GetComponentInChildren<PauseScreen>(), "Start skips without pausing");
             Assert.IsNull(host.ActiveSector);
