@@ -59,6 +59,16 @@ namespace AI.Navigation.MPC
             coverBonus = 0f,
         };
 
+        public static SquadMod Rush => new()
+        {
+            active = 1,
+            ringScale = 0.55f,
+            formationScale = 0.5f,
+            exposeScale = 0f,
+            coverScale = 0f,
+            coverBonus = 0f,
+        };
+
         public static SquadMod LastStand => new()
         {
             active = 1,

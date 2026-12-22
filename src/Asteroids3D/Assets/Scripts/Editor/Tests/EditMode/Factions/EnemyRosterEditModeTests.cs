@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using AI.Pilots;
 using Combat.Weapons;
 using Combat.Weapons.Arsenal;
 using Combat.Weapons.Mods;
@@ -105,6 +106,21 @@ namespace Tests.EditMode.Factions
                 AssertPaintsWholeHull(faction.Rival.ship, faction.Rival.hull, $"{faction.name} rival");
                 AssertPaintsWholeHull(faction.Minion.ship, faction.Minion.hull, $"{faction.name} minion");
                 AssertPaintsWholeHull(faction.EliteShip, faction.elite.hull, $"{faction.name} elite");
+            }
+        }
+
+        [Test]
+        public void EveryRunFaction_OnlyRivalsAndElitesRushLockouts()
+        {
+            foreach (var sector in RunSectors())
+            {
+                var faction = sector.Faction;
+                Assert.IsTrue(faction.Rival.pilot.GetComponent<Pilot>().AuthoredTemper.rushesLockout,
+                    $"{faction.name} rival rushes");
+                Assert.IsTrue(faction.ElitePilot.GetComponent<Pilot>().AuthoredTemper.rushesLockout,
+                    $"{faction.name} elite rushes");
+                Assert.IsFalse(faction.Minion.pilot.GetComponent<Pilot>().AuthoredTemper.rushesLockout,
+                    $"{faction.name} minion holds its usual ring");
             }
         }
 

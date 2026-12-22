@@ -19,7 +19,8 @@ namespace AI
             GizmoView.Register(typeof(AIFlight), "situation", "Situation",
                 "that ship's firing lane to the target (red, with a count, when allies are in it); exposed (red) or " +
                 "clear (green) ring; dotted line to the target's open side; the temper and tactic or stance " +
-                "(orange while wounded or breaking). Squad pilots also show the outlook score and seconds spent withdrawing.", "Combat");
+                "(orange while wounded or breaking). Squad pilots also show lockout rushes, the outlook score, " +
+                "and seconds spent withdrawing.", "Combat");
 
         private const float MarkRadius = 2.5f;
         private const float OpenSideRadius = 1.2f;
@@ -75,6 +76,7 @@ namespace AI
                         temper ? archetype.RespondingSeconds : null,
                         temper ? archetype.RetreatsTaken : 0);
                 if (outlookPilot && archetype.CuttingCircle) text += "\ncutting";
+                if (outlookPilot && archetype.LockoutRushCommitted) text += "\nlockout rush";
                 Text(me + Vector2.up * (MarkRadius + 1f), text, breaking || wounded ? WoundedLabel : TacticLabel, LabelFontSize);
             }
             if (situation.openSide == Vector2.zero) return;

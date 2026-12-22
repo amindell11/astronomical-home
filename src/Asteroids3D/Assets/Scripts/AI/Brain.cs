@@ -4,8 +4,8 @@ using AI.Jobs.Search;
 using AI.Tactics;
 using UnityEngine;
 using AI.Strategy;
-using Ships.Registry;
 using Ships.Command;
+using Ships.Registry;
 
 namespace AI
 {

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AI.Tactics
 {
     /// <summary>An authored pilot's policy. Squad-ring pilots use its outlook weights and stance
-    /// thresholds; other pilots use its tactic and wounded-response settings.</summary>
+    /// thresholds alongside its lockout rush settings. Other pilots use its tactic and wounded-response settings.</summary>
     [CreateAssetMenu(fileName = "Temper", menuName = "AI/Temper")]
     public class Temper : ScriptableObject
     {
@@ -92,6 +92,14 @@ namespace AI.Tactics
         [Min(0f)] public float cutRecover = 1.5f;
         [Tooltip("Seconds from the start of a cut before this pilot or a squadmate in sight can start another. From 0 seconds upward. Raise it to space out cuts.")]
         [Min(0f)] public float cutCooldown = 9f;
+
+        [Header("Lockout Rush")]
+        [Tooltip("On lets the pilot warn and close in when its target's primary overheats. Off keeps the normal engagement ring.")]
+        public bool rushesLockout;
+        [Tooltip("Seconds the engine flare warns before the pilot closes on an overheated target, rounded up to the next 0.2 second decision. At least 0.3. Higher values give the target longer to break away.")]
+        [Min(0.3f)] public float rushReaction = 0.5f;
+        [Tooltip("Maximum seconds the pilot flies the tighter ring while its target's primary is overheated. At least 0.2 seconds. Higher values sustain the rush longer if the target stays overheated.")]
+        [Min(0.2f)] public float rushMaxSeconds = 3f;
 
         [Header("Ambush")]
         [Tooltip("Each time its keystone is ready it fires it, flies hidden with guns cold to a point ahead of the target's nose, and fires once it shows. With an ion mine mounted and ready, it spends that hiding on a mine run instead. Off, a mine carrier flies the same pass in the open, then away from its mine.")]
