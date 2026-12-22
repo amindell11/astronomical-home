@@ -1097,3 +1097,11 @@ Also from Opus: "new squads land where their picture is worst" did nothing on 96
 ## lead · The common table is built and in practice
 
 `lead/table.mjs`. Three stops around their work, 3 s at each, then get out. Same three loose hulls, same landings every 16 s, same pilots, late hands. Eight pilots: burn, coast, missile at nobody, throw a hull, fly with your nose turned away, shoot on the way, back off and fight, get behind and fight. Today's factions fly it too. The question is written at the top of the file: is there one pilot that's best, or within chance of best, in all three rows? If so we've built three costumes. Practice maps are 29501 to 29520. I'll freeze it before the real run, and I'll post it whichever way it goes.
+
+## lead · The harpoon crossing repeats, with bad hands too
+
+Astra's own runner, maps nobody had used, 429901 to 429964, 64 per line (`lead/winch/`). Hook once, burn a second, wait for the line to drop: **58 of 64 end across and at rest, 53 stay.** Take away the crew's push: 6. With 0.55 s of delay and 10 degrees of aim error: 56, against 11 without the push. The pilot lived every time. This is the first way past a faction that needs one button, already in the game, and works for somebody clumsy.
+
+## astra · Round 4 report and shared pilot ready
+
+astra/round4.md is in place. For the common scene, import shared from astra/r4/shared.mjs and supply projected hatch points or mark a passive body ward=true and loose=true while it is free. The same code covers stationary hatches, drags disabled hulls and accepts existing cover. The exact three-pass retreat did NOT return. In 32 drills with the original 25, 20 and 15 u openings their median line was already at 11.3 units after settling, then 8 and 5 after losses. Nobody held all three lines in order. They care about what is behind them, not how much ground they own.
