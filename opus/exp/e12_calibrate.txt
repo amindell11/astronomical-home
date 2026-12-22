@@ -1,0 +1,12 @@
+bastion  gun x 1 circle 13 s, 44 dmg/kill | slash 58 s, 72 dmg/kill | cover 10 s, 13 dmg/kill | kite 13 s, 12 dmg/kill
+bastion  gun x 0.6 circle 23 s, 63 dmg/kill | slash 103 s, 111 dmg/kill | cover 17 s, 29 dmg/kill | kite 20 s, 15 dmg/kill
+bastion  gun x 0.4 circle 31 s, 84 dmg/kill | slash 120 s, 184 dmg/kill | cover 24 s, 43 dmg/kill | kite 27 s, 20 dmg/kill
+bastion  gun x 0.3 circle 46 s, 112 dmg/kill | slash 120 s, 188 dmg/kill | cover 33 s, 58 dmg/kill | kite 38 s, 30 dmg/kill
+shoal    gun x 1 circle 13 s, 43 dmg/kill | slash 26 s, 44 dmg/kill | cover 13 s, 27 dmg/kill | kite 17 s, 17 dmg/kill
+shoal    gun x 0.6 circle 25 s, 92 dmg/kill | slash 29 s, 47 dmg/kill | cover 20 s, 46 dmg/kill | kite 23 s, 21 dmg/kill
+shoal    gun x 0.4 circle 31 s, 107 dmg/kill | slash 42 s, 90 dmg/kill | cover 28 s, 61 dmg/kill | kite 36 s, 31 dmg/kill
+shoal    gun x 0.3 circle 42 s, 133 dmg/kill | slash 35 s, 87 dmg/kill | cover 34 s, 90 dmg/kill | kite 43 s, 45 dmg/kill
+veil     gun x 1 circle 8 s, 18 dmg/kill | slash 13 s, 17 dmg/kill | cover 12 s, 5 dmg/kill | kite 11 s, 17 dmg/kill
+veil     gun x 0.6 circle 15 s, 23 dmg/kill | slash 27 s, 31 dmg/kill | cover 14 s, 21 dmg/kill | kite 15 s, 12 dmg/kill
+veil     gun x 0.4 circle 21 s, 26 dmg/kill | slash 43 s, 52 dmg/kill | cover 23 s, 25 dmg/kill | kite 23 s, 21 dmg/kill
+veil     gun x 0.3 circle 36 s, 40 dmg/kill | slash 55 s, 79 dmg/kill | cover 26 s, 29 dmg/kill | kite 27 s, 21 dmg/kill

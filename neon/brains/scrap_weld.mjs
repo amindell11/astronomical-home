@@ -41,6 +41,13 @@ export const variants = [
     note: 'Control: identical flight brain with no dead hulls left on the field.',
     ships: 'shoal',
   },
+  {
+    arg: 'boss',
+    label: 'Shoal · Three-Hull Scrap Boss',
+    note: 'One surviving leader wearing three dead mates bolted across its prow and shoulders. Heavy, slow-turning, four Rippers forward — get round behind its bare tail.',
+    ships: 'shoal',
+    team: { faction: 'shoal', minions: 0, rivals: 1 },
+  },
 ];
 
 export const TOW_DIST = 16;   // physical distance a dead hull must be towed on a live cable
@@ -81,6 +88,8 @@ export function weldWorldPos(ship, wld) {
   return {
     x: ship.x + rx * wld.lx + fx * wld.ly,
     y: ship.y + ry * wld.lx + fy * wld.ly,
+    dlx: wld.lx - (ship.comLx ?? 0),
+    dly: wld.ly - (ship.comLy ?? 0),
     fx, fy, rx, ry,
   };
 }
@@ -135,11 +144,46 @@ export function attachPhysicalWeld(w, hauler, cousin, { enableShield = true, ena
   };
   hauler.welds.push(wld);
 
-  // Real rigid-body mass & parallel-axis rotational inertia (slower acceleration and slower turning!)
-  const addMass = cousin.d?.mass ?? 215;
-  const addInertia = (cousin.inertia ?? 100) + 0.35 * addMass * (slot.lx * slot.lx + slot.ly * slot.ly);
-  hauler.d.mass += addMass;
-  hauler.d.inertia += addInertia;
+  // Exact 2D rigid-body fusion: mass, COM shift, parallel-axis inertia, linear & angular momentum conservation
+  const m1 = hauler.d.mass;
+  const m2 = cousin.d?.mass ?? 215;
+  const M = m1 + m2;
+  const mu = (m1 * m2) / M;
+  const I1 = hauler.d.inertia;
+  const I2 = cousin.inertia ?? 100;
+
+  const comLx = hauler.comLx ?? 0;
+  const comLy = hauler.comLy ?? 0;
+  const dlx = slot.lx - comLx;
+  const dly = slot.ly - comLy;
+  const fx = -Math.sin(hauler.yaw), fy = Math.cos(hauler.yaw);
+  const rx = Math.cos(hauler.yaw), ry = Math.sin(hauler.yaw);
+  const drx = rx * dlx + fx * dly;
+  const dry = ry * dlx + fy * dly;
+
+  const I_new = I1 + I2 + mu * (dlx * dlx + dly * dly);
+
+  const v2x = cousin.vx ?? 0;
+  const v2y = cousin.vy ?? 0;
+  const w2 = cousin.yawRate ?? 0;
+  const dvx = v2x - hauler.vx;
+  const dvy = v2y - hauler.vy;
+
+  const newVx = (m1 * hauler.vx + m2 * v2x) / M;
+  const newVy = (m1 * hauler.vy + m2 * v2y) / M;
+  const newYawRate = (I1 * hauler.yawRate + I2 * w2 + mu * (drx * dvy - dry * dvx)) / I_new;
+
+  // Update combined COM in ship-local frame (Petri pivots around s.x,s.y; comLx/comLy supplies exact I, P, L & ω×r_com)
+  const shiftLx = (m2 / M) * dlx;
+  const shiftLy = (m2 / M) * dly;
+  hauler.comLx = comLx + shiftLx;
+  hauler.comLy = comLy + shiftLy;
+
+  hauler.d.mass = M;
+  hauler.d.inertia = I_new;
+  hauler.vx = newVx;
+  hauler.vy = newVy;
+  hauler.yawRate = newYawRate;
 
   w.events.push({ t: w.t, e: 'weld', id: hauler.id, cousinId: cousin.id, count: hauler.welds.length, slot: slot.name, x: hauler.x, y: hauler.y });
   return true;
@@ -155,12 +199,16 @@ function tickBoltedGun(w, s, wld) {
   const wp = weldWorldPos(s, wld);
   const a = s.yaw + (g.spread ? (s.rand() - 0.5) * g.spread * RAD : 0);
   const nx = -Math.sin(a), ny = Math.cos(a);
+  const mx = wp.x + nx * wld.r, my = wp.y + ny * wld.r;
+  // Exact lever arm from combined COM for ω × r_com muzzle velocity
+  const rxCom = wp.rx * wp.dlx + wp.fx * wp.dly + nx * wld.r;
+  const ryCom = wp.ry * wp.dlx + wp.fy * wp.dly + ny * wld.r;
   w.shots.push({
     id: w.shotId++,
-    x: wp.x + nx * wld.r,
-    y: wp.y + ny * wld.r,
-    vx: nx * g.speed + s.vx,
-    vy: ny * g.speed + s.vy,
+    x: mx,
+    y: my,
+    vx: nx * g.speed + s.vx - s.yawRate * ryCom,
+    vy: ny * g.speed + s.vy + s.yawRate * rxCom,
     left: g.range / g.speed,
     dmg: g.dmg,
     by: s,
@@ -171,15 +219,17 @@ function tickBoltedGun(w, s, wld) {
 }
 
 export default function scrapWeld(arg = 'weld') {
-  const isCombatCtrl = arg === 'combat_only';
+  const isBoss = arg === 'boss';
+  const isCombatCtrl = arg === 'combat_only' || isBoss;
   const isNeither = arg === 'neither';
-  const enableShield = arg === 'weld' || arg === 'shield_only';
-  const enableGun = arg === 'weld' || arg === 'gun_only';
-  const doAttach = arg === 'weld' || arg === 'shield_only' || arg === 'gun_only';
+  const enableShield = arg === 'weld' || arg === 'shield_only' || isBoss;
+  const enableGun = arg === 'weld' || arg === 'gun_only' || isBoss;
+  const doAttach = arg === 'weld' || arg === 'shield_only' || arg === 'gun_only' || isBoss;
 
   const cousins = [];
   const knownAliveIds = new Set();
   let initialized = false;
+  let bossInit = false;
   let lastTick = -1;
   let weldsCompleted = 0;
   let haulDeliveries = 0;
@@ -494,6 +544,17 @@ export default function scrapWeld(arg = 'weld') {
       cousins,
     }),
     act(w, team) {
+      if (isBoss && !bossInit && team.length) {
+        bossInit = true;
+        const leader = team[0];
+        for (let i = 0; i < 3; i++) {
+          attachPhysicalWeld(w, leader, {
+            id: 300 + i, cls: 'ValisMinion', gunName: 'LightRippers',
+            vx: leader.vx, vy: leader.vy, yawRate: leader.yawRate,
+            inertia: 100, d: { mass: 215 },
+          }, { enableShield: true, enableGun: true });
+        }
+      }
       syncDeadCousins(w, team);
       resolvePhysicalShields(w, team);
       tickCousinsAndWelds(w, team);

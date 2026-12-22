@@ -13,7 +13,7 @@ export function goalVector(b,goal,t=0){
 }
 
 export function attach(w,s,cfg){
-  const r=tether(w,s,w.cargo,{min:cfg.ropeLength,reel:3.5,snap:cfg.snap,seconds:cfg.life});
+  const r=tether(w,s,w.cargo,{min:cfg.ropeLength,reel:3.5,snap:cfg.snap,seconds:cfg.life,...(cfg.noPull?{stiffness:0,damping:0}:{})});
   s.line=r;
   w.metrics[s.crew].ties++;
 }
@@ -79,7 +79,19 @@ export function minds(cfg){
         const v=Math.min(cfg.pullGain,cfg.pull/Math.max(1e-8,Math.hypot(dx,dy)));
         vx+=v*dx;vy+=v*dy;
       }
-      if(s.crew==='veil'){
+      if(s.crew==='veil'&&cfg.field){
+        const g=goalVector(b,goal,cfg.pullLead);
+        if(cfg.radial){
+          const q=course(s,b,goal,'bounded');
+          vx+=q.vx*cfg.push;vy+=q.vy*cfg.push;
+        }else{
+          const L=cfg.field-cfg.stretch;
+          const dx=b.x-s.x-L*g.x,dy=b.y-s.y-L*g.y;
+          const v=Math.min(cfg.pullGain,cfg.pull/Math.max(1e-8,Math.hypot(dx,dy)));
+          vx+=v*dx;vy+=v*dy;
+        }
+        s.cmd.yaw=aimYaw(s,accelHeading(s,vx,vy));
+      }else if(s.crew==='veil'){
         const q=glide(s,b,goal,cfg,m);
         vx=q.vx;vy=q.vy;
         aimAtLoad(w,s,b,goal,cfg);

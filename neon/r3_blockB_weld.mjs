@@ -13,7 +13,7 @@ import today from '../petri/brains/today.mjs';
 import scrapWeld, { attachPhysicalWeld } from './brains/scrap_weld.mjs';
 import { runBlock, fmtRow } from './r3_harness.mjs';
 
-const SEEDS = Array.from({ length: 24 }, (_, i) => 11201 + i);
+const SEEDS = Array.from({ length: 24 }, (_, i) => 11601 + i);
 const PLAYERS = ['kite49', 'kite38', 'slash', 'circle', 'rush', 'deny_tow'];
 
 // Free physical weld on mate death (Lead's missing control from Round 2, applied to physical weld!)
@@ -28,7 +28,7 @@ function makePhysicalGift() {
         if (s.side !== 1) continue;
         if (known.get(s.id) && !s.alive) {
           const m = foes(w).filter(f => (f.welds?.length ?? 0) < 3).sort((a, b) => dist(a, s) - dist(b, s))[0];
-          if (m && attachPhysicalWeld(w, m, { id: 200 + s.id, cls: s.cls, gunName: s.gun.name, inertia: s.d.inertia, d: { mass: s.d.mass } }, { enableShield: true, enableGun: true })) {
+          if (m && attachPhysicalWeld(w, m, { id: 200 + s.id, cls: s.cls, gunName: s.gun.name, vx: s.vx * 0.4, vy: s.vy * 0.4, yawRate: 0, inertia: s.d.inertia, d: { mass: s.d.mass } }, { enableShield: true, enableGun: true })) {
             n++;
           }
         }
@@ -50,7 +50,7 @@ const ARMS = [
   ['today', () => today('shoal')],
 ];
 
-console.log('=== ROUND 3 BLOCK B: PHYSICAL WELD & CONTROLS (24 fresh seeds 11201..11224, 90 s) ===');
+console.log('=== ROUND 3 BLOCK B: PHYSICAL WELD & CONTROLS (24 fresh seeds 11601..11624, 90 s) ===');
 const out = {};
 for (const [aname, mk] of ARMS) {
   out[aname] = {};
@@ -61,5 +61,5 @@ for (const [aname, mk] of ARMS) {
     console.log('  ' + fmtRow(p, r) + (aname === 'weld' ? `  maxW=${JSON.stringify(r.maxWeldDist)}` : ''));
   }
 }
-writeFileSync(new URL('./r3_blockB_weld.json', import.meta.url), JSON.stringify({ seedBlock: '11201..11224', seeds: SEEDS, out }, null, 2));
+writeFileSync(new URL('./r3_blockB_weld.json', import.meta.url), JSON.stringify({ seedBlock: '11601..11624', seeds: SEEDS, out }, null, 2));
 console.log('\nSaved neon/r3_blockB_weld.json');

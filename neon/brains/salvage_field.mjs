@@ -17,32 +17,32 @@ import {
 export const variants = [
   {
     arg: 'graft_field',
-    label: 'Neon R2 · Zero-Menu Self-Feeding Graft',
-    note: 'No menu, no roles, no timers, no waves: one flight-cost potential; corpses towed 16 u & >34 u clear of you weld onto the hauler and return stronger.',
+    label: 'Shoal · Salvage Upgrade (Old Stat Boost)',
+    note: 'Earlier version: hauling a fallen mate clear grants bonus speed, hull, and fire rate.',
     ships: 'shoal',
   },
   {
     arg: 'escape_field',
-    label: 'Neon R2 · Zero-Menu Self-Feeding Escape',
-    note: 'Menu-free twin of R1 self-feeding: same single flight-cost potential, hauler escapes with dead cousin once towed clear instead of grafting.',
+    label: 'Shoal · Haul Fallen Mates Away',
+    note: 'Survivors tow fallen mates clear of you and slip out of the fight with the hull.',
     ships: 'shoal',
   },
   {
     arg: 'control_nograft_return',
-    label: 'Neon R2 · Control (Tow & Return, No Upgrade)',
-    note: 'Paired control: identical zero-menu potential and physical tow, but hauler returns without the graft upgrade.',
+    label: 'Shoal · Haul and Return (No Upgrade)',
+    note: 'Survivors tow fallen mates clear, then return to fight with no upgrade.',
     ships: 'shoal',
   },
   {
     arg: 'control_combat',
-    label: 'Neon R2 · Control (Pure Combat, No Dead Hulls)',
-    note: 'Paired control: identical zero-menu single-quantity MPC, no dead-cousin hulls.',
+    label: 'Shoal · Pack Hunt (Old Version)',
+    note: 'Earlier pure-combat pack with no fallen hulls on the field.',
     ships: 'shoal',
   },
   {
     arg: 'graft_freeyaw',
-    label: 'Neon R2 · Rim-Graft (9D freeYaw Stress Test)',
-    note: 'Exact same single potential using makePlanner({ freeYaw: true }) directly instead of dual-heading comparison.',
+    label: 'Shoal · Salvage Upgrade (Free-Turn Test)',
+    note: 'Same stat-boost salvage pack letting each pilot pick its own nose angle freely.',
     ships: 'shoal',
   },
 ];

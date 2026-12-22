@@ -26,7 +26,7 @@ export function transfer(w,snap,cfg){
   for(const b of snap.flight){
     const s=b.by,f=s.crew??'blue',V=Math.hypot(b.vx,b.vy);
     const J=cfg.kick*(cfg.fixed??b.dmg),x=J*b.vx/V,y=J*b.vy/V;
-    if(b.id>snap.seq){
+    if(b.id>=snap.seq){
       stats[f].shots++;
       if(cfg.recoil!==false)addImpulse(s,-x,-y);
     }

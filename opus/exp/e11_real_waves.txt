@@ -1,0 +1,30 @@
+
+== all recorded runs: 385 runs, 2252 arrivals
+percentiles 10 / 25 / 50 / 75 / 90, seconds
+one ship lives                               6 / 10 / 19 / 56 / longer  (n 5005, 3329 ended)
+a squad lives, arrival to its last ship gone 11 / 17 / 36 / 133 / longer  (n 2081, 1198 ended)
+arrivals into an empty field                 28% of 1867
+empty field, same sector                     1 / 3 / 8 / 16 / 18  (n 441) | 6 to 12 s: 27%, lull of about 16 s: 31%, under 5.5: 36%
+ships shot down per minute with enemies about 3.8
+enemies alive, share of time                 0: 12%  1: 25%  2: 23%  3: 15%  4: 11%  5: 5%  6: 3%  7: 2%  8+: 2%
+ships per arrival                            1: 29%  2: 34%  3: 26%  4: 10%  5: 1%  6: 0%
+
+== builds marked as playtests: 105 runs, 538 arrivals
+percentiles 10 / 25 / 50 / 75 / 90, seconds
+one ship lives                               6 / 10 / 18 / 49 / 157  (n 1394, 899 ended)
+a squad lives, arrival to its last ship gone 10 / 15 / 34 / 86 / longer  (n 494, 309 ended)
+arrivals into an empty field                 27% of 433
+empty field, same sector                     2 / 5 / 9 / 16 / 18  (n 105) | 6 to 12 s: 34%, lull of about 16 s: 31%, under 5.5: 29%
+ships shot down per minute with enemies about 4.0
+enemies alive, share of time                 0: 14%  1: 20%  2: 28%  3: 17%  4: 11%  5: 5%  6: 2%  7: 2%  8+: 2%
+ships per arrival                            1: 25%  2: 35%  3: 28%  4: 9%  5: 2%  6: 0%
+
+== since 10 December: 135 runs, 677 arrivals
+percentiles 10 / 25 / 50 / 75 / 90, seconds
+one ship lives                               5 / 8 / 15 / 45 / longer  (n 1525, 1111 ended)
+a squad lives, arrival to its last ship gone 8 / 13 / 28 / 148 / longer  (n 622, 370 ended)
+arrivals into an empty field                 33% of 542
+empty field, same sector                     3 / 6 / 11 / 16 / 16  (n 153) | 6 to 12 s: 41%, lull of about 16 s: 42%, under 5.5: 16%
+ships shot down per minute with enemies about 4.1
+enemies alive, share of time                 0: 18%  1: 16%  2: 29%  3: 15%  4: 12%  5: 5%  6: 2%  7: 1%  8+: 2%
+ships per arrival                            1: 19%  2: 44%  3: 27%  4: 8%  5: 2%  6: 0%

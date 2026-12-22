@@ -26,14 +26,20 @@ export function player(cfg) {
     const b={...(m.track??{x:0,y:0,vx:0,vy:0,t:0})},t=Math.min(.6,w.t-b.t);
     b.x+=b.vx*t;b.y+=b.vy*t;
     const g=goalVector(b,w.recovery);
+    if(mode==='snipe'||mode==='wild') {
+      const d=dist(h,b)||1;
+      if(mode==='snipe')throttle(h,clamp((d-30)*1.4,-9,14)*(b.x-h.x)/d,clamp((d-30)*1.4,-9,14)*(b.y-h.y)/d);
+      aim(w,h,b,m,seen);return;
+    }
     if(['blue','shove','brush','bump'].includes(mode)) {
       retrieve(w,mode==='blue'?'shove':mode,m,cfg);
       return;
     }
-    if(['cut','tail','first'].includes(mode)){
+    if(['cut','tail','first','kill','nearest','striker'].includes(mode)){
       const crew=foes(w).filter(s=>s!==c&&clearLine(w,h,s));
+      if(m.mark&&!m.mark.alive&&mode==='kill')m.mark=null;
       if(crew.length&&!m.mark){
-        const score=a=>mode==='first'?dist(a,h):((a.x-b.x)*g.x+(a.y-b.y)*g.y)*(mode==='tail'?1:-1);
+        const score=a=>mode==='nearest'||mode==='kill'?dist(a,b):mode==='first'?dist(a,h):mode==='striker'?-Math.hypot(a.vx-b.vx,a.vy-b.vy):((a.x-b.x)*g.x+(a.y-b.y)*g.y)*(mode==='tail'?1:-1);
         m.mark=crew.sort((a,b)=>score(a)-score(b))[0];
       }
       if(m.mark?.alive&&crew.includes(m.mark)){

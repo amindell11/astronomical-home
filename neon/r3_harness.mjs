@@ -91,7 +91,7 @@ export function makeCorpseBait(getCousins) {
       if (welded && dist(h, T) < 28 && (tn.x * (h.x - T.x) + tn.y * (h.y - T.y)) > 0) {
         const cross = (h.x - T.x) * tn.y - (h.y - T.y) * tn.x;
         const side = cross >= 0 ? 1 : -1;
-        dash(w, h, -tn.y * side - tn.x * 0.6, tn.x * side - tn.y * 0.6);
+        dash(w, h, tn.y * side - tn.x * 0.6, -tn.x * side - tn.y * 0.6);
       }
 
       if (w.tick % 5 === 0) {
@@ -131,30 +131,33 @@ export function makeCorpseBait(getCousins) {
 }
 
 // Adversarial Player 2 (Requirement 2 & 3): Smart Shield-Flanker!
-// Fights unwelded targets cleanly at 25 u; against ANY welded ship, circles/dashes round behind its slow-turning tail
-// and holds fire whenever lined up on its frontal shield!
+// Fights unwelded targets cleanly at 25 u; against ANY welded ship, commits to a tight close-in orbit
+// to out-turn its slow parallel-axis inertia, dashes past its shoulder behind its bare tail, and fires into its back!
 export function makeFlankBehind() {
   const plan = makePlanner({ samples: 40 });
-  let out = { thrust: 0, strafe: 0 }, target = null;
+  let out = { thrust: 0, strafe: 0 }, target = null, orbitSide = 1;
   return {
     name: 'flank_behind',
     act(w, h) {
       const alive = foes(w);
       if (!alive.length) { h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false }; return; }
       if (w.tick % 15 === 0 || !target?.alive) {
-        // Focus nearest unwelded ship first when multiple enemies are alive, or the welded ship directly
         target = alive.reduce((b, f) => (!b || dist(f, h) < dist(b, h)) ? f : b, null);
       }
       const T = target, g = h.gun, L = lead(h, T, g.speed), head = headingOf(L.x - h.x, L.y - h.y);
       const welded = (T.welds?.length ?? 0) > 0;
       const tn = nose(T);
       const dT = dist(h, T) || 1;
-      const frontDot = ((h.x - T.x) * tn.x + (h.y - T.y) * tn.y) / dT;
-      // Spend dash to whip past a welded ship's shoulder behind its slow-turning back!
-      if (welded && dT < 30 && frontDot > 0.35) {
-        const cross = (h.x - T.x) * tn.y - (h.y - T.y) * tn.x;
-        const side = cross >= 0 ? 1 : -1;
-        dash(w, h, -tn.y * side * 0.9 - tn.x * 0.7, tn.x * side * 0.9 - tn.y * 0.7);
+      const rx = (h.x - T.x) / dT, ry = (h.y - T.y) / dT;
+      const frontDot = rx * tn.x + ry * tn.y;
+      // Right/starboard unit vector is (+tn.y, -tn.x)
+      const rightDot = rx * tn.y - ry * tn.x;
+      if (Math.abs(rightDot) > 0.35 && frontDot > 0.2) orbitSide = rightDot >= 0 ? 1 : -1;
+
+      // Dash tangentially past the shoulder toward its bare tail (NOT across its nose!)
+      if (welded && dT < 32 && frontDot > 0.1) {
+        const sx = tn.y * orbitSide, sy = -tn.x * orbitSide;
+        dash(w, h, sx * 0.85 - tn.x * 0.55, sy * 0.85 - tn.y * 0.55);
       }
 
       if (w.tick % 5 === 0) {
@@ -163,12 +166,21 @@ export function makeFlankBehind() {
           const ex = T.x + T.vx * t, ey = T.y + T.vy * t;
           let J = 0;
           if (welded) {
-            const bx = ex - tn.x * 16, by = ey - tn.y * 16;
-            J += 2.2 * (Math.hypot(q.x - bx, q.y - by) / 10) ** 2;
-            // Stay out of the front firing cone of the multi-barrel welded ship
             const qx = q.x - ex, qy = q.y - ey, qL = Math.hypot(qx, qy) || 1;
             const fDot = (qx * tn.x + qy * tn.y) / qL;
-            J += 3.5 * Math.max(0, fDot + 0.1);
+            const wantR = 13.5;
+            J += 2.2 * ((qL - wantR) / 6) ** 2;
+            if (frontDot < -0.25) {
+              // Already behind its tail: stay parked behind -tn and match its turn!
+              const bx = ex - tn.x * wantR, by = ey - tn.y * wantR;
+              J += 2.4 * (Math.hypot(q.x - bx, q.y - by) / 8) ** 2;
+            } else {
+              // In front or on the flank: sprint tangentially past the shoulder to get behind its slow-turning back
+              const tx = (qy / qL) * orbitSide, ty = (-qx / qL) * orbitSide;
+              const vTan = q.vx * tx + q.vy * ty;
+              J += 2.0 * ((vTan - 28) / 14) ** 2;
+              J += 2.8 * Math.max(0, fDot + 0.25);
+            }
           } else {
             J += 1.6 * ((Math.hypot(q.x - ex, q.y - ey) - 26) / 8) ** 2;
             for (const f of alive) {
@@ -180,9 +192,10 @@ export function makeFlankBehind() {
         }, q => headingOf(T.x - q.x, T.y - q.y));
       }
 
-      h.cmd.thrust = out.thrust; h.cmd.strafe = out.strafe; h.cmd.yaw = aimYaw(h, head);
-      const cool = g.kind !== 'heat' || g.heatNow < 82;
-      const clearOfShield = !welded || frontDot < (T.welds.length >= 2 ? 0.15 : 0.65);
+      const losRate = ((T.x - h.x) * (T.vy - h.vy) - (T.y - h.y) * (T.vx - h.vx)) / Math.max(1, dT * dT);
+      h.cmd.thrust = out.thrust; h.cmd.strafe = out.strafe; h.cmd.yaw = aimYaw(h, head, losRate);
+      const cool = g.kind !== 'heat' || g.heatNow < 84;
+      const clearOfShield = !welded || frontDot < (T.welds.length >= 2 ? 0.25 : 0.72);
       h.cmd.fire = cool && clearOfShield && dT < g.range * 0.92 && Math.abs(wrap(head - h.yaw)) < 0.09 && clearLine(w, h, T);
     }
   };

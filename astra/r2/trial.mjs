@@ -1,10 +1,10 @@
 import {DT,step,dist,foes} from '../../petri/core.mjs';
-import {defaults,create,plan,settle,frame} from './game.mjs';
+import {defaults,common,create,plan,settle,frame} from './game.mjs';
 import {player} from './pilots.mjs';
 import {appendFileSync,writeFileSync} from 'node:fs';
 
 export function run(o){
-  const cfg={...defaults,seconds:30,bot:'watch',...o};
+  const cfg={...defaults,seconds:30,bot:'watch',...(o.same?common:{}),...o};
   if(cfg.bot==='watch')Object.assign(cfg,{x:0,y:-80});
   const w=create(cfg),h=w.hero,c=w.cargo,hero=player(cfg),frames=[];
   const T=Math.round(cfg.seconds/DT);
@@ -28,6 +28,7 @@ export function run(o){
   }
   const row={...o,result,t:w.t,hp:h.alive?h.hull+h.shield:0,taken:h.taken,kills:cfg.N+1-foes(w).length,
     xFinal:c.x,yFinal:c.y,maxX,minX,peak,path,first,back,wobble,metrics:w.metrics,...w.summary};
+  row.homeY=w.home.y;row.blueY=w.recovery.y;
   if(!cfg.trace)return {row};
   frames.push(frame(w));
   return {row,trace:{row,start,frames,events:w.events,rocks:[...w.cells.values()].flat(),

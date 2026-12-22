@@ -9,7 +9,7 @@ import { createWorld, step, foes, dist } from '../petri/core.mjs';
 import scrapWeld, { weldWorldPos } from './brains/scrap_weld.mjs';
 import { runBlock, fmtRow, getR3Player } from './r3_harness.mjs';
 
-const SEEDS = Array.from({ length: 24 }, (_, i) => 11301 + i);
+const SEEDS = Array.from({ length: 24 }, (_, i) => 11701 + i);
 const PLAYERS = ['corpse_bait', 'flank_behind', 'deny_tow', 'kite49', 'kite38', 'circle', 'rush'];
 const ARMS = [
   ['weld', () => scrapWeld('weld')],
@@ -17,7 +17,7 @@ const ARMS = [
   ['combat_only', () => scrapWeld('combat_only')],
 ];
 
-console.log('=== ROUND 3 BLOCK C: BREAKING SCRAP WELD (24 fresh seeds 11301..11324, 90 s) ===');
+console.log('=== ROUND 3 BLOCK C: BREAKING SCRAP WELD (24 fresh seeds 11701..11724, 90 s) ===');
 const out = {};
 for (const [aname, mk] of ARMS) {
   out[aname] = {};
@@ -62,7 +62,7 @@ function recordTrace(arm, playerName, seed, seconds = 70) {
 }
 
 // Find a Block C seed where kite49 feeds >= 2 welds so we can visually compare kite49 vs corpse_bait on the EXACT SAME seed!
-let bestSeed = 11301;
+let bestSeed = 11701;
 for (const sd of SEEDS) {
   const tr = recordTrace('weld', 'kite49', sd, 75);
   if (tr.welds >= 2 && tr.blocks >= 15) {
@@ -75,5 +75,5 @@ writeFileSync(new URL('./trace_r3_weld_bait.json', import.meta.url), JSON.string
 writeFileSync(new URL('./trace_r3_weld_flank.json', import.meta.url), JSON.stringify(recordTrace('weld', 'flank_behind', bestSeed, 75)));
 writeFileSync(new URL('./trace_r3_combat_kite49.json', import.meta.url), JSON.stringify(recordTrace('combat_only', 'kite49', bestSeed, 75)));
 
-writeFileSync(new URL('./r3_blockC_break.json', import.meta.url), JSON.stringify({ seedBlock: '11301..11324', seeds: SEEDS, traceSeed: bestSeed, out }, null, 2));
+writeFileSync(new URL('./r3_blockC_break.json', import.meta.url), JSON.stringify({ seedBlock: '11701..11724', seeds: SEEDS, traceSeed: bestSeed, out }, null, 2));
 console.log(`\nSaved neon/r3_blockC_break.json and traces (traceSeed=${bestSeed})`);

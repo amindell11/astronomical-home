@@ -11,7 +11,7 @@ import { createWorld, step, foes } from '../petri/core.mjs';
 import scrapWeld, { attachPhysicalWeld, weldWorldPos } from './brains/scrap_weld.mjs';
 import { runBlock, fmtRow, getR3Player } from './r3_harness.mjs';
 
-const SEEDS = Array.from({ length: 24 }, (_, i) => 11401 + i);
+const SEEDS = Array.from({ length: 24 }, (_, i) => 11801 + i);
 const PLAYERS = ['kite49', 'kite38', 'circle', 'rush', 'slash', 'flank_behind'];
 
 function weldThreeMinions(w, opts) {
@@ -19,7 +19,7 @@ function weldThreeMinions(w, opts) {
   if (!rival) return;
   for (let i = 0; i < 3; i++) {
     attachPhysicalWeld(w, rival, {
-      id: 300 + i, cls: 'ValisMinion', gunName: 'LightRippers', inertia: 100, d: { mass: 215 }
+      id: 300 + i, cls: 'ValisMinion', gunName: 'LightRippers', vx: rival.vx, vy: rival.vy, yawRate: rival.yawRate, inertia: 100, d: { mass: 215 }
     }, opts);
   }
 }
@@ -31,7 +31,7 @@ const ARMS = [
   ['boss_unwelded_1v1', () => scrapWeld('combat_only'), null],
 ];
 
-console.log('=== ROUND 3 BLOCK D: 3-WELD ACCIDENTAL BOSS DUEL (24 fresh seeds 11401..11424, 90 s) ===');
+console.log('=== ROUND 3 BLOCK D: 3-WELD ACCIDENTAL BOSS DUEL (24 fresh seeds 11801..11824, 90 s) ===');
 const out = {};
 for (const [aname, mk, setup] of ARMS) {
   out[aname] = {};
@@ -81,7 +81,7 @@ function recBoss(playerName, seed) {
 }
 
 // Find a Block D seed where boss kills rush or blocks kite49 cleanly AND flank_behind beats it!
-let bossSeed = 11403;
+let bossSeed = 11801;
 for (const sd of SEEDS) {
   const tk = recBoss('kite49', sd);
   const tf = recBoss('flank_behind', sd);
@@ -94,5 +94,5 @@ for (const sd of SEEDS) {
   }
 }
 
-writeFileSync(new URL('./r3_blockD_boss.json', import.meta.url), JSON.stringify({ seedBlock: '11401..11424', seeds: SEEDS, bossSeed, out, org1v5 }, null, 2));
+writeFileSync(new URL('./r3_blockD_boss.json', import.meta.url), JSON.stringify({ seedBlock: '11801..11824', seeds: SEEDS, bossSeed, out, org1v5 }, null, 2));
 console.log(`\nSaved neon/r3_blockD_boss.json and boss traces (bossSeed=${bossSeed})`);

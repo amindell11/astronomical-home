@@ -1,0 +1,6 @@
+import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
+import { createWorld, step } from '../../petri/core.mjs'; import messenger, { squadsOf } from '../brains/messenger.mjs'; import { liar, POLICY } from './liars.mjs';
+/** One run of `n` squads. The hero can't die, so damage per kill compares. Counts only squads after the first, since nobody lies to the first. */
+export function chain({ seed, faction, policy, n = 5, gun = 0.35, density = 0.5, max = 420, pilot = null, ...opts }) { const w = createWorld({ seed, density, team: squadsOf(faction, n) }), h = w.hero, b = messenger(faction, { experiment: true, ...opts }), p = pilot ?? liar(POLICY[policy] ?? policy); h.hull = h.d.hull = 1e6; h.gun.dmg *= gun; let quiet = 0;
+  while (w.t < max) { p.act(w, h); b.act(w); step(w); if (b.alive.length && w.tick % 5 === 0 && !b.alive.some(s => s.known && w.t - s.known.t < 1)) quiet += 0.1; if (w.t > 1 && b.done()) break; }
+  const L = b.log, shot = b.out.filter(s => s.shot).length, a = L[1]; return { t: w.t, landings: L, taken: a ? h.taken - a.taken : 0, kills: a ? shot - a.killed : 0, quiet, left: b.out.filter(s => s.left).length, finished: b.done(), errs: L.slice(1).map(x => x.err) }; }

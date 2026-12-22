@@ -1,0 +1,5 @@
+// E12a. How weak must the hero's gun be for a three-ship Petri squad to last as long as a real one (28 to 36 s at the median)? Seeds 500001+.
+import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
+import { createWorld, step, foes } from '../../petri/core.mjs'; import doubt from '../brains/doubt.mjs'; import { PLAYERS } from './bots2.mjs';
+const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+for (const f of ['bastion', 'shoal', 'veil']) for (const k of [1, 0.6, 0.4, 0.3]) console.log(f.padEnd(8), 'gun x', k, ['circle', 'slash', 'cover', 'kite'].map(p => { const T = [], K = []; for (let i = 0; i < 10; i++) { const w = createWorld({ seed: 500001 + i, density: 0.5, range: 55, team: { faction: f, minions: 2, rivals: 1 } }), b = doubt(f, { share: 'live', eyes: 'round' }), bot = PLAYERS[p](i); w.hero.hull = w.hero.d.hull = 1e6; w.hero.gun.dmg *= k; while (w.t < 120 && foes(w).length) { bot.act(w, w.hero); b.act(w, foes(w)); step(w); } T.push(w.t); K.push(w.hero.taken / Math.max(1, 3 - foes(w).length)); } return `${p} ${med(T).toFixed(0)} s, ${med(K).toFixed(0)} dmg/kill`; }).join(' | '));
