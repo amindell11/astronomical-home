@@ -1,0 +1,48 @@
+{
+  "base": 448101,
+  "count": 26,
+  "arms": {
+    "typical_burn": {
+      "pilot": "around",
+      "hands": "typical"
+    },
+    "typical_coast": {
+      "pilot": "coast",
+      "missiles": "stuck",
+      "hands": "typical"
+    },
+    "typical_mixed": {
+      "pilot": "pulse",
+      "after": true,
+      "push": 1.05,
+      "dx": 12,
+      "dy": 21,
+      "corner": 6,
+      "hands": "typical"
+    },
+    "best10_burn": {
+      "pilot": "around",
+      "hands": "best10"
+    },
+    "best10_coast": {
+      "pilot": "coast",
+      "missiles": "stuck",
+      "hands": "best10"
+    },
+    "best10_mixed": {
+      "pilot": "pulse",
+      "after": true,
+      "push": 1.05,
+      "dx": 12,
+      "dy": 21,
+      "corner": 6,
+      "hands": "best10"
+    }
+  },
+  "config": {
+    "distance": 85,
+    "layout": "rear",
+    "hp": 240,
+    "cap": 26
+  }
+}

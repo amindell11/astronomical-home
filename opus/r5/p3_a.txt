@@ -1,0 +1,10 @@
+plain    pass 1 same  out 11 of 12 | gun 0 rock 0 clock 1 | lost 48, 65.3 s, first shot 5.4 s | noses on you 41%, watched while drifting 45% (first 10 s 43%), door watched 6% | expects 0 | missiles 6, filed 0
+plain    pass 2 same  out 11 of 12 | gun 0 rock 1 clock 0 | lost 24, 65.9 s, first shot 6.1 s | noses on you 36%, watched while drifting 44% (first 10 s 51%), door watched 16% | expects 0 | missiles 5, filed 0
+plain    pass 3 same  out 12 of 12 | gun 0 rock 0 clock 0 | lost 50, 87.1 s, first shot 8.2 s | noses on you 39%, watched while drifting 42% (first 10 s 54%), door watched 6% | expects 0 | missiles 8, filed 0
+plain    pass 4 same  out 11 of 12 | gun 0 rock 1 clock 0 | lost 58, 77.8 s, first shot 6.9 s | noses on you 42%, watched while drifting 42% (first 10 s 37%), door watched 10% | expects 0 | missiles 7, filed 0
+plain    pass 4 door  out 12 of 12 | gun 0 rock 0 clock 0 | lost 74, 63.7 s, first shot 6.4 s | noses on you 39%, watched while drifting 45% (first 10 s 48%), door watched 7% | expects 0 | missiles 6, filed 0
+twitchy  pass 1 same  out 12 of 12 | gun 0 rock 0 clock 0 | lost 56, 75.4 s, first shot 5.4 s | noses on you 44%, watched while drifting 43% (first 10 s 62%), door watched 6% | expects 0 | missiles 7, filed 0
+twitchy  pass 2 same  out 8 of 12 | gun 0 rock 0 clock 4 | lost 76, 93.8 s, first shot 9.4 s | noses on you 58%, watched while drifting 62% (first 10 s 68%), door watched 6% | expects 0 | missiles 10, filed 0
+twitchy  pass 3 same  out 5 of 12 | gun 6 rock 0 clock 1 | lost 220, 96.1 s, first shot 5.2 s | noses on you 72%, watched while drifting 77% (first 10 s 77%), door watched 18% | expects 0 | missiles 10, filed 0
+twitchy  pass 4 same  out 3 of 12 | gun 9 rock 0 clock 0 | lost 196, 46.9 s, first shot 5.5 s | noses on you 78%, watched while drifting 82% (first 10 s 88%), door watched 9% | expects 0 | missiles 5, filed 0
+twitchy  pass 4 door  out 1 of 12 | gun 11 rock 0 clock 0 | lost 198, 48.6 s, first shot 6 s | noses on you 75%, watched while drifting 81% (first 10 s 71%), door watched 10% | expects 0 | missiles 6, filed 0

@@ -1,0 +1,61 @@
+{
+  "base": 448021,
+  "count": 8,
+  "arms": {
+    "one": {
+      "push": 1.05,
+      "dx": 12,
+      "dy": 21,
+      "corner": 6,
+      "pilot": "pulse",
+      "after": true
+    },
+    "wide": {
+      "push": 1.2,
+      "dx": 15,
+      "dy": 20,
+      "corner": 5,
+      "pilot": "pulse",
+      "after": true
+    },
+    "fast": {
+      "push": 1.1,
+      "dx": 14,
+      "dy": 23,
+      "corner": 4,
+      "pilot": "pulse",
+      "after": true
+    },
+    "light": {
+      "push": 1,
+      "dx": 13.5,
+      "dy": 19,
+      "corner": 3.5,
+      "pilot": "pulse",
+      "after": true
+    },
+    "burn": {},
+    "coast": {
+      "pilot": "coast",
+      "missiles": "stuck"
+    },
+    "coastOnly": {
+      "pilot": "coast"
+    },
+    "attach": {
+      "pilot": "stick",
+      "after": true
+    },
+    "far": {
+      "far": true
+    },
+    "later": {
+      "far": true,
+      "wait": 40
+    }
+  },
+  "config": {
+    "hands": "typical",
+    "distance": 85
+  }
+}

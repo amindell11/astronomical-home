@@ -1,0 +1,257 @@
+{
+  "seeds": "631501..631548",
+  "summaries": {
+    "best10": {
+      "guns": {
+        "n": 48,
+        "alive90": 26,
+        "alive90Pct": 54.2,
+        "meanT": 72.65,
+        "dmg": 235.47,
+        "kills": 5.79,
+        "hm": 14.62,
+        "km": 4.3,
+        "w1_30": 72.9,
+        "w1_60": 87.5,
+        "w1_90": 87.5,
+        "w2_90": 50,
+        "w3_90": 6.3,
+        "medFirstWeldT": 16.9,
+        "weldsTotal": 5.04,
+        "bankedHulls": 3.83,
+        "shieldBlocks": 6.04,
+        "hooksFired": 0,
+        "hookMissPct": 0,
+        "rips": 0,
+        "nonWeldThrows": 0,
+        "farPct": 2
+      },
+      "spin": {
+        "n": 48,
+        "alive90": 27,
+        "alive90Pct": 56.3,
+        "meanT": 68.95,
+        "dmg": 228.36,
+        "kills": 5.67,
+        "hm": 13.73,
+        "km": 4.33,
+        "w1_30": 72.9,
+        "w1_60": 87.5,
+        "w1_90": 87.5,
+        "w2_90": 39.6,
+        "w3_90": 0,
+        "medFirstWeldT": 16.9,
+        "weldsTotal": 4.83,
+        "bankedHulls": 2.63,
+        "shieldBlocks": 4.9,
+        "hooksFired": 6.81,
+        "hookMissPct": 11.6,
+        "rips": 0,
+        "nonWeldThrows": 5.58,
+        "farPct": 2.6
+      },
+      "rip": {
+        "n": 48,
+        "alive90": 40,
+        "alive90Pct": 83.3,
+        "meanT": 79.78,
+        "dmg": 221.08,
+        "kills": 6.77,
+        "hm": 14.31,
+        "km": 4.67,
+        "w1_30": 72.9,
+        "w1_60": 87.5,
+        "w1_90": 87.5,
+        "w2_90": 52.1,
+        "w3_90": 8.3,
+        "medFirstWeldT": 16.9,
+        "weldsTotal": 9.06,
+        "bankedHulls": 2.92,
+        "shieldBlocks": 3.31,
+        "hooksFired": 6.85,
+        "hookMissPct": 12.8,
+        "rips": 4.5,
+        "nonWeldThrows": 1.17,
+        "farPct": 2.78
+      }
+    },
+    "typical": {
+      "guns": {
+        "n": 48,
+        "alive90": 18,
+        "alive90Pct": 37.5,
+        "meanT": 62.2,
+        "dmg": 234.06,
+        "kills": 2.48,
+        "hm": 8.28,
+        "km": 2.22,
+        "w1_30": 52.1,
+        "w1_60": 77.1,
+        "w1_90": 81.3,
+        "w2_90": 16.7,
+        "w3_90": 2.1,
+        "medFirstWeldT": 22,
+        "weldsTotal": 2.1,
+        "bankedHulls": 1.38,
+        "shieldBlocks": 1.67,
+        "hooksFired": 0,
+        "hookMissPct": 0,
+        "rips": 0,
+        "nonWeldThrows": 0,
+        "farPct": 1.59
+      },
+      "spin": {
+        "n": 48,
+        "alive90": 16,
+        "alive90Pct": 33.3,
+        "meanT": 61.27,
+        "dmg": 231.62,
+        "kills": 2.75,
+        "hm": 8.81,
+        "km": 2.48,
+        "w1_30": 52.1,
+        "w1_60": 77.1,
+        "w1_90": 81.3,
+        "w2_90": 8.3,
+        "w3_90": 2.1,
+        "medFirstWeldT": 22,
+        "weldsTotal": 2.31,
+        "bankedHulls": 1.27,
+        "shieldBlocks": 1.19,
+        "hooksFired": 3.17,
+        "hookMissPct": 59.2,
+        "rips": 0,
+        "nonWeldThrows": 1.23,
+        "farPct": 1.72
+      },
+      "rip": {
+        "n": 48,
+        "alive90": 18,
+        "alive90Pct": 37.5,
+        "meanT": 64.3,
+        "dmg": 233.35,
+        "kills": 2.94,
+        "hm": 8.52,
+        "km": 2.47,
+        "w1_30": 52.1,
+        "w1_60": 77.1,
+        "w1_90": 81.3,
+        "w2_90": 8.3,
+        "w3_90": 0,
+        "medFirstWeldT": 22,
+        "weldsTotal": 3.19,
+        "bankedHulls": 1.4,
+        "shieldBlocks": 1.4,
+        "hooksFired": 3.56,
+        "hookMissPct": 60.8,
+        "rips": 0.88,
+        "nonWeldThrows": 0.46,
+        "farPct": 2.16
+      }
+    }
+  },
+  "comparisons": {
+    "best10": {
+      "overall_rip_vs_guns_alive": {
+        "diff": 29.2,
+        "lo": 10.7,
+        "hi": 45.2
+      },
+      "overall_rip_vs_spin_alive": {
+        "diff": 27.1,
+        "lo": 8.7,
+        "hi": 43.2
+      },
+      "overall_rip_vs_guns_dmg": {
+        "diff": -14.39,
+        "lo": -32.09,
+        "hi": 2.76
+      },
+      "overall_rip_vs_spin_dmg": {
+        "diff": -7.29,
+        "lo": -29.11,
+        "hi": 14.06
+      },
+      "overall_rip_vs_guns_kills": {
+        "diff": 0.98,
+        "lo": 0.23,
+        "hi": 1.75
+      },
+      "weldedMapsN": 42,
+      "cond_guns_alivePct": 61.9,
+      "cond_spin_alivePct": 64.3,
+      "cond_rip_alivePct": 95.2,
+      "cond_rip_vs_guns_alive": {
+        "diff": 33.3,
+        "lo": 16.2,
+        "hi": 48.8
+      },
+      "cond_rip_vs_spin_alive": {
+        "diff": 31,
+        "lo": 14.1,
+        "hi": 46.5
+      },
+      "cond_rip_vs_guns_dmg": {
+        "diff": -16.45,
+        "lo": -36.71,
+        "hi": 3.45
+      },
+      "cond_rip_vs_guns_kills": {
+        "diff": 1.12,
+        "lo": 0.26,
+        "hi": 1.95
+      }
+    },
+    "typical": {
+      "overall_rip_vs_guns_alive": {
+        "diff": 0,
+        "lo": -18.7,
+        "hi": 18.7
+      },
+      "overall_rip_vs_spin_alive": {
+        "diff": 4.2,
+        "lo": -14.6,
+        "hi": 22.5
+      },
+      "overall_rip_vs_guns_dmg": {
+        "diff": -0.71,
+        "lo": -12.85,
+        "hi": 11.63
+      },
+      "overall_rip_vs_spin_dmg": {
+        "diff": 1.73,
+        "lo": -12.16,
+        "hi": 15.85
+      },
+      "overall_rip_vs_guns_kills": {
+        "diff": 0.46,
+        "lo": 0.1,
+        "hi": 0.83
+      },
+      "weldedMapsN": 39,
+      "cond_guns_alivePct": 46.2,
+      "cond_spin_alivePct": 41,
+      "cond_rip_alivePct": 46.2,
+      "cond_rip_vs_guns_alive": {
+        "diff": 0,
+        "lo": -21.1,
+        "hi": 21.1
+      },
+      "cond_rip_vs_spin_alive": {
+        "diff": 5.1,
+        "lo": -16.2,
+        "hi": 25.8
+      },
+      "cond_rip_vs_guns_dmg": {
+        "diff": -0.88,
+        "lo": -15.49,
+        "hi": 14.28
+      },
+      "cond_rip_vs_guns_kills": {
+        "diff": 0.56,
+        "lo": 0.1,
+        "hi": 1.05
+      }
+    }
+  }
+}

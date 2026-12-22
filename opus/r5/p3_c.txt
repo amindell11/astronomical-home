@@ -1,0 +1,5 @@
+soft     pass 1 same  out 11 of 12 | gun 0 rock 0 clock 1 | lost 48, 65.3 s, first shot 5.4 s | noses on you 41%, watched while drifting 45% (first 10 s 43%), door watched 6% | expects 0 | missiles 6, filed 0
+soft     pass 2 same  out 11 of 12 | gun 0 rock 0 clock 1 | lost 54, 76 s, first shot 7 s | noses on you 52%, watched while drifting 60% (first 10 s 51%), door watched 18% | expects 1.1 | missiles 8, filed 1
+soft     pass 3 same  out 7 of 12 | gun 4 rock 0 clock 1 | lost 186, 102.6 s, first shot 5.2 s | noses on you 67%, watched while drifting 73% (first 10 s 70%), door watched 4% | expects 1.8 | missiles 11, filed 2
+soft     pass 4 same  out 11 of 12 | gun 1 rock 0 clock 0 | lost 126, 79.1 s, first shot 5.2 s | noses on you 64%, watched while drifting 70% (first 10 s 75%), door watched 8% | expects 2.1 | missiles 8, filed 3
+soft     pass 4 door  out 11 of 12 | gun 0 rock 0 clock 1 | lost 44, 71.2 s, first shot 10 s | noses on you 39%, watched while drifting 45% (first 10 s 53%), door watched 8% | expects 0 | missiles 8, filed 3

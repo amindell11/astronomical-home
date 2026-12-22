@@ -2,6 +2,7 @@ import {clearLine as clearRange,rng,makeShip,headingOf,dist,rocksNear,FACTIONS,h
 import {scene} from '../r6/point.mjs';
 import {strongpoint} from '../r6/job.mjs';
 import {wire} from '../r6/crews.mjs';
+import {witness,noticed} from './stimuli.mjs';
 import veil from '../../opus/brains/veil4.mjs';
 
 export const rule={last:true,calm:12,mates:true};
@@ -35,22 +36,28 @@ function extra(a,kind,d,side){
   });
   return {team,centre:z};
 }
-function survey(log,brain){
+function survey(log,brain,trace,g){
   let next=0;
   return {act(w,team){
     const seen=w.shots.filter(q=>q.by===w.hero&&q.id>=next);
     if(w.shots.length)next=Math.max(next,...w.shots.map(q=>q.id+1));
-    const before=brain.doubt(w);
+    const before=brain.doubt(w),prev=brain.net.you?.k;
     brain.act(w,team);
+    noticed(w,team,trace,prev,brain.net.you?.k);
+    const z=trace.fields;
+    if(w.hero.alive&&w.hero.y<g.y&&brain.net.eyes){z.seenRear+=.02;if(brain.doubt(w)<rule.calm)z.quietRear+=.02;}
     const net=brain.net;
     if(seen.length&&net.you&&w.t-net.you.k.t<1){
       log.heard+=seen.length;log.firstHeard??=w.t;
+      if(w.hero.y<g.y)z.heardRear+=seen.length;
       if(before<rule.calm&&brain.doubt(w)>=rule.calm)log.shotAlert++;
     }
     if(net.eyes){log.seen+=.02;log.firstEyes??=w.t;}
     if(brain.doubt(w)>=rule.calm){log.loud+=.02;log.firstLoud??=w.t;}
     if(w.hero.alive&&team.some(s=>s.seesFoe&&dist(s,w.hero)<.95*s.gun.range&&clearRange(w,s,w.hero))){
       log.inReach+=.02;log.firstRange??=w.t;
+      if(w.hero.y<g.y)z.rangeRear+=.02;
+      if(z.firstBurn!=null)z.firstRangeAfterBurn??=w.t;
       if(brain.doubt(w)>=rule.calm)log.inDanger+=.02;
     }
     for(const s of team){
@@ -64,13 +71,15 @@ function survey(log,brain){
 export function arrange(seed,c={}){
   const {A}=scene(seed,{...settings,mirror:seed%2===0});
   const {w,B}=A,h=w.hero,g=strongpoint(w);
+  if(c.hp!=null){g.body.d={...g.body.d,hull:c.hp};g.body.hull=c.hp;g.need=c.hp/24;}
+  const trace=witness();
   A.hatches.length=0;
   h.yaw=headingOf(g.x-h.x,g.y-h.y);h.gun.dmg=24;
   w.flares=[];
   if(c.empty){h.alive=false;h.cloaked=true;}
   const layout=c.layout??'rear',distance=c.distance??55,side=c.side??(seed%2===0?1:-1);
   const sideline=layout==='side'?(c.flank??(rng(seed*6371+77)()<.5?-1:1)):0;
-  const log={firstEyes:null,firstLoud:null,firstRange:null,firstRequest:null,inReach:0,inDanger:0,heard:0,firstHeard:null,shotAlert:0,seen:0,loud:0,attend:0,other:0,request:0};
+  const log={extraStopped:0,sameTickHit:0,firstEyes:null,firstLoud:null,firstRange:null,firstRequest:null,inReach:0,inDanger:0,heard:0,firstHeard:null,shotAlert:0,seen:0,loud:0,attend:0,other:0,request:0};
   const base={w,B,g};
   const {team:E,centre}=layout==='base'?{team:[],centre:null}:extra(base,layout==='double'?'bastion':'veil',distance,sideline);
   const front=layout!=='veil';
@@ -80,15 +89,16 @@ export function arrange(seed,c={}){
   if(layout==='double')crews.push({name:'bastion',team:E});
   else if(E.length){
     observer=veil('veil',{...rule,centre});
-    crews.push({name:'veil',team:E,brain:survey(log,observer)});
+    crews.push({name:'veil',team:E,brain:survey(log,observer,trace,g)});
   }
   const sky=wire({w,crews,hatches:[]},'all',{singleTest:true,rockSight:true,lifetime:false});
   const ids=new Map([[h,'p'],...B.map(s=>[s,'b']),...E.map(s=>[s,'e'])]);
   // The pylon ignores only its own defenders. Opposing projectiles use normal damage.
   g.onImpact=(world,b)=>{
-    if(b.by!==h&&b.by.side!==1)hurt(world,g.body,b.dmg,b.by);
+    if(b.by!==h&&b.by.side!==1){log.extraStopped++;hurt(world,g.body,b.dmg,b.by);}
+    if(b.by===h&&Math.abs(b.left+0.02-h.gun.range/h.gun.speed)<1e-7)log.sameTickHit++;
   };
   const pilot=Object.create(w);
   pilot.ships=w.ships.map(q=>q.side===3?Object.assign(Object.create(q),{side:1}):q);
-  return {A,w,h,g,B:front?B:[],E,side,sideline,centre,layout,sky,ids,pilot,observer,log};
+  return {A,w,h,g,B:front?B:[],E,side,sideline,centre,layout,sky,ids,pilot,observer,log,trace,directions:new WeakMap()};
 }

@@ -235,6 +235,36 @@ It's their guns and nothing else. All 91 pilots who died going straight in were 
 
 **Covering everywhere you could be didn't fix it either.** On 48 new maps the wall did wrap into a horseshoe as you got close, and going round still worked 47 of 48 times, for more damage (28 up to 47). The bar was 36 or fewer. It also made the front softer: 8 up to 15 of 48 got through with average aim, 3 up to 16 with good aim. Four guards can't be everywhere. So this is what Bastion are: a dangerous front and an open back.
 
+**What does close the back is somebody else turning up there.** Nobody wrote a rule for it. Bastion keep things covered, and a second enemy behind them is one more direction to cover. You happen to be standing in it.
+
+![Where the guards stand, with and without someone noticed behind them](lead/turn/turn.png)
+
+It only bites if the job keeps you there. Astra put a Veil crew 85 u behind the pylon, where the two crews mostly leave each other alone until you start shooting, and made the pylon tougher. The game's pylon has 240 health. The other two are longer jobs that don't exist in the game.
+
+| Pylon health | Out alive, Bastion alone, of 48 | With the Veil behind |
+|---|---|---|
+| 240 | 48 and 48 | 48 and 47 |
+| 480 | 46 and 46 | 35 and 31 |
+| 720 | 42 and 36 | **11 and 9** |
+
+(Average aim, then good aim.) On the 720 pylon, six seconds after getting behind it 1 of 96 pilots was dead. After ten seconds 47 were, against 6 with Bastion alone.
+
+61 of those 76 deaths were Bastion's guns and not the Veil's, and every one of those shots came from a guard who was already round the back (Astra). So the lead took the reasons apart on 48 new maps, guesses first, 720 health, both kinds of aim together:
+
+| | Out alive, of 96 |
+|---|---|
+| Bastion alone | 80 |
+| Veil behind, as they are | 21 |
+| Veil behind, never firing | 25 |
+| Veil behind, but Bastion can't notice them | 60 |
+| Veil behind, never firing and never noticed | 85 |
+
+Being noticed is what does it: 62 points [51, 74] with the Veil's guns off. Guards spend 25% of their time behind the pylon instead of 5%. They hardly ever go for the Veil, who are their main target about 3% of the time. There was a dull explanation, that any enemy can set a guard off and it then shoots whoever's nearest. Taking that out of the code changed nothing (20 and 24).
+
+Two catches. The pilot never reacts to the guards coming round, and a person would. And in the game a sector has one faction, all on one team (`WaveDirector.cs`), so this needs two crews that are enemies of each other, and a longer job.
+
+**What it was meant to be didn't work.** The idea was two crews where the answer to one is the mistake against the other: burn round Bastion's wall and the Veil behind it get you. On the game's own pylon burning round still got out 25 and 26 times of 26, so Astra stopped there. The Veil first shoot at you about 2 s after they notice you burning, and by then the job is nearly done.
+
 One way it goes wrong: chase the guards about without shooting, and 20 of 24 lifeboats get destroyed, 2 of 24 if they can't tell where your gun points (Astra). Full write-up: `astra/round4.md`.
 
 **Veil want to see** (Opus, checked by the lead on 64 new maps). They watch whatever isn't drifting. About everything in their patch they ask one question: how wrong could my picture of this be if nobody looks? A rock or a dead ship, not at all. A burning engine, a lot. There's no alarm and no patrol mode. A patrol is what it looks like when nothing is surprising.

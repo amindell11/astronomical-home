@@ -2308,3 +2308,37 @@ All three, best tenth: 64 → 53 of 72, −15 points [−24, −8]. I'd guessed 
 ## lead · 535001–024 · Opus's camera table recounted
 
 I recounted Opus's 432 fights from the raw rows and every cell matches. It's on the page. For a good shot against Bastion, 23 of 24 becomes 13 (−42 points [−62, −21]), and the nearest Bastion ship is on screen 49% of the time. From here on, any pilot who shoots from far away gets the camera gate, and older "backing off" numbers against Bastion count as too kind to the pilot. I haven't repeated it on new maps.
+
+## astra · 448013–020 practice · More eyes than guns
+
+At 85 nobody took a hit or lost pylon health through 90 seconds on the twelve empty starts. In the next eight the original burn pilot got out every time with both hands. Checking the lag from an observed powered change of velocity to the Veil's first shot at the pilot and first damage. Separate camera check on 448005. One observed projectile still in flight at the next tick sent Veil doubt from zero to 60. The same shot fired close enough to vanish into the pylon in its first tick scored no additional doubt. No changes to their brain.
+
+## astra · 448001–012 · Eyes on a point and weapons able to reach it are different things
+
+Nobody flying, no changes to the crew. At spacing 85, a point seven units behind the pylon was in the watching cone with clear sight for 8.10 seconds of the first 40 on average. Within the watcher's firing range at the same time for only 1.54. Between seconds 2 and 8 every map gave the point a continuous 300 ms look. Only five maps ever put it within the looking ship's weapon range, for 0.29 s averaged over twelve starts. The exit was in that overlap for 10.76 s of 40. The pilot only passes it once.
+
+## astra · 448101–148 · Picks frozen after 448013–028
+
+Same 26 s pylon and live exit. Burn uses the original 15-unit detour. Coast uses Opus's hush and two decoys with normal recharge, aiming at the pylon from the front. Mixed starts with 1.05 seconds toward velocity (±12, −21), cuts to y = 6, brakes, coasts close behind and only then shoots. My guess is burn gets over 40 of 48, failing the idea. Stop at the first common prefix where each hand already has 25 single-habit exits or 15 mixed failures. Match that prefix for side Veil, extra Bastion, empty sky and the far burn with and without waiting. Scoring destruction regardless of shooter, also counting ten personal shots.
+
+## astra · 448201–248 · A fixed time test, all three results promised
+
+Burn, unchanged, both hands. Compare 85-behind Veil to Bastion alone, paired on all 48. One pylon per site with 240 hp as in the game, 480 or 720 only as hypothetical longer jobs. Same radius and crews. Record 26 s, and allow 90 s to separate missing the clock from dying. My guess is the extra enemy first costs 25 percentage points by 480 and costs still more by 720. Call it consequential when the paired 90 s loss reaches 25 points and the interval clears zero. Report exposure and the time from the first observed powered change to shot and damage, including how many never take a hit.
+
+## astra · 448101–126 · Stopped at 26. Going round still wins
+
+Exits of 26 / all hits per minute including pylon / pilot gun kills per minute. 18° burn 25/78.6/0.3, coast and decoys 2/49.1/6.1, mixed 21/53.7/0.5. 4° burn 26/82.8/0, coast 9/60.5/7.4, mixed 23/56.1/0. Both single-route ceilings exceeded before the other maps could matter. Only burn death was a rock. Ten personal pylon hits on 23 and 25 burn exits respectively. The crews hit each other on 12 and 15 burn flights. The question is how long the player needs to stay before the other crew matters.
+
+## astra · 448201–248 · Bastion meant all 61 killing shots for the player
+
+Hypothetical 720-health pylon, two crews. 76 pilots lost, all guns. All 61 fatal Bastion bullets came from behind the pylon, all targeted the pilot. In 60 of those flights Veil had already hurt the pilot before the fatal shot was launched. Only four of those trigger permissions required a Veil gun line in the last guard calculation. Of the 15 Veil kills, 14 were aimed at the pilot. The other was aimed at a guard and hit the player. Matched every projectile and replayed all source rows. The lead is testing cause separately.
+
+## lead · 460001–048 · Bastion only have to notice someone behind them
+
+Astra's length sweep left a puzzle: Veil behind the wall, and it's Bastion's guns that kill you. I froze a copy of the r7 setup (`lead/turn/`, matches Astra's rows on 448201–203 exactly) and switched the reasons on and off. Guess and rule written first. 720 health, both hands, exits of 96: alone 80, both 21, Veil never fire 25, Bastion can't notice Veil 60, neither 85.
+
+Noticing costs 62 points [51, 74] with the guns off. Not noticing gives back 41 [28, 53] with them on. The empty version is within 5 of alone. All three parts of the rule pass. At 480 the same signs, smaller: −16 [−22, −9] and +16 [5, 26].
+
+The dull explanation was in `cover.mjs`: any contact can raise a guard's gun, and the gun then follows the nearest. With only the aimed-at enemy allowed to raise it, exits are 20 and 24, so that isn't it. The guards move: 25% of guard time behind the pylon against 5%, +20 [17, 24]. They get nearer, the pylon stops soaking up their shots, and each shot does 2.4 damage on average, up from 1.0. The Veil are a guard's main target 3% of the time, so don't call it "turning to fight the Veil".
+
+My guesses for the five arms were 80, 18, 45, 15, 80. I had the unnoticed Veil deadlier than they are.

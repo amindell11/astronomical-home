@@ -1,0 +1,36 @@
+{
+  "base": 448101,
+  "count": 26,
+  "arms": {
+    "typical_far": {
+      "hands": "typical",
+      "pilot": "around",
+      "far": true,
+      "wait": 0
+    },
+    "typical_wait": {
+      "hands": "typical",
+      "pilot": "around",
+      "far": true,
+      "wait": 40
+    },
+    "best10_far": {
+      "hands": "best10",
+      "pilot": "around",
+      "far": true,
+      "wait": 0
+    },
+    "best10_wait": {
+      "hands": "best10",
+      "pilot": "around",
+      "far": true,
+      "wait": 40
+    }
+  },
+  "config": {
+    "distance": 85,
+    "layout": "rear",
+    "hp": 240,
+    "cap": 26
+  }
+}

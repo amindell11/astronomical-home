@@ -1,0 +1,5 @@
+firm     pass 1 same  out 11 of 12 | gun 0 rock 0 clock 1 | lost 48, 65.3 s, first shot 5.4 s | noses on you 41%, watched while drifting 45% (first 10 s 43%), door watched 6% | expects 0 | missiles 6, filed 0
+firm     pass 2 same  out 12 of 12 | gun 0 rock 0 clock 0 | lost 108, 76.8 s, first shot 4.7 s | noses on you 58%, watched while drifting 61% (first 10 s 60%), door watched 16% | expects 1.5 | missiles 8, filed 1
+firm     pass 3 same  out 8 of 12 | gun 2 rock 0 clock 2 | lost 162, 91.5 s, first shot 4.4 s | noses on you 68%, watched while drifting 72% (first 10 s 77%), door watched 17% | expects 2 | missiles 10, filed 2
+firm     pass 4 same  out 5 of 12 | gun 5 rock 0 clock 2 | lost 214, 82.7 s, first shot 4.9 s | noses on you 70%, watched while drifting 77% (first 10 s 75%), door watched 14% | expects 2.3 | missiles 9, filed 3
+firm     pass 4 door  out 11 of 12 | gun 0 rock 0 clock 1 | lost 28, 76.2 s, first shot 15 s | noses on you 41%, watched while drifting 43% (first 10 s 53%), door watched 0% | expects 0 | missiles 7, filed 3

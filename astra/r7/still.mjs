@@ -14,7 +14,7 @@ function watch(seed,d,cap){
   const places={spot:[0,g.y-7],exit:[0,-35],way:[0,-23],left:[-12,-15],right:[12,-15],pylon:[0,g.y]};
   const clocks={};
   for(const [k,[x,y]]of Object.entries(places)){
-    clocks[k]={p:{x,y},streak:0};z[k]=0;z[k+'Seen']=0;z[k+'Start']=null;z[k+'Early']=0;z[k+'Reach']=0;
+    clocks[k]={p:{x,y},streak:0};z[k]=0;z[k+'Seen']=0;z[k+'Start']=null;z[k+'Early']=0;z[k+'Reach']=0;z[k+'Weapon']=0;z[k+'WeaponFirst']=null;z[k+'EarlyWeapon']=0;
   }
   for(const k of [10,20,40,90])for(const key of ['b','v','hp','pair','external'])z[key+k]=null;
   for(let k=0;k<Math.round(cap/DT);k++){
@@ -26,6 +26,10 @@ function watch(seed,d,cap){
         const visible=active.filter(s=>dist(m.p,s)<70&&clearLine(w,s,m.p));
         if(visible.length)z[tag+'Reach']+=DT;
         const seen=visible.some(s=>inCone(s,m.p));
+        if(visible.some(s=>inCone(s,m.p)&&dist(s,m.p)<.95*s.gun.range)){
+          z[tag+'Weapon']+=DT;z[tag+'WeaponFirst']??=w.t;
+          if(w.t>=2&&w.t<8)z[tag+'EarlyWeapon']+=DT;
+        }
         m.streak=seen?m.streak+1:0;
         if(seen){
           z[tag]+=DT;

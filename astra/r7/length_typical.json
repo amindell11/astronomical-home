@@ -1,0 +1,51 @@
+{
+  "base": 448201,
+  "count": 48,
+  "arms": {
+    "rear_240": {
+      "hands": "typical",
+      "pilot": "around",
+      "layout": "rear",
+      "hp": 240,
+      "cap": 90
+    },
+    "base_240": {
+      "hands": "typical",
+      "pilot": "around",
+      "layout": "base",
+      "hp": 240,
+      "cap": 90
+    },
+    "rear_480": {
+      "hands": "typical",
+      "pilot": "around",
+      "layout": "rear",
+      "hp": 480,
+      "cap": 90
+    },
+    "base_480": {
+      "hands": "typical",
+      "pilot": "around",
+      "layout": "base",
+      "hp": 480,
+      "cap": 90
+    },
+    "rear_720": {
+      "hands": "typical",
+      "pilot": "around",
+      "layout": "rear",
+      "hp": 720,
+      "cap": 90
+    },
+    "base_720": {
+      "hands": "typical",
+      "pilot": "around",
+      "layout": "base",
+      "hp": 720,
+      "cap": 90
+    }
+  },
+  "config": {
+    "distance": 85
+  }
+}
