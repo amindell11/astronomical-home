@@ -136,6 +136,21 @@ namespace Tests.PlayMode.Tactics
             Assert.AreEqual(ship.ShieldPct, hit.shieldPct);
             Assert.AreEqual(ship.HealthPct, hit.hullPct);
         }
+
+        [UnityTest]
+        public IEnumerator NearbyAllies_CountsOnlyAlliesInsideSightRange_EvenWhenTheScanReachesFarther()
+        {
+            yield return SpawnTarget();
+            var (_, me) = Enemy(14f, 0f);
+            Enemy(14f, 8f);
+            Enemy(14f, -24f);
+            yield return UntilTargeted(me);
+
+            me.Scout.sightRange = 40f;
+            Assert.AreEqual(2, Read(me).nearbyAllies, "test premise: the scan reaches both allies");
+            me.Scout.sightRange = 16f;
+            Assert.AreEqual(1, Read(me).nearbyAllies, "the ally 24 units off is scanned but out of sight range");
+        }
     }
 }
 #endif

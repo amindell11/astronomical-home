@@ -57,8 +57,8 @@ public abstract class AIIntegrationFixture : PlayModeWorldFixture
 
         if (aimSettings) cmdr.aimSettings = aimSettings;
 
-        // Sensing wiring triggers TryInitializeSystems; these ships sense ships only, no obstacles.
-        cmdr.SetSensing(registry, null);
+        // Sensing wiring triggers TryInitializeSystems; the default field holds no rocks.
+        cmdr.SetSensing(registry, Field);
 
         return (ship, cmdr);
     }

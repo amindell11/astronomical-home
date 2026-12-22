@@ -71,7 +71,7 @@ namespace Tests.EditMode
             obstacles = new NativeArray<ObstacleData>(0, Allocator.Persistent),
             coverAsteroids = new NativeArray<ObstacleData>(0, Allocator.Persistent),
             enemyStates = new NativeArray<State>(0, Allocator.Persistent),
-            squadPlans = new NativeArray<float2>(0, Allocator.Persistent),
+            squadPlans = new NativeArray<float4>(0, Allocator.Persistent),
         };
 
         [OneTimeTearDown]
