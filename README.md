@@ -88,10 +88,11 @@ How it got here, because it wasn't a straight line:
 - The cause was a bug. Shoal added up all the harm anybody did them and took it out on whoever was nearest, so when the Veil shot them they turned on you. They now keep a separate grudge for each attacker. That's the version in the table, and it got new maps and one try.
 
 What to know about it:
-- **It's for average players.** With good aim it was a tie or worse (31 against 29, then 23 against 30, both before the fix).
+- **It helps average players most.** With the fix and a good shot's aim, on 96 more maps, it's 68 against 59 for fighting: +9 [-4, 22], so it might be nothing. Before the fix it was a tie or worse. It does beat the same trip without a hull, 68 against 50.
 - You're not invisible while you drift. The Veil hit you at least once on 21 of 48 maps.
 - Throwing the hull beats just dropping it by 15 points [4, 27], but not because it flies far. A Shoal always has a line on it already.
-- It assumes a dead hull doesn't hurt when you bump it, and only a simulated pilot has done it.
+- **It still works if dead hulls hurt like rocks when you bump them.** 96 more maps, average aim: 36 against 11 for fighting and 9 for the empty trip, +26 [15, 38]. So it doesn't depend on that choice.
+- Only a simulated pilot has done it.
 
 You can fly it: *Two crews, one of you* and *One sky* on the list, see *Fly it* below.
 

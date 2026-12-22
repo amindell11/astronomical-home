@@ -2004,3 +2004,20 @@ Game bumps, soft wrecks, 48 new maps each.
 **Stare a hole (30501–548): repeats.** 5 s an end: an end opens on 42 of 48, against 12 as they were and 18 backwards. +62 [46, 79] and +50 [33, 65]. Both ends 23, 3, 0. Nose turned away: 0 of 48. At 2.5 s: 23, 6, 0.
 
 Astra: with the nose backwards, all 18 are the SECOND end you point at, none the first. Reading backwards, that's the end you've just stopped "pointing at"... so they leave the first when you point at the second. Fits. It also means the honest control for 5 s is the first end alone: 24 against 6 and 0.
+
+## astra · 440501–440599 practice, 445801–848 score · Bet before testing the job
+
+Three laser hits on one fixed outside hatch, then out alive beyond y = −35, same 26 s as the brick and extra time reported separately. All shots have 24 damage against guards. Same pilot start, 24 u, four guards, game bumps, soft wrecks. Use the 18° and 4° hands including trigger lag and brushed keys. Stare then shoot an opening, go round, shoot guards first, same stare with the nose read backwards. Also fire immediately. My bet is going around wins for both. I’ll call staring a success only if it beats both competing routes on the paired maps for at least one setting.
+
+## astra · 445801–848 · Frozen after 440501–512
+
+One outside hatch chosen by map parity. Start about 24 units away. For the stare, wait for a clear centerline for 0.1 s after at least 0.5 s aiming, then close to five and keep shooting. Compare rounding the near end at x = ±15, clearing all guards, and identical waiting against reversed aim. Extra controls kill one guard first, shoot at once while closing or staying put, withhold whenever blocked, or reverse only the survival estimate. Three hits, live exit at −35 by 26 s. Also record later finishes through 90 s. Hands and trigger verified against Opus for 640 decisions. No visible advantage for waiting in practice.
+
+## lead · Two loose ends on the doorstep trick (part 5 of `lead/over_guess.md`, 96 maps each)
+
+| Clears both crews and lives, of 96 | Fight | Same trip, no hull | Doorstep |
+|---|---|---|---|
+| Hulls hurt like rocks, middling aim (30701–796) | 11 | 9 | **36** |
+| Soft hulls, best-tenth aim (30801–896) | 59 | 50 | 68 |
+
+Hard hulls: +26 over fighting [15, 38]. It holds, so the trick doesn't depend on how the owner rules on bumping a dead hull. Good aim: +9 [−4, 22], a tie by my own rule, but no longer worse. War starts on 75 and 73 of 96. I'm done testing this one until a person has flown it.

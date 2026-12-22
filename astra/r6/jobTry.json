@@ -1,0 +1,133 @@
+{
+  "base": 440501,
+  "count": 12,
+  "arms": {
+    "typical_still": {
+      "pilot": "stare",
+      "waitOnly": true,
+      "hands": "typical"
+    },
+    "typical_close": {
+      "pilot": "stare",
+      "hands": "typical"
+    },
+    "typical_rush": {
+      "pilot": "stare",
+      "stop": 3,
+      "fireAfter": true,
+      "hands": "typical"
+    },
+    "typical_standoff": {
+      "pilot": "stare",
+      "stop": 10,
+      "hands": "typical"
+    },
+    "typical_press": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "typical"
+    },
+    "typical_now": {
+      "pilot": "still",
+      "hands": "typical"
+    },
+    "typical_straight": {
+      "pilot": "straight",
+      "hands": "typical"
+    },
+    "typical_around": {
+      "pilot": "around",
+      "hands": "typical"
+    },
+    "typical_wide": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "typical"
+    },
+    "typical_edge": {
+      "pilot": "around",
+      "edge": 11,
+      "stop": 3,
+      "hands": "typical"
+    },
+    "typical_back": {
+      "pilot": "around",
+      "edge": 13,
+      "back": true,
+      "hands": "typical"
+    },
+    "typical_fight": {
+      "pilot": "fight",
+      "hands": "typical"
+    },
+    "typical_pick": {
+      "pilot": "pick",
+      "hands": "typical"
+    },
+    "best10_still": {
+      "pilot": "stare",
+      "waitOnly": true,
+      "hands": "best10"
+    },
+    "best10_close": {
+      "pilot": "stare",
+      "hands": "best10"
+    },
+    "best10_rush": {
+      "pilot": "stare",
+      "stop": 3,
+      "fireAfter": true,
+      "hands": "best10"
+    },
+    "best10_standoff": {
+      "pilot": "stare",
+      "stop": 10,
+      "hands": "best10"
+    },
+    "best10_press": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "best10"
+    },
+    "best10_now": {
+      "pilot": "still",
+      "hands": "best10"
+    },
+    "best10_straight": {
+      "pilot": "straight",
+      "hands": "best10"
+    },
+    "best10_around": {
+      "pilot": "around",
+      "hands": "best10"
+    },
+    "best10_wide": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "best10"
+    },
+    "best10_edge": {
+      "pilot": "around",
+      "edge": 11,
+      "stop": 3,
+      "hands": "best10"
+    },
+    "best10_back": {
+      "pilot": "around",
+      "edge": 13,
+      "back": true,
+      "hands": "best10"
+    },
+    "best10_fight": {
+      "pilot": "fight",
+      "hands": "best10"
+    },
+    "best10_pick": {
+      "pilot": "pick",
+      "hands": "best10"
+    }
+  },
+  "config": {}
+}

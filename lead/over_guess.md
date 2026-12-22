@@ -27,3 +27,12 @@ Found after part 3 failed, so it gets new maps and one shot. Shoal added up ever
 Maps 30001-30096, middling hands only, arms fight, over, overwait.
 - fight 14 of 96, over 31, overwait 14.
 Holds if over - fight has its low end above 0 AND over - overwait has its low end above 0. If either misses, the doorstep trick is a good way to start a war and not a proven way to win one, and that's what the page says.
+
+Part 4 result, 30001-096: 42 against 15 and 15. Both bars passed.
+
+# Part 5, written before running: two loose ends on the doorstep trick
+Same code as part 4 (clear3.mjs is clear2_fair.mjs with the wreck rule as a switch).
+a. Dead hulls hurt like rocks when you bump them, middling hands, maps 30701-30796. Guess: fight 14 of 96, over 33, overwait 14. Holds if over - fight has its low end above 0. If it fails, the trick depends on what the owner decides about dead hulls.
+b. Good hands (best tenth) with the grudge fixed, soft hulls, maps 30801-30896. Guess: fight 52, over 54, overwait 40. A tie. If over beats fight here the page has to stop saying it's only for average players.
+
+Part 5 result. a. 36 against 11 and 9 of 96, +26 [15, 38] over fighting. Holds. b. 68 against 59 and 50, +9 [-4, 22] over fighting. A tie by my rule, leaning the right way.
