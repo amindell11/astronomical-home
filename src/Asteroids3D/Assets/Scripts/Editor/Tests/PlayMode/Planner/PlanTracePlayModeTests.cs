@@ -75,6 +75,7 @@ namespace Tests.PlayMode.Planner
                     {
                         var errors = totals[h];
                         var count = errors.Count;
+                        if (count == 0 && Horizons[h] > ComparisonHorizon) continue; // the tuned plan is shorter than this
                         var line = string.Format(CultureInfo.InvariantCulture,
                             "[PlanTrace] faction={0} behavior={1} horizon_s={2:F1} samples={3} target_samples={4} " +
                             "own_pos={5:F3} own_heading_deg={6:F3} target_pos={7:F3} target_heading_deg={8:F3} " +
@@ -153,7 +154,8 @@ namespace Tests.PlayMode.Planner
                 if (mpc.SolveCount != seenSolve && now - startedAt >= WarmupSeconds)
                 {
                     for (var h = 0; h < Horizons.Length; h++)
-                        pending[h].Enqueue(CopyPrediction(mpc, now, Horizons[h], own, target));
+                        if (CopyPrediction(mpc, now, Horizons[h], own, target) is { } prediction)
+                            pending[h].Enqueue(prediction);
                 }
 
                 seenSolve = mpc.SolveCount;
@@ -171,12 +173,13 @@ namespace Tests.PlayMode.Planner
             fightProjectiles = null;
         }
 
-        private static Prediction CopyPrediction(Mpc mpc, double now, float horizon, Kinematics own, Kinematics target)
+        private static Prediction? CopyPrediction(Mpc mpc, double now, float horizon, Kinematics own, Kinematics target)
         {
             var config = mpc.Config;
             var step = 0;
             var start = 0f;
-            while (start + config.StepDt(step) < horizon) start += config.StepDt(step++);
+            while (step < config.horizon - 1 && start + config.StepDt(step) < horizon) start += config.StepDt(step++);
+            if (step == config.horizon - 1) return null;
             var fraction = (horizon - start) / config.StepDt(step);
 
             // PredictedStates holds step ends; EnemyStates holds step starts.
