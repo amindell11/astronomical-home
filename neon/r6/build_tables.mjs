@@ -185,3 +185,12 @@ if (bj?.results) {
   if (R.boss2_b10_rip_human && R.boss2_b10_guns) console.log('  CI boss2 b10 human_rip vs guns:', newcombe(R.boss2_b10_rip_human.won, 48, R.boss2_b10_guns.won, 48));
   if (R.boss2_typ_rip_human && R.boss2_typ_guns) console.log('  CI boss2 typ human_rip vs guns:', newcombe(R.boss2_typ_rip_human.won, 48, R.boss2_typ_guns.won, 48));
 }
+
+const bk = load('blockK_friends.json');
+if (bk?.rows) {
+  console.log('\n=== BLOCK K: Friendly Fire (friends=game vs off, 629501..629548, n=48, bump=game, heals=all, soft) ===');
+  console.log('  K0 unit:', JSON.stringify(bk.unit));
+  for (const [k, r] of Object.entries(bk.rows)) {
+    console.log(`  ${k.padEnd(17)} hero=${r.okPct != null ? r.okPct + '% ok' : r.clrPct + '% clr/' + r.bankPct + '% bnk'} alive=${r.alivePct}% hDmg=${r.heroDmg} | shoalDmg=${r.shoalDmgTot} (hero=${r.shoalDmgHero} ff=${r.shoalDmgFF} rock=${r.shoalDmgRock}, ffShare=${r.ffSharePct}%) ffHits=${r.ffHits} blkH/F=${r.blkHero}/${r.blkFF} dead=${JSON.stringify(r.dead)} maxFFHarm=${r.maxFriendHarm}`);
+  }
+}

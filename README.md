@@ -206,7 +206,7 @@ So the hole is real, and nobody needs it. The lead then checked what the new rul
 | Straight at it, no guards | 48 | 48 |
 | Round the end | 48 | 48 |
 
-It's their guns and nothing else. All 91 pilots who died going straight in were shot. Going round works because the pylon itself then hides you from them. So what a player can learn about Bastion is *don't stop in front of them, get round behind the thing they're guarding*. There's no trap: once you're in, you get out. Going round works every time against the old guards too, so it isn't a hard fight yet, and **the "dead guard covers nothing" rule adds nothing here. Astra's advice is to drop it from Bastion, and the lead agrees.** All of this was measured before the friendly fire fix.
+It's their guns and nothing else. All 91 pilots who died going straight in were shot. Going round works because the pylon then soaks up their shots. They can still see you, and in 96 runs they put 706 shots into the thing they were guarding. So what a player can learn about Bastion is *don't stop in front of them, get round behind the thing they're guarding*. There's no trap: once you're in, you get out. Going round works every time against the old guards too, so it isn't a hard fight yet, and **the "dead guard covers nothing" rule adds nothing here. Astra's advice is to drop it from Bastion, and the lead agrees.** The table was measured before the friendly fire fix. With it on, and the guards able to see past the pylon as they can in the game, Astra got 3 and 0 straight in, 48 and 48 round the end.
 
 One way it goes wrong: chase the guards about without shooting, and 20 of 24 lifeboats get destroyed, 2 of 24 if they can't tell where your gun points (Astra). Full write-up: `astra/round4.md`.
 

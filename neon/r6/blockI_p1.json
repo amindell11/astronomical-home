@@ -1,0 +1,322 @@
+{
+  "part": "p1",
+  "liveMode": "marg",
+  "seeds_job": "628501..628548",
+  "seeds_v4": "628601..628648",
+  "results": {
+    "as_is": {
+      "best10+": {
+        "n": 48,
+        "ok": 18,
+        "okPct": 37.5,
+        "dead": 15,
+        "timeout": 15,
+        "hull": 50.04,
+        "dmg": 243.71,
+        "dmgBy": {
+          "gun": 84.71,
+          "rock": 159,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 5,
+          "rock": 10,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 338,
+          "rock": 42,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 33.9,
+        "farPct": 4.9,
+        "hm": 13.19,
+        "km": 4.53
+      },
+      "typical+": {
+        "n": 48,
+        "ok": 3,
+        "okPct": 6.3,
+        "dead": 35,
+        "timeout": 10,
+        "hull": 7.21,
+        "dmg": 270.71,
+        "dmgBy": {
+          "gun": 129.54,
+          "rock": 141.16,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 14,
+          "rock": 21,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 109,
+          "rock": 22,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 44,
+        "farPct": 5.6,
+        "hm": 7.23,
+        "km": 1.63
+      },
+      "throw": {
+        "n": 48,
+        "ok": 30,
+        "okPct": 62.5,
+        "dead": 18,
+        "timeout": 0,
+        "hull": 50.37,
+        "dmg": 113.31,
+        "dmgBy": {
+          "gun": 102.38,
+          "rock": 10.94,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 18,
+          "rock": 0,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 4,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 87.6,
+        "farPct": 5.3,
+        "hm": 0,
+        "km": 0.18
+      },
+      "burn": {
+        "n": 48,
+        "ok": 21,
+        "okPct": 43.8,
+        "dead": 27,
+        "timeout": 0,
+        "hull": 24.56,
+        "dmg": 131.36,
+        "dmgBy": {
+          "gun": 122.25,
+          "rock": 9.11,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 26,
+          "rock": 1,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 0,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 86.3,
+        "farPct": 6.1,
+        "hm": 0,
+        "km": 0
+      },
+      "noseaway": {
+        "n": 48,
+        "ok": 11,
+        "okPct": 22.9,
+        "dead": 37,
+        "timeout": 0,
+        "hull": 18.22,
+        "dmg": 141.16,
+        "dmgBy": {
+          "gun": 137.29,
+          "rock": 3.87,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 37,
+          "rock": 0,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 0,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 133.5,
+        "farPct": 9.6,
+        "hm": 0,
+        "km": 0
+      }
+    },
+    "live": {
+      "best10+": {
+        "n": 48,
+        "ok": 13,
+        "okPct": 27.1,
+        "dead": 19,
+        "timeout": 16,
+        "hull": 35.53,
+        "dmg": 317.38,
+        "dmgBy": {
+          "gun": 83.58,
+          "rock": 233.79,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 5,
+          "rock": 14,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 236,
+          "rock": 45,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 42.6,
+        "farPct": 5.9,
+        "hm": 8.76,
+        "km": 3.15
+      },
+      "typical+": {
+        "n": 48,
+        "ok": 2,
+        "okPct": 4.2,
+        "dead": 31,
+        "timeout": 15,
+        "hull": 4.6,
+        "dmg": 309.1,
+        "dmgBy": {
+          "gun": 92.33,
+          "rock": 216.77,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 8,
+          "rock": 23,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 107,
+          "rock": 54,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 45.9,
+        "farPct": 6.4,
+        "hm": 5.76,
+        "km": 1.73
+      },
+      "throw": {
+        "n": 48,
+        "ok": 34,
+        "okPct": 70.8,
+        "dead": 13,
+        "timeout": 1,
+        "hull": 58.88,
+        "dmg": 109.07,
+        "dmgBy": {
+          "gun": 89.79,
+          "rock": 19.28,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 10,
+          "rock": 3,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 5,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 86,
+        "farPct": 4.8,
+        "hm": 0,
+        "km": 0.27
+      },
+      "burn": {
+        "n": 48,
+        "ok": 28,
+        "okPct": 58.3,
+        "dead": 20,
+        "timeout": 0,
+        "hull": 50.66,
+        "dmg": 112.62,
+        "dmgBy": {
+          "gun": 97.5,
+          "rock": 15.12,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 14,
+          "rock": 6,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 1,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 88.1,
+        "farPct": 5.3,
+        "hm": 0,
+        "km": 0.06
+      },
+      "noseaway": {
+        "n": 48,
+        "ok": 15,
+        "okPct": 31.3,
+        "dead": 32,
+        "timeout": 1,
+        "hull": 31.74,
+        "dmg": 132.26,
+        "dmgBy": {
+          "gun": 125.96,
+          "rock": 6.3,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 32,
+          "rock": 0,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 0,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 137.2,
+        "farPct": 8.2,
+        "hm": 0,
+        "km": 0
+      }
+    }
+  }
+}

@@ -2158,3 +2158,7 @@ The shield pylon is solid to shots and transparent to sight. Only rocks hide a p
 | Escorted boss, middling: shoot / rip | 1 / 25 | 2 / 18 |
 
 The line costs the good shot 35 [15, 54]. Doorstep beats fighting by 29 [17, 42] and the empty trip by 27 [15, 40]. Ripping beats shooting by 52 [33, 66] and 33 [18, 48], down from 69 and 50. I'd guessed no change there, wrongly. *Two crews, one of you* and *One sky* now fly with friendly fire on, checked tick for tick.
+
+## astra · 446201–248 · Corrected ordinary guards, four arms only
+
+Game bumps, friendly fire, heals for all, only rocks hide the pilot. Exits / hits per minute including the stationary target / gun kills per minute. 18° straight 3/59.6/4.1 vs around 48/76.3/0. 4° straight 0/42.5/3.0 vs around 48/82.9/0. All 93 pilot deaths from guns. On the direct route 30 guards died to the pilot's gun and two to friendly guns. None died during bypasses. Zero contact deaths. Guards saw the pilot every measured frame behind the pylon and fired 706 shots into it. The earlier broken-sight claim was a wiring error.
