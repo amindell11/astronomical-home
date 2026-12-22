@@ -129,41 +129,7 @@ def sheet(group,view):
     canvas.save(OUT/f'{group}-{view}.png',optimize=True)
 
 
-for group in ROWS:
+groups=sys.argv[2:] or list(ROWS)
+for group in groups:
     sheet(group,'overhead')
     if group!='all':sheet(group,'three-quarter')
-
-def comparison():
-    pairs=[1,2,3,4,5,14,21,22,29]
-    # Each row uses one camera scale for both dates. Small items get their own row scale.
-    margin=42
-    width=1600
-    heights=[]
-    scales=[]
-    for i in pairs:
-        sizes=[world_size(i,v) for v in ('before','overhead')]
-        scale=min(680/max(s[0] for s in sizes),330/max(s[1] for s in sizes))
-        scales.append(scale)
-        heights.append(round(max(s[1] for s in sizes)*scale)+90)
-    page=Image.new('RGB',(width,150+sum(heights)+22),BG)
-    draw=ImageDraw.Draw(page)
-    draw.text((margin,20),'SHOAL   /   SECTOR SCENERY',font=KICKER,fill=MUTED)
-    draw.text((margin,44),'Owner markup revisions',font=HEADING,fill=TEXT)
-    draw.text((width-margin,68),'Overhead  /  Equal scale within each pair',anchor='ra',font=META,fill=MUTED)
-    for x,label in [(400,'ROUND 1'),(1200,'ROUND 2')]:draw.text((x,111),label,font=KICKER,fill=MUTED,anchor='ma')
-    y=150
-    for i,h,scale in zip(pairs,heights,scales):
-        draw.line((margin,y,width-margin,y),fill=RULE)
-        draw.text((margin,y+9),f'{i:02d}   {title(i)}',font=NAME,fill=TEXT)
-        draw.text((width-margin,y+13),size_label(i)+'   /   overhead',anchor='ra',font=DETAIL,fill=MUTED)
-        for x,view in [(400,'before'),(1200,'overhead')]:
-            name=key(i,view)
-            src=ASSETS[name]
-            size=tuple(max(1,round(v*scale/DENSITY[name])) for v in src.size)
-            img=src.resize(size,Image.Resampling.LANCZOS)
-            page.paste(img,(round(x-size[0]/2),round(y+51+(h-66-size[1])/2)),img)
-        y+=h
-    page.save(OUT/'round2-compare.png',optimize=True)
-
-
-comparison()

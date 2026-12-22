@@ -1,32 +1,34 @@
-# Shoal crew scale
+# Shoal scenery scale and shape
 
-The Vanguard is 2.00026 units long in the source. At its 2-unit game length, the clear canopy (`MVP Canopy`) measures 0.158 wide, 0.463 long and 0.158 high. The larger cockpit mesh includes the bodywork. For this study, allow 0.72 m across the single-seat enclosure for a seated pilot, clearance and framing. This gives **0.22 game units per metre**. The human dimensions below are authoring assumptions.
+Use the capital warship as the Shoal reference. Judge geometry in one matte grey before assigning paint. Compare against the inhabited Bastion hangar from its player-facing side (+Y in its FBX); the warship and Shoal sources face +Z. The 30-unit vertical frame is the game test. At 1080 pixels high it shows 36 pixels per unit. Use the 9-unit frame to inspect the transitions between parts.
+
+## Crew dimensions
+
+The Vanguard is 2.00026 units long in the source. At its 2-unit game length the canopy is 0.158 wide, 0.463 long and 0.158 high. Allowing 0.72 m across a single-seat enclosure gives **0.22 game units per metre**. Keep clearances at this scale even when paint carries the small details.
 
 | Part | Working dimension in game units |
 |---|---|
 | Person | 0.385 standing height, 0.105 across shoulders |
 | Pressure door | 0.20 clear width × 0.44 clear height |
-| Service hatch | 0.17 clear opening with a raised coaming |
-| Porthole | 0.045 clear diameter |
-| Handrail | 0.23 above deck, 0.009 tube diameter |
-| Walkway | 0.30 clear width, plus edge structure |
-| Ladder | 0.10 clear width, 0.065 between rungs |
+| Service hatch | 0.17 clear opening |
+| Individual sight port | 0.045 clear diameter, conveyed in paint |
+| Handrail | 0.23 high, 0.009 tube diameter, conveyed in paint |
+| Walkway | 0.30 clear width plus its edge structure |
+| Ladder | 0.10 clear width, 0.065 rung spacing, conveyed in paint |
 | Freight container | 1.34 long × 0.54 wide × 0.57 high |
 
-Size the pressure envelope for people first. Group valves with their pump, tie the cooling loop into the radiator root and carry crane reactions into the longitudinal girders. Leave the middle of easy-access covers clear. A replacement plate can differ in value or edge shape. A bridge has a few narrow sight ports in an armoured face. The crew scale stays fixed across ships and terraces.
+## Shape hierarchy
 
-The Lantern Rock berth count assumes six people per long hab, two per crew container and four per converted fuselage. Utility units have no berths. The walkways are exterior suited access routes.
+Give each ship or building group two to four main shapes. A pressure hall can share one large armoured roof, with lower pressure galleries and a diagonal enclosed access trunk. Give a working bay one repeated medium-sized part, such as the same cradle under successive bottles. Concentrate smaller equipment at a few places where systems meet. Leave broad plate between those groups for paint.
 
-## Worked basalt
+Model features about **0.12 units or larger**. Smaller elements belong in the bake unless they read together as one larger strip or truss. Omit individual handrails, ladder rungs, rivets and isolated portholes from the game mesh. Group sight ports behind an armoured recessed strip approximately 1–3 units long with a 0.2–0.3-unit clear band. Allow the frame and brow to occupy additional width.
 
-Choose the access route and floor elevation before cutting the rock. Cut benches back into the slope in irregular lifts. Open the approach to a door or dock through the cliff face. Leave a roof over short galleries where the original rock is thick enough. Seat the skid on the bench with short cross-bearers and rock bolts. At a stacked hab, carry the upper skid down around the lower pressure hull to the sill.
+On large structures, use shoulder chamfers around 0.1–0.25 units wide. Scale them down where a smaller ship needs the same edge treatment. Cut the corners, taper a load-bearing end, or turn a structure to meet a real docking or access route. Give a principal plate a raised lip or a genuinely recessed face. Use height differences that cast a shadow from overhead.
 
-Keep drill sockets in short lines where a crew split the bench. Put loose spoil at the toe of those cuts and face anchors on the broken shoulders. Follow the inner wall with occasional parted ledges. Reduce the fractures and omit the hardware as the rock moves away from a working face. From overhead the untouched perimeter should still read as one mass.
+## Working purpose and wear
 
-## Repairs and wear
+Banded tanks sit on cradles. An open rib bay exposes the remaining load path. A box girder terminates at a pivot, bulkhead or mounting shoe. A replacement section follows the old mounting pitch, with a flange or a broad overlapping plate at the splice. Reserve deep wells, exposed machinery and grouped vents for service points. Put fine wear, weld marks, numbering and fasteners into paint. Use the warship’s construction language and leave faction emblems and organic forms with their own factions.
 
-Start at a load or service point. A replacement push arm exposes its web, a cracked runway gets a doubler across the joint, and a substituted engine needs a flange to fit its old mounting. Use broad pieces of donor plate with a clipped corner or scarf edge. Let one plate overlap its neighbour. Use thickness and grey value to show the order of repair. Keep the bearing faces, crane runway and pressure seals clear.
+Keep Lantern Rock’s basalt outline and central hollow. Embed the large district envelopes in cut seats. Give the west wall, freight quay and small remote stations different silhouettes, with bare rock separating them. At game height the site should read through its roof masses, access trunks and working bays.
 
-An open cover reveals a tray with ribs and a line that enters and leaves at specific fittings. Carry external stores on bearers with straps that return to the rack. Reuse these details between modules, varying the barrel length, end closure or service pack as the module's history calls for it. Keep sight ports, doors and people at the same scale. Leave untouched skin between repairs. Scratches, weld marks and small fasteners belong in the later bake.
-
-Run `blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/style_test.py` from the slot root to rebuild the test and its images. This uses Blender 5.1, system Python with Pillow and the committed round-three sources for the original basalt and comparison views.
+The current review covers **01 Lantern Rock, 13 Scrap Hauler and 18 Chain Ferry**. Rebuild those sources and the matched reference sheet from the slot root with `blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/world_standard.py`. Round-five group work on the rest of the kit is paused.

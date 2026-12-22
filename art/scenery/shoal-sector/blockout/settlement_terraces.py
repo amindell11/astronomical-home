@@ -111,10 +111,13 @@ def west_district():
     site.cut("Open west cliff face",[(-4.42,-5.30),(3.80,-5.15),(4.31,-2.07),(3.87,-1.06),
                                     (1.35,-.86),(-.78,-1.18),(-3.72,-1.05),(-4.88,-2.58)],floor-.34,19)
     site.bench("West yard bench",-4.72,4.22,-1.46,2.53,floor)
-    site.bench("West second bench",-4.46,4.27,2.49,5.64,middle)
+    site.bench("West second bench south",-4.46,-.94,2.49,5.95,middle)
+    site.bench("West second bench north",-1.0,4.27,2.44,5.25,middle)
     site.bench("High passage",-4.10,3.65,5.54,6.16,high)
     site.bench("Undercut dwellings",-3.86,-1.44,5.98,8.85,high,roof=high+1.12)
-    site.bench("Upper service bench",-.92,3.67,6.02,8.64,high)
+    shoulder=site.world(1.42,6.02,0)
+    upper=Site(shoulder.x,shoulder.y,site.angle-24,417)
+    upper.bench("Upper service bench",-1.77,1.77,-.21,3.09,high)
     site.bench("Old landing at the yard",.34,3.02,-2.62,-1.03,floor-.18)
     people=0
     with site.space():
@@ -131,18 +134,25 @@ def west_district():
             footway((-4.52,yy,zz),(-3.86,yy,zz))
         yard(1.72,-.17,floor+.084,3.92,2.15)
         footway((-3.86,-.86,floor+.12),(.48,-.86,floor+.12))
-        people+=stack(1.26,1.80,floor,0,[('crew-container',1,0)])
+        people+=stack(1.26,1.80,floor,-18,[('crew-container',1,0)])
         people+=stack(.70,-1.83,floor-.18,-8,[('crew-container',0,0)])
         footway((.37,-1.80,floor-.06),(.37,-1.36,floor-.06))
         stairs((.37,-1.36,floor-.06),(.37,-.88,floor+.12))
         gallery(.92,.72,2.31,floor+.12)
         for yy in [1.80]:footway((.92,yy,floor+.12),(1.14,yy,floor+.12))
+        with at(-.42,1.61,floor+.19):
+            panel("Stores rack",0,0,.09,.94,.65,.20,IRON)
+            for k in [-.22,.22]:panel("Galley stores bin",k,0,.29,.39,.47,.30,PATCH if k<0 else HULL)
+        with at(2.94,.63,floor+.24):
+            pressure_shell("Yard service water",0,0,.24,.98,.18,HULL,16)
+            for k in [-.32,.32]:panel("Water tank saddle",k,0,.068,.12,.35,.15,IRON)
+            line("Tank draw-off",[(.44,0,.22),(.54,0,.22),(.54,-.23,.10),(.30,-.23,-.06)],.020,PATCH)
         # Doors on the second bench share a gallery above the yard.
         footway((-3.24,2.70,middle+.12),(3.84,2.70,middle+.12))
         for xx,key,style in [(-2.86,'cut-fuselage',0),(-1.66,'crew-container',2),(-.57,'long-hab',2),(1.10,'long-hab',3),(2.60,'crew-container',1)]:
             levels=[(key,style,0)]
             if xx in [-2.86,1.10]:levels.append(('crew-container',3,.24))
-            people+=stack(xx,2.98,middle,90,levels)
+            people+=stack(xx,2.98,middle,105 if xx==-2.86 else (77 if xx==2.60 else 90),levels)
         stairs((3.44,.12,floor+.12),(3.44,2.70,middle+.12))
         footway((-2.93,2.56,high+.12),(1.35,2.56,high+.12))
         stairs((-1.0,2.17,middle+.12),(.98,2.17,high+.12))
@@ -154,7 +164,7 @@ def west_district():
         stairs((3.71,3.13,middle+.12),(3.71,5.87,high+.12))
         gallery(3.71,2.70,3.13,middle+.12)
         footway((-3.62,5.89,high+.12),(3.82,5.89,high+.12))
-        for xx,key,v in [(-3.10,'crew-container',1),(-2.10,'cut-fuselage',2),(.22,'tank-pump',0),(1.80,'crew-container',2)]:
+        for xx,key,v in [(-3.10,'crew-container',1),(-2.10,'cut-fuselage',2)]:
             people+=stack(xx,6.19,high,90,[(key,v,0)])
         pipe_rack((-3.32,-1.19,floor+.25),(3.73,-1.19,floor+.25))
         pipe_rack((3.96,-1.18,floor+.25),(3.96,2.32,floor+.25))
@@ -171,6 +181,14 @@ def west_district():
         cable=[(-3.84,-.84,floor+.72),(-.60,-.84,floor+.62),(3.42,-.84,floor+.72)]
         line("Yard lighting cable",cable,.008,IRON)
         for xx in [-2.2,-.6,1.3]:worklight(xx,-.84,floor+.631+abs(xx+.6)*.029)
+        footway((1.42,5.89,high+.12),(1.42,6.02,high+.12))
+        p0=site.world(-.08,8.53,high+.59);p1=upper.world(-1.11,2.58,high+.59)
+    with upper.space():
+        footway((-1.43,0,high+.12),(1.10,0,high+.12))
+        people+=placed('tank-pump',-.86,.22,high,90,1)
+        people+=placed('crew-container',.62,.22,high,90,2)
+        line("Upper pump branch",[(-1.16,2.57,high+.59),(-1.34,2.75,high+.55),(-1.35,2.12,high+.31)],.032,PATCH)
+    line("Service bench feeder",[p0,p0+Z*.09,p1+Z*.09,p1],.033,IRON)
     return people,site
 
 
@@ -265,6 +283,36 @@ def outlier(x,y,az,z,keys,seed):
     return people
 
 
+def continuous_decks():
+    from collections import defaultdict,Counter
+    from mathutils.geometry import delaunay_2d_cdt
+    levels=defaultdict(list)
+    for o in bpy.context.scene.objects:
+        if o.name.startswith(('Walkway deck','Stair tread')):
+            points=[o.matrix_world@v.co for v in o.data.vertices]
+            z=max(v.z for v in points)
+            levels[round(z,5)].append((o,[v.xy for v in points if abs(v.z-z)<.00001]))
+    for z,parts in levels.items():
+        if len(parts)<2:continue
+        vertices=[];polys=[]
+        for obj,ring in parts:
+            mid=sum(ring,Vector((0,0)))/len(ring)
+            from math import atan2
+            ring.sort(key=lambda v:atan2(v.y-mid.y,v.x-mid.x))
+            polys.append(list(range(len(vertices),len(vertices)+len(ring))))
+            vertices.extend(ring)
+        vs,_,fs,_,_,orig=delaunay_2d_cdt(vertices,[],polys,0,.000008)
+        top=[tuple(f) for f,owners in zip(fs,orig) if owners]
+        count=Counter(tuple(sorted((a,b))) for f in top for a,b in zip(f,f[1:]+f[:1]))
+        n=len(vs);faces=list(top)
+        faces.extend(tuple(i+n for i in reversed(f)) for f in top)
+        for f in top:
+            for a,b in zip(f,f[1:]+f[:1]):
+                if count[tuple(sorted((a,b)))]==1:faces.append((a,a+n,b+n,b))
+        mesh("Continuous deck landing",[(v.x,v.y,z+h) for h in [0,-.038] for v in vs],faces,HULL)
+        for o,_ in parts:bpy.data.objects.remove(o,do_unlink=True)
+
+
 def fit_terraces():
     fracture_inner_wall()
     main,west=west_district()
@@ -276,6 +324,7 @@ def fit_terraces():
     dress_face(west,-4.2,3.90,8.61,3.16,372)
     dress_face(west,-3.7,3.85,5.62,2.09,823)
     dress_face(east,-3.21,3.85,4.89,3.54,508)
+    continuous_decks()
     scene=bpy.context.scene
     scene['berths']=main+industry+remote
     scene['west_district_berths']=main

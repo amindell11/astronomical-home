@@ -192,9 +192,9 @@ def crew_box(variant=0):
     door(-.97,0,.12)
     hatch(.63,0,.73)
     vent(.28,.09,.728,.23,.16,4)
-    panel("Roof patch",-.69,.018,.727,.39,.40,.014,PATCH,.009,.003)
-    fishplate("Lapped ceiling repair",-.35,-.08,.724,.51,.36,.034,HULL if variant%2 else PATCH)
-    if variant%2:service_bay(-.48,.07,.755,.54,.27)
+    if variant%4!=2:panel("Roof patch",-.69+.22*(variant%3),.018,.727,.39+.07*(variant%3),.40,.014,PATCH,.009,.003)
+    if variant%4 in [0,3]:fishplate("Lapped ceiling repair",-.35+.13*(variant%3),-.08,.724,.51,.36,.034,HULL if variant%2 else PATCH)
+    if variant%4==1:service_bay(-.53,.04,.718,.43,.24)
     for x in [-.09,.12]:
         panel("Clerestory frame",x,-.279,.727,.088,.055,.020,IRON,.005)
         panel("Clerestory",x,-.279,.739,.048,.026,.008,LIGHT,.003)

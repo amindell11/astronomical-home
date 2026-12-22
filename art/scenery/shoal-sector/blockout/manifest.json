@@ -9,7 +9,7 @@
       "y": 37.7848,
       "z": 16.3231
     },
-    "triangles": 85354,
+    "triangles": 24086,
     "round1_triangles": 11250
   },
   {
@@ -18,11 +18,11 @@
     "file": "source/02-meeting-hall.blend",
     "group": "homes",
     "dimensions": {
-      "x": 35.0,
-      "y": 14.4776,
-      "z": 5.7552
+      "x": 34.5,
+      "y": 10.4,
+      "z": 2.694
     },
-    "triangles": 26256,
+    "triangles": 11112,
     "round1_triangles": 3652
   },
   {
@@ -33,9 +33,9 @@
     "dimensions": {
       "x": 12.0,
       "y": 6.3108,
-      "z": 5.766
+      "z": 5.2055
     },
-    "triangles": 6786,
+    "triangles": 7876,
     "round1_triangles": 1994
   },
   {
@@ -46,9 +46,9 @@
     "dimensions": {
       "x": 13.7518,
       "y": 14.0,
-      "z": 7.8684
+      "z": 7.3044
     },
-    "triangles": 8340,
+    "triangles": 12024,
     "round1_triangles": 2204
   },
   {
@@ -59,9 +59,9 @@
     "dimensions": {
       "x": 16.0,
       "y": 11.509,
-      "z": 6.9225
+      "z": 6.6699
     },
-    "triangles": 10504,
+    "triangles": 11450,
     "round1_triangles": 2612
   },
   {
@@ -72,9 +72,9 @@
     "dimensions": {
       "x": 14.0,
       "y": 11.5551,
-      "z": 7.2651
+      "z": 5.9969
     },
-    "triangles": 13580,
+    "triangles": 15058,
     "round1_triangles": 4642
   },
   {
@@ -83,11 +83,11 @@
     "file": "source/07-play-yard.blend",
     "group": "homes",
     "dimensions": {
-      "x": 8.0,
-      "y": 7.7301,
-      "z": 1.5007
+      "x": 8.2294,
+      "y": 8.2294,
+      "z": 0.6865
     },
-    "triangles": 7080,
+    "triangles": 12956,
     "round1_triangles": 3504
   },
   {
@@ -100,7 +100,7 @@
       "y": 23.6912,
       "z": 16.6008
     },
-    "triangles": 23506,
+    "triangles": 25818,
     "round1_triangles": 6494
   },
   {
@@ -109,11 +109,11 @@
     "file": "source/09-ore-sorter-barge.blend",
     "group": "mining",
     "dimensions": {
-      "x": 15.0,
-      "y": 7.1881,
-      "z": 3.6551
+      "x": 14.7742,
+      "y": 6.2152,
+      "z": 2.2497
     },
-    "triangles": 6656,
+    "triangles": 4060,
     "round1_triangles": 2668
   },
   {
@@ -124,9 +124,9 @@
     "dimensions": {
       "x": 10.0,
       "y": 9.4118,
-      "z": 9.0547
+      "z": 8.1573
     },
-    "triangles": 6134,
+    "triangles": 9136,
     "round1_triangles": 2006
   },
   {
@@ -137,9 +137,9 @@
     "dimensions": {
       "x": 12.0,
       "y": 7.1346,
-      "z": 5.6857
+      "z": 4.6041
     },
-    "triangles": 6856,
+    "triangles": 8224,
     "round1_triangles": 2318
   },
   {
@@ -148,11 +148,11 @@
     "file": "source/12-ore-drum-string.blend",
     "group": "mining",
     "dimensions": {
-      "x": 18.0,
-      "y": 6.3161,
-      "z": 2.1659
+      "x": 18.39,
+      "y": 2.8628,
+      "z": 1.7777
     },
-    "triangles": 10108,
+    "triangles": 5768,
     "round1_triangles": 4176
   },
   {
@@ -162,10 +162,10 @@
     "group": "ships",
     "dimensions": {
       "x": 8.0,
-      "y": 2.275,
-      "z": 1.587
+      "y": 2.885,
+      "z": 1.54
     },
-    "triangles": 6624,
+    "triangles": 2772,
     "round1_triangles": 2604
   },
   {
@@ -200,11 +200,11 @@
     "file": "source/16-ore-skiff.blend",
     "group": "ships",
     "dimensions": {
-      "x": 3.0,
-      "y": 1.7871,
-      "z": 0.85
+      "x": 2.99,
+      "y": 0.8065,
+      "z": 0.7461
     },
-    "triangles": 2156,
+    "triangles": 1428,
     "round1_triangles": 968
   },
   {
@@ -213,11 +213,11 @@
     "file": "source/18-chain-ferry.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 24.0,
-      "y": 16.4371,
-      "z": 3.3014
+      "x": 23.964,
+      "y": 16.2246,
+      "z": 2.9079
     },
-    "triangles": 37542,
+    "triangles": 5960,
     "round1_triangles": 4660
   },
   {
@@ -228,9 +228,9 @@
     "dimensions": {
       "x": 20.0,
       "y": 18.1037,
-      "z": 5.4465
+      "z": 6.6462
     },
-    "triangles": 13052,
+    "triangles": 13860,
     "round1_triangles": 9612
   },
   {
@@ -239,11 +239,11 @@
     "file": "source/20-rib-cage-hulk.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 25.0,
-      "y": 10.5307,
-      "z": 7.334
+      "x": 24.803,
+      "y": 8.09,
+      "z": 4.0837
     },
-    "triangles": 26028,
+    "triangles": 9728,
     "round1_triangles": 1792
   },
   {
@@ -252,11 +252,11 @@
     "file": "source/21-hull-fragment-a.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 2.5,
-      "y": 1.7609,
-      "z": 0.9918
+      "x": 2.41,
+      "y": 1.36,
+      "z": 0.5727
     },
-    "triangles": 2892,
+    "triangles": 344,
     "round1_triangles": 76
   },
   {
@@ -265,11 +265,11 @@
     "file": "source/22-hull-fragment-b.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 4.5,
-      "y": 2.5585,
-      "z": 2.219
+      "x": 4.2306,
+      "y": 1.7133,
+      "z": 1.0141
     },
-    "triangles": 3160,
+    "triangles": 1680,
     "round1_triangles": 596
   },
   {
@@ -278,11 +278,11 @@
     "file": "source/23-hull-fragment-c.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 6.5,
-      "y": 6.3055,
-      "z": 1.4194
+      "x": 6.4743,
+      "y": 4.5078,
+      "z": 1.5716
     },
-    "triangles": 3432,
+    "triangles": 920,
     "round1_triangles": 532
   },
   {
@@ -291,11 +291,11 @@
     "file": "source/24-hull-fragment-d.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 9.0,
-      "y": 3.685,
-      "z": 3.4233
+      "x": 8.5503,
+      "y": 3.8,
+      "z": 2.5591
     },
-    "triangles": 7444,
+    "triangles": 1120,
     "round1_triangles": 352
   },
   {
@@ -304,11 +304,11 @@
     "file": "source/25-tank-cluster.blend",
     "group": "wrecks",
     "dimensions": {
-      "x": 9.0,
-      "y": 4.3658,
-      "z": 3.4538
+      "x": 8.6739,
+      "y": 2.88,
+      "z": 2.1762
     },
-    "triangles": 7016,
+    "triangles": 4124,
     "round1_triangles": 1224
   },
   {

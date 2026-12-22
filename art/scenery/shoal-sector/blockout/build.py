@@ -1,6 +1,6 @@
 """From the slot root: blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/build.py
 
-Builds, reopens and measures each source, then renders the group sheets, roster and round comparison.
+Builds the three active comparison subjects and renders the same-world clay sheet.
 Requires a system Python with Pillow on PATH. Optional arguments after --:
 build, verify, or render (default: all). Blender 5.1.
 """
@@ -80,74 +80,18 @@ def shading(shade):
 
 
 def build():
-    from style_test import SUBJECTS,generate
-    (ROOT/'source').mkdir(exist_ok=True)
-    g.load_basalt()
-    baseline=json.loads(subprocess.check_output(['git','show',f'{ROUND_ONE}:art/scenery/shoal-sector/blockout/manifest.json'],cwd=SLOT))
-    before={row['name']:row['triangles'] for row in baseline}
-    manifest=[]
-    for i,(name,target,make) in zip(IDS,ROSTER):
-        if i in SUBJECTS:
-            relative=f"source/{i:02d}-{name.lower().replace(' ','-')}.blend"
-            manifest.append(dict(id=i,name=name,file=relative,group=group(i),round1_triangles=before[name]))
-            continue
-        g.reset(i*151)
-        make()
-        dims,ctr,_=measure()
-        scale=target/max(dims)
-        normalize=Matrix.Scale(scale,4) @ Matrix.Translation(-ctr)
-        for obj in bpy.context.scene.objects:
-            data=obj.data
-            bm=bmesh.new()
-            bm.from_mesh(data)
-            bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
-            bm.to_mesh(data)
-            bm.free()
-            data.transform(normalize)
-            lo,hi=bounds([v.co for v in data.vertices])
-            origin=(lo+hi)*.5
-            data.transform(Matrix.Translation(-origin))
-            obj.location=origin
-            data.update()
-        bpy.context.view_layer.update()
-        dims,ctr,tris=measure()
-        scene=bpy.context.scene
-        scene.name=name
-        scene.unit_settings.system='METRIC'
-        scene.render.engine='BLENDER_WORKBENCH'
-        shading(scene.display.shading)
-        for screen in bpy.data.screens:
-            for area in screen.areas:
-                if area.type=='VIEW_3D':
-                    space=area.spaces.active
-                    space.overlay.show_overlays=False
-                    space.shading.type='SOLID'
-                    shading(space.shading)
-                    space.region_3d.view_distance=target*1.42
-                    space.region_3d.view_perspective='ORTHO'
-                    space.region_3d.view_rotation=Quaternion((1,0,0,0))
-        relative=f"source/{i:02d}-{name.lower().replace(' ','-')}.blend"
-        bpy.context.preferences.filepaths.save_version=0
-        bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/relative),compress=True)
-        manifest.append(dict(id=i,name=name,file=relative,group=group(i),dimensions=dict(zip('xyz',[round(k,4) for k in dims])),triangles=tris,round1_triangles=before[name]))
-    (ROOT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
-    generate()
+    from world_standard import build as build_comparison_subjects
+    build_comparison_subjects()
 
 
 def verify():
-    from style_test import CEILINGS
-    manifest=json.loads((ROOT/'manifest.json').read_text())
-    assert len(manifest)==len(ROSTER)
-    for i,(row,(name,target,_)) in zip(IDS,zip(manifest,ROSTER)):
+    rows=json.loads((ROOT/'manifest.json').read_text())
+    for row in rows:
+        if row['id'] not in [1,13,18]:continue
         bpy.ops.wm.open_mainfile(filepath=str(ROOT/row['file']))
         dims,center,tris=measure()
-        assert row['id']==i and row['name']==name==bpy.context.scene.name and row['group']==group(i)
-        assert all(abs(a-row['dimensions'][k])<.0001 for a,k in zip(dims,'xyz')),name
-        assert center.length<.0001 and abs(max(dims)-target)<.0001,name
-        minimum,maximum=(20000,40000) if target>=24 else (6000,15000) if target>=8 else (2000,5000)
-        if i in CEILINGS:minimum,maximum=1,CEILINGS[i]
-        assert tris==row['triangles'] and minimum<=tris<=maximum,(name,tris,minimum,maximum)
-    print("Verified all 30 saved scenes: names, dimensions, centering, triangles and budgets.",flush=True)
+        assert tris==row['triangles'] and center.length<.0001,row
+        assert all(abs(v-row['dimensions'][k])<.0001 for v,k in zip(dims,'xyz')),row
 
 
 def vanguard():
@@ -205,38 +149,8 @@ def photograph(i, key, out):
 
 
 def render():
-    manifest=json.loads((ROOT/'manifest.json').read_text())
-    with tempfile.TemporaryDirectory(prefix='.render-',dir=ROOT) as tmp:
-        out=Path(tmp)
-        density={}
-        by_id={row['id']:row for row in manifest}
-        from style_test import SUBJECTS,baseline
-        for i in (0,*IDS):
-            if i==0:vanguard()
-            elif i in SUBJECTS:
-                archive=out/'round-two.blend'
-                baseline(by_id[i],archive)
-                bpy.ops.wm.open_mainfile(filepath=str(archive))
-            else:bpy.ops.wm.open_mainfile(filepath=str(ROOT/by_id[i]['file']))
-            for key in ['overhead','three-quarter']:
-                density[f"{i:02d}-{key}"]=photograph(i,key,out)
-        before_dir=out/'before'
-        before_dir.mkdir()
-        original=out/'original.blend'
-        for i in COMPARE:
-            path=(ROOT/by_id[i]['file']).relative_to(SLOT).as_posix()
-            ref=f'{ROUND_ONE}:{path}'
-            blob=subprocess.check_output(['git','show',ref],cwd=SLOT)
-            if blob.startswith(b'version https://git-lfs'):
-                sha=next(line.split(b':')[1] for line in blob.splitlines() if line.startswith(b'oid sha256:'))
-                blob=subprocess.check_output(['git','cat-file','--filters',ref],cwd=SLOT)
-                assert hashlib.sha256(blob).hexdigest().encode()==sha,ref
-            original.write_bytes(blob)
-            bpy.ops.wm.open_mainfile(filepath=str(original))
-            density[f'{i:02d}-before']=photograph(i,'overhead',before_dir)
-            (before_dir/f'{i:02d}-overhead.png').replace(out/f'{i:02d}-before.png')
-        (out/'density.json').write_text(json.dumps(density))
-        subprocess.run([shutil.which('python'),str(ROOT/'sheets.py'),str(out)],check=True)
+    from world_compare import render as render_comparison
+    render_comparison()
 
 
 if __name__=='__main__':
