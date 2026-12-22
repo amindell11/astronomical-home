@@ -18,6 +18,7 @@ namespace AI.Navigation.MPC
         public float enemyYaw;
         public float enemyYawRate;
         public Dynamics enemyDynamics;
+        public Control? enemyControl;   // null = no estimate yet; the rollout holds present motion
         public float projectileSpeed;
         public IntentSentence sentence;
         public AimReference aimReference;   // live only while the aim servo owns yaw
@@ -193,7 +194,7 @@ namespace AI.Navigation.MPC
         private static float Clearance(float2 shipPos, float2 center, float radius, float shipRadius)
             => math.distance(shipPos, center) - radius - shipRadius;
 
-        private static State ToMpcState(Kinematics kin) => new()
+        internal static State ToMpcState(Kinematics kin) => new()
         {
             pos = new float2(kin.pos.x, kin.pos.y),
             vel = new float2(kin.vel.x, kin.vel.y),

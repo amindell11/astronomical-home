@@ -39,6 +39,7 @@ namespace UI.Hangar.Hologram
         private static readonly int LengthId = Shader.PropertyToID("_Length");
         private static readonly int ConeColorId = Shader.PropertyToID("_ConeColor");
         private static readonly int ConeLightId = Shader.PropertyToID("_ConeLight");
+        private static readonly int IgnitionScanId = Shader.PropertyToID("_IgnitionScan");
         private static readonly Vector3[] QuadCorners =
         {
             new(-.5f, -.5f, 0f), new(-.5f, .5f, 0f), new(.5f, -.5f, 0f), new(.5f, .5f, 0f)
@@ -76,6 +77,9 @@ namespace UI.Hangar.Hologram
         private Vector2 coneApex;
         private Vector2 coneUnits;
         private Vector2 apparent;
+        private float beamPower = 1f;
+        private float beamLength = 1f;
+        private Vector4 ignitionScan;
 
         // Normalized on the surface; square on screen, as the stage's off-axis framing requires.
         public Rect Frame { get; private set; }
@@ -113,6 +117,14 @@ namespace UI.Hangar.Hologram
         {
             switchedAt = Time.unscaledTime;
             Stage.Show(ship, backwards: step < 0);
+        }
+
+        internal void SetPowerUp(float power, float length, float scan, float scanStrength)
+        {
+            beamPower = power;
+            beamLength = length;
+            ignitionScan = new Vector4(Mathf.Lerp(Frame.yMin - .02f, Frame.yMax + .09f, scan), scanStrength, 0f, 0f);
+            ApplyOptics();
         }
 
         public void Fit(Camera camera)
@@ -172,10 +184,15 @@ namespace UI.Hangar.Hologram
         private void LateUpdate()
         {
             if (!Stage) return;
+            ApplyOptics();
+        }
+
+        private void ApplyOptics()
+        {
             var axis = ReachAxis;
             var time = Time.unscaledTime;
             var baseFlicker = 1f - profile.FlickerDepth * Mathf.PerlinNoise(time * profile.FlickerRate, 0f);
-            Level = baseFlicker * SwitchDip(time);
+            Level = baseFlicker * SwitchDip(time) * beamPower;
             var beam = BeamColor;
             var lens = new Vector2(
                 -frameOffset.x / surfaceSize.x + .5f,
@@ -194,6 +211,7 @@ namespace UI.Hangar.Hologram
             block.SetFloat(SputterLinesId, profile.SputterLines);
             block.SetFloat(EdgeFringeId, profile.EdgeFringe);
             block.SetColor(FringeColorId, beam);
+            block.SetVector(IgnitionScanId, ignitionScan);
             surface.SetPropertyBlock(block);
             if (!coneRoot) return;
             PlaceCone(axis);
@@ -204,7 +222,7 @@ namespace UI.Hangar.Hologram
                 block.SetVector(QuadUnitsId, coneUnits);
                 block.SetFloat(SourceRadiusId, profile.BeamSourceRadius);
                 block.SetFloat(SpreadId, Mathf.Tan(profile.BeamHalfAngle * Mathf.Deg2Rad));
-                block.SetFloat(LengthId, profile.BeamLength);
+                block.SetFloat(LengthId, profile.BeamLength * beamLength);
                 block.SetColor(ConeColorId, beam);
                 block.SetFloat(ConeLightId, profile.BeamLight);
                 block.SetFloat(LevelId, Level);
