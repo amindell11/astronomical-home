@@ -10,6 +10,7 @@ Shader "Hangar/ConsolePaint"
         _EmissionTint("Emission tint", Color) = (1, 1, 1, 1)
         _ConstantEmission("Backlit lettering", Color) = (0, 0, 0, 1)
         _UseEmissionAlpha("Use display alpha", Float) = 0
+        [PerRendererData] _DisplayIgnition("Display ignition age and activity", Vector) = (0, 0, 0, 0)
         _RecolorStrength("Recolor strength", Float) = 0
         _RecolorTint("Recolor tint", Color) = (1, 1, 1, 1)
     }
@@ -36,6 +37,7 @@ Shader "Hangar/ConsolePaint"
                 half4 _EmissionTint;
                 half4 _ConstantEmission;
                 half _UseEmissionAlpha;
+                float4 _DisplayIgnition;
                 half _RecolorStrength;
                 half4 _RecolorTint;
             CBUFFER_END
@@ -98,7 +100,24 @@ Shader "Hangar/ConsolePaint"
                     half emissionLuma = dot(emission, half3(0.299, 0.587, 0.114));
                     emission = lerp(emission, _RecolorTint.rgb * (emissionLuma * 1.35), recolor);
                 }
-                return half4(paint * illumination + emission * _EmissionStrength * _EmissionTint.rgb + _ConstantEmission.rgb, 1);
+                half3 display = emission * _EmissionStrength * _EmissionTint.rgb;
+                if (_DisplayIgnition.y > 0)
+                {
+                    float age = _DisplayIgnition.x;
+                    float halfHeight = .5 * smoothstep(.035, .39, age);
+                    float fromEdge = abs(input.uv.y - .5) - halfHeight;
+                    float opened = 1 - smoothstep(-.005, .02, fromEdge);
+                    float trace = exp(-abs(fromEdge) * 145) * smoothstep(-.015, .03, age) *
+                        (1 - smoothstep(.19, .42, age));
+                    float scan = exp(-abs(input.uv.y - frac(age * 1.6)) * 42) *
+                        (1 - smoothstep(.32, .65, age));
+                    float flash = (age - .38) * 10;
+                    float ignition = 1 + .65 * exp(-flash * flash);
+                    float settled = smoothstep(.43, .68, age);
+                    float mask = lerp(opened * ignition * (.78 + scan * .28) * smoothstep(.01, .11, age), 1, settled);
+                    display = display * mask + float3(.22, .68, 1.2) * trace;
+                }
+                return half4(paint * illumination + display + _ConstantEmission.rgb, 1);
             }
             ENDHLSL
         }

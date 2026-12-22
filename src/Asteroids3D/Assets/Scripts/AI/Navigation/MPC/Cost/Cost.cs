@@ -23,34 +23,20 @@ namespace AI.Navigation.MPC
             public float enemyYaw;
             public bool hasEnemy;
 
-            internal static EvalContext Create(State s, CostInput input, Config cfg, int step, float stepTime = -1f)
+            internal static EvalContext Create(State s, CostInput input, Config cfg, int step, float stepTime = -1f,
+                AimReference servoAim = default)
             {
                 if (stepTime < 0f) stepTime = step * cfg.dt;
                 var hasEnemy = !math.isnan(input.enemyYaw);
-
-                var haveTrack = input.enemyStates.IsCreated && step < input.enemyStateCount;
-                float2 enemyPos, enemyVel;
-                float enemyYaw;
-                if (haveTrack)
-                {
-                    var es = input.enemyStates[step];
-                    enemyPos = es.pos;
-                    enemyVel = es.vel;
-                    enemyYaw = hasEnemy ? es.yaw : input.enemyYaw;
-                }
-                else
-                {
-                    enemyPos = input.enemyPos + input.enemyVel * stepTime;
-                    enemyVel = input.enemyVel;
-                    enemyYaw = hasEnemy ? input.enemyYaw + input.enemyYawRate * stepTime : input.enemyYaw;
-                }
+                EnemyAt(in input, step, stepTime, hasEnemy, out var enemyPos, out var enemyVel, out var enemyYaw);
 
                 var sentence = input.sentence;
 
                 // An AIM with no live anchor stays NaN (FacingCost 0), so the priors carry delegation.
                 var facingTarget = float.NaN;
                 if (sentence.aim.armed && input.aimReference.live)
-                    facingTarget = ReferenceHeadingAt(input.aimReference, stepTime);
+                    facingTarget = servoAim.live ? servoAim.heading
+                        : AimReferenceAt(in s, in input, stepTime, hasEnemy, enemyPos, enemyVel).heading;
                 else if (sentence.aim.armed && hasEnemy)
                     facingTarget = WrapRadians(AnchorYaw(s.pos, enemyPos, enemyVel, input.projectileSpeed) + sentence.aim.offsetRad);
 
@@ -83,13 +69,6 @@ namespace AI.Navigation.MPC
                 };
             }
 
-            // Rounds rather than WrapRadians: a fast bearing rate over the horizon can unwind past one turn.
-            private static float ReferenceHeadingAt(in AimReference reference, float stepTime)
-            {
-                var heading = reference.heading + reference.rate * stepTime;
-                return heading - TwoPi * math.round(heading / TwoPi);
-            }
-
             /// <summary>The frame's forward angle; the velocity frame falls back to world axes near rest.</summary>
             private static float FrameAngle(ReferentFrame frame, float refYaw, float2 refVel)
             {
@@ -105,7 +84,24 @@ namespace AI.Navigation.MPC
             private static float2 Direction(float yaw) => new(-math.sin(yaw), math.cos(yaw));
         }
 
-        /// <summary>How one step's actuator state bends its stage cost; <see cref="None"/> on the uncoupled path.</summary>
+        internal static void EnemyAt(in CostInput input, int step, float stepTime, bool hasEnemy,
+            out float2 pos, out float2 vel, out float yaw)
+        {
+            if (input.enemyStates.IsCreated && step < input.enemyStateCount)
+            {
+                var enemy = input.enemyStates[step];
+                pos = enemy.pos;
+                vel = enemy.vel;
+                yaw = hasEnemy ? enemy.yaw : input.enemyYaw;
+                return;
+            }
+
+            pos = input.enemyPos + input.enemyVel * stepTime;
+            vel = input.enemyVel;
+            yaw = hasEnemy ? input.enemyYaw + input.enemyYawRate * stepTime : input.enemyYaw;
+        }
+
+        /// <summary>One step's actuator effects and the aim heading used to score facing.</summary>
         public struct StageEffects
         {
             public float exposureScale;
@@ -114,6 +110,7 @@ namespace AI.Navigation.MPC
             public bool primaryOverheated;
             public bool concealed;
             public bool exemptEnemyCollision;
+            internal AimReference servoAim;
 
             public static StageEffects None => new() { exposureScale = 1f, primaryStress = -1f, primaryAmmo = -1 };
         }
@@ -150,11 +147,13 @@ namespace AI.Navigation.MPC
             int step, float stepTime, in StageEffects effects, out CostBreakdown terms)
         {
             var resolvedTime = stepTime < 0f ? step * cfg.dt : stepTime;
-            var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime);
+            var ctx = EvalContext.Create(s, input, cfg, step, resolvedTime, effects.servoAim);
             var hullRadius = cfg.shipRadius * BankProfileScale(u.strafe, cfg) + cfg.collisionSafetyMargin;
 
+            // Plans hold step ends and costs read step starts, so step 0 is the live position.
+            var obstaclePlanStep = math.min(step, input.squadPlanHorizon) - 1;
             ObstacleCosts(s, input, cfg, hullRadius, out var collision, out var obstacle,
-                resolvedTime, effects.exemptEnemyCollision && ctx.hasEnemy);
+                obstaclePlanStep, resolvedTime, effects.exemptEnemyCollision && ctx.hasEnemy);
             terms = new CostBreakdown
             {
                 velocityTrack = VelocityTrackCost(s.vel, ctx.velocityRef, cfg.maxSpeedSq) * cfg.wVelTrack * ctx.velTrackScale,
@@ -163,7 +162,7 @@ namespace AI.Navigation.MPC
                 pos = Pos(s, ctx, cfg),
                 yawRate = YawRateCost(s.yawRate, cfg.maxYawRateSq) * cfg.wYawRate,
                 obstacle = obstacle,
-                wingman = WingmanCost(s, input, cfg, hullRadius, resolvedTime, ctx.enemyPos, ctx.hasEnemy),
+                wingman = WingmanCost(s, input, cfg, hullRadius, obstaclePlanStep, resolvedTime, ctx.enemyPos, ctx.hasEnemy),
                 squad = Squad(s, ctx, input, cfg, step, resolvedTime, in effects),
                 collision = collision,
                 momentum = cfg.wMomentum > 0f ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum : 0f,

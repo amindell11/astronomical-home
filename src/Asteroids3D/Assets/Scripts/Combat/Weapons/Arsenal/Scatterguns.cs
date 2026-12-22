@@ -30,7 +30,7 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField, Min(0f)] private float fireDistance = 12f;
         [Tooltip("Max aim error (degrees) at which an AI gunner will open fire.")]
         [Stat, SerializeField, Range(0f, 180f)] private float fireAngleTolerance = 10f;
-        [Tooltip("Distance an AI pilot carrying this weapon holds from its target.")]
+        [Tooltip("Units an AI pilot with no temper, such as the matrix lane's weapon-pair shooters, holds from its target with this weapon mounted as its aim weapon. Raising it fights from farther out; lowering it closes in. A pilot with a temper ignores it and flies its squad ring.")]
         [Stat, SerializeField, Min(0f)] private float holdRange = 8f;
 
         [Header("Stopping Power")]

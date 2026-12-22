@@ -54,7 +54,7 @@ def compose_child_env(unity: Path, project: Path, log: Path, values: dict) -> di
 def run_eval_lane(*, project: Path, unity: Path, lease: str, out_dir: Path,
                   seeds=None, episodes_per_seed=None, probes=None, matrix=None,
                   matrix_reference=None, matrix_roster=None, matrix_kits=None,
-                  matrix_enemies=None, matrix_reference_breakoff=None,
+                  matrix_enemies=None,
                   lease_wait: int = 1800) -> Path:
     """One matrix-lane session through the coordinator; returns the summary path read back from out_dir.
 
@@ -74,7 +74,6 @@ def run_eval_lane(*, project: Path, unity: Path, lease: str, out_dir: Path,
         "RL_HARNESS_MATRIX_ROSTER": matrix_roster,
         "RL_HARNESS_MATRIX_KITS": matrix_kits,
         "RL_HARNESS_MATRIX_ENEMIES": matrix_enemies,
-        "RL_HARNESS_MATRIX_REFERENCE_BREAKOFF": matrix_reference_breakoff,
         "RL_HARNESS_OUT_DIR": out_dir,
     })
     code = run_batch(lease, project, HARNESS_CHILD, env, wait_seconds=lease_wait, log_path=log)
@@ -106,9 +105,6 @@ def main() -> None:
     parser.add_argument("--matrix-enemies", default=None,
                         help="RL_HARNESS_MATRIX_ENEMIES: 1, 2, or 3 copies of each roster ship. "
                              "Requires --matrix-roster.")
-    parser.add_argument("--matrix-reference-breakoff", default=None,
-                        help="RL_HARNESS_MATRIX_REFERENCE_BREAKOFF: the reference pilot's break-off shield, "
-                             "a number from 0 to 100. Requires --matrix-roster.")
     parser.add_argument("--project", type=Path, default=PROJECT,
                         help="Unity project the lane boots in (point at a free pool slot, not the tree you work in)")
     parser.add_argument("--unity", type=Path, default=None,
@@ -127,8 +123,6 @@ def main() -> None:
         parser.error("--matrix-kits requires --matrix-roster")
     if args.matrix_enemies and not args.matrix_roster:
         parser.error("--matrix-enemies requires --matrix-roster")
-    if args.matrix_reference_breakoff and not args.matrix_roster:
-        parser.error("--matrix-reference-breakoff requires --matrix-roster")
 
     if args.matrix:
         stem = f"matrix-{args.matrix.lower().replace(',', '+')}"
@@ -147,7 +141,6 @@ def main() -> None:
                             matrix=args.matrix, matrix_reference=args.matrix_reference,
                             matrix_roster=args.matrix_roster, matrix_kits=args.matrix_kits,
                             matrix_enemies=args.matrix_enemies,
-                            matrix_reference_breakoff=args.matrix_reference_breakoff,
                             lease_wait=args.lease_wait)
     print(f"[matrix-lane] summary {summary}")
 
