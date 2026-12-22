@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Combat.Tethers;
 using Movement;
+using AI.Navigation;
 using AI.Navigation.Aim;
 using AI.Navigation.MPC;
 using AI.Scanning;
@@ -40,6 +41,8 @@ namespace AI
         protected internal float enemyYawRate;
         protected internal float projectileSpeed;
         protected Dynamics enemyDynamics;
+        private TargetControls targetControls;
+        private Control? enemyControl;
         protected internal IntentSentence sentence;
         internal AimReference costAimReference;
         private YawHandover handover;
@@ -83,6 +86,7 @@ namespace AI
         public void ResetState()
         {
             ResetNavigation();
+            targetControls = default;
             AvoidanceExempt = ShipId.Invalid;
             currentCommand = default;
             LastResult = default;
@@ -155,7 +159,9 @@ namespace AI
                 ? new AimReference(Cost.WrapRadians(aim.heading + effectiveSentence.aim.offsetRad), aim.rate)
                 : aim;
             var servoOwnsYaw = forcedAim || handover.ServoOwnsYaw(in servoAim);
-            costAimReference = servoOwnsYaw ? servoAim : AimReference.None;
+            costAimReference = forcedAim
+                ? new AimReference(servoAim.heading, servoAim.rate, followsAnchor: false)
+                : servoOwnsYaw ? servoAim : AimReference.None;
 
             var shieldPct = Mathf.Clamp01(context.ShieldPct);
             var healthPct = Mathf.Clamp01(context.HealthPct);
@@ -175,6 +181,7 @@ namespace AI
                 enemyYawRate = enemyYawRate,
                 projectileSpeed = projectileSpeed,
                 enemyDynamics = enemyDynamics,
+                enemyControl = enemyControl,
                 sentence = effectiveSentence,
                 aimReference = costAimReference,
                 obstacleScan = scan,
@@ -279,12 +286,22 @@ namespace AI
         public void ApplyObjective(in NavObjective objective, in EnemyTarget resolvedAnchor)
         {
             ResetNavigation();
+            var anchor = Mpc.ToMpcState(resolvedAnchor.kinematics);
+            if (resolvedAnchor.id.IsValid)
+                enemyControl = targetControls.Observe(resolvedAnchor.id, anchor, resolvedAnchor.dynamics,
+                    Time.fixedTimeAsDouble, Time.fixedDeltaTime);
+
             if (objective.IsIdle) return;
 
             if (objective.hasPlanarVelocity) SetVelocityReference(objective.planarVelocity);
             sentence = objective.sentence;
-            // The builder can only arm instance slots through an anchor, so the anchor is live whenever one is.
-            if (sentence.AnyArmed) SetEnemyState(resolvedAnchor);
+            if (!sentence.AnyArmed) return;
+
+            enemyPos = anchor.pos;
+            enemyVel = anchor.vel;
+            enemyYaw = anchor.yaw;
+            enemyYawRate = anchor.yawRate;
+            enemyDynamics = resolvedAnchor.dynamics;
         }
 
         // Leaves projectileSpeed alone: it is our own ballistics, not an order.
@@ -298,24 +315,13 @@ namespace AI
             enemyYaw = float.NaN;
             enemyYawRate = 0f;
             enemyDynamics = default;
+            enemyControl = null;
         }
 
         public void SetVelocityReference(Vector2 reference)
         {
             velocityReference = new float2(reference.x, reference.y);
             hasVelocityReference = true;
-        }
-
-        // The MPC yaw convention is fwd = (-sin, cos).
-        private void SetEnemyState(in EnemyTarget anchor)
-        {
-            var k = anchor.kinematics;
-            enemyPos = new float2(k.pos.x, k.pos.y);
-            enemyVel = new float2(k.vel.x, k.vel.y);
-            var fwd = k.Forward;
-            enemyYaw = Mathf.Atan2(-fwd.x, fwd.y);
-            enemyYawRate = k.yawRate * Mathf.Deg2Rad;
-            enemyDynamics = anchor.dynamics;
         }
 
         private void OnDestroy() => mpc?.Dispose();

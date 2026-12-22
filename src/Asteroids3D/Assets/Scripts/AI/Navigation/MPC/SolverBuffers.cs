@@ -30,7 +30,7 @@ namespace AI.Navigation.MPC
         private readonly float[] coverGaps = new float[CoverAsteroidCapacity];
         private readonly int[] coverIndices = new int[CoverAsteroidCapacity];
         private NativeArray<State> enemyStates;
-        private NativeArray<float2> squadPlans;
+        private NativeArray<float4> squadPlans;
         private bool allocated;
         private int lastSquadMateCount;
         private int lastSquadPlanHorizon;
@@ -62,7 +62,7 @@ namespace AI.Navigation.MPC
         {
             EnsureBuffers(cfg.horizon, settings.samples);
             ConvertObstacles(inputs.obstacleScan, inputs.enableObstacleAvoidance, settings.multiSphereObstacles,
-                initialState.pos, inputs.enemyAnchorId);
+                initialState.pos, inputs.enemyAnchorId, in inputs.squadPlans);
             CopySquadPlans(in inputs.squadPlans, in cfg);
             RollEnemyTrack(in inputs, in cfg);
             return BuildCostInput(initialState, in inputs);
@@ -83,6 +83,10 @@ namespace AI.Navigation.MPC
             initialVel = initialState.vel,
             sentence = inputs.sentence,
             aimReference = inputs.aimReference,
+            anchorAimOffset = inputs.aimReference.followsAnchor && !math.isnan(inputs.enemyYaw)
+                ? Cost.WrapRadians(inputs.aimReference.heading
+                    - Cost.AnchorYaw(initialState.pos, inputs.enemyPos, inputs.enemyVel, inputs.projectileSpeed))
+                : 0f,
             squadPlans = squadPlans,
             squadMateCount = lastSquadMateCount,
             squadPlanHorizon = lastSquadPlanHorizon,
@@ -113,18 +117,13 @@ namespace AI.Navigation.MPC
                 yaw = inputs.enemyYaw,
                 yawRate = inputs.enemyYawRate,
             };
-            var sin = math.sin(inputs.enemyYaw);
-            var cos = math.cos(inputs.enemyYaw);
-            var fwd = new float2(-sin, cos);
-            var right = new float2(cos, sin);
-            var estimatedThrust = math.clamp(math.dot(inputs.enemyVel, fwd) / enemyDynamics.maxSpeed, -1f, 1f);
-            var estimatedStrafe = math.clamp(math.dot(inputs.enemyVel, right) / enemyDynamics.maxSpeed, -1f, 1f);
-            var enemyControl = new Control { thrust = estimatedThrust, strafe = estimatedStrafe };
             for (var i = 0; i < cfg.horizon; i++)
             {
                 // Store step-start pose at t_i so enemyStates[0] aligns with initialState at t = 0.
                 enemyStates[i] = enemyState;
-                enemyState = Model.Step(enemyState, enemyControl, enemyDynamics, cfg.StepDt(i));
+                var dt = cfg.StepDt(i);
+                var control = inputs.enemyControl ?? Model.HoldMotion(enemyState, enemyDynamics, dt);
+                enemyState = Model.Step(enemyState, control, enemyDynamics, dt);
             }
             LastEnemyStateCount = cfg.horizon;
         }
@@ -436,7 +435,10 @@ namespace AI.Navigation.MPC
                 {
                     var lastIdx = states.Length - 1;
                     for (var j = 0; j < stride; j++)
-                        squadPlans[dstRow + j] = states[j <= lastIdx ? j : lastIdx].pos;
+                    {
+                        var state = states[math.min(j, lastIdx)];
+                        squadPlans[dstRow + j] = new float4(state.pos, state.vel);
+                    }
                 }
                 else
                 {
@@ -444,7 +446,7 @@ namespace AI.Navigation.MPC
                     for (var j = 0; j < stride; j++)
                     {
                         elapsed += cfg.StepDt(j);
-                        squadPlans[dstRow + j] = mate.pos + mate.vel * elapsed;
+                        squadPlans[dstRow + j] = new float4(mate.pos + mate.vel * elapsed, mate.vel);
                     }
                 }
             }
@@ -453,7 +455,7 @@ namespace AI.Navigation.MPC
         }
 
         internal void ConvertObstacles(ObstacleScan scan, bool useObstacles,
-            bool multiSphereObstacles, float2 shipPos, ShipId enemyAnchorId)
+            bool multiSphereObstacles, float2 shipPos, ShipId enemyAnchorId, in SquadPlanScan squad = default)
         {
             var rawCount = useObstacles ? scan.count : 0;
             var hasAnchorId = enemyAnchorId.IsValid;
@@ -478,11 +480,20 @@ namespace AI.Navigation.MPC
                     if (written + 1 > obstacles.Length) break;
                     var row = Row(obs.position, obs.radius, in obs);
                     if (!obs.isAsteroid && !obs.isFriendly && hasAnchorId && obs.shipId == enemyAnchorId) row.isEnemyAnchor = 1;
+                    if (obs.isFriendly && obs.shipId.IsValid)
+                        row.mateIndexPlusOne = FindMate(obs.shipId, in squad);
                     obstacles[written++] = row;
                 }
             }
             ObstacleCount = written;
             SelectCoverAsteroids(scan, rawCount, shipPos);
+        }
+
+        private static byte FindMate(ShipId id, in SquadPlanScan squad)
+        {
+            for (var m = 0; m < squad.mateCount; m++)
+                if (squad.mates[m].shipId == id) return (byte)(m + 1);
+            return 0;
         }
 
         // True obstacle radius: the ship's bank-narrowed footprint lives in the cost, not the world geometry.
@@ -543,7 +554,7 @@ namespace AI.Navigation.MPC
             obstacles = new NativeArray<ObstacleData>(96, Allocator.Persistent);
             coverAsteroids = new NativeArray<ObstacleData>(CoverAsteroidCapacity, Allocator.Persistent);
             enemyStates = new NativeArray<State>(horizon, Allocator.Persistent);
-            squadPlans = new NativeArray<float2>(Scout.MaxSquadMates * Scout.MaxSquadHorizon, Allocator.Persistent);
+            squadPlans = new NativeArray<float4>(Scout.MaxSquadMates * Scout.MaxSquadHorizon, Allocator.Persistent);
             result = new NativeArray<Control>(horizon, Allocator.Persistent);
             resultCost = new NativeArray<float>(1, Allocator.Persistent);
             resultAction = new NativeArray<CandidateAction>(1, Allocator.Persistent);

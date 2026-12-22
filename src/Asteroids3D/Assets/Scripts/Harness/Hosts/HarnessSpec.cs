@@ -68,9 +68,6 @@ namespace Harness.Hosts
         public bool matrixKitsOff;
         /// <summary>Matrix lane, roster mode: copies of the roster ship in the block, 1 to 3.</summary>
         public int matrixEnemies;
-        /// <summary>Matrix lane, roster mode: <see cref="matrixReferenceBreakOff"/> is the shield % under which the reference pilot breaks off, with no range. Unset leaves the authored settings; 0 is a legal value, so the flag is the presence bit.</summary>
-        public bool matrixReferenceBreakOffSet;
-        public float matrixReferenceBreakOff;
 
         /// <summary>Visuals and audio exist iff the session records plain footage — profile rule: GizmoCaptureProfiles.PresentationFor.</summary>
         public bool Presentation => record.enabled && GizmoCaptureProfiles.PresentationFor(gizmoProfile);
@@ -89,11 +86,12 @@ namespace Harness.Hosts
             "RL_EVAL_ONNX", "RL_EVAL_DENSITY", "RL_EVAL_OPPONENT",
             "RL_HARNESS_ONNX", "RL_HARNESS_OPPONENT", "RL_HARNESS_DENSITY", "RL_HARNESS_BUNDLE",
             "RL_HARNESS_SENTENCE", "RL_HARNESS_DUEL", "RL_HARNESS_PAINTERS",
+            "RL_HARNESS_MATRIX_REFERENCE_BREAKOFF",
         };
 
         private static readonly string[] RosterOnlyNames =
         {
-            "RL_HARNESS_MATRIX_KITS", "RL_HARNESS_MATRIX_ENEMIES", "RL_HARNESS_MATRIX_REFERENCE_BREAKOFF",
+            "RL_HARNESS_MATRIX_KITS", "RL_HARNESS_MATRIX_ENEMIES",
         };
 
         // Graphics detection is injected for tests.
@@ -108,7 +106,6 @@ namespace Harness.Hosts
             var matrixRoster = getEnv("RL_HARNESS_MATRIX_ROSTER");
             var matrixKits = getEnv("RL_HARNESS_MATRIX_KITS");
             var matrixEnemies = getEnv("RL_HARNESS_MATRIX_ENEMIES");
-            var matrixBreakOff = getEnv("RL_HARNESS_MATRIX_REFERENCE_BREAKOFF");
             if (matrix != null
                     ? matrixReference != null || matrixRoster != null
                     : matrixReference == null || matrixRoster == null)
@@ -146,9 +143,6 @@ namespace Harness.Hosts
                 spec.matrixKitsOff = matrixKits != null;
                 spec.matrixEnemies = matrixEnemies == null
                     ? 1 : ParseCount("RL_HARNESS_MATRIX_ENEMIES", matrixEnemies, max: 3);
-                spec.matrixReferenceBreakOffSet = matrixBreakOff != null;
-                if (spec.matrixReferenceBreakOffSet)
-                    spec.matrixReferenceBreakOff = ParseBreakOff(matrixBreakOff);
                 spec.tag = (spec.matrixKitsOff ? "matrix-kitsoff-" : "matrix-") + tag;
             }
             spec.record = ParseRecord(getEnv, spec.episodesPerSeed, hasGraphicsDevice);
@@ -353,15 +347,6 @@ namespace Harness.Hosts
             return found;
         }
 
-        private static float ParseBreakOff(string value)
-        {
-            if (!float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
-                || !float.IsFinite(number) || number < 0f || number > 100f)
-                throw new ArgumentException(
-                    $"RL_HARNESS_MATRIX_REFERENCE_BREAKOFF='{value}' is not a finite number from 0 to 100.");
-            return number;
-        }
-
         private static void ThrowOnRetiredNames(Func<string, string> getEnv)
         {
             foreach (var (name, replacement) in RetiredNames)
@@ -369,7 +354,7 @@ namespace Harness.Hosts
                     throw new ArgumentException($"{name} is retired; set {replacement} instead.");
             foreach (var name in RemovedNames)
                 if (getEnv(name) != null)
-                    throw new ArgumentException($"{name} was removed; only the matrix lane remains — unset it.");
+                    throw new ArgumentException($"{name} was removed; unset it.");
         }
 
         private static int[] ParseSeeds(string selector, out string tag)

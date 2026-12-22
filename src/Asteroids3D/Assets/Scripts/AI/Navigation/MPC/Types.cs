@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Combat.Tethers;
+using Ships.Registry;
 using Unity.Collections;
 using Unity.Mathematics;
 namespace AI.Navigation.MPC
@@ -112,12 +113,14 @@ namespace AI.Navigation.MPC
         public readonly State[] predictedStates;
         public readonly float2 pos;
         public readonly float2 vel;
+        public readonly ShipId shipId;
 
-        public SquadMatePlan(State[] predictedStates, float2 pos, float2 vel)
+        public SquadMatePlan(State[] predictedStates, float2 pos, float2 vel, ShipId shipId)
         {
             this.predictedStates = predictedStates;
             this.pos = pos;
             this.vel = vel;
+            this.shipId = shipId;
         }
     }
 
@@ -143,6 +146,7 @@ namespace AI.Navigation.MPC
         public byte isFriendly;
         public byte isAsteroid;
         public byte isEnemyAnchor;
+        public byte mateIndexPlusOne;
     }
 
     /// <summary>Read-only world data for cost evaluation; extend it to add inputs without changing Cost.Evaluate's signature or touching the Burst job.</summary>
@@ -166,7 +170,7 @@ namespace AI.Navigation.MPC
         public float enemyYaw;
         /// <summary>Enemy yaw rate in radians/second for projection over the horizon.</summary>
         public float enemyYawRate;
-        /// <summary>Projectile speed for computing lead-target facing angle. 0 = no dynamic facing.</summary>
+        /// <summary>Projectile speed for computing lead-target facing angle. 0 = pure bearing.</summary>
         public float projectileSpeed;
 
         /// <summary>Pre-rolled enemy trajectory over the horizon. If valid, overrides linear extrapolation.</summary>
@@ -179,11 +183,13 @@ namespace AI.Navigation.MPC
         /// <summary>The decision's intent sentence; default = nothing armed (legacy path, bit-unchanged).</summary>
         public IntentSentence sentence;
 
-        /// <summary>Live only while the aim servo owns yaw: the armed AIM slot then faces it instead of the anchor's lead.</summary>
+        /// <summary>Live only while the aim servo owns yaw. An armed AIM slot scores against its predicted heading.</summary>
         public AimReference aimReference;
+        /// <summary>Radians from the anchor's lead heading to the aim reference at solve start.</summary>
+        internal float anchorAimOffset;
 
-        /// <summary>Flattened 1-tick-lagged predicted planar trajectories of nearby friendly squadmates (mateIndex * squadPlanHorizon + step).</summary>
-        public NativeArray<float2> squadPlans;
+        /// <summary>Squadmate plans at most one tick old, at mateIndex * squadPlanHorizon + step: XY position, ZW velocity at that step's end.</summary>
+        public NativeArray<float4> squadPlans;
         public int squadMateCount;
         public int squadPlanHorizon;
         /// <summary>This ship's initial polar angle around enemyPos at solve start (NaN if no enemy); anchors commitment inertia.</summary>

@@ -31,7 +31,7 @@ namespace Tests.EditMode.Tactics
         [Test]
         public void NoFactionsElite_LeavesAHopelessFight()
         {
-            var hopeless = new FightOutlook(-1f, criticalHull: true);
+            var hopeless = new FightOutlook(-1f, criticalHull: true, targetShieldPct: 100f);
             foreach (var faction in Factions())
             {
                 var temper = faction.ElitePilot.GetComponent<Pilot>().AuthoredTemper;

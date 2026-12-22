@@ -350,38 +350,6 @@ namespace Tests.PlayMode
             Assert.Greater(row.tallyA.fired, 0, "the reference ship fired its primary");
         }
 
-        [UnityTest]
-        [Timeout(1200000)]
-        public IEnumerator RosterBlock_BreakOffZeroNeverBreaksAndFullBreaksAfterAHit()
-        {
-            var (reference, roster) = RosterFixture();
-            var host = NewHost("matrix-breakoff-test");
-            var seedSpec = MatrixLane.RosterSpec();
-            seedSpec.runSeed = 3001;
-
-            var held = EpisodeJsonl.NewRunPath("matrix-bo0", MatrixLane.ResultsFolder, outDir);
-            var heldBlock = MatrixLane.Block(reference, roster, breakOffSet: true, breakOff: 0f);
-            var heldComposition = host.NewMatrixComposition(in seedSpec, reference, roster,
-                breakOffSet: true, breakOff: 0f);
-            yield return host.RunBlock(heldComposition, heldBlock, 1, seedSpec, held, null);
-            heldComposition.Dispose();
-            var zero = ReadRow(held);
-            Assert.AreEqual("Crimson-KiterPilot-Lasers_vs_Vanguard-AggressorPilot-Lasers_bo0", zero.pair);
-            Assert.Greater(zero.damageTakenA, 0f, "the reference was hit");
-            Assert.AreEqual(0, zero.breakOffStepsA);
-
-            var dropped = EpisodeJsonl.NewRunPath("matrix-bo100", MatrixLane.ResultsFolder, outDir);
-            var droppedBlock = MatrixLane.Block(reference, roster, breakOffSet: true, breakOff: 100f);
-            var droppedComposition = host.NewMatrixComposition(in seedSpec, reference, roster,
-                breakOffSet: true, breakOff: 100f);
-            yield return host.RunBlock(droppedComposition, droppedBlock, 1, seedSpec, dropped, null);
-            droppedComposition.Dispose();
-            var full = ReadRow(dropped);
-            Assert.AreEqual("Crimson-KiterPilot-Lasers_vs_Vanguard-AggressorPilot-Lasers_bo100", full.pair);
-            Assert.Greater(full.damageTakenA, 0f, "the reference was hit");
-            Assert.Greater(full.breakOffStepsA, 0, "a full break-off shield breaks off after a hit");
-        }
-
         private (MatrixSide reference, MatrixSide roster) RosterFixture()
         {
             var chassis = HarnessBootstrap.CatalogChassis();

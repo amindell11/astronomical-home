@@ -32,7 +32,7 @@ namespace Combat.Weapons.Arsenal
         [Stat, SerializeField] private Cooldown cooldown;
 
         [Header("AI Firing")]
-        [Tooltip("Distance an AI pilot carrying this weapon holds from its target.")]
+        [Tooltip("Units an AI pilot with no temper, such as the matrix lane's weapon-pair shooters, holds from its target with this weapon mounted as its aim weapon. Raising it fights from farther out; lowering it closes in. A pilot with a temper ignores it and flies its squad ring.")]
         [Stat, SerializeField, Min(0f)] private float holdRange = 13f;
         [Tooltip("Seconds an AI gunner holds a completed lock before it launches, so its target can react.")]
         [Stat, SerializeField, Min(0f)] private float aiLockWindUp = 0.3f;

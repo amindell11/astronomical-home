@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using AI.Navigation.Aim;
 using AI.Navigation.MPC;
 using AI.Scanning;
 using Movement;
@@ -777,6 +778,139 @@ namespace Tests.EditMode
             Assert.That(mpc.Solver.LastActuatorControlled, Is.True, "an armed kit with no enemy slot still solves coupled");
             Assert.That(peakSpeed, Is.GreaterThan(dyn.maxSpeed + 0.5f),
                 "the published plan must replay the active Stealth's speed scale the solver planned with, not the base hull's cap");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ProjectileAim_CoarseRolloutSettlesLikeTheLiveServo(bool coupled)
+        {
+            var dynamics = DefaultShipDynamics();
+            var cfg = ProjectileAimConfig(coupled, stepDt: 0.2f, steps: 8);
+            cfg.ApplyDynamics(in dynamics);
+            var initial = new State { pos = new float2(0f, -9f), yaw = math.radians(-5f) };
+            var reference = new AimReference(0f, 0f);
+            var inputs = ProjectileAimInputs(in reference, float2.zero);
+            using var buffers = new SolverBuffers(1u);
+            var input = buffers.BuildCostInput(initial, in inputs);
+            var rollout = new Rollout(initial, default, default, in input, in cfg);
+            for (var step = 0; step < cfg.horizon; step++)
+            {
+                var control = default(Control);
+                rollout.Step(ref control, step, in input, in cfg, in dynamics);
+            }
+
+            const float liveDt = 0.02f;
+            var fine = initial;
+            var liveSteps = (int)math.round(rollout.Time / liveDt);
+            for (var step = 0; step < liveSteps; step++)
+            {
+                var pose = new Kinematics(fine.pos, fine.vel, math.degrees(fine.yaw), math.degrees(fine.yawRate), 0f);
+                var torque = AimServo.YawTorque(in pose, in reference, in dynamics, settings);
+                fine = Model.Step(fine, new Control { yawTorque = torque }, dynamics, liveDt);
+            }
+
+            Assert.That(math.degrees(rollout.state.yaw), Is.EqualTo(math.degrees(fine.yaw)).Within(1f));
+            Assert.That(math.degrees(rollout.state.yawRate), Is.EqualTo(math.degrees(fine.yawRate)).Within(5f),
+                "the coarse servo should have settled without swinging through the target");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ProjectileAim_StrafingRolloutTracksAndScoresTheMovingLead(bool coupled)
+        {
+            var dynamics = DefaultShipDynamics();
+            var cfg = ProjectileAimConfig(coupled, stepDt: 0.1f, steps: 16);
+            cfg.ApplyDynamics(in dynamics);
+            const float gunnerOffset = 0.25f;
+            var initial = new State { pos = new float2(-3f, -9f) };
+            var inputs = ProjectileAimInputs(AimReference.None, new float2(0f, 4f));
+
+            float LeadAt(float2 shipPos, float time)
+            {
+                var toEnemy = inputs.enemyPos + inputs.enemyVel * time - shipPos;
+                var lead = toEnemy + inputs.enemyVel * (math.length(toEnemy) / inputs.projectileSpeed);
+                return math.atan2(-lead.x, lead.y) + gunnerOffset;
+            }
+
+            initial.yaw = LeadAt(initial.pos, 0f);
+            inputs.aimReference = new AimReference(initial.yaw, 0.1f);
+            using var buffers = new SolverBuffers(1u);
+            var input = buffers.BuildCostInput(initial, in inputs);
+            var rollout = new Rollout(initial, default, default, in input, in cfg);
+
+            CostBreakdown terms = default;
+            var before = initial;
+            var stepTime = 0f;
+            for (var step = 0; step < cfg.horizon; step++)
+            {
+                before = rollout.state;
+                stepTime = rollout.Time;
+                var strafe = new Control { strafe = 1f };
+                terms = rollout.StepBreakdown(ref strafe, step, in input, in cfg, in dynamics);
+            }
+
+            var end = rollout.state;
+            Assert.That(end.pos.x - initial.pos.x, Is.GreaterThan(8f), "the candidate moves laterally past the target");
+            var leadError = math.abs(Cost.WrapRadians(end.yaw - LeadAt(end.pos, rollout.Time)));
+            var toEnemy = inputs.enemyPos + inputs.enemyVel * rollout.Time - end.pos;
+            var bearing = math.atan2(-toEnemy.x, toEnemy.y) + gunnerOffset;
+            Assert.That(leadError, Is.LessThan(math.abs(Cost.WrapRadians(end.yaw - bearing))));
+            Assert.That(leadError, Is.LessThan(math.radians(8f)),
+                "the predicted nose stays near the candidate's lead with the gunner's initial offset");
+            var facingCost = Cost.FacingCost(before.yaw, LeadAt(before.pos, stepTime), cfg.facingWidth) * cfg.wFacing;
+            Assert.That(terms.facing, Is.EqualTo(facingCost).Within(1e-5f),
+                "the facing cost measures error against the same moving lead");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AimForcedOffTheAnchor_HoldsItsOwnHeadingWhileTheShipStrafesPastTheEnemy(bool coupled)
+        {
+            var dynamics = DefaultShipDynamics();
+            var cfg = ProjectileAimConfig(coupled, stepDt: 0.1f, steps: 16);
+            cfg.ApplyDynamics(in dynamics);
+            var initial = new State { pos = new float2(-3f, -9f) };
+            var reference = new AimReference(0f, 0f, followsAnchor: false);
+            var inputs = ProjectileAimInputs(in reference, float2.zero);
+            using var buffers = new SolverBuffers(1u);
+            var input = buffers.BuildCostInput(initial, in inputs);
+            var rollout = new Rollout(initial, default, default, in input, in cfg);
+            for (var step = 0; step < cfg.horizon; step++)
+            {
+                var strafe = new Control { strafe = 1f };
+                rollout.Step(ref strafe, step, in input, in cfg, in dynamics);
+            }
+
+            Assert.That(math.abs(Cost.WrapRadians(rollout.state.yaw)), Is.LessThan(math.radians(8f)));
+        }
+
+        private Config ProjectileAimConfig(bool coupled, float stepDt, int steps)
+        {
+            settings.aimServoAccelFraction = 0.21f;
+            settings.aimServoTau = 0.06f;
+            settings.aimServoKp = 8f;
+            var cfg = settings.ToConfig();
+            cfg.dt = stepDt;
+            cfg.horizon = steps;
+            cfg.horizonStretch = 1f;
+            if (!coupled) cfg.wActuatorPayoff = 0f;
+            return cfg;
+        }
+
+        private static MpcInputs ProjectileAimInputs(in AimReference reference, float2 enemyVel)
+        {
+            var primary = LaserSpec(0f);
+            primary.projectileSpeed = 12f;
+            return new MpcInputs
+            {
+                enemyYaw = math.PI,
+                enemyVel = enemyVel,
+                projectileSpeed = primary.projectileSpeed,
+                aimReference = reference,
+                velocityReference = new float2(float.NaN, float.NaN),
+                sentence = new IntentSentence { aim = new AimSlot { armed = true, weight = 1f } },
+                actuators = new ActuatorPack { primary = primary, targetRadius = 1.5f },
+            };
         }
 
         private static float MaxAbsX(State[] states)
