@@ -7,19 +7,23 @@ import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from paint_groups import from_args
+GROUP=from_args(sys.argv)
 ROOT=Path(__file__).resolve().parent
 BLOCK=ROOT.parent/'blockout'
 SLOT=ROOT.parents[3]
 EXPORT=SLOT/'src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead'
-ROWS=[r for r in json.loads((BLOCK/'manifest.json').read_text()) if r['id'] in (1,14,18,31)]
+ROWS=[r for r in json.loads((BLOCK/'manifest.json').read_text()) if r['id'] in GROUP.ids]
 SIDE=4096
 PAD=5
-MATERIAL="Shoal Homestead Paint"
+MATERIAL=GROUP.material
 AXES=Matrix(((-1,0,0,0),(0,0,1,0),(0,1,0,0),(0,0,0,1)))
 MAPS=('Base','Shadow','Light','Ink','Emission')
 
 
-STENCILS={'Cargo wharf casting':'W4','Quay dispatch booth':'04','Guide access hood':'18',
+STENCILS={'Housing over forepeak':'HALL',"Prospector's pressure cabin":'A3','Radio watch and switchgear':'R4',
+          'Family kitchen and dayroom':'C5','Cargo wharf casting':'W4','Quay dispatch booth':'04','Guide access hood':'18',
           'Clipped reduction housing':'C2','Recovered power cassette':'76','Acquired courier bunk':'14','Converted pressure-can home':'7'}
 
 
@@ -101,8 +105,10 @@ def geology(ob):
     return data
 
 
-def deck_edges(scene):
+def deck_edges(scene,row):
     names=(*WALKS,'Shore manifold plinth','Relay terrace','Water station • cut steel shoe','Refuge seat')
+    if row['id']!=1:
+        names=[ob.name for ob in scene.objects if ob.name.startswith(('Bolted bearing sill','Pump skid','Hydroponic pressure trough','Relay pedestal','Water skid','Racked planting tray'))]
     outlines=[]
     for name in names:
         ob=scene.objects[name];face=max((f for f in ob.data.polygons if f.normal.z>.95),key=lambda f:f.area)
@@ -155,9 +161,19 @@ def collect(row):
             routes=walking_routes(scene,ob,project) if row['id']==1 and axis==2 and positive else []
             slopes=[round(float((ob.matrix_world.to_3x3()@f.normal).normalized().z),3) for f in faces] if mat=='Basalt' else []
             extra={}
+            if row['id'] in (2,7) and axis==2 and positive:
+                basis2=basis[:2,:2].copy()
+                if letter:basis2[1]*=-1
+                extra['world_xy']=[(lo@basis2).tolist(),*basis2.tolist()]
+            if row['id']==7 and ob.name.startswith('Cargo sling mesh') and 'world_xy' not in extra:
+                vertices=np.concatenate([list(f.vertices) for f in faces])
+                q=coords[vertices]-lo
+                xy=(pts[vertices]@basis)[:,:2]
+                linear=np.linalg.lstsq(np.column_stack((q,np.ones(len(q)))),xy,rcond=None)[0]
+                extra['world_xy']=linear[[2,0,1]].tolist()
             if mat=='Basalt':
                 extra['stone']=[rock[f.index] for f in faces]
-                extra['pads']=deck_edges(scene)
+                extra['pads']=deck_edges(scene,row)
             if row['id']==18 and axis==2 and positive:
                 # In-plane coordinates relative to the removable gearbox cover.
                 lid=scene.objects['Split gearbox lid']
@@ -173,9 +189,9 @@ def collect(row):
 
 
 def pack(charts):
-    for density in (104,96,88,80,72,64,56,48):
+    for density in ((104,96,88,80,72,64,56,48) if GROUP.name=='Homestead' else range(56,41,-1)):
         for c in charts:
-            c['density']=15 if c['mat']=='Basalt' else density
+            c['density']=GROUP.rock_density if c['mat']=='Basalt' else density
             c['w'],c['h']=[max(2,math.ceil(k*c['density'])+1)+2*PAD for k in c['span']]
         shelves=[]
         for c in sorted(charts,key=lambda c:(-c['h'],-c['w'])):
@@ -190,7 +206,7 @@ def pack(charts):
     raise ValueError('Chart packing exceeded 4096')
 
 
-def image_path(layer):return EXPORT/f'Shoal_Homestead_{layer}.png'
+def image_path(layer):return EXPORT/f'{GROUP.prefix}_{layer}.png'
 
 
 def paint_material():
@@ -221,7 +237,7 @@ def paint_material():
     return m
 
 
-def set_uv(row,charts):
+def set_uv(row,charts,records=()):
     bpy.ops.wm.open_mainfile(filepath=str(BLOCK/row['file']))
     mat=paint_material()
     for c in charts:
@@ -238,8 +254,10 @@ def set_uv(row,charts):
         ob.data.materials.clear();ob.data.materials.append(mat)
         for f in ob.data.polygons:f.material_index=0
     for image in bpy.data.images:
-        if image.filepath and image.name.startswith('Shoal_Homestead_'):
+        if image.filepath and image.name.startswith(GROUP.prefix+'_'):
             image.filepath='//'+os.path.relpath(bpy.path.abspath(image.filepath),ROOT).replace(os.sep,'/')
+    if GROUP.name!='Homestead':
+        bpy.context.scene['paint_stencils']=json.dumps([r for r in records if r[0]==row['id']])
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/(row['name']+'.blend')),relative_remap=False,compress=True)
 
@@ -294,18 +312,20 @@ def export(row):
 
 
 def main():
+    if '--stone-and-winch' in sys.argv and GROUP.name!='Homestead':raise ValueError('The selective pass belongs to Homestead')
     EXPORT.mkdir(exist_ok=True,parents=True)
     charts=sum((collect(r) for r in ROWS),[])
     density=pack(charts)
-    print('ATLAS',density,'metal; 15 rock;',len(charts),'charts',flush=True)
+    print('ATLAS',density,'metal;',GROUP.rock_density,'rock;',len(charts),'charts',flush=True)
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         src=Path(d)/'charts.json';src.write_text(json.dumps(charts,separators=(',',':')))
-        args=[shutil.which('python'),str(ROOT/'paint_charts.py'),str(src),str(EXPORT)]
+        args=[shutil.which('python'),str(ROOT/'paint_charts.py'),str(src),str(EXPORT),'--group',GROUP.name]
         if '--stone-and-winch' in sys.argv:args.append('--stone-and-winch')
         subprocess.run(args,check=True)
+        records=json.loads(src.with_name('lettering.json').read_text()) if GROUP.name!='Homestead' else []
     if '--maps-only' in sys.argv or '--stone-and-winch' in sys.argv:return
     for row in ROWS:
-        set_uv(row,[c for c in charts if c['id']==row['id']])
+        set_uv(row,[c for c in charts if c['id']==row['id']],records)
         export(row)
 
 

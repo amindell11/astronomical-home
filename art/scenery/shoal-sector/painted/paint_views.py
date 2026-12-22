@@ -1,10 +1,11 @@
 """Render Blender paint proofs with the prefab's reference material remaps."""
-import bpy,sys,re,tempfile,subprocess,shutil
+import bpy,sys,re,tempfile,subprocess,shutil,json
+import numpy as np
 from pathlib import Path
-from mathutils import Vector
+from mathutils import Vector,Quaternion
 
 ROOT=Path(__file__).resolve().parent
-sys.dont_write_bytecode=True;sys.path.insert(0,str(ROOT.parent/'blockout'))
+sys.dont_write_bytecode=True;sys.path[:0]=[str(ROOT),str(ROOT.parent/'blockout')]
 from world_compare import setup,ASSETS
 from full_kit_views import CLOSE,GAME
 RENDER=ROOT/'renders'
@@ -73,6 +74,113 @@ def reference():
             link(last,bs.inputs['Base Color'])
 
 
+def locale_rig(scene,cam,locale):
+    # Unity forward projects to -Z in the authoring camera basis.
+    lighting={
+        'CoralSunset':[((.9360318,.27886012,.20735179,.055559754),(1,1,1),1.15,1.68),
+                       ((.29613742,-.052217018,.9392278,.16561121),(1,1,1),.35,.85)],
+        'CopperTurquoise':[((-.09746805,-.6178801,-.12159672,.770674),(1,.93,.84),5.5,.43),
+                           ((.6819984,-.0000064,.73135376,-.0000060),(1,.74,.42),3.5,.40)]}
+    lights=[o for o in scene.objects if o.type=='LIGHT' and o.parent==cam]
+    for ob,(rotation,color,power,preview_scale) in zip(lights,lighting[locale]):
+        ray=Quaternion(rotation)@Vector((0,0,1))
+        ob.rotation_euler=Vector((ray.x,ray.y,-ray.z)).to_track_quat('-Z','Y').to_euler()
+        ob.data.color=color;ob.data.energy=power*preview_scale
+    copper=locale=='CopperTurquoise'
+    bg=scene.world.node_tree.nodes['Background']
+    bg.inputs[0].default_value=(.28,.22,.25,1) if copper else (.24,.24,.24,1)
+    bg.inputs[1].default_value=.40 if copper else .62
+    scene.render.film_transparent=True;scene.render.image_settings.color_mode='RGBA'
+
+
+def sky_image(tmp,locale):
+    slug='coral-sunset' if locale=='CoralSunset' else 'copper-turquoise'
+    path=VISUALS/'Locales/Flat/Generated'/(slug+'-final.exr')
+    img=bpy.data.images.load(str(path));img.scale(768,768)
+    raw=np.empty(768*768*4,dtype='f');img.pixels.foreach_get(raw)
+    # Use the locale painting as a subdued backdrop for inspection.
+    gain=(.22,.055,.078) if locale=='CoralSunset' else (.27,.81,1.06)
+    linear=np.maximum(0,raw.reshape(768,768,4)[::-1,:,:3]*gain)
+    if locale=='CopperTurquoise':
+        cool=np.clip((linear[:,:,2]-linear[:,:,0])/(linear[:,:,2]+linear[:,:,0]+.01),0,1)
+        linear[:,:,1]*=1+.63*cool
+    srgb=np.where(linear<.0031308,linear*12.92,1.055*linear**(1/2.4)-.055)
+    np.save(tmp/(locale+'.npy'),np.uint8(255*np.clip(srgb,0,1)))
+
+
+def player_stencils(row,group,tmp):
+    from mathutils import Matrix
+    from mathutils.geometry import intersect_point_tri_2d
+    from homestead_paint import EXPORT
+    scene=bpy.context.scene;records=json.loads(scene['paint_stencils'])
+    if not records:return []
+    material=bpy.data.materials[group.material]
+    for obj in list(scene.objects):bpy.data.objects.remove(obj,do_unlink=True)
+    bpy.ops.import_scene.fbx(filepath=str(EXPORT/(row['name']+'.fbx')),use_image_search=False)
+    ob,=[obj for obj in scene.objects if obj.type=='MESH']
+    mesh=ob.data;mesh.materials.clear();mesh.materials.append(material);mesh.calc_loop_triangles()
+    cam=setup(scene,'+Y',(600,400));layer=mesh.uv_layers['PaintUV'].data
+    axis=Vector((0,1,0));verified=[]
+    for i,part,text,u,v,size in records:
+        target=Vector((u,v));hits=[]
+        for tri in mesh.loop_triangles:
+            a,b,c=[layer[k].uv.copy() for k in tri.loops]
+            delta=np.array([b-a,c-a])
+            if not intersect_point_tri_2d(target,a,b,c) or abs(np.linalg.det(delta))<1.e-13:continue
+            A,B,C=[ob.matrix_world@mesh.vertices[k].co for k in tri.vertices]
+            basis=np.linalg.solve(delta,np.array([B-A,C-A]))
+            pos=A+Vector(np.array(target-a)@basis);hits.append((pos.y,pos,basis))
+        _,pos,basis=max(hits,key=lambda h:h[0])
+        R,U=map(Vector,basis);assert R.cross(U).dot(axis)>0,(row['name'],text,'reflected')
+        R.y=0;R.normalize();up=axis.cross(R)
+        cam.rotation_euler=Matrix((R,up,axis)).transposed().to_euler();cam.location=pos+axis*90
+        cam.data.ortho_scale=max(1.1,np.linalg.norm(basis[0])*size/4096*(len(text)*.63+1.05))
+        near=scene.ray_cast(bpy.context.evaluated_depsgraph_get(),cam.location,-axis)
+        assert near[0] and (near[1]-pos).length<.04,(text,'obscured')
+        scene.render.filepath=str(tmp/f'stencil-{i}.png');bpy.ops.render.render(write_still=True)
+        verified.append((i,row['name'],part,text))
+        print('PLAYER-SIDE',text,part,flush=True)
+    return verified
+
+
+def group_views(group):
+    from homestead_paint import BLOCK
+    rows=[r for r in json.loads((BLOCK/'manifest.json').read_text()) if r['id'] in group.ids]
+    subjects=[('Shoal capital warship',0),('Bastion hangar',-1),('Lantern Rock',1)]+[(r['name'],r['id']) for r in rows]
+    locales=('CoralSunset','CopperTurquoise')
+    with tempfile.TemporaryDirectory(dir=ROOT) as d:
+        tmp=Path(d)
+        marks=[]
+        for locale in locales:sky_image(tmp,locale)
+        for j,(name,i) in enumerate(subjects):
+            if i==0:reference()
+            elif i==-1:bastion()
+            else:bpy.ops.wm.open_mainfile(filepath=str(ROOT/(name+'.blend')))
+            scene=bpy.context.scene
+            points=[o.matrix_world@Vector(v) for o in scene.objects if o.type=='MESH' for v in o.bound_box]
+            lo,hi=[Vector([fn(v[k] for v in points) for k in range(3)]) for fn in (min,max)]
+            cam=setup(scene,'+Y' if i==-1 else 'XY',(1280,960))
+            for locale in locales:
+                locale_rig(scene,cam,locale)
+                for height in (30,9):
+                    pos=(lo+hi)*.5;pos.z=hi.z+100
+                    if i==0:
+                        pos.x+=(hi.x-lo.x)*(.13 if height==30 else .15);pos.y+=(hi.y-lo.y)*.025
+                    elif i==-1:
+                        pos.x=lo.x+(hi.x-lo.x)*.43;pos.z=hi.z-(hi.z-lo.z)*(.34 if height==30 else .12);pos.y=hi.y+100
+                    elif i==1:pos.x,pos.y=(GAME if height==30 else CLOSE)[1]
+                    elif i==4 and height==9:
+                        cabin=scene.objects['Radio watch and switchgear'].matrix_world.translation
+                        pos.x,pos.y=cabin.x+.58,cabin.y+.55
+                    elif height==9:pos.x,pos.y=(13.1,0) if i==2 else CLOSE.get(i,(0,0))
+                    cam.location=pos;cam.data.ortho_scale=height*4/3/(ASSETS[0][3] if i==0 else 1)
+                    scene.render.filepath=str(tmp/f'{locale}-{j}-{height}.png')
+                    bpy.ops.render.render(write_still=True)
+            if i in group.ids:marks.extend(player_stencils(next(r for r in rows if r['id']==i),group,tmp))
+        (tmp/'marks.json').write_text(json.dumps(marks))
+        subprocess.run([shutil.which('python'),str(ROOT/'paint_sheets.py'),str(tmp),'--group',group.name],check=True)
+
+
 def main():
     RENDER.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
@@ -107,4 +215,8 @@ def main():
                     scene.render.filepath=str(tmp/f'float-{float_id}.png');bpy.ops.render.render(write_still=True)
         subprocess.run([shutil.which('python'),str(ROOT/'paint_sheets.py'),str(tmp)],check=True)
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    from paint_groups import from_args
+    group=from_args(sys.argv)
+    if group.name=='Homestead':main()
+    else:group_views(group)

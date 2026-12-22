@@ -1,16 +1,34 @@
+art/scenery/shoal-sector/painted/Grow Terrace.blend
+art/scenery/shoal-sector/painted/Hab Rock A.blend
+art/scenery/shoal-sector/painted/Hab Rock B.blend
+art/scenery/shoal-sector/painted/Hab Rock C.blend
+art/scenery/shoal-sector/painted/Meeting Hall.blend
+art/scenery/shoal-sector/painted/Play Yard.blend
 art/scenery/shoal-sector/painted/README.md
 art/scenery/shoal-sector/painted/changed-files.txt
+art/scenery/shoal-sector/painted/home_finishes.py
 art/scenery/shoal-sector/painted/homestead_paint.py
 art/scenery/shoal-sector/painted/paint_charts.py
+art/scenery/shoal-sector/painted/paint_groups.py
 art/scenery/shoal-sector/painted/paint_sheets.py
 art/scenery/shoal-sector/painted/paint_surfaces.py
 art/scenery/shoal-sector/painted/paint_views.py
-art/scenery/shoal-sector/painted/renders/native-crops.png
-art/scenery/shoal-sector/painted/renders/shoal-30u.png
-art/scenery/shoal-sector/painted/renders/shoal-9u.png
-art/scenery/shoal-sector/painted/renders/stencils.png
+art/scenery/shoal-sector/painted/renders/homes/CopperTurquoise-30u.png
+art/scenery/shoal-sector/painted/renders/homes/CopperTurquoise-9u.png
+art/scenery/shoal-sector/painted/renders/homes/CoralSunset-30u.png
+art/scenery/shoal-sector/painted/renders/homes/CoralSunset-9u.png
+art/scenery/shoal-sector/painted/renders/homes/native-details.png
+art/scenery/shoal-sector/painted/renders/homes/stencils.png
+art/scenery/shoal-sector/painted/renders/homes/verification.md
 art/scenery/shoal-sector/painted/stone_and_winch.py
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Base.png
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Ink.png
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Light.png
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Shadow.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Grow Terrace.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Hab Rock A.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Hab Rock B.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Hab Rock C.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Meeting Hall.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Play Yard.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Base.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Emission.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Ink.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Light.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Shadow.png

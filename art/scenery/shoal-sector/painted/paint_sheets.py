@@ -1,7 +1,63 @@
 from pathlib import Path
-from PIL import Image,ImageDraw,ImageFont
+from PIL import Image,ImageDraw,ImageFont,ImageOps
+import numpy as np,json
 import sys
+sys.dont_write_bytecode=True
+from paint_groups import from_args
 out=Path(__file__).resolve().parent/'renders';src=Path(sys.argv[1])
+def group_sheets(group):
+    dest=out/group.name.lower();dest.mkdir(parents=True,exist_ok=True)
+    rows=json.loads((out.parents[1]/'blockout/manifest.json').read_text())
+    subjects=[('Shoal capital warship','REFERENCE'),('Bastion hangar','REFERENCE'),('Lantern Rock','REFERENCE')]
+    subjects.extend((r['name'],f"{max(r['dimensions'].values()):.1f} u") for r in rows if r['id'] in group.ids)
+    w,h=800,600;pad=14
+    for locale in ('CoralSunset','CopperTurquoise'):
+        backing=Image.fromarray(np.load(src/(locale+'.npy')))
+        sky=ImageOps.fit(backing.crop((214,239,524,482)),(w,h)).convert('RGBA')
+        title='Coral Sunset' if locale=='CoralSunset' else 'Copper Turquoise'
+        for height in (30,9):
+            sheet=Image.new('RGB',(3*(w+pad)+pad,93+(h+48)*((len(subjects)+2)//3)),(27,31,34))
+            draw=ImageDraw.Draw(sheet)
+            draw.text((pad,17),f'Shoal {group.name}   /   {title}   /   {height}-unit field',font=ImageFont.truetype('segoeuib.ttf',39),fill=(233,228,211))
+            for j,(name,info) in enumerate(subjects):
+                x=pad+(j%3)*(w+pad);y=82+j//3*(h+48)
+                with Image.open(src/f'{locale}-{j}-{height}.png') as frame:
+                    tile=Image.alpha_composite(sky,frame.convert('RGBA').resize((w,h),Image.Resampling.LANCZOS))
+                sheet.paste(tile,(x,y))
+                draw.text((x,y+h+4),name,font=ImageFont.truetype('segoeuib.ttf',22),fill=(230,225,210))
+                draw.text((x+w,y+h+8),info,font=ImageFont.truetype('consola.ttf',17),anchor='ra',fill=(183,185,169))
+            sheet.save(dest/f'{locale}-{height}u.png')
+
+    if group.name=='Homes':
+        title_font=ImageFont.truetype('segoeuib.ttf',26);label_font=ImageFont.truetype('segoeui.ttf',19)
+        proof=Image.new('RGB',(3*404+12,2*315+65),(27,31,34));draw=ImageDraw.Draw(proof)
+        draw.text((12,12),'Copper Turquoise   /   native detail crops',font=title_font,fill=(233,228,211))
+        for k,(px,py) in enumerate(((.76,.59),(.51,.50),(.49,.52),(.68,.50),(.48,.62),(.48,.82))):
+            with Image.open(src/f'CopperTurquoise-{k+3}-9.png') as frame:
+                sky=ImageOps.fit(Image.fromarray(np.load(src/'CopperTurquoise.npy')).crop((214,239,524,482)),frame.size).convert('RGBA')
+                tile=Image.alpha_composite(sky,frame)
+                left=int(px*tile.width-196);top=int(py*tile.height-134)
+                tile=tile.crop((left,top,left+392,top+268))
+            x=12+(k%3)*404;y=60+(k//3)*315
+            proof.paste(tile,(x,y));draw.text((x,y+273),subjects[k+3][0],font=label_font,fill=(230,225,210))
+        proof.save(dest/'native-details.png')
+
+    marks=json.loads((src/'marks.json').read_text())
+    if marks:
+        sheet=Image.new('RGB',(1024,76+370*((len(marks)+1)//2)),(27,31,34));draw=ImageDraw.Draw(sheet)
+        draw.text((16,14),'Player-side markings   /   reimported FBXs',font=ImageFont.truetype('segoeuib.ttf',28),fill=(233,228,211))
+        for j,(i,name,part,text) in enumerate(marks):
+            x=12+506*(j%2);y=67+370*(j//2)
+            with Image.open(src/f'stencil-{i}.png') as f:sheet.paste(f.resize((492,328),Image.Resampling.LANCZOS),(x,y))
+            draw.text((x,y+332),name+'   /   '+text,font=ImageFont.truetype('segoeui.ttf',21),fill=(230,225,210))
+        sheet.save(dest/'stencils.png')
+
+
+group=from_args(sys.argv)
+if group.name!='Homestead':
+    group_sheets(group)
+    sys.exit(0)
+
 names=['Shoal capital warship  /  foredeck','Bastion  /  hangar rock','01  Lantern Rock  /  west',
        '01  Lantern Rock  /  southeast lobe','18  Chain Ferry  /  winch','Shoal capital warship  /  machinery',
        '14  Houseboat','31  Scrap Bales']

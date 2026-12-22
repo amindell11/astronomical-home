@@ -1,0 +1,28 @@
+"""Atlas groups share the mesh, UV, paint and verification pipeline."""
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class PaintGroup:
+    name:str
+    ids:tuple
+    rock_density:int=14
+
+    @property
+    def prefix(self):return 'Shoal_'+self.name
+
+    @property
+    def material(self):return 'Shoal '+self.name+' Paint'
+
+
+GROUPS={g.name.lower():g for g in (
+    PaintGroup('Homestead',(1,14,18,31),15),
+    PaintGroup('Homes',tuple(range(2,8))),
+    PaintGroup('Mining',tuple(range(8,13))),
+    PaintGroup('SmallCraft',(13,15,16,26,27,28,29,30)),
+    PaintGroup('Wrecks',tuple(range(19,26))),
+)}
+
+
+def from_args(args):
+    name=args[args.index('--group')+1].lower() if '--group' in args else 'homestead'
+    return GROUPS[name]

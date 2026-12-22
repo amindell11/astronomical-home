@@ -4,9 +4,12 @@ sys.dont_write_bytecode=True
 from pathlib import Path
 import numpy as np
 from paint_surfaces import coverage,weather_edges,windows,stencil,deck_paint,basalt_light
+from paint_groups import from_args
+from home_finishes import home_colour,home_details
 from stone_and_winch import selected,group_stone,dust_field,stone_tile,deck_stock,drum_track,float_joint
 from PIL import Image,ImageDraw,ImageFilter,ImageOps
 
+GROUP=from_args(sys.argv)
 ROOT=Path(__file__).resolve().parent
 SIZE=4096
 PAD=5
@@ -16,6 +19,7 @@ half=work.width//2
 tiles=[work.crop((x+4,y+4,x+half-4,y+half-4)) for x,y in ((0,0),(half,0),(0,half),(half,half))]
 maps={n:Image.new('RGB' if n=='Base' or n=='Emission' else 'L',(SIZE,SIZE), (45,40,34) if n=='Base' else 0)
       for n in ('Base','Shadow','Light','Ink','Emission')}
+records=[]
 lamps={'Cargo wharf casting':(.28,.48),'Quay dispatch booth':(.74,.82),'Guide access hood':(.74,.52),
        'Family accommodation deck':(.80,.67)}
 
@@ -70,6 +74,7 @@ def mark(c,legacy=False):
                  'Crushed hull plate':[(111,101,79),(106,72,52),(149,129,90),(70,83,78)][rank%4],
                  'Bent face offcut':[(138,87,59),(165,141,100),(97,70,50),(109,126,122),(62,77,78),(136,144,123),(122,98,70),(73,71,58),(99,88,68)][rank%9]}
         if tag in palette:tex=np.array(palette[tag])+np.clip(tex-tex.mean(axis=(0,1)),-22,22)*.72
+    if c['id'] in range(2,8):tex=home_colour(c,tag,mat,tex)
     if mat=='Recess':tex*=.57
     if sel==0:tex=tex*[.91,.93,.96]+[2,1,1]
     rust=('sprocket' in name.lower() or 'return drum' in name.lower() or 'chain dog' in name.lower()
@@ -95,11 +100,12 @@ def mark(c,legacy=False):
     visible=coverage(c,mask)
     base=Image.fromarray(np.clip(tex,0,255).astype('uint8'));d=ImageDraw.Draw(base)
     emit=Image.new('RGB',(w,h))
-    if glass:
+    if glass and (mat=='Roof glass' or GROUP.name=='Homestead'):
         base,sh,light,ink,emit=windows(c,seed)
     if metal:weather_edges(c,seed,mask,visible,base,sh,light,ink)
     if rock:basalt_light(c,base,light)
     if c['routes']:deck_paint(c,seed,mask,base,sh,light,ink)
+    if GROUP.name=='Homes':home_details(c,tag,seed,visible,mask,base,sh,light,ink,emit)
     if c['positive'] and c['axis']==2:
         def pen(layer):return ImageDraw.Draw(layer)
         def point(x,y):return (round(pad+x*(ww-1)),round(pad+y*(hh-1)))
@@ -170,7 +176,7 @@ def mark(c,legacy=False):
         if not legacy and selected(c):
             if name.startswith(('Closed drive sprocket','Closed return drum')):drum_track(c,base,light,ink)
             if name in ('Guide access hood','Transfer pallet'):float_joint(c,base,ink,light)
-        glyph=stencil(c,visible,base)
+        glyph=stencil(c,visible,base,records)
         if name in lamps and mat=='Hull':
             x,y=[pad+round(v*n) for v,n in zip(lamps[name],(ww,hh))]
             r=max(2,round(c['density']*.047));d.rectangle((x-r-2*ss,y-r-2*ss,x+r*3+2*ss,y+r+2*ss),fill=INK)
@@ -186,12 +192,14 @@ charts=json.loads(Path(sys.argv[1]).read_text())
 partial='--stone-and-winch' in sys.argv
 out=Path(sys.argv[2])
 if partial:
-    for key in maps:maps[key]=Image.open(out/f'Shoal_Homestead_{key}.png').copy()
-group_stone(charts)
-field=dust_field(next(c['pads'] for c in charts if c['mat']=='Basalt'))
+    for key in maps:maps[key]=Image.open(out/f'{GROUP.prefix}_{key}.png').copy()
+fields={}
+for piece in sorted({c['id'] for c in charts if c['mat']=='Basalt'}):
+    stones=[c for c in charts if c['id']==piece and c['mat']=='Basalt']
+    group_stone(stones);fields[piece]=dust_field(stones[0]['pads'])
 for c in charts:
-    if c['id']==1 and c['mat']=='Basalt':
-        for key,tile in zip(('Base','Shadow','Light','Ink'),stone_tile(c,field)):
+    if c['mat']=='Basalt':
+        for key,tile in zip(('Base','Shadow','Light','Ink'),stone_tile(c,fields[c['id']])):
             maps[key].paste(tile,(c['x'],c['y']))
     elif selected(c) and c['letter']:
         box=(c['x'],c['y'],c['x']+c['w'],c['y']+c['h'])
@@ -212,4 +220,7 @@ for c in charts:
     elif not partial or selected(c):mark(c)
 for k,im in maps.items():
     if partial and k=='Emission':continue
-    im.save(out/f'Shoal_Homestead_{k}.png',compress_level=6)
+    im.save(out/f'{GROUP.prefix}_{k}.png',compress_level=6)
+
+if GROUP.name!='Homestead':
+    Path(sys.argv[1]).with_name('lettering.json').write_text(json.dumps(records))

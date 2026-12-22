@@ -12,8 +12,8 @@ def selected(c):
          'Closed return drum','Guide access hood','Transfer pallet'))
 
 
-def group_stone(charts):
-    stones=[c for c in charts if c['id']==1 and c['mat']=='Basalt']
+def group_stone(stones):
+    piece=stones[0]['id']
     samples=[];adjacent=defaultdict(list)
     for c in stones:
         for world,normal,_ in c['stone']:
@@ -30,7 +30,7 @@ def group_stone(charts):
         sums=np.bincount(pairs[:,0],score[pairs[:,1]],minlength=len(score))
         count=np.bincount(pairs[:,0],minlength=len(score))
         score=.46*score+.54*np.divide(sums,count,out=score.copy(),where=count>0)
-    warm=score>=np.quantile(score,.775)
+    warm=score>=np.quantile(score,{3:.72,4:.84,5:.77,6:.79}.get(piece,.775))
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     linked=pairs[warm[pairs[:,0]] & warm[pairs[:,1]]]
@@ -84,7 +84,10 @@ def stone_tile(c,field):
         radius=max(.1,np.linalg.norm(center[:2]))
         inward=-np.dot(n[:2],center[:2])/radius
         hollow=np.clip(.63*inward-.60*n[2]+.10-.055*center[2],0,1)
-        slate=np.array([59.,61.,62.]);olive=np.array([78.,73.,60.]);dark=np.array([38.,40.,42.])
+        palettes={3:((67,65,61),(100,87,65)),4:((66,72,72),(86,83,68)),
+                  5:((67,68,64),(93,81,66)),6:((65,69,65),(89,83,66))}
+        slate,olive=map(np.array,palettes.get(c['id'],((59.,61.,62.),(78.,73.,60.))))
+        dark=np.array([38.,40.,42.]) if c['id']==1 else np.array([43.,44.,42.])
         pigment=(olive if warm else slate)*(1-hollow*.86)+dark*hollow*.86
         # One broad light-to-dark sweep per plane, with subdued variation along the bed.
         fall=(xyz-center)@[-.64,.38,.41]/max(1,np.ptp(pts,axis=0).max())
@@ -104,7 +107,7 @@ def stone_tile(c,field):
             if fold>.43 and length>.95:
                 ink=np.maximum(ink,85*strength*taper*np.exp(-(dist/.075)**2))
         # Two dipping contacts crop out only on the broad southeast shoulder.
-        se=np.clip((x-2.8)/2.8,0,1)*np.clip((-y-2.4)/2.5,0,1)*np.clip(n[2]*1.4,0,1)
+        se=(c['id']==1)*np.clip((x-2.8)/2.8,0,1)*np.clip((-y-2.4)/2.5,0,1)*np.clip(n[2]*1.4,0,1)
         strata=y+.66*(x-4)-.55*z+.23*np.sin(x*.62)
         for level in (-5.8,-2.6):
             t=strata-level

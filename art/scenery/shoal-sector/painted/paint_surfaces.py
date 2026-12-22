@@ -103,27 +103,37 @@ def weather_edges(c,seed,mask,visible,base,shadow,light,ink):
         draw.line([tuple(q+p*reach*.08+r),tuple(q+p*reach*.42+r)],fill=(152,129,94),width=ss)
 
 
-def stencil(c,visible,base):
+def stencil(c,visible,base,records=None):
     if not c['letter']:return
     w,h=base.size;density=c['density']
     # Choose a fully exposed rectangle with enough room for the ink and an outer margin.
     ss=c['ss'];is_ferry=c['letter']=='C2'
-    margin=round(density*.28) if is_ferry else 2*ss
-    clearance=ndimage.distance_transform_edt(visible) if is_ferry else None
-    for size in range(round(density*(.48 if is_ferry else .54)),6*ss,-ss):
+    household=c['letter'] in ('A3','C5')
+    margin=round(density*(.28 if is_ferry else .095)) if (is_ferry or household) else 2*ss
+    clearance=ndimage.distance_transform_edt(visible) if is_ferry or household else None
+    hall=c['letter']=='HALL'
+    target=w*.30,h*.41
+    if hall:
+        origin,a,b=np.array(c['world_xy'])
+        target=(np.array([16.35,-.37])-origin)@np.array([a,b]).T*density+c['origin']
+    cap=.76 if hall else .48 if is_ferry or household else .54
+    for size in range(round(density*cap),6*ss,-ss):
         font=ImageFont.truetype('consolab.ttf',size)
         l,t,r,b=font.getbbox(c['letter']);gw,gh=r-l,b-t
         safe=ndimage.minimum_filter(visible.astype(np.uint8),size=(gh+2*margin,gw+2*margin),mode='constant')
         yy,xx=np.nonzero(safe)
         if not len(xx):continue
-        if is_ferry:
+        if is_ferry or household:
             j=np.argmax(clearance[yy,xx]-.09*np.hypot(xx-w*.73,yy-h*.72))
-        else:j=np.argmin((xx-w*.30)**2+(yy-h*.41)**2)
+        else:j=np.argmin((xx-target[0])**2+(yy-target[1])**2)
         pos=(int(xx[j])-gw//2-l,int(yy[j])-gh//2-t)
         faded=(131,126,100) if c['letter']=='C2' else (165,152,118)
+        if household:faded=(63,55,42)
         ImageDraw.Draw(base).text(pos,c['letter'],font=font,fill=faded)
-        print('STENCIL',json.dumps([c['id'],c['obj'],c['letter'],(c['x']+(xx[j]+.5)/ss)/4096,
-              1-(c['y']+(yy[j]+.5)/ss)/4096,size/ss]))
+        record=[c['id'],c['obj'],c['letter'],(c['x']+(xx[j]+.5)/ss)/4096,
+                1-(c['y']+(yy[j]+.5)/ss)/4096,size/ss]
+        print('STENCIL',json.dumps(record))
+        if records is not None:records.append(record)
         return (int(np.floor((pos[0]+l)/ss))-4,int(np.floor((pos[1]+t)/ss))-4,
                 int(np.ceil((pos[0]+r)/ss))+5,int(np.ceil((pos[1]+b)/ss))+5)
     raise ValueError('No exposed stencil position on '+c['obj'])
