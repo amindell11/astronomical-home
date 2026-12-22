@@ -28,35 +28,59 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
-        m_Texture: {fileID: 2800000, guid: 2e6dac15da19588b9198ad9f5fb7c00f, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PaintInkMap:
-        m_Texture: {fileID: 2800000, guid: d6b2243dd2675e29af63d68af0a42bcb, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PaintLightMap:
-        m_Texture: {fileID: 2800000, guid: 95c3d14e848a55b5b1019a8dcf0bac64, type: 3}
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PaintRegionMask0:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PaintRegionMask1:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PaintRegionMask2:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PaintRegionMask3:
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _PaintShadowMap:
-        m_Texture: {fileID: 2800000, guid: 5ac9006110f45eb9b38efe517f1d8e0e, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AmbientStrength: 0.37
     - _CastShadowStrength: 0.6
+    - _ContourMaskWrite: 1
+    - _DamageFlash: 0
     - _DebrisVisibility: 1
     - _EmissionStrength: 1.15
+    - _InkFadeRadius: 0
+    - _LightDrivenPaint: 0
     - _LineSoftness: 0.08
     - _LineStrength: 0
     - _LineThreshold: 0.12
+    - _PaintDetailMip: 5
     - _PaintEmissionBlend: 0
-    - _PaintInkStrength: 0.98
-    - _PaintLightStrength: 0.94
+    - _PaintInkStrength: 0
+    - _PaintLightStrength: 0
+    - _PaintLightingBias: 1.2
+    - _PaintRegionCount: 0
+    - _PaintRegionLightLift: 0.25
     - _PaintSaturation: 1
-    - _PaintShadowStrength: 0.88
+    - _PaintShadowStrength: 0
     - _ShadowSoftness: 0.18
     - _ShadowThreshold: 0.4
     - _SootStrength: 0
@@ -64,9 +88,25 @@ Material:
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
-    - _PaintInkColor: {r: 0.03876, g: 0.044987907, b: 0.078467843, a: 1}
-    - _PaintLightColor: {r: 0.62995389, g: 0.63100641, b: 0.65301828, a: 1}
-    - _PaperColor: {r: 0.16078429, g: 0.16862744, b: 0.28627451, a: 1}
+    - _PaintInkColor: {r: 0.03876, g: 0.044987906, b: 0.078467846, a: 1}
+    - _PaintLightColor: {r: 0.62995386, g: 0.6310064, b: 0.6530183, a: 1}
+    - _PaintRegionColor0: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor1: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor10: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor11: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor12: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor13: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor14: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor15: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor2: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor3: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor4: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor5: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor6: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor7: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor8: {r: 0, g: 0, b: 0, a: 1}
+    - _PaintRegionColor9: {r: 0, g: 0, b: 0, a: 1}
+    - _PaperColor: {r: 0.16078429, g: 0.16862744, b: 0.28627452, a: 1}
     - _ShadowColor: {r: 0.72, g: 0.68, b: 0.65, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
