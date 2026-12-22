@@ -7,7 +7,7 @@ namespace AI.Navigation.MPC
     public readonly struct AimReference
     {
         public readonly bool live;
-        public readonly bool followsAnchor;
+        public readonly bool followsAnchor;  // False when forced onto something else, such as a tethered rock
         public readonly float heading;  // Radians, MPC convention (fwd = (-sin, cos))
         public readonly float rate;     // Radians per second
 

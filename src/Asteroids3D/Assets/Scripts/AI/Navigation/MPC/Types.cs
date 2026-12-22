@@ -181,6 +181,7 @@ namespace AI.Navigation.MPC
 
         /// <summary>Live only while the aim servo owns yaw. An armed AIM slot scores against its predicted heading.</summary>
         public AimReference aimReference;
+        /// <summary>Radians from the anchor's lead heading to the aim reference at solve start.</summary>
         internal float anchorAimOffset;
 
         /// <summary>Flattened 1-tick-lagged predicted planar trajectories of nearby friendly squadmates (mateIndex * squadPlanHorizon + step).</summary>

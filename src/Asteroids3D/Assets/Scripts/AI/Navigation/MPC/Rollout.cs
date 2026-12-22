@@ -83,7 +83,7 @@ namespace AI.Navigation.MPC
             {
                 Cost.EnemyAt(in input, step, Time, hasEnemy, out var enemyPos, out var enemyVel, out _);
                 var servoAim = Cost.AimReferenceAt(in state, in input, Time, hasEnemy, enemyPos, enemyVel);
-                u.yawTorque = Cost.RolloutYawTorque(in state, in servoAim, in dynamics, in cfg, stepDt, hasEnemy);
+                u.yawTorque = Cost.RolloutYawTorque(in state, in servoAim, in dynamics, in cfg, stepDt);
                 effects.servoAim = servoAim;
             }
             stepApplied = u;

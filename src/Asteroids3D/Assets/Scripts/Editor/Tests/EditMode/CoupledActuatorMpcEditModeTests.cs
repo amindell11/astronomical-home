@@ -862,6 +862,28 @@ namespace Tests.EditMode
                 "the facing cost measures error against the same moving lead");
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AimForcedOffTheAnchor_HoldsItsOwnHeadingWhileTheShipStrafesPastTheEnemy(bool coupled)
+        {
+            var dynamics = DefaultShipDynamics();
+            var cfg = ProjectileAimConfig(coupled, stepDt: 0.1f, steps: 16);
+            cfg.ApplyDynamics(in dynamics);
+            var initial = new State { pos = new float2(-3f, -9f) };
+            var reference = new AimReference(0f, 0f, followsAnchor: false);
+            var inputs = ProjectileAimInputs(in reference, float2.zero);
+            using var buffers = new SolverBuffers(1u);
+            var input = buffers.BuildCostInput(initial, in inputs);
+            var rollout = new Rollout(initial, default, default, in input, in cfg);
+            for (var step = 0; step < cfg.horizon; step++)
+            {
+                var strafe = new Control { strafe = 1f };
+                rollout.Step(ref strafe, step, in input, in cfg, in dynamics);
+            }
+
+            Assert.That(math.abs(Cost.WrapRadians(rollout.state.yaw)), Is.LessThan(math.radians(8f)));
+        }
+
         private Config ProjectileAimConfig(bool coupled, float stepDt, int steps)
         {
             settings.aimServoAccelFraction = 0.21f;

@@ -618,14 +618,11 @@ namespace AI.Navigation.MPC
                 exposureScale = math.min(exposureScale, 1f / stepRamp);
 
             var ramLocksHeading = pack.keystone.seeksContact != 0 && rs.keystoneActive > 0f;
-            var servoAim = AimReference.None;
-            if (input.aimReference.live && (!ramLocksHeading || evaluateCosts))
-            {
-                servoAim = Cost.AimReferenceAt(in current, in input, stepTime, hasEnemy, ePos, eVel);
-                if (!ramLocksHeading)
-                    appliedControl.yawTorque = Cost.RolloutYawTorque(in current, in servoAim, in stepDynamics,
-                        in cfg, stepDt, hasEnemy);
-            }
+            var servoAim = input.aimReference.live
+                ? Cost.AimReferenceAt(in current, in input, stepTime, hasEnemy, ePos, eVel)
+                : AimReference.None;
+            if (servoAim.live && !ramLocksHeading)
+                appliedControl.yawTorque = Cost.RolloutYawTorque(in current, in servoAim, in stepDynamics, in cfg, stepDt);
 
             // 5. Incoming-threat cost (enemy nose cone with clear LOS within 32u).
             if (evaluateCosts && hasEnemy && cfg.wActuatorPayoff > 0f && exposureScale > 0f)

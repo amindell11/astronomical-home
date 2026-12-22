@@ -50,11 +50,11 @@ namespace AI.Navigation.MPC
         }
 
         internal static float RolloutYawTorque(in State ship, in AimReference reference, in Dynamics dynamics,
-            in Config cfg, float stepDt, bool hasEnemy)
+            in Config cfg, float stepDt)
         {
             // Live gains can oscillate at coarse rollout steps.
-            var tau = hasEnemy ? math.max(cfg.aimServoTau, 2f * stepDt) : cfg.aimServoTau;
-            var kp = hasEnemy ? math.min(cfg.aimServoKp, 0.5f / stepDt) : cfg.aimServoKp;
+            var tau = math.max(cfg.aimServoTau, 2f * stepDt);
+            var kp = math.min(cfg.aimServoKp, 0.5f / stepDt);
             return YawServo.YawTorque(ship.yaw, ship.yawRate, reference.heading, reference.rate,
                 in dynamics, cfg.aimServoAccelFraction, tau, kp);
         }
