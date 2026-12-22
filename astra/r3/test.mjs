@@ -1,4 +1,4 @@
-import {DT,step,dist,wrap} from '../../petri/core.mjs';
+import {DT,step,dist,wrap,rng} from '../../petri/core.mjs';
 import {defaults,world,beforeStep,afterStep} from './world.mjs';
 import {pilot} from './pilot.mjs';
 import {mouth,reportPort} from './port.mjs';
@@ -20,7 +20,11 @@ export function frame(w){
 }
 export function test(seed,options={},save=0){
   const c={...defaults,...options};
-  const w=world(seed,c),act=pilot(w,c),d=w.drum,h=w.hero;
+  const intent=c.sign;
+  if(c.read)c.port=rng(seed*1253+922)()<.5?0:2;
+  const w=world(seed,c),d=w.drum,h=w.hero;
+  if(c.read&&mouth(w).x<0)c.sign*=-1;
+  const act=pilot(w,c);
   w.isCarrier=c.hangar;
   const cut=Math.round((c.leave+(c.wash??1.3))/DT),end=cut+Math.round(c.after/DT);
   const frames=[];
@@ -51,7 +55,7 @@ export function test(seed,options={},save=0){
       oldHits=w.log.returned;
     }
     if(w.tick>cut){
-      late++;const p=mark(w),s=c.sign||1;
+      late++;const p=mark(w),s=intent||1;
       if(late===500)stamps.ten=p.y;
       if(late===1500)stamps.thirty=p.y;
       if(late===3000)stamps.sixty=p.y;
@@ -74,7 +78,7 @@ export function test(seed,options={},save=0){
     }
   }
   const final=moment(w),deaths=w.events.filter(e=>e.e==='kill'&&e.id!==h.id);
-  const row={seed,sign:c.sign,t:w.t,earlyY:early.y,earlyA:early.a,earlyV:early.v,earlyCoast:early.coast,earlyRestore:early.fix,
+  const row={seed,sign:intent,...(c.read?{action:c.sign,door:c.port}:{}),t:w.t,earlyY:early.y,earlyA:early.a,earlyV:early.v,earlyCoast:early.coast,earlyRestore:early.fix,
     ...final,...w.log,...stamps,...(c.hangar?reportPort(w):{}),kills:deaths.filter(e=>e.by===0).length,dead:deaths.length,died:+!h.alive,
     damage:h.taken,post:w.log.deadSquads-(early.dead??0),out:out*DT,first:(first-cut)*DT,toward:toward*DT,away:away*DT,
     home:home*DT,mean:mean/(late||1),visits,depart,aligned:aligned*DT,pressure,turned:turned*DT};

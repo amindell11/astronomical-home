@@ -7,8 +7,14 @@ export function mouth(w){
   const d=w.drum,t=d.a+(w.face+.5)*2*Math.PI/d.n;
   return {x:Math.cos(t),y:Math.sin(t)};
 }
+function opening(w){
+  if(!w.shuffle)return mouth(w);
+  const d=w.drum,step=2*Math.PI/d.n,phase=d.a+step/2;
+  const t=phase+step*(w.shuffleIndex-Math.round(phase/step));
+  return {x:Math.cos(t),y:Math.sin(t)};
+}
 function slots(w){
-  const u=mouth(w);
+  const u=opening(w);
   return [-1.65,1.65].map(q=>({x:6.4*u.x-q*u.y,y:6.4*u.y+q*u.x}));
 }
 
@@ -21,7 +27,7 @@ export function ready(w){
 
 export function launchPair(w,rows,c){
   if(rows.length!==2||rows[0].d.mass!==rows[1].d.mass)throw Error('The twin rail takes equal masses');
-  const d=w.drum,u=mouth(w),p=slots(w),speed=c.eject??16;
+  const d=w.drum,u=opening(w),p=slots(w),speed=c.eject??16;
   const extra=2*rows[0].d.mass*(6.4**2+1.65**2);
   d.v*=d.I/(d.I+extra);
   for(let j=0;j<2;j++){
@@ -31,15 +37,16 @@ export function launchPair(w,rows,c){
   }
   const L=Math.hypot(w.hero.x,w.hero.y)||1;
   const toward=(u.x*w.hero.x+u.y*w.hero.y)/L;
-  w.departures.push({t:w.t,ids:rows.map(s=>s.id),x:u.x,y:u.y,hx:w.hero.x,hy:w.hero.y,toward});
+  w.departures.push({t:w.t,mark:mouth(w).y,ids:rows.map(s=>s.id),x:u.x,y:u.y,hx:w.hero.x,hy:w.hero.y,toward});
+  if(w.shuffle)w.shuffleIndex=Math.floor(w.nextDoor()*d.n);
   if(w.effects)w.events.push({t:w.t,e:'sortie',x:u.x,y:u.y});
 }
 
 export function reportPort(w){
   const f=w.departures[0],a=w.departures;
   const stats={launches:a.length,firstAt:f?.t,exitX:f?.x,exitY:f?.y,dot:f?.toward,
-    pilotY:f?.hy,laneSum:a.reduce((s,e)=>s+e.y,0),near:0,exchange:0,toHero:0,fromHero:0,
-    collisions:0,exposed:0,contactTime:10,closeKills:0,rock:0};
+    pilotY:f?.hy,markY:f?.mark,laneSum:a.reduce((s,e)=>s+e.y,0),near:0,exchange:0,toHero:0,fromHero:0,
+    exposed:0,contactTime:10,closeKills:0,rock:0};
   if(!f)return stats;
   for(const e of w.events){
     const t=e.t-f.t;

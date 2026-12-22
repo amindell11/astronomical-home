@@ -8,7 +8,7 @@
 // veil-day: two-view survey angle on a rock point; minding slips the crew into the rock's shadow.
 // shoal-race: lap a rock triangle at racing speed (round 12, for the sheet).
 import today from '../../petri/brains/today.mjs';
-import { makeShip, rocksNear, dist, clamp, rng, tether } from '../../petri/core.mjs';
+import { makeShip, rocksNear, dist, clamp, rng, tether, perceive, lead, wrap, headingOf } from '../../petri/core.mjs';
 import { subjectOf } from './vane2.mjs';
 
 export const variants = [
@@ -64,7 +64,18 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
       state.R = picks.length === 3 ? clamp(picks.reduce((a, r) => a + dist(r, state.C), 0) / 3, 12, 30) : 20;
     }
   }
+  const sitePoint = () => state.pile ?? (state.A ? { x: (state.A.x + state.B.x) / 2, y: (state.A.y + state.B.y) / 2 } : null) ?? state.S ?? state.C;
+  const noseFn = mind ? (w, s, p) => {
+    const C = sitePoint(); if (!C) return null;
+    const mw = mindW(Math.hypot(p.x - C.x, p.y - C.y));
+    const wx = C.x - s.x, wy = C.y - s.y, wm = Math.hypot(wx, wy) || 1;
+    const hx = p.x - s.x, hy = p.y - s.y, hm = Math.hypot(hx, hy) || 1;
+    const bx = (1 - mw) * wx / wm + mw * hx / hm, by = (1 - mw) * wy / wm + mw * hy / hm;
+    const bm = Math.hypot(bx, by) || 1;
+    return { x: s.x + bx / bm * 30, y: s.y + by / bm * 30 };
+  } : undefined;
   const base = today(faction, {
+    nose: noseFn,
     extra: (w, s, team, p) => {
       if (!state.init) return null;
       if (arg === 'shoal-day') {
@@ -170,6 +181,12 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
         }
       }
       base.act(w, team);
+      if (mind) for (const s of team) {
+        const p = perceive(w, s), g = s.gun;
+        const L = lead(s, p, g.speed), head = headingOf(L.x - s.x, L.y - s.y);
+        const D = Math.hypot(p.x - s.x, p.y - s.y);
+        s.cmd.fire = s.seesFoe && D < g.range * 0.95 && Math.abs(wrap(head - s.yaw)) < Math.max(3 * Math.PI / 180, Math.atan(1.6 / Math.max(1, D)));
+      }
     },
     scene(g, w, { X, Y, s }) {
       g.lineWidth = 2;

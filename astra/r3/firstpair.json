@@ -1,0 +1,38 @@
+{
+  "name": "firstpair",
+  "base": 422001,
+  "count": 128,
+  "plan": {
+    "mouth": {},
+    "opposite": {
+      "port": 2
+    },
+    "lives": {
+      "lethal": true
+    },
+    "revLives": {
+      "lethal": true,
+      "port": 2
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 22,
+    "angle": -0.7853981633974483,
+    "phi": -0.7853981633974483,
+    "offset": -45,
+    "hangar": true,
+    "keep": 3,
+    "gap": 8,
+    "roam": "hold",
+    "off": 25
+  }
+}

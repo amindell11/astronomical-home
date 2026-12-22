@@ -193,7 +193,7 @@ export function makeStripThenFlank() {
       const losRate = ((T.x - h.x) * (T.vy - h.vy) - (T.y - h.y) * (T.vx - h.vx)) / Math.max(1, dT * dT);
       h.cmd.thrust = out.thrust; h.cmd.strafe = out.strafe; h.cmd.yaw = aimYaw(h, head, losRate);
       const cool = g.kind !== 'heat' || g.heatNow < 84;
-      const clearOfShield = !welded || frontDot < 0.25;
+      const clearOfShield = !welded || frontDot < (T.welds.length >= 2 ? 0.25 : 0.72);
       h.cmd.fire = cool && clearOfShield && dT < g.range * 0.92 && Math.abs(wrap(head - h.yaw)) < 0.09 && clearLine(w, h, T);
     }
   };

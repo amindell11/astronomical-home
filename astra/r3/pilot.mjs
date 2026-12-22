@@ -33,7 +33,8 @@ export function pilot(w,c){
       for(const s of w.ships)if(s.side===1&&s.alive&&s!==w.cargo&&dist(h,s)<D&&visible(w,h,s)){
         target=s;D=dist(h,s);
       }
-      if(target&&c.roam!=='gone'){
+      const trip=c.roam==='trip'&&w.t<(c.returnAt??54);
+      if(target&&c.roam!=='gone'&&!trip){
         const t=lead(h,target,h.gun.speed);
         head=headingOf(t.x-h.x,t.y-h.y)+noise;
         fire=D<h.gun.range*.95&&Math.abs(wrap(head-h.yaw))<.24;
@@ -45,9 +46,9 @@ export function pilot(w,c){
         const close=clamp(.9*(D-8),-6,15),out=clamp((c.off-r)*1.4,0,24);
         vx=(target.x-h.x)/D*close+nx*out;vy=(target.y-h.y)/D*close+ny*out;
       }
-      if(c.roam==='hold'){
+      if(c.roam==='hold'||trip||c.roam==='trip'||w.t>=c.returnAt){
         vx=clamp(-h.x*1.2,-17,17);
-        vy=clamp((-c.off-h.y)*1.2,-17,17);
+        vy=clamp((-(trip?c.far??64:c.station??c.off)-h.y)*1.2,-17,17);
       }
       drive(h,vx,vy);
     }

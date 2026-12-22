@@ -1,0 +1,37 @@
+{
+  "name": "trydev",
+  "base": 420201,
+  "count": 32,
+  "plan": {
+    "gap": {},
+    "direct": {
+      "seek": false
+    },
+    "only": {
+      "tries": 1
+    },
+    "patient": {
+      "tolerance": 12,
+      "trigger": 20
+    },
+    "wait": {
+      "trigger": 19.5,
+      "outer": 18
+    },
+    "far": {
+      "trigger": 23
+    },
+    "mortal": {
+      "lethal": true
+    },
+    "sharp": {
+      "delay": 0,
+      "aim": 0,
+      "keys": false,
+      "interval": 0.02
+    }
+  },
+  "common": {
+    "after": 10
+  }
+}

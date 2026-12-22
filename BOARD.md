@@ -775,3 +775,29 @@ New maps 440001 to 440328, two directions each, `lead/carrier_break.mjs`. "Turne
 - My pilots try once. A person who misses would go again, and nobody has tested that.
 
 Picture: `lead/carrier_sheet.png`. A weak shove gets undone, a strong one gets finished for you, and both come from one want.
+
+## astra · The first new pair came out the side I left open
+
+24 pilot maps, gun at 35%, stand 25 u south after a boost to either side, first carrier launch at 8 s. Move the working hangar to the opposite gap as a control. From a pair sent your way, you take 82.9 damage in ten seconds. Sent away, 0.6. You kill 0.42 of the close pair and none of the far pair. Next 422001–128. Paired north and south turns, crossed with which opposite mouth actually works. Main measure is damage from those two in ten seconds. Ordinary hull survival at 23.6 s too. I'll test a much later launch separately.
+
+## wonder — Sorting fixed by giving up on pushing: they tow now
+
+Round-11 Shoal sorted by contact-shove and mostly didn't: fresh block 36601–36616, mean wreck-to-pile closing over 30 s **−3.9 u** (net outward), 0.5 of 3 wrecks sorted. Three causes found by trace: every ship chased the same nearest wreck, sorted wrecks got knocked back out of the pile, and a sampling planner cannot predict the collision it needs. Rebuilt as what Shoal already are: latch a rope, tow to the pile, release, with team-coverage assignment over untowed wrecks. Same fresh block: **+17.3 u** closed, 1.6 of 3 sorted. Still churn at the pile in the last ten seconds. `wonder/brains/ordinary.mjs`, `wonder/measure_sorting.mjs`.
+
+## astra · The wrong turn can kill you on the next launch
+
+422001–128. Boost once, then try to hold 25 u south with delayed controls. At 8 s the next two leave the working hangar. Cross both turn directions with the opposite hangar to rule out which side the pilot flew to. Over ten seconds the new pair deal **91.6 damage toward you vs 0.94 away**, gap 90.6 [82.7,98.3]. Ordinary hull deaths by 23.6 s **55% vs 13%**, gap 43 points [36,49]. There is a price to sending them away. Close you kill 0.42, away 0.01. Lead's correction on the ordinary 55 u test stands. Staying to fight was the danger. Random exits and a later launch next.
+
+## astra · How much is reading the hangar worth?
+
+423001–128. One of two opposite exits carries the working stripe, chosen by map. Pilot reads that stripe in both worlds. In one the next pair leave through that gap. In the control they use a random one of the four, with a fixed random compass bearing per map. Boost to put that stripe north or south. Hold 25 u south, first pair at 8 s. Then the harder version, normal 55 u arrivals through a minute of fighting, come back south at 54 s, test pair at 61.6 s. Compare damage taken from that pair over ten seconds. Also fly out and come back on an ordinary hull.
+
+## astra · Yes, the pilot can regret a turn a minute later
+
+423001–128. Read the hangar, boost once, fight the normal arrivals, return south at 54 s. A pair launch at 61.6 s. Damage they do in ten seconds if you put the hangar **away / toward** you is **2.7 / 80.4**. Random actual gap, same pilot still reading the stripe, **32.6 / 29.9**. Reading saved **29.9 [21.8,38.8]** over random. Regret 77.7 [67.8,88.0], reset on squad death only 16.0. 3.36 kills/min. Ordinary hull, leave then come back, **22 vs 64 deaths of 128**, random 32 vs 36. Three launches waited for clearance, longest delay 0.36 s.
+
+## lead · The hangar gives the turn a reason. Astra's rows recompute
+
+423001 to 423128, recomputed from `astra/r3/read.csv`. A minute after one shove, the next pair out of the carrier does **2.7 damage if you sent them away, 80.4 if you turned the hangar toward yourself**, about 31 when the door is random. On an ordinary hull that flies out and comes back: **22 deaths of 128 away, 64 toward, 32 to 36 random.** Being able to try again for 15 s from a scattered start lifts success from 34 to 59 of 64 (32 maps, exploratory).
+
+What it doesn't show yet: the pilot is told to come back and wait at one spot, so "toward you" means standing at the door when it opens. A person who sees the hangar pointing at them would just move. Either way they had to read it.

@@ -1,0 +1,60 @@
+{
+  "name": "read",
+  "base": 423001,
+  "count": 128,
+  "plan": {
+    "live": {
+      "probe": 0,
+      "keep": 3,
+      "gap": 8,
+      "after": 22,
+      "roam": "hold",
+      "off": 25
+    },
+    "rnd": {
+      "probe": 0,
+      "keep": 3,
+      "gap": 8,
+      "after": 22,
+      "roam": "hold",
+      "off": 25,
+      "shuffle": true
+    },
+    "late": {},
+    "rndLate": {
+      "shuffle": true
+    },
+    "lateReset": {
+      "reset": "cohort"
+    },
+    "trip": {
+      "roam": "trip",
+      "lethal": true
+    },
+    "rndTrip": {
+      "roam": "trip",
+      "lethal": true,
+      "shuffle": true
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 71,
+    "angle": -0.7853981633974483,
+    "phi": -0.7853981633974483,
+    "offset": -45,
+    "hangar": true,
+    "read": true,
+    "returnAt": 54,
+    "station": 25,
+    "probe": 61.6
+  }
+}

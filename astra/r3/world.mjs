@@ -51,6 +51,9 @@ export function setup(w,cfg){
   w.log={fired:0,hit:0,push:0,returned:0,attempts:0,restore:0,wild:0,stray:0,deflect:0,deflected:0,
     bumps:0,bump:0,heroBumps:0,heroBump:0,deadSquads:0,clears:0,resets:0,added:0};
   w.died=[];w.face=cfg.port??0;w.departures=[];
+  w.shuffle=cfg.shuffle;w.nextDoor=rng(w.seed*3037+17003);
+  w.shuffleIndex=Math.floor(w.nextDoor()*cfg.n);
+  if(cfg.probe)w.probe=reinforce(w,cfg.faction,{keep:32,gap:cfg.probe-1e-6,size:2,max:1});
 }
 
 export function world(seed,c){
@@ -61,12 +64,21 @@ export function world(seed,c){
 
 export function beforeStep(w,c){
   const n=w.ships.length;
-  if(!c.hangar||ready(w))w.more();
+  if(!c.hangar||w.probe||ready(w))w.more();
   if(w.ships.length>n){
     const rows=w.ships.slice(n);
-    if(c.hangar)launchPair(w,rows,c);
+    if(c.hangar&&!w.probe)launchPair(w,rows,c);
     recruit(w,rows,c);
     w.log.added++;
+  }
+  if(w.probe&&w.departures.length===0&&(w.t<c.probe-1e-6||ready(w))){
+    const i=w.ships.length;
+    w.probe();
+    if(w.ships.length>i){
+      const rows=w.ships.slice(i);
+      launchPair(w,rows,c);recruit(w,rows,c);
+      w.log.added++;
+    }
   }
   for(const s of w.ships)if(s.side===1&&s!==w.cargo&&s.alive)steer(w,s,c);
   return launch(w);
