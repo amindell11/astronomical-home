@@ -12,5 +12,6 @@ namespace Ships.Command
         public virtual void ResetState() { }
 
         public virtual bool IsPlayer => false;
+        public virtual Posture Posture => Posture.Steady;
     }
 }

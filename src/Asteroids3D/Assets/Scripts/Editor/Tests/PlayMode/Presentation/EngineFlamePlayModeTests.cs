@@ -1,13 +1,16 @@
+using System;
 using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using Ships;
+using Ships.Command;
 using Ships.Movement;
 using Ships.Presentation;
 using Ships.Visuals;
 using Tests.PlayMode.Common;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Presentation
 {
@@ -45,6 +48,43 @@ namespace Tests.PlayMode.Presentation
             yield return new WaitForSeconds(1f);
             for (var i = 0; i < flames.Length; i++)
                 Assert.That(flames[i].localScale.y, Is.EqualTo(idle[i]).Within(1e-4f), "coasting drops it back to idle");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryPosture_DrawsItsOwnPlume_AndPressingShowsWithNoForwardThrust()
+        {
+            var applied = new AppliedThrust(Vector2.up, 0f, 0f);
+            var posture = Posture.Steady;
+            rig = Object.Instantiate(TestAssets.Load<Ship>("Assets/Prefabs/Ships/Bulwark.prefab").VisualRig.gameObject);
+            rig.GetComponentInChildren<ThrusterVisuals>().Bind(new ShipView(rig.transform, null, null, null, false,
+                thrust: () => applied, posture: () => posture));
+            var sheet = rig.GetComponentInChildren<EngineFlame>().GetComponentInChildren<MeshRenderer>();
+            var block = new MaterialPropertyBlock();
+
+            (float Length, Color Colour) Drawn()
+            {
+                sheet.GetPropertyBlock(block);
+                return (sheet.transform.localScale.y, block.GetColor("_BaseColor"));
+            }
+
+            yield return new WaitForSeconds(1f);
+            var steady = Drawn();
+            foreach (Posture shown in Enum.GetValues(typeof(Posture)))
+            {
+                if (shown == Posture.Steady) continue;
+                posture = shown;
+                yield return new WaitForSeconds(1f);
+                Assert.That(Drawn().Length, Is.Not.EqualTo(steady.Length).Within(0.01f), $"{shown} changes the plume's length");
+                Assert.That(Drawn().Colour, Is.Not.EqualTo(steady.Colour), $"{shown} changes the plume's colour");
+            }
+
+            applied = default;
+            posture = Posture.Steady;
+            yield return new WaitForSeconds(1f);
+            var idle = Drawn();
+            posture = Posture.Pressing;
+            yield return new WaitForSeconds(1f);
+            Assert.That(Drawn().Length, Is.GreaterThan(idle.Length * 1.5f), "a strafing ship still shows that it presses");
         }
     }
 }

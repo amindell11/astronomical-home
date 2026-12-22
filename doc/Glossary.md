@@ -1194,6 +1194,8 @@ Format: **term** — definition. *(authority)*
   and negative `Position` repulsion while keeping exposure aversion and asteroid cover active. A rout floor, dwell cap,
   and cumulative withdraw budget guarantee `JumpOut` is always reachable without oscillating, and `JumpOut` drops cover
   so committed runners clear jump distance. Elites never withdraw or jump out. *(TacticalStance, StanceRules, SquadMod)*
+- **posture**. The intent a flight shows through its engine plume. AIFlight reads its brain's current
+  tactical stance to choose the posture. *(Flight.Posture, AIFlight.Posture)*
 - **squad** — continuous coordination on a faction's MPC settings (`MpcSettings` squad weights, `Cost.Squad`).
   Each ship solves its own plan from mates' predicted trajectories lagged one tick. Bastion curls a ring across
   the target's escape, Shoal orbits and matches neighbors' velocity, and Veil stays off the nose and near rock

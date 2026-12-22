@@ -1,4 +1,5 @@
 using System;
+using Ships.Command;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -24,6 +25,11 @@ namespace Ships.Visuals
         private int frame;
         // Its own generator, so drawing flames never shifts gameplay's shared Random state.
         private System.Random random;
+
+        private Posture lastPosture;
+        private float postureSeconds = float.PositiveInfinity;
+        private Color blendFrom;
+        private Color drawnColour;
 
         public Color Colour { get; set; }
 
@@ -63,9 +69,21 @@ namespace Ships.Visuals
             frame = random.Next(feel.Frames);
         }
 
-        public void Tick(bool thrusting, float thrustLength, float deltaTime)
+        public void Tick(bool thrusting, float thrustLength, float deltaTime, Posture posture = Posture.Steady)
         {
-            var target = thrusting ? thrustLength : feel.PilotLength;
+            if (posture != lastPosture)
+            {
+                blendFrom = sheet.enabled ? drawnColour : Colour;
+                postureSeconds = 0f;
+                lastPosture = posture;
+            }
+
+            var look = feel.Look(posture);
+            // Keystone boost and posture each set their own plume length.
+            var normalLength = thrusting ? Mathf.Min(thrustLength, 1f) : feel.PilotLength;
+            var target = Mathf.Max(look.MinimumLength, normalLength * look.LengthScale);
+            if (thrusting && thrustLength > 1f)
+                target = Mathf.Max(target, thrustLength);
             if (current < target)
                 current = Mathf.Min(target, current + deltaTime / feel.IgniteTime);
             else
@@ -79,14 +97,39 @@ namespace Ships.Visuals
                 frame = random.Next(feel.Frames);
             }
 
+            var drawnScale = Mathf.Max(current, look.MinimumLength);
+            if (look.Flares && postureSeconds < feel.EntryFlareTime)
+            {
+                var flare = Mathf.SmoothStep(feel.EntryFlareLength, drawnScale, postureSeconds / feel.EntryFlareTime);
+                drawnScale = Mathf.Max(drawnScale, flare);
+            }
+
             sheet.enabled = true;
-            var drawn = length * current;
-            sheetTransform.localScale = new Vector3(length * feel.CellAspect * Mathf.Sqrt(current), drawn, 1f);
+            var drawn = length * drawnScale;
+            sheetTransform.localScale = new Vector3(length * feel.CellAspect * Mathf.Sqrt(drawnScale), drawn, 1f);
             // The nozzle sits on the sheet's top edge.
             sheetTransform.localPosition = new Vector3(0f, -drawn / 2f, 0f);
             block.SetFloat(FrameId, frame);
-            block.SetColor(BaseColorId, Colour);
+            drawnColour = PostureColour(in look);
+            block.SetColor(BaseColorId, drawnColour);
             sheet.SetPropertyBlock(block);
+            postureSeconds += deltaTime;
+        }
+
+        private Color PostureColour(in EngineFlameFeel.PostureLook look)
+        {
+            var colour = look.TintMix > 0f ? Color.Lerp(Colour, look.Tint, look.TintMix) : Colour;
+            var brightness = look.Brightness;
+            if (look.PulseHz > 0f)
+            {
+                var wave = 0.5f + 0.5f * Mathf.Cos(postureSeconds * look.PulseHz * (2f * Mathf.PI));
+                brightness = Mathf.Lerp(look.PulseFloor, look.Brightness, wave);
+            }
+
+            var target = new Color(colour.r * brightness, colour.g * brightness, colour.b * brightness, Colour.a);
+            return postureSeconds < feel.ColourBlendTime
+                ? Color.Lerp(blendFrom, target, postureSeconds / feel.ColourBlendTime)
+                : target;
         }
 
         public static Color ColourOf(Material flame)
