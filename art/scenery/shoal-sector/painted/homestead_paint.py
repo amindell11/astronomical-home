@@ -22,7 +22,7 @@ AXES=Matrix(((-1,0,0,0),(0,0,1,0),(0,1,0,0),(0,0,0,1)))
 MAPS=('Base','Shadow','Light','Ink','Emission')
 
 
-STENCILS={"Prospector's pressure cabin":'A3','Radio watch and switchgear':'R4',
+STENCILS={'Cantilevered loading deck':'H8','Access leaf':'S2','Stepped head inspection plate':'17','Auger tail guard':'42',"Prospector's pressure cabin":'A3','Radio watch and switchgear':'R4',
           'Family kitchen and dayroom':'C5','Cargo wharf casting':'W4','Quay dispatch booth':'04','Guide access hood':'18',
           'Clipped reduction housing':'C2','Recovered power cassette':'76','Acquired courier bunk':'14','Converted pressure-can home':'7'}
 
@@ -108,7 +108,7 @@ def geology(ob):
 def deck_edges(scene,row):
     names=(*WALKS,'Shore manifold plinth','Relay terrace','Water station • cut steel shoe','Refuge seat')
     if row['id']!=1:
-        names=[ob.name for ob in scene.objects if ob.name.startswith(('Bolted bearing sill','Pump skid','Hydroponic pressure trough','Relay pedestal','Water skid','Racked planting tray'))]
+        names=[ob.name for ob in scene.objects if ob.name.startswith(('Bolted bearing sill','Pump skid','Hydroponic pressure trough','Relay pedestal','Water skid','Racked planting tray','Hydraulic power skid','Rack bed sleeper','Cantilevered loading deck'))]
     outlines=[]
     for name in names:
         ob=scene.objects[name];face=max((f for f in ob.data.polygons if f.normal.z>.95),key=lambda f:f.area)
@@ -140,11 +140,19 @@ def collect(row):
             coords=pts[:,[(axis+1)%3,(axis+2)%3]].copy()
             if axis!=2:coords=pts[:,[1-axis,2]].copy()
             if not positive:coords[:,0]*=-1
-            letter=STENCILS.get(ob.name) if axis==2 and positive and mat=='Hull' else None
+            mark_material='Patch' if ob.name in ('Stepped head inspection plate','Access leaf') else 'Hull'
+            letter=STENCILS.get(ob.name) if axis==2 and positive and mat==mark_material else None
             flip=bool(letter or (row['id']==2 and ob.name=='Housing over forepeak' and axis==2 and positive and mat=='Hull'))
             if flip:coords[:,1]*=-1
             poly=[coords[list(f.vertices)] for f in faces]
             vertices=np.concatenate(poly)
+            if GROUP.name=='Mining' and axis!=2 and mat!='Basalt':
+                # Fit the side chart to an inclined stay or cable rather than reserving its empty corners.
+                direction=np.linalg.eigh(np.cov(vertices.T))[1][:,-1]
+                local=np.array([direction,[-direction[1],direction[0]]]).T
+                rotated=vertices@local
+                if np.prod(np.ptp(rotated,axis=0))<.75*np.prod(np.ptp(vertices,axis=0)):
+                    poly=[q@local for q in poly];vertices=rotated
             lo=vertices.min(axis=0); span=np.maximum(vertices.max(axis=0)-lo,1e-6)
             visible=None
             if axis==2 and positive and (min(span)>.45 or ob.name.startswith('Bent face offcut')) and mat not in ('Basalt','Glass','Roof glass'):
@@ -162,7 +170,7 @@ def collect(row):
             routes=walking_routes(scene,ob,project) if row['id']==1 and axis==2 and positive else []
             slopes=[round(float((ob.matrix_world.to_3x3()@f.normal).normalized().z),3) for f in faces] if mat=='Basalt' else []
             extra={}
-            if row['id'] in (2,7) and axis==2 and positive:
+            if row['id'] in (2,7,8,9,10,11,12) and axis==2 and positive:
                 basis2=basis[:2,:2].copy()
                 if flip:basis2[1]*=-1
                 extra['world_xy']=[(lo@basis2).tolist(),*basis2.tolist()]
@@ -175,6 +183,8 @@ def collect(row):
             if row['id']==7 and ob.name.startswith('Cargo sling mesh'):
                 xy=(pts@basis)[:,:2]
                 extra['cord_axis']=int(np.argmax(np.ptp(xy,axis=0)))
+            if row['id'] in range(8,13):
+                extra['center']=list(ob.matrix_world.translation)
             if mat=='Basalt':
                 extra['stone']=[rock[f.index] for f in faces]
                 extra['pads']=deck_edges(scene,row)
@@ -315,9 +325,8 @@ def export(row):
     print('REIMPORT OK',row['name'],dims,'maximum vertex error',error,flush=True)
 
 
-def existing_charts(row):
-    from paint_groups import retouch_chart
-    charts=[c for c in collect(row) if retouch_chart(c)]
+def existing_charts(row,select):
+    charts=[c for c in collect(row) if select(c)]
     bpy.ops.wm.open_mainfile(filepath=str(ROOT/(row['name']+'.blend')))
     for c in charts:
         mesh=bpy.data.objects[c['obj']].data;uv=mesh.uv_layers['PaintUV'].data
@@ -336,12 +345,16 @@ def existing_charts(row):
 
 def retouch_homes():
     if GROUP.name!='Homes':raise ValueError('Select the homes group')
-    charts=sum((existing_charts(r) for r in ROWS if r['id'] in (2,6,7)),[])
+    from paint_groups import hall_correction,retouch_chart
+    hall_only='--hall-correction' in sys.argv
+    charts=sum((existing_charts(r,hall_correction if hall_only else retouch_chart)
+                for r in ROWS if r['id'] in ((2,) if hall_only else (2,6,7))),[])
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         src=Path(d)/'charts.json';src.write_text(json.dumps(charts,separators=(',',':')))
         subprocess.run([shutil.which('python'),'-u',str(ROOT/'paint_charts.py'),str(src),str(EXPORT),
-                        '--group','homes','--homes-finishes'],check=True)
+                        '--group','homes','--hall-correction' if hall_only else '--homes-finishes'],check=True)
         marks=json.loads(src.with_name('lettering.json').read_text())
+    if hall_only:return
     row=next(r for r in ROWS if r['id']==2);path=ROOT/(row['name']+'.blend')
     bpy.ops.wm.open_mainfile(filepath=str(path))
     bpy.context.scene['paint_stencils']=json.dumps([m for m in marks if m[0]==2])
@@ -350,7 +363,7 @@ def retouch_homes():
 
 
 def main():
-    if '--homes-finishes' in sys.argv:return retouch_homes()
+    if '--homes-finishes' in sys.argv or '--hall-correction' in sys.argv:return retouch_homes()
     if '--stone-and-winch' in sys.argv and GROUP.name!='Homestead':raise ValueError('The selective pass belongs to Homestead')
     EXPORT.mkdir(exist_ok=True,parents=True)
     charts=sum((collect(r) for r in ROWS),[])

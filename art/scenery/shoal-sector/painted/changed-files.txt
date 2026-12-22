@@ -1,38 +1,41 @@
 art/scenery/shoal-sector/blockout/manifest.json
-art/scenery/shoal-sector/blockout/source/03-hab-rock-a.blend
-art/scenery/shoal-sector/blockout/source/04-hab-rock-b.blend
-art/scenery/shoal-sector/blockout/source/05-hab-rock-c.blend
-art/scenery/shoal-sector/blockout/source/06-grow-terrace.blend
-art/scenery/shoal-sector/painted/Grow Terrace.blend
-art/scenery/shoal-sector/painted/Hab Rock A.blend
-art/scenery/shoal-sector/painted/Hab Rock B.blend
-art/scenery/shoal-sector/painted/Hab Rock C.blend
-art/scenery/shoal-sector/painted/Meeting Hall.blend
+art/scenery/shoal-sector/blockout/source/08-headframe-rock.blend
+art/scenery/shoal-sector/blockout/source/10-drill-rock-a.blend
+art/scenery/shoal-sector/blockout/source/11-drill-rock-b.blend
+art/scenery/shoal-sector/painted/Drill Rock A.blend
+art/scenery/shoal-sector/painted/Drill Rock B.blend
+art/scenery/shoal-sector/painted/Headframe Rock.blend
+art/scenery/shoal-sector/painted/Ore Drum String.blend
+art/scenery/shoal-sector/painted/Ore Sorter Barge.blend
 art/scenery/shoal-sector/painted/README.md
 art/scenery/shoal-sector/painted/changed-files.txt
 art/scenery/shoal-sector/painted/hall_paint.py
 art/scenery/shoal-sector/painted/home_finishes.py
 art/scenery/shoal-sector/painted/homestead_paint.py
+art/scenery/shoal-sector/painted/mining_benches.py
+art/scenery/shoal-sector/painted/mining_finishes.py
 art/scenery/shoal-sector/painted/paint_charts.py
 art/scenery/shoal-sector/painted/paint_groups.py
 art/scenery/shoal-sector/painted/paint_sheets.py
 art/scenery/shoal-sector/painted/paint_surfaces.py
 art/scenery/shoal-sector/painted/paint_views.py
-art/scenery/shoal-sector/painted/renders/homes/CopperTurquoise-30u.png
-art/scenery/shoal-sector/painted/renders/homes/CopperTurquoise-9u.png
-art/scenery/shoal-sector/painted/renders/homes/CoralSunset-30u.png
-art/scenery/shoal-sector/painted/renders/homes/CoralSunset-9u.png
-art/scenery/shoal-sector/painted/renders/homes/meeting-hall.png
-art/scenery/shoal-sector/painted/renders/homes/native-details.png
-art/scenery/shoal-sector/painted/renders/homes/stencils.png
-art/scenery/shoal-sector/painted/renders/homes/terrace-audit.md
-art/scenery/shoal-sector/painted/renders/homes/terrace-cleanup.json
-art/scenery/shoal-sector/painted/renders/homes/verification.md
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Grow Terrace.fbx
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Hab Rock A.fbx
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Hab Rock B.fbx
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Hab Rock C.fbx
+art/scenery/shoal-sector/painted/renders/mining/CopperTurquoise-30u.png
+art/scenery/shoal-sector/painted/renders/mining/CopperTurquoise-9u.png
+art/scenery/shoal-sector/painted/renders/mining/CoralSunset-30u.png
+art/scenery/shoal-sector/painted/renders/mining/CoralSunset-9u.png
+art/scenery/shoal-sector/painted/renders/mining/headframe.png
+art/scenery/shoal-sector/painted/renders/mining/native-details.png
+art/scenery/shoal-sector/painted/renders/mining/stencils.png
+art/scenery/shoal-sector/painted/renders/mining/verification.md
+art/scenery/shoal-sector/painted/stone_and_winch.py
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Drill Rock A.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Drill Rock B.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Headframe Rock.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Ore Drum String.fbx
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Ore Sorter Barge.fbx
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Base.png
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Ink.png
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Light.png
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homes_Shadow.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Mining_Base.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Mining_Emission.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Mining_Ink.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Mining_Light.png
+src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Mining_Shadow.png

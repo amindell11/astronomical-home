@@ -6,8 +6,9 @@ import numpy as np
 from paint_surfaces import coverage,weather_edges,windows,stencil,deck_paint,basalt_light
 from paint_groups import from_args
 from hall_paint import hall_sign
+from mining_finishes import mining_colour,mining_details
 from home_finishes import home_colour,home_details
-from paint_groups import retouch_chart
+from paint_groups import retouch_chart,hall_correction
 from stone_and_winch import selected,group_stone,dust_field,stone_tile,deck_stock,drum_track,float_joint
 from PIL import Image,ImageDraw,ImageFilter,ImageOps
 
@@ -91,6 +92,7 @@ def mark(c,legacy=False):
     if 'band' in name.lower() or 'bearing' in name.lower():tex=tex*.82+[13,12,8]
     if c['axis']!=2:tex*=.90 if not rock else .83
     if not c['positive'] and c['axis']==2:tex*=.77
+    if GROUP.name=='Mining':tex=mining_colour(c,tag,mat,tex)
     lum=tex@np.array([.299,.587,.114])
     tone=float(np.percentile(lum,62));low=np.maximum(0,tone-lum)
     def field(value):return Image.fromarray(np.clip(value,0,255).astype('uint8'))
@@ -107,6 +109,7 @@ def mark(c,legacy=False):
     if metal:weather_edges(c,seed,mask,visible,base,sh,light,ink)
     if rock:basalt_light(c,base,light)
     if c['routes']:deck_paint(c,seed,mask,base,sh,light,ink)
+    if GROUP.name=='Mining':mining_details(c,tag,seed,base,sh,light,ink)
     if GROUP.name=='Homes':home_details(c,tag,seed,visible,mask,base,sh,light,ink,emit)
     if c['positive'] and c['axis']==2:
         def pen(layer):return ImageDraw.Draw(layer)
@@ -194,7 +197,8 @@ def mark(c,legacy=False):
 
 charts=json.loads(Path(sys.argv[1]).read_text())
 partial='--stone-and-winch' in sys.argv
-home_pass='--homes-finishes' in sys.argv
+hall_only='--hall-correction' in sys.argv
+home_pass='--homes-finishes' in sys.argv or hall_only
 out=Path(sys.argv[2])
 if partial or home_pass:
     for key in maps:maps[key]=Image.open(out/f'{GROUP.prefix}_{key}.png').copy()
@@ -203,7 +207,7 @@ for piece in sorted({c['id'] for c in charts if c['mat']=='Basalt'}):
     stones=[c for c in charts if c['id']==piece and c['mat']=='Basalt']
     group_stone(stones);fields[piece]=dust_field(stones[0]['pads'])
 for c in charts:
-    if home_pass and not retouch_chart(c):continue
+    if home_pass and not (hall_correction(c) if hall_only else retouch_chart(c)):continue
     if c['mat']=='Basalt':
         for key,tile in zip(('Base','Shadow','Light','Ink'),stone_tile(c,fields[c['id']])):
             maps[key].paste(tile,(c['x'],c['y']))

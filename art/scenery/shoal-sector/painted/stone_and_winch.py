@@ -30,7 +30,7 @@ def group_stone(stones):
         sums=np.bincount(pairs[:,0],score[pairs[:,1]],minlength=len(score))
         count=np.bincount(pairs[:,0],minlength=len(score))
         score=.46*score+.54*np.divide(sums,count,out=score.copy(),where=count>0)
-    warm=score>=np.quantile(score,{3:.72,4:.84,5:.77,6:.79}.get(piece,.775))
+    warm=score>=np.quantile(score,{3:.72,4:.84,5:.77,6:.79,8:.78,10:.74,11:.82}.get(piece,.775))
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     linked=pairs[warm[pairs[:,0]] & warm[pairs[:,1]]]
@@ -85,7 +85,8 @@ def stone_tile(c,field):
         inward=-np.dot(n[:2],center[:2])/radius
         hollow=np.clip(.63*inward-.60*n[2]+.10-.055*center[2],0,1)
         palettes={3:((67,65,61),(100,87,65)),4:((66,72,72),(86,83,68)),
-                  5:((67,68,64),(93,81,66)),6:((65,69,65),(89,83,66))}
+                  5:((67,68,64),(93,81,66)),6:((65,69,65),(89,83,66)),
+                  8:((68,69,66),(96,86,66)),10:((76,70,63),(102,83,62)),11:((65,74,73),(92,87,69))}
         slate,olive=map(np.array,palettes.get(c['id'],((59.,61.,62.),(78.,73.,60.))))
         dark=np.array([38.,40.,42.]) if c['id']==1 else np.array([43.,44.,42.])
         pigment=(olive if warm else slate)*(1-hollow*.86)+dark*hollow*.86
@@ -122,6 +123,21 @@ def stone_tile(c,field):
         d=dust_dist[iy,ix];dz=dust_z[iy,ix]-z
         dust=np.exp(-(d/.78)**2-(dz/2.3)**2)*np.clip(1+n[2],0,1)
         rgb+=dust[:,None]*[8,4,-2];shadow=np.maximum(shadow,59*dust*np.exp(-(d/.28)**2))
+        if c['id'] in (8,10,11):
+            # Ore entrained at the working face settles along the low side of the bench.
+            sx,sy,dx,dy,run={8:(-1.36,1.67,.83,-.56,8.2),10:(.26,.08,.86,-.51,3.6),
+                             11:(2.85,.25,.92,-.39,3.9)}[c['id']]
+            along=(x-sx)*dx+(y-sy)*dy;across=-(x-sx)*dy+(y-sy)*dx
+            trail=np.exp(-((along-run*.31)/(run*.58))**2-(across/(.64+.19*np.maximum(along,0)))**2)
+            trail*=np.clip(.40+.60*n[2],0,1)*np.exp(-np.maximum(z-1.4,0)*.64)
+            fresh=float('cut floor' in c['obj'])
+            if c['id']==8:fresh=np.maximum(fresh,np.exp(-((np.hypot(x-sx,y-sy)-3.45)/1.78)**2))
+            rgb+=np.asarray(fresh)[...,None]*(10+5*max(0,n[2]))*np.array([1,.99,.85])
+            contact=trail*.62;rgb=rgb*(1-contact[:,None])+np.array([144,89,56])*contact[:,None]
+            # Ore-bearing bands emerge through the dust on the newly worked face.
+            seam=z-.18*x+.24*y+.18*np.sin(x*.8)
+            band=trail*np.exp(-((seam-(.35 if c['id']==10 else -.28))/.14)**2)
+            rgb+=band[:,None]*[19,11,3]
         bed[yy,xx]=np.clip(rgb,0,255);layers[yy,xx]=np.clip(np.column_stack((shadow,light,ink)),0,255)
     empty=~np.isfinite(front)
     if empty.any():

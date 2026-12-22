@@ -122,6 +122,18 @@ def player_stencils(row,group,tmp):
     cam=setup(scene,'+Y',(600,400));layer=mesh.uv_layers['PaintUV'].data
     axis=Vector((0,1,0));verified=[]
     for i,part,text,u,v,size,*directions in records:
+        if text=='HALL':
+            # The frozen source records the old slanted paint; locate the square texture on the FBX.
+            xyz=Vector((-10.505,60,-.015))
+            hit,pt,_,face,_,_=scene.ray_cast(bpy.context.evaluated_depsgraph_get(),xyz,-axis)
+            assert hit
+            f=mesh.polygons[face]
+            A,B,C=[ob.matrix_world@mesh.vertices[k].co for k in f.vertices]
+            a,b,c=[layer[k].uv.copy() for k in f.loop_indices]
+            from_world=np.linalg.pinv(np.array([B-A,C-A]))@np.array([b-a,c-a])
+            u,v=np.asarray(a)+np.asarray(pt-A)@from_world
+            dirs=np.array([[-1,0,0],[0,0,1]])@from_world
+            directions=[dirs/np.linalg.norm(dirs,axis=1)[:,None]]
         target=Vector((u,v));hits=[]
         for tri in mesh.loop_triangles:
             a,b,c=[layer[k].uv.copy() for k in tri.loops]
@@ -148,6 +160,7 @@ def group_views(group):
     from homestead_paint import BLOCK
     rows=[r for r in json.loads((BLOCK/'manifest.json').read_text()) if r['id'] in group.ids]
     subjects=[('Shoal capital warship',0),('Bastion hangar',-1),('Lantern Rock',1)]+[(r['name'],r['id']) for r in rows]
+    if group.name=='Mining':subjects.append(('Meeting Hall',2))
     locales=('CoralSunset','CopperTurquoise')
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         tmp=Path(d)
@@ -177,11 +190,19 @@ def group_views(group):
                     cam.location=pos;cam.data.ortho_scale=height*4/3/(ASSETS[0][3] if i==0 else 1)
                     scene.render.filepath=str(tmp/f'{locale}-{j}-{height}.png')
                     bpy.ops.render.render(write_still=True)
+                if i==8:
+                    for key,part in [('winder','Winding drum'),('shaft','Shaft collar'),('chute','Chute lip')]:
+                        center=scene.objects[part].matrix_world.translation
+                        cam.location=(center.x,center.y,hi.z+100);cam.data.ortho_scale=12
+                        scene.render.filepath=str(tmp/f'{locale}-{key}.png');bpy.ops.render.render(write_still=True)
                 if i==2:
                     for key,x in (('stage',-9.9),('court',3.4),('entrance',11.2)):
                         cam.location=(x,0,hi.z+100);cam.data.ortho_scale=12
                         scene.render.filepath=str(tmp/f'{locale}-hall-{key}.png')
                         bpy.ops.render.render(write_still=True)
+            if i==2 and group.name=='Mining':
+                from paint_groups import GROUPS
+                marks.extend(player_stencils({'id':2,'name':'Meeting Hall'},GROUPS['homes'],tmp))
             if i in group.ids:marks.extend(player_stencils(next(r for r in rows if r['id']==i),group,tmp))
         (tmp/'marks.json').write_text(json.dumps(marks))
         subprocess.run([shutil.which('python'),str(ROOT/'paint_sheets.py'),str(tmp),'--group',group.name],check=True)

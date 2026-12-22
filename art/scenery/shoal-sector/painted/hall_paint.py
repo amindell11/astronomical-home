@@ -75,7 +75,15 @@ def paint(c,tag,seed,base,sh,light,ink):
         outer=4.52 if rank>=4 else -4.51
         center=(-10.36,-4.68,2.56,9.52)[rank%4]
         glaze([(center+.19,outer-.51),(center+2.65,outer-.51),(center+2.65,outer+.51),(center+.19,outer+.51)],
-              (105,108,79) if rank%2 else (152,128,88),69)
+              (107,109,92) if rank%2 else (131,128,102),48)
+        # Chipped primer collects along the inboard flange. Only a short length is rubbed bare.
+        y=outer-np.sign(outer)*.42
+        rng=np.random.default_rng(388+rank);start=center+rng.uniform(-1.35,-.31)
+        run=np.linspace(start,start+rng.uniform(.72,1.49),21)
+        coastline=y+np.sign(outer)*np.cumsum(rng.uniform(-.018,.018,len(run)))
+        path(base,list(zip(run,coastline)),(119,82,58),.063)
+        path(base,list(zip(run[4:10],coastline[4:10])),(154,135,103),.023)
+        scuffs(start+.24,outer-.12,float(rng.uniform(-.33,.28)),.29,4)
         seam((center+.19,outer-.54),(center+.19,outer+.54))
         if rank in (2,4,7):
             patch=[(center-.74,outer-.40),(center-.23,outer-.40),(center-.13,outer-.30),(center-.13,outer+.39),(center-.74,outer+.39)]
@@ -116,9 +124,8 @@ def paint(c,tag,seed,base,sh,light,ink):
 
 
 def hall_sign(c,visible,base,records):
-    # Match the lettering baseline on the approved W4 wharf casting.
-    right=np.array([.92285636,-.38514431]);up=np.array([-right[1],right[0]])
-    position=np.array([10.46,.06]);origin,a,b=np.array(c['world_xy']);axes=np.array([a,b])
+    right=np.array([1.,0.]);up=np.array([0.,1.])
+    position=np.array([10.505,-.015]);origin,a,b=np.array(c['world_xy']);axes=np.array([a,b])
     center=(position-origin)@axes.T*c['density']+c['origin']
     R=right@axes.T;U=up@axes.T
     size=round(c['density']*1.29);font=ImageFont.truetype('consolab.ttf',size)

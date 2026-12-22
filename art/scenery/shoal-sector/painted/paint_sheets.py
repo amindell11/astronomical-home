@@ -10,6 +10,7 @@ def group_sheets(group):
     rows=json.loads((out.parents[1]/'blockout/manifest.json').read_text())
     subjects=[('Shoal capital warship','REFERENCE'),('Bastion hangar','REFERENCE'),('Lantern Rock','REFERENCE')]
     subjects.extend((r['name'],f"{max(r['dimensions'].values()):.1f} u") for r in rows if r['id'] in group.ids)
+    if group.name=='Mining':subjects.append(('Meeting Hall  /  deck correction','34.4 u'))
     w,h=800,600;pad=14
     for locale in ('CoralSunset','CopperTurquoise'):
         backing=Image.fromarray(np.load(src/(locale+'.npy')))
@@ -27,6 +28,31 @@ def group_sheets(group):
                 draw.text((x,y+h+4),name,font=ImageFont.truetype('segoeuib.ttf',22),fill=(230,225,210))
                 draw.text((x+w,y+h+8),info,font=ImageFont.truetype('consola.ttf',17),anchor='ra',fill=(183,185,169))
             sheet.save(dest/f'{locale}-{height}u.png')
+
+    if group.name=='Mining':
+        detail=Image.new('RGB',(3*610+14,2*510+74),(27,31,34));draw=ImageDraw.Draw(detail)
+        draw.text((14,10),'Headframe Rock   /   9-unit field',font=ImageFont.truetype('segoeuib.ttf',34),fill=(234,229,215))
+        for j,locale in enumerate(('CoralSunset','CopperTurquoise')):
+            sky=ImageOps.fit(Image.fromarray(np.load(src/(locale+'.npy'))).crop((214,239,524,482)),(596,447)).convert('RGBA')
+            for k,key in enumerate(('winder','shaft','chute')):
+                with Image.open(src/f'{locale}-{key}.png') as frame:
+                    tile=Image.alpha_composite(sky,frame.convert('RGBA').resize(sky.size,Image.Resampling.LANCZOS))
+                x=14+k*610;y=65+j*510;detail.paste(tile,(x,y))
+                draw.text((x,y+452),locale+'   /   '+key,font=ImageFont.truetype('segoeui.ttf',21),fill=(230,225,210))
+        detail.save(dest/'headframe.png')
+        cuts=[('CopperTurquoise','chute',.46,.51,'Headframe / chute'),('CoralSunset','4-9',.84,.45,'Sorter / discharge'),
+              ('CopperTurquoise','5-9',.47,.58,'Claim 17 / rotary table'),('CoralSunset','6-9',.65,.48,'Claim 42 / auger'),
+              ('CopperTurquoise','7-9',.72,.51,'Drums / bands and donor plate'),('CoralSunset','8-30',.67,.35,'Hall / shoulder repairs')]
+        native=Image.new('RGB',(3*402+12,2*307+69),(27,31,34));draw=ImageDraw.Draw(native)
+        draw.text((12,12),'Mining and hall correction   /   native render crops',font=ImageFont.truetype('segoeuib.ttf',26),fill=(234,229,215))
+        for j,(locale,key,x,y,caption) in enumerate(cuts):
+            with Image.open(src/f'{locale}-{key}.png') as frame:
+                sky=ImageOps.fit(Image.fromarray(np.load(src/(locale+'.npy'))).crop((214,239,524,482)),frame.size).convert('RGBA')
+                left=round(frame.width*x-195);top=round(frame.height*y-132)
+                tile=Image.alpha_composite(sky,frame.convert('RGBA')).crop((left,top,left+390,top+264))
+            X=12+(j%3)*402;Y=60+(j//3)*307;native.paste(tile,(X,Y))
+            draw.text((X,Y+268),caption,font=ImageFont.truetype('segoeui.ttf',18),fill=(230,225,210))
+        native.save(dest/'native-details.png')
 
     if group.name=='Homes':
         plate=Image.new('RGB',(3*670+14,2*545+74),(27,31,34));labels=ImageDraw.Draw(plate)

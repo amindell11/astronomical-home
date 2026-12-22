@@ -4,6 +4,7 @@
 |---|---|---|---|
 | `Shoal_Homestead` | Lantern Rock, Houseboat, Chain Ferry, Scrap Bales | `Shoal Homestead Paint` | 56 / 15 px per unit |
 | `Shoal_Homes` | Meeting Hall, Hab Rocks A–C, Grow Terrace, Play Yard | `Shoal Homes Paint` | 52 / 14 px per unit |
+| `Shoal_Mining` | Headframe Rock, Ore Sorter Barge, Drill Rocks A and B, Ore Drum String | `Shoal Mining Paint` | 56 / 14 px per unit |
 
 Each set uses five 4096 × 4096 maps. A painted Blender file retains the named grey meshes in authoring coordinates and links to its maps with relative paths. Its centred FBX has one `PaintUV` set and one material slot. The exported player side faces +Y on Blender FBX reimport. The owner assigns the shared material in Unity.
 
@@ -33,8 +34,16 @@ Use Light-Driven Hull Paint off, saturation 1, specular 0 and Destruction Soot 0
 - **Markings.** Reserve exposed player-facing surface for the full lettering and a margin. Orient UV image rows for the viewing side and read the stencil on a reimport. On the play sling, weather the court markings onto the cords and put small chalk drawings on collar plates; preserve the open holes.
 
 - Before painting a mining or habitation bench, inspect the saved meshes along both lips of the cut. The old quarry recipe emitted drill sockets, loose spoil and partly buried nose pieces. Keep a fitting when its shape, material and attachment identify its job at game height. Cross-check the cut faces of overlapping rocks because a shared Boolean cutter can leave two skins at precisely the same depth. Preserve the visible plane and its UVs when trimming the covered skin. [Affected sources and exact cleanup](renders/homes/terrace-audit.md)
-- For a communal deck, fit stock to thresholds, hatch ends, shoulder caps and service aisles. Change value between adjacent plates and put contact and foot wear on the path that connects the entrance, benches, stage and games area. Keep the seating and galley warmer. Give a public sign enough open plate for the whole word and verify its player-side baseline against W4.
+- For a communal deck, fit stock to thresholds, hatch ends, shoulder caps and service aisles. Change value between adjacent plates and put contact and foot wear on the path that connects the entrance, benches, stage and games area. Keep the seating and galley warmer. Give a public sign enough open plate for the whole word and set its player-side baseline square to its own deck. The HALL baseline follows the forward hold floor, while W4 follows its slanted wharf.
 - Court markings are pigment with a crisp edge. Break the paint with local chips and scuffs. On a net, colour the length of the actual cord and carry the stroke over the crossing strand at each knot. Put drawings and faded donor colours on the collar plates. Vary plant density at bed and clump scale and leave a worked section showing cut stems.
+
+## Mining
+
+[Coral Sunset at 30 units](renders/mining/CoralSunset-30u.png) · [Copper Turquoise at 9 units](renders/mining/CopperTurquoise-9u.png) · [Winder, shaft and chute](renders/mining/headframe.png) · [Export checks and frozen-file hashes](renders/mining/verification.md)
+
+Use the same oxide-brown ore with ochre fracture faces through the cut, core rack, screen, discharge belts and drum mouths. Larger fragments accumulate behind the coarse flights; fines gather against the side skirts. Let the loaded centre wear back to bare steel. Group grease at bearing seats and rust around loaded joints. Limit safety mustard to moving equipment and hazard guards. The shaft collar, guides and winder need their own values at game height. Keep fresh cut rock lighter than the outer basalt.
+
+The three cleaned grey mining sources and the manifest are the production inputs. If they are regenerated from the original quarry recipe, run `mining_benches.py` in Blender background mode before UV collection. It removes the named quarry dressing and clips only overlapping surfaces across intersecting basalt bodies. The clipping plan uses Shapely 2.1 or later in the system Python.
 
 ## Group builds
 
@@ -45,8 +54,8 @@ blender -b --factory-startup --python-exit-code 1 -P homestead_paint.py -- --gro
 blender -b --factory-startup --python-exit-code 1 -P paint_views.py -- --group homes
 ```
 
-The group selects the manifest IDs, texture prefix and FBX slot in [paint_groups.py](paint_groups.py). The other production keys are `mining`, `smallcraft` (ships and filler), and `wrecks`. Each has its own atlas. The separate `homestead` key identifies the approved four-piece set.
+The group selects the manifest IDs, texture prefix and FBX slot in [paint_groups.py](paint_groups.py). Build and review Mining with `--group mining`. The subsequent group keys are `smallcraft` (ships and filler) and `wrecks`. Each has its own atlas. The separate `homestead` key identifies the approved four-piece set.
 
-The generator projects faces by material and dominant axis, packs the chart rectangles with five-texel gutters, and lowers the manufactured chart scale uniformly if needed. Use `--homes-finishes` with the Homes group to retouch the hall, crops and play sling in their existing UV rectangles. The Homes atlas retains five-texel gutters and the vacant charts of deleted bench dressing. A complete build packs fresh rectangles from the grey sources. Use `--maps-only` only when that packing matches the source UVs. Homestead also supports `--stone-and-winch` for its selective four-map pass.
+The generator projects faces by material and dominant axis, packs the chart rectangles with five-texel gutters, and lowers the manufactured chart scale uniformly if needed. Use `--homes-finishes` with the Homes group to retouch the hall, crops and play sling in their existing UV rectangles. For the straight HALL stencil and the shoulder coatings alone, `--group homes --hall-correction` updates the existing textures without saving a source or exporting a mesh. The Homes atlas retains five-texel gutters and the vacant charts of deleted bench dressing. A complete build packs fresh rectangles from the grey sources. Use `--maps-only` only when that packing matches the source UVs. Homestead also supports `--stone-and-winch` for its selective four-map pass.
 
 The exporter reopens the painted sources and freezes their triangulation. Its reimport checks vertex positions, triangle and UV triangle counts, UV coordinates, dimensions, axes and material assignment against the source and manifest. The group reviews compare 30-unit and 9-unit fields beside the warship, Bastion hangar and Lantern Rock. Blender uses the locale light directions, colours and relative strengths, with exposure and fill approximated from the approved captures. The backdrop uses the locale sky paintings. Unity applies the final cel lighting, fog and post-processing.

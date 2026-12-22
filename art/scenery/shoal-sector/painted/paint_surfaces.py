@@ -109,22 +109,23 @@ def stencil(c,visible,base,records=None):
     # Choose a fully exposed rectangle with enough room for the ink and an outer margin.
     ss=c['ss'];is_ferry=c['letter']=='C2'
     household=c['letter'] in ('A3','C5')
-    margin=round(density*(.28 if is_ferry else .095)) if (is_ferry or household) else 2*ss
-    clearance=ndimage.distance_transform_edt(visible) if is_ferry or household else None
+    mining=8<=c['id']<=12
+    margin=round(density*(.28 if is_ferry else .095)) if (is_ferry or household or mining) else 2*ss
+    clearance=ndimage.distance_transform_edt(visible) if is_ferry or household or mining else None
     target=w*.30,h*.41
-    cap=.48 if is_ferry or household else .54
+    cap=.48 if is_ferry or household or mining else .54
     for size in range(round(density*cap),6*ss,-ss):
         font=ImageFont.truetype('consolab.ttf',size)
         l,t,r,b=font.getbbox(c['letter']);gw,gh=r-l,b-t
         safe=ndimage.minimum_filter(visible.astype(np.uint8),size=(gh+2*margin,gw+2*margin),mode='constant')
         yy,xx=np.nonzero(safe)
         if not len(xx):continue
-        if is_ferry or household:
+        if is_ferry or household or mining:
             j=np.argmax(clearance[yy,xx]-.09*np.hypot(xx-w*.73,yy-h*.72))
         else:j=np.argmin((xx-target[0])**2+(yy-target[1])**2)
         pos=(int(xx[j])-gw//2-l,int(yy[j])-gh//2-t)
         faded=(131,126,100) if c['letter']=='C2' else (165,152,118)
-        if household:faded=(63,55,42)
+        if household or c['letter'] in ('S2','42'):faded=(61,52,39)
         ImageDraw.Draw(base).text(pos,c['letter'],font=font,fill=faded)
         record=[c['id'],c['obj'],c['letter'],(c['x']+(xx[j]+.5)/ss)/4096,
                 1-(c['y']+(yy[j]+.5)/ss)/4096,size/ss]

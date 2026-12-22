@@ -39,3 +39,8 @@ def retouch_chart(c):
         return c['axis']==2 and c['positive'] and ((tag=='Glazed growing tunnel' and c['mat']=='Roof glass')
             or tag in ('Racked planting tray','Crop channel'))
     return c['id']==7 and tag in ('Replaceable collar shoe','Freight collar','Cargo sling mesh','Sling perimeter binding')
+
+
+def hall_correction(c):
+    return c['id']==2 and (c['obj'].split('.')[0]=='Clipped hold shoulder' or
+        (c['obj']=='Recovered hold floor.004' and c['axis']==2 and c['positive'] and c['mat']=='Hull'))

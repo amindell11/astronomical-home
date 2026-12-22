@@ -31,8 +31,8 @@ def home_colour(c,tag,mat,tex):
     if colour is None or mat not in ('Hull','Patch','Iron'):return tex
     rank=int(c['obj'].rsplit('.',1)[1]) if '.' in c['obj'] else 0
     if tag=='Clipped hold shoulder':
-        colour=((123,130,93),(148,100,67),(111,122,90),(134,131,104),
-                (151,125,85),(113,123,85),(141,96,66),(113,119,88))[rank%8]
+        colour=((117,121,105),(131,105,85),(115,119,103),(122,124,109),
+                (118,121,105),(139,125,101),(115,118,104),(115,120,105))[rank%8]
     if tag=='Recovered hold floor':
         colour=((100,91,72),(97,91,73),(92,93,75),(103,96,77),(112,101,77))[rank%5]
     if tag=='Replaceable collar shoe':
