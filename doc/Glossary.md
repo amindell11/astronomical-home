@@ -666,7 +666,7 @@ Format: **term** — definition. *(authority)*
   flight dynamics stay as captured at spawn. The wave director sends no waves
   once the elite is due, and runs the fight outside the encounter activation rules.
   *(EliteEncounter, EliteProfile, PhaseSpineModule.StepElite)*
-- **elite add** — an extra ship an elite's fight sends, also called its escort. It flies the
+- **elite add** is an extra ship an elite's fight sends, also called its escort. It flies the
   faction's minion ship and pilot. Its *add slot* on the elite profile names the one
   weapon it carries. A profile's adds arrive at its hull steps or on a timer, never both
   (owner, 2026-12-21). Both lists stay authored, so a fight switches with one setting. A
