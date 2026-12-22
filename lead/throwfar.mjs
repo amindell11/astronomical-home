@@ -1,0 +1,4 @@
+import { createWorld, step, foes, dist } from '../petri/core.mjs'; import make, { variants } from './brains/onesky.mjs';
+const w = createWorld({ seed: 28301, density: 0.0001, team: variants[0].team, bump: 'game' }), b = make('yours'); w.hero.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false }; b.act(w, foes(w)); const c = b.S.mine[0]; console.log('hull', { mass: c.d.mass, drag: c.d.linearDrag, r: c.d.radius, cap: c.d.maxSpeed }, 'starts', c.x.toFixed(0), c.y.toFixed(0), 'you', w.hero.x.toFixed(0), w.hero.y.toFixed(0));
+for (const q of b.S.crews) console.log(q.team.map(s => [s.x.toFixed(0), s.y.toFixed(0)].join()).join(' '));
+c.vx = 30; c.vy = 0; const x0 = c.x; w.ships = [w.hero, c]; for (let t = 1; t <= 500; t++) { step(w); if (t % 50 === 0) console.log((t / 50) + ' s', (c.x - x0).toFixed(0), Math.hypot(c.vx, c.vy).toFixed(1)); }

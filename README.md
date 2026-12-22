@@ -31,7 +31,7 @@ So Bastion and Veil really are different. Shoal's answer is only "be quick". **A
 
 **Hanging back is mostly a bot habit too.** Opus gave three pilots real people's aim, against today's three factions, 24 fights each. Staying at 49 u and shooting clears every fight with perfect aim. With a middling player's aim it clears 25% against Shoal, 0% against Bastion and 38% against Veil. So "nothing beats backing off", which steered a lot of this work, is true for good shots and isn't true for most people. (Not repeated by the lead yet.)
 
-**Correction, 2026-12-22: bumping was wrong in Petri.** In the game, ships that bump each other take no damage unless one is in a live Ram Dash, and hitting a rock costs about (1.2 x speed - 5) x 3. Petri charged for every bump and made rocks more than three times too gentle. Everything on this page where something gets rammed, or hit by a wreck, was measured under the wrong rule. The big ones are being run again, starting with the war below.
+**Correction, 2026-12-22: bumping was wrong in Petri.** In the game, ships that bump each other take no damage unless one is in a live Ram Dash, and hitting a rock costs about (1.2 x speed - 5) x 3. Petri charged for every bump and made rocks more than three times too gentle. Everything on this page where something gets rammed, or hit by a wreck, was measured under the wrong rule. The war below has been run again and holds. The others are next.
 
 ## The most exciting thing: you can start a war with a piece of scrap
 
@@ -45,26 +45,26 @@ Put all three new factions in one map, each busy with its own work, nobody flyin
 
 Shoal go to fetch a hull. That takes them through the Veil's patch. The Veil go for whatever has its engine lit. Nobody wrote the fight.
 
-**And the player can start it, without firing a shot.** A simulated pilot who never shoots hooks a dead hull behind Shoal's pile, tows it to halfway between them and the Veil, lets go and leaves. The two factions fight on **38 of 48** maps. Flying the same way without the hook, 7. Sitting still, 6. (+65 points [50, 79].)
+**And the player can start it, without firing a shot.** A simulated pilot who never shoots hooks a dead hull behind Shoal's pile, tows it to halfway between them and the Veil, lets go and leaves. The two factions fight on **36 of 48** maps. Flying the same way without the hook, 2. Sitting still, 2. (+71 points [58, 83], with the game's own bump rules. Before that fix it was 38, 7 and 6.)
 
 ![One of the wars a pilot started](lead/carry/war_28436.png)
 
-That picture is one of the clean ones. Starting a war is dangerous: the pilot lived through 23 of 48, against 33 for the same flight without the hull. Where you leave a hull decides whether there's a fight (43 of 48 between Shoal and Veil, 8 of 48 behind Shoal's own pile). It hardly decides who's in it, because the Veil come to nearly anything that's being towed.
+That picture is one of the clean ones. Starting a war this way is dangerous: the pilot lives through 11 of 48, against 30 for the same flight without the hull. Nearly all of them die after letting go, to the Veil, while burning away with a lit engine. Where you leave a hull decides whether there's a fight (43 of 48 between Shoal and Veil, 8 of 48 behind Shoal's own pile). It hardly decides who's in it, because the Veil come to nearly anything that's being towed.
 
 What's wrong with it so far:
-- **Part of the killing was furniture.** With nobody fighting, 60 of 192 Shoal still died in 90 s, 49 of them on a dead hull, mostly by flying into their own pile. In the wars it's a third of their deaths. The fights are being rerun with the game's bump rule and Shoal are being taught to steer round wrecks.
+- **Part of the killing was furniture, and isn't any more.** With nobody fighting, 60 of 192 Shoal used to die in 90 s, 49 of them on a dead hull, mostly by flying into their own pile. With the game's bump rule it's 2. If a dead hull hurts like a rock it's 41, so Shoal also need to learn to steer round wrecks.
 - **You can see what Shoal want in it, and not what the Veil want.** Somebody who knows nothing about this project looked at an unlabelled war. Shoal: "collect the dead ships and keep them in one pile", 85% sure. Veil: "attack the pinks, or drive them off the pile", 45% sure. They gave 35% to the player having caused it. They also said nobody sensible would keep going in one at a time and dying on the same spot.
 - It's a firework. The fight lasts about 19 s, two thirds of the ships in it die, and then the map is usually quiet for good.
 - Each crew is only told about one enemy at a time, the nearest it can see. Astra is fixing that, and it might change the result.
-- It's about as good as fighting, and no better. The job was to clear out both crews with realistic aim, on 48 new maps:
+- **Towing it in yourself doesn't pay.** The job was to clear out both crews and live, on 48 maps, with realistic aim and the game's own rules:
 
 | | Best tenth of real aim | A middling run's aim |
 |---|---|---|
-| Just fight them | 27 of 48 | 10 of 48 |
-| Start a war, wait, then fight what's left | 25 | 16 |
-| The same trip and the same wait, no hull | 15 | 8 |
+| Just fight them | 30 of 48 | 9 of 48 |
+| Start a war, wait, then fight what's left | 9 | 2 |
+| The same trip and the same wait, no hull | 9 | 2 |
 
-So the war does real work (it beats the same wait without one by 19 points [3, 34]), and the dangerous trip eats what it wins. By the rule set beforehand that's a no: it doesn't beat fighting (+4 [-10, 19]). It may help worse shots more. With middling aim there are 1.6 fewer enemies left at the end [0.5, 2.7], but nobody predicted that, so it needs its own test. If all you need is something in the middle of the Veil's patch, going in quietly is better.
+That's 44 points worse than fighting [25, 60]. An earlier version of this page called it a tie. That was measured with rocks that were too soft, and the player wasn't healed for every kill. What's being tested now is a way to start the war without going in: throw the hull over the Veil's fence from outside, then cut your engine.
 
 You can fly it: "One sky" on the list, see *Fly it* below.
 

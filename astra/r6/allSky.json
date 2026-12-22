@@ -1,0 +1,14 @@
+{
+  "base": 445001,
+  "count": 48,
+  "arms": [
+    1,
+    0,
+    2
+  ],
+  "config": {
+    "mode": "all",
+    "seconds": 180,
+    "kind": "old"
+  }
+}

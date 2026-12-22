@@ -219,10 +219,26 @@ def render_summary_chart():
     a.set_title('B. Stalemate cut & no-harpoon answers (n=48)', color='#e6edf3', fontsize=10.5, weight='bold')
     a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=7.8)
 
-    # Panel C: Lead's 3-Stop & Sit jobs — Throw hull vs Throw rock vs Burn vs Nose away (n=48)
+    # Panel C: Lead's 3-Stop job under real-game bump rules (soft vs rock wrecks, n=48)
+    g_soft = (jload('blockG_g1_soft.json') or {}).get('results', {}).get('shoal_r6')
+    g_rock = (jload('blockG_g1_rock.json') or {}).get('results', {}).get('shoal_r6')
     f_r6 = (jload('blockF_shoal_r6.json') or jload('blockF_all.json') or {}).get('rows', {}).get('shoal_r6')
     a = axes[1, 0]
-    if f_r6:
+    if g_soft and g_rock:
+        jcats = ['Throw\nhull', 'Throw\nrock', 'Burn\nfast', 'Nose\naway']
+        pkeys = ['throw', 'throw_rock', 'burn', 'noseaway']
+        vsf = [g_soft['3stop'][k]['okPct'] for k in pkeys]
+        vrk = [g_rock['3stop'][k]['okPct'] for k in pkeys]
+        x4 = list(range(4))
+        b1 = a.bar([i - 0.18 for i in x4], vsf, width=0.35, color='#7ee787', label='Game bump: soft wrecks (%)')
+        b2 = a.bar([i + 0.18 for i in x4], vrk, width=0.35, color='#ffb454', label='Game bump: rock wrecks (%)')
+        for bar in list(b1) + list(b2):
+            h = bar.get_height()
+            a.text(bar.get_x() + bar.get_width() / 2, h + 1.5, f'{h:.0f}%', ha='center', va='bottom', color='#e6edf3', fontsize=7.5)
+        a.set_xticks(x4); a.set_xticklabels(jcats, fontsize=8.5); a.set_ylim(0, max(65, max(vsf + vrk) + 14))
+        a.set_title('C. 3-stop under game bumps: soft vs rock (n=48)', color='#e6edf3', fontsize=10.5, weight='bold')
+        a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=7.8)
+    elif f_r6:
         jcats = ['Throw\nhull', 'Throw\nrock', 'Burn\nfast', 'Nose\naway']
         v3 = [f_r6['3stop']['throw']['okPct'], f_r6['3stop']['throw_rock']['okPct'], f_r6['3stop']['burn']['okPct'], f_r6['3stop']['noseaway']['okPct']]
         vs = [f_r6['sit']['throw']['okPct'], f_r6['sit']['throw_rock']['okPct'], f_r6['sit']['burn']['okPct'], 0]

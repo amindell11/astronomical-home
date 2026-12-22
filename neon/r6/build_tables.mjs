@@ -99,3 +99,40 @@ if (fMerged.shoal_r6) {
   if (r6.sit?.throw && r6.sit?.burn) console.log('  sit   throw vs burn CI       :', newcombe(r6.sit.throw.ok, 48, r6.sit.burn.ok, 48));
   if (r6.sit?.throw && r6.sit?.throw_rock) console.log('  sit   throw vs throw_rock CI :', newcombe(r6.sit.throw.ok, 48, r6.sit.throw_rock.ok, 48));
 }
+
+console.log('\n=== BLOCK G: Real-Game Bumps (bump=game, heals=all, soft & rock) ===');
+for (const [tag, fn] of [['G1 soft', 'blockG_g1_soft.json'], ['G1 rock', 'blockG_g1_rock.json']]) {
+  const g = load(fn);
+  if (!g?.results) continue;
+  console.log(`-- ${tag} (627001..627048, n=48) --`);
+  for (const [arm, jobs] of Object.entries(g.results)) {
+    for (const [job, pils] of Object.entries(jobs)) {
+      for (const [pil, r] of Object.entries(pils)) {
+        console.log(`  ${arm.padEnd(16)} ${job.padEnd(6)} ${pil.padEnd(13)} ok=${r.okPct}% (${r.ok}/${r.n}) hull=${r.hullLeft} dmg=${r.dmg} [g:${r.dmgBy.gun} r:${r.dmgBy.rock} w:${r.dmgBy.wreck} h:${r.dmgBy.hull}] hDead=${JSON.stringify(r.heroDeathsBy)} fDead=${JSON.stringify(r.foeDeathsBy)} h/m=${r.hitsPerMin} k/m=${r.killsPerMin}`);
+      }
+    }
+  }
+  const r6 = g.results.shoal_r6;
+  if (r6?.['3stop']) {
+    console.log(`  ${tag} 3stop throw vs burn CI      :`, newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].burn.ok, 48));
+    console.log(`  ${tag} 3stop throw vs throw_rock CI:`, newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].throw_rock.ok, 48));
+    console.log(`  ${tag} 3stop throw vs noseaway CI  :`, newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].noseaway.ok, 48));
+    console.log(`  ${tag} sit   throw vs burn CI      :`, newcombe(r6.sit.throw.ok, 48, r6.sit.burn.ok, 48));
+    console.log(`  ${tag} sit   throw vs throw_rock CI:`, newcombe(r6.sit.throw.ok, 48, r6.sit.throw_rock.ok, 48));
+  }
+}
+const g2 = load('blockG_g2_1v4.json');
+if (g2?.results) {
+  for (const wm of ['soft', 'rock']) {
+    const x = g2.results[wm];
+    if (!x) continue;
+    console.log(`-- G2 1v4 & Q1 (${wm}) --`);
+    if (x.clock5s) console.log('  clock5s:', JSON.stringify(x.clock5s));
+    for (const [pil, r] of Object.entries(x.v4 ?? {})) {
+      console.log(`  1v4 ${pil.padEnd(14)} clr=${r.clrPct}% bank=${r.bankPct}% unf=${r.unfPct}% alive=${r.alivePct}% dmg=${r.dmg} [g:${r.dmgBy.gun} r:${r.dmgBy.rock} w:${r.dmgBy.wreck} h:${r.dmgBy.hull}] >60u=${r.farPct}% h/m=${r.hitsPerMin} k/m=${r.killsPerMin} fDead=${JSON.stringify(r.foeDeathsBy)}`);
+    }
+    for (const [mode, r] of Object.entries(x.q1 ?? {})) {
+      console.log(`  Q1  ${mode.padEnd(14)} esc=${r.escPct}% alive=${r.alivePct}% dmg=${r.dmg} hDead=${JSON.stringify(r.heroDeathsBy)} fDead=${JSON.stringify(r.foeDeathsBy)}`);
+    }
+  }
+}

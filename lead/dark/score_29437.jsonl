@@ -1,0 +1,4 @@
+{"seed":29437,"arm":"burn","at":11.859999999999836,"first":null,"hits":0,"near":0,"landed":{"x":16,"y":40},"alive":false,"dead":33.37999999999962,"by":"veil","taken":184,"bill":{"rock":112,"veil":72},"lost":[0,2,0]}
+{"seed":29437,"arm":"toss","at":15.91999999999975,"first":null,"hits":0,"near":0,"landed":null,"alive":false,"dead":22.9399999999996,"by":"veil","taken":185,"bill":{"rock":81,"shoal":4,"veil":100},"lost":[0,0,0]}
+{"seed":29437,"arm":"tossdark","at":15.91999999999975,"first":19.519999999999673,"hits":44,"near":18,"landed":{"x":-75,"y":31},"alive":false,"dead":76.74000000000187,"by":"rock","taken":242,"bill":{"rock":118,"shoal":24,"veil":100},"lost":[0,3,3]}
+{"seed":29437,"arm":"emptytossdark","at":8.639999999999905,"first":null,"hits":0,"near":0,"landed":null,"alive":true,"dead":null,"by":null,"taken":46,"bill":{"rock":46},"lost":[1,1,0]}

@@ -1,0 +1,538 @@
+[
+ {
+  "seed": 680801,
+  "brain": "orig",
+  "style": "steady",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 20.3,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 60,
+  "peakDoubtSeen": 0,
+  "seenSecs": 0,
+  "peakOdd": 29.5,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680802,
+  "brain": "orig",
+  "style": "steady",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 14.6,
+  "taken": 130,
+  "hits": 21,
+  "gunHits": 21,
+  "rockHits": 0,
+  "shotsAt": 50,
+  "firstShot": 3.3,
+  "peakDoubt": 60,
+  "peakDoubtSeen": 60,
+  "seenSecs": 14.3,
+  "peakOdd": 30,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680801,
+  "brain": "orig",
+  "style": "steady",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 13.9,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 60,
+  "peakDoubtSeen": 0,
+  "seenSecs": 0,
+  "peakOdd": 29.5,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680802,
+  "brain": "orig",
+  "style": "steady",
+  "tow": false,
+  "reached": false,
+  "alive": false,
+  "t": 10,
+  "taken": 152,
+  "hits": 15,
+  "gunHits": 15,
+  "rockHits": 0,
+  "shotsAt": 29,
+  "firstShot": 4.1,
+  "peakDoubt": 41.8,
+  "peakDoubtSeen": 41.8,
+  "seenSecs": 9.7,
+  "peakOdd": 15.5,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680801,
+  "brain": "orig",
+  "style": "jerk",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 13.7,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 60,
+  "peakDoubtSeen": 0,
+  "seenSecs": 0,
+  "peakOdd": 29.5,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680802,
+  "brain": "orig",
+  "style": "jerk",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 15.3,
+  "taken": 30,
+  "hits": 7,
+  "gunHits": 7,
+  "rockHits": 0,
+  "shotsAt": 42,
+  "firstShot": 3.7,
+  "peakDoubt": 60,
+  "peakDoubtSeen": 60,
+  "seenSecs": 15,
+  "peakOdd": 30,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680801,
+  "brain": "orig",
+  "style": "jerk",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 10.6,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 60,
+  "peakDoubtSeen": 0,
+  "seenSecs": 0,
+  "peakOdd": 29.5,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680802,
+  "brain": "orig",
+  "style": "jerk",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 13.6,
+  "taken": 144,
+  "hits": 13,
+  "gunHits": 13,
+  "rockHits": 0,
+  "shotsAt": 44,
+  "firstShot": 4.9,
+  "peakDoubt": 51.9,
+  "peakDoubtSeen": 51.9,
+  "seenSecs": 13.3,
+  "peakOdd": 18.5,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680801,
+  "brain": "habit",
+  "style": "steady",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 20.3,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 3,
+  "firstShot": 0.6,
+  "peakDoubt": 11.1,
+  "peakDoubtSeen": 11.1,
+  "seenSecs": 7.7,
+  "peakOdd": 4.8,
+  "youHab": 0.93,
+  "habits": [
+   [
+    "0|0",
+    0.87
+   ],
+   [
+    "0|1",
+    0.97
+   ],
+   [
+    "1|1",
+    0.91
+   ],
+   [
+    "2|1",
+    0.39
+   ],
+   [
+    "1|0",
+    0.46
+   ],
+   [
+    "2|0",
+    0.23
+   ]
+  ]
+ },
+ {
+  "seed": 680802,
+  "brain": "habit",
+  "style": "steady",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 14.4,
+  "taken": 6,
+  "hits": 1,
+  "gunHits": 1,
+  "rockHits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 49.4,
+  "peakDoubtSeen": 0,
+  "seenSecs": 0,
+  "peakOdd": 8.6,
+  "youHab": 0.18,
+  "habits": [
+   [
+    "0|0",
+    1
+   ],
+   [
+    "1|0",
+    0.94
+   ],
+   [
+    "0|1",
+    0.94
+   ],
+   [
+    "2|1",
+    0.59
+   ],
+   [
+    "1|1",
+    0.56
+   ],
+   [
+    "2|0",
+    0.96
+   ]
+  ]
+ },
+ {
+  "seed": 680801,
+  "brain": "habit",
+  "style": "steady",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 17.6,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 4,
+  "firstShot": 0.6,
+  "peakDoubt": 12,
+  "peakDoubtSeen": 12,
+  "seenSecs": 6.6,
+  "peakOdd": 5.3,
+  "youHab": 0.81,
+  "habits": [
+   [
+    "0|0",
+    0.99
+   ],
+   [
+    "0|1",
+    0.24
+   ],
+   [
+    "1|1",
+    0.41
+   ],
+   [
+    "2|1",
+    0.41
+   ],
+   [
+    "1|0",
+    0.84
+   ],
+   [
+    "2|0",
+    0.24
+   ]
+  ]
+ },
+ {
+  "seed": 680802,
+  "brain": "habit",
+  "style": "steady",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 29.3,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 49.4,
+  "peakDoubtSeen": 0,
+  "seenSecs": 0,
+  "peakOdd": 8.6,
+  "youHab": 0.18,
+  "habits": [
+   [
+    "0|0",
+    1
+   ],
+   [
+    "1|0",
+    0.94
+   ],
+   [
+    "0|1",
+    0.94
+   ],
+   [
+    "2|1",
+    0.59
+   ],
+   [
+    "1|1",
+    0.56
+   ],
+   [
+    "2|0",
+    0.96
+   ]
+  ]
+ },
+ {
+  "seed": 680801,
+  "brain": "habit",
+  "style": "jerk",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 13.7,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 3,
+  "firstShot": 0.6,
+  "peakDoubt": 11.1,
+  "peakDoubtSeen": 11.1,
+  "seenSecs": 7.6,
+  "peakOdd": 4.8,
+  "youHab": 0.93,
+  "habits": [
+   [
+    "0|0",
+    0.85
+   ],
+   [
+    "0|1",
+    0.69
+   ],
+   [
+    "1|1",
+    0.98
+   ],
+   [
+    "2|1",
+    0.44
+   ],
+   [
+    "1|0",
+    0.44
+   ],
+   [
+    "2|0",
+    0.26
+   ]
+  ]
+ },
+ {
+  "seed": 680802,
+  "brain": "habit",
+  "style": "jerk",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 13.8,
+  "taken": 20,
+  "hits": 5,
+  "gunHits": 5,
+  "rockHits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 49.4,
+  "peakDoubtSeen": 0,
+  "seenSecs": 0,
+  "peakOdd": 8.6,
+  "youHab": 0.18,
+  "habits": [
+   [
+    "0|0",
+    1
+   ],
+   [
+    "1|0",
+    0.94
+   ],
+   [
+    "0|1",
+    0.94
+   ],
+   [
+    "2|1",
+    0.59
+   ],
+   [
+    "1|1",
+    0.56
+   ],
+   [
+    "2|0",
+    0.96
+   ]
+  ]
+ },
+ {
+  "seed": 680801,
+  "brain": "habit",
+  "style": "jerk",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 10.6,
+  "taken": 0,
+  "hits": 0,
+  "gunHits": 0,
+  "rockHits": 0,
+  "shotsAt": 2,
+  "firstShot": 0.6,
+  "peakDoubt": 12,
+  "peakDoubtSeen": 12,
+  "seenSecs": 5.4,
+  "peakOdd": 5.3,
+  "youHab": 0.93,
+  "habits": [
+   [
+    "0|0",
+    0.9
+   ],
+   [
+    "0|1",
+    0.27
+   ],
+   [
+    "1|1",
+    0.46
+   ],
+   [
+    "2|1",
+    0.46
+   ],
+   [
+    "1|0",
+    0.92
+   ],
+   [
+    "2|0",
+    0.73
+   ]
+  ]
+ },
+ {
+  "seed": 680802,
+  "brain": "habit",
+  "style": "jerk",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 13.1,
+  "taken": 10,
+  "hits": 2,
+  "gunHits": 2,
+  "rockHits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 49.4,
+  "peakDoubtSeen": 0,
+  "seenSecs": 0,
+  "peakOdd": 8.6,
+  "youHab": 0.18,
+  "habits": [
+   [
+    "0|0",
+    1
+   ],
+   [
+    "1|0",
+    0.94
+   ],
+   [
+    "0|1",
+    0.94
+   ],
+   [
+    "2|1",
+    0.59
+   ],
+   [
+    "1|1",
+    0.56
+   ],
+   [
+    "2|0",
+    0.96
+   ]
+  ]
+ }
+]

@@ -103,7 +103,7 @@ export default function shoalShared({
     return 0.72 * Math.exp(-0.5 * ((rH - optR) / sigR) ** 2) + 0.25 * Math.exp(-rH / 65);
   }
 
-  function makeCost(w, s, m, p, rocks, mates, activeHulls, myTowHull, host, P) {
+  function makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, host, P) {
     const myMass = s.d.mass / MASS_UNIT;
     const hpFrac = clamp((s.hull + s.shield) / (s.d.hull + s.d.shield), 0.05, 1);
     const vuln = 1.65 - 0.9 * hpFrac;
@@ -112,8 +112,20 @@ export default function shoalShared({
     const effRange = effectiveRange(s);
     const frontShieldCover = nWelds > 0 ? Math.min(0.65, 0.35 + 0.15 * (nWelds - 1)) : 0;
     const heroAlive = w.hero.alive && !holdFire;
+    const wreckObs = wrecks.map(c => ({ x: c.x, y: c.y, r: c.d.radius, src: c, mate: mates.find(om => om.towHull === c) ?? null }));
+    const obs = [...rocks, ...wreckObs];
 
     return (q, k, t) => {
+      for (const wr of wreckObs) {
+        if (wr.mate) {
+          const gp = wr.mate.path[Math.min(k, wr.mate.path.length - 1)];
+          wr.x = wr.src.x + (gp.x - wr.mate.x) * 0.78;
+          wr.y = wr.src.y + (gp.y - wr.mate.y) * 0.78;
+        } else {
+          wr.x = wr.src.x + wr.src.vx * t * 0.8;
+          wr.y = wr.src.y + wr.src.vy * t * 0.8;
+        }
+      }
       const ex = heroAlive ? p.x + p.vx * t * 0.6 : 1e6;
       const ey = heroAlive ? p.y + p.vy * t * 0.6 : 1e6;
       const rx = q.x - ex, ry = q.y - ey, rH = Math.hypot(rx, ry);
@@ -218,7 +230,7 @@ export default function shoalShared({
       }
 
       const H = eLoose + eHero + eSelf + eBank + eIdlePile;
-      return -6.0 * H + safety(q, k, s, rocks, mates);
+      return -6.0 * H + safety(q, k, s, obs, mates);
     };
   }
 
@@ -316,6 +328,7 @@ export default function shoalShared({
         const myTowHull = myTow ? myTow.b : null;
         if ((w.tick + s.id) % 5 === 0 || !m.path) {
           const rocks = rocksNear(w, s, 40);
+          const wrecks = w.ships.filter(o => o.alive && o.side === 2 && dist(s, o) < 40);
           const mates = [];
           for (const o of activeTeam) {
             if (o === s) continue;
@@ -350,13 +363,13 @@ export default function shoalShared({
           const heroFace = (q, t) => headingOf(p.x + p.vx * t * 0.6 - q.x, p.y + p.vy * t * 0.6 - q.y);
 
           m.noseFree = true;
-          const cFree = makeCost(w, s, m, p, rocks, mates, activeHulls, myTowHull, host, P);
+          const cFree = makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, host, P);
           const resFree = m.planFree.solve(w, s, cFree, freeFace);
 
           let win = resFree, useFree = true;
           if (!holdFire && host > 0.08 && w.hero.alive) {
             m.noseFree = false;
-            const cHero = makeCost(w, s, m, p, rocks, mates, activeHulls, myTowHull, host, P);
+            const cHero = makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, host, P);
             const resHero = m.planHero.solve(w, s, cHero, heroFace);
             if (resHero.cost < resFree.cost) { win = resHero; useFree = false; }
           }

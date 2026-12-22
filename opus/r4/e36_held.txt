@@ -1,0 +1,19 @@
+48 maps 533301 to 533348
+  best10+  as it is        out  73%  dead  25%  kills/min  9.0  hits/min  16  a kill costs   17  alive 2.2  able to shoot you 0.88  they sit 34 degrees off your nose at 26 u, 49% of the time within 15 degrees of it
+  best10+  live to finish  out  40%  dead  46%  kills/min  7.9  hits/min  15  a kill costs   21  alive 2.8  able to shoot you 0.88  they sit 42 degrees off your nose at 28 u, 44% of the time within 15 degrees of it
+  best10+  nose backwards  out  90%  dead  10%  kills/min  9.5  hits/min  16  a kill costs   14  alive 2.1  able to shoot you 0.80  they sit 32 degrees off your nose at 28 u, 51% of the time within 15 degrees of it
+    true minus false: -33 [-50, -17]
+    true minus wrong: -50 [-67, -33]
+    wrong minus false: +17 [+2, +31]
+  quiet5   as it is        out  60%  dead  38%  kills/min  0.5  hits/min   1  a kill costs  363  alive 4.2  able to shoot you 0.44  they sit 84 degrees off your nose at 30 u, 10% of the time within 15 degrees of it
+  quiet5   live to finish  out  73%  dead  27%  kills/min  0.4  hits/min   1  a kill costs  392  alive 4.2  able to shoot you 0.41  they sit 91 degrees off your nose at 31 u, 8% of the time within 15 degrees of it
+  quiet5   nose backwards  out  71%  dead  29%  kills/min  0.3  hits/min   1  a kill costs  507  alive 4.1  able to shoot you 0.42  they sit 77 degrees off your nose at 31 u, 11% of the time within 15 degrees of it
+    true minus false: +12 [-4, +29]
+    true minus wrong: +2 [-15, +19]
+    wrong minus false: +10 [-6, +27]
+  quiet    as it is        out  88%  dead  10%  kills/min  0.3  hits/min   1  a kill costs  311  alive 4.1  able to shoot you 0.31  they sit 85 degrees off your nose at 32 u, 8% of the time within 15 degrees of it
+  quiet    live to finish  out  81%  dead  17%  kills/min  0.4  hits/min   1  a kill costs  305  alive 4.2  able to shoot you 0.33  they sit 91 degrees off your nose at 33 u, 8% of the time within 15 degrees of it
+  quiet    nose backwards  out  73%  dead  21%  kills/min  0.3  hits/min   1  a kill costs  363  alive 4.2  able to shoot you 0.27  they sit 80 degrees off your nose at 33 u, 10% of the time within 15 degrees of it
+    true minus false: -6 [-19, +6]
+    true minus wrong: +8 [-8, +25]
+    wrong minus false: -15 [-29, +0]

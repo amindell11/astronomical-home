@@ -1,0 +1,13 @@
+{
+  "base": 440101,
+  "count": 1,
+  "arms": [
+    1,
+    0
+  ],
+  "config": {
+    "mode": "all",
+    "seconds": 180,
+    "kind": "old"
+  }
+}

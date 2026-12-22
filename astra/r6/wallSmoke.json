@@ -1,0 +1,17 @@
+{
+  "base": 440151,
+  "count": 3,
+  "arms": {
+    "old": {
+      "mode": "old"
+    },
+    "single": {
+      "mode": "nearest"
+    },
+    "all": {}
+  },
+  "config": {
+    "rules": "old",
+    "common": {}
+  }
+}

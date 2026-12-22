@@ -34,7 +34,19 @@ function closest(s, a, b) {
 // Old guns take one aim point. New decisions can use every delayed track at w.contacts(ship).
 export function createSky(w, crews) {
   const histories = new WeakMap(), reports = new WeakMap(), focus = new WeakMap();
-  const nobody = absent();
+  const nobody = absent(), labels = new Map();
+  function localSide(q, player, own) {
+    if (q === player) return 0;
+    if (!labels.has(own)) labels.set(own, new Map());
+    const row = labels.get(own);
+    if (!row.has(q.side)) {
+      const occupied = new Set(row.values());
+      let n = q.side > 2 ? q.side : 3;
+      while (occupied.has(n)) n++;
+      row.set(q.side, n);
+    }
+    return row.get(q.side);
+  }
   const contacts = s => reports.get(s) ?? [];
   const target = s => focus.get(s) ?? null;
   let tick = w.tick, stamp = w.t;
@@ -75,7 +87,7 @@ export function createSky(w, crews) {
     if (team.some(q => q.side !== side)) throw Error('A crew must share one side');
     const native = h.alive && h.side !== side &&
       !ships.some(q => q !== h && !fixture(q) && q.side !== side);
-    const savedContacts = w.contacts, briefing = w.briefing;
+    const savedContacts = w.contacts, briefing = w.briefing, playerSide = h.side;
     const own = ships.filter(q => q.side === side && !fixture(q));
     const faces = new Map(), originals = new Map(), links = [];
     const bind = (record, key) => {
@@ -109,7 +121,7 @@ export function createSky(w, crews) {
           if (fixture(q) || q.side === side) { local.push(q); continue; }
           const p = current.get(q.id);
           if (!p) continue;
-          const viewSide = q === h ? 0 : p.side > 2 ? p.side : p.side === 1 && side > 2 ? side : 3;
+          const viewSide = localSide(q, h, side);
           const image = { ...p, side: viewSide, worldSide: p.side, alive: true, cloaked: false };
           faces.set(q, image); originals.set(image, q); local.push(image);
         }
@@ -119,6 +131,7 @@ export function createSky(w, crews) {
         for (const r of w.tethers) { bind(r, 'a'); bind(r, 'b'); }
         for (const b of w.shots) bind(b, 'by');
       } else for (const s of team) focus.set(s, contacts(s)[0] ?? null);
+      if (native) h.side = 0;
       for (const s of own) s.side = 1;
       c.brain.act(w, team);
     } finally {
@@ -128,6 +141,7 @@ export function createSky(w, crews) {
         if (originals.has(r.a)) r.a = originals.get(r.a);
         if (originals.has(r.b)) r.b = originals.get(r.b);
       }
+      h.side = playerSide;
       w.hero = h; w.ships = ships; w.briefing = briefing;
       if (savedContacts === undefined) delete w.contacts;
       else w.contacts = savedContacts;

@@ -16,7 +16,7 @@ const drift = (k, a) => { const f = (1 - Math.exp(-DRAG * a)) / DRAG; return { x
 /** memory: seconds an oddity takes to fade. calm: metres of doubt below which a thing isn't worth a shot. deaf: things that never count as odd, for controls ('wreck', 'flare', 'ship', 'you', 'shots'). patch: radius they look after. stale: metres a second an unwatched place gets worse. */
 export function crew(arg = 'veil', { calm = 4, memory = MEMORY, deaf = [], patch = 52, stale = 1, centre = { x: 0, y: 0 }, habitTau = 8, habitMax = .92, habitKeyMax = .8, habitForget = 60, habit = true } = {}) {
   const minds = new Map(), places = [], things = new Map(), net = { places, things, you: null, ghosts: [], looks: new Map(), eyes: 0, habits: new Map() }; let ready = false, shotId = 0, ev = 0, rnd = null;
-  const bkey = (k, tow) => { const sp = Math.hypot(k.vx, k.vy), oct = sp < 1 ? 8 : Math.floor(((Math.atan2(k.vy, k.vx) + Math.PI) / (Math.PI / 4))) % 8; return `${Math.round(sp / 6)}|${oct}|${tow ? 1 : 0}`; };
+  const bkey = (k, tow) => `${Math.hypot(k.vx, k.vy) < 8 ? 0 : Math.hypot(k.vx, k.vy) < 20 ? 1 : 2}|${tow ? 1 : 0}`; // behaviour = how fast + towing-or-not; heading is the road's business, not the behaviour's
   const mind = s => { let m = minds.get(s.id); if (!m) minds.set(s.id, m = { plan: makePlanner({ samples: 44 }), out: { thrust: 0, strafe: 0 }, path: null, on: null }); return m; };
   const jolt = (T, dv) => { T.odd = Math.min(WORST / (AHEAD * AHEAD / 2), T.odd + dv / memory); };
   /** Folds a sighting into a track. What drifting doesn't explain is what makes a thing odd. */
@@ -50,8 +50,8 @@ export function crew(arg = 'veil', { calm = 4, memory = MEMORY, deaf = [], patch
       for (; ev < w.events.length; ev++) { const e = w.events[ev]; if (e.e === 'hit' && e.by === 0) { const s = team.find(o => o.id === e.id); if (s) s.seen.push(st(e.t)); } }
       let fresh = null; for (const s of team) { while (s.seen.length && w.t - s.seen[0].t >= s.aim.delay - 1e-9) s.known = s.seen.shift(); if (s.known && (!fresh || s.known.t > fresh.t)) fresh = s.known; }
       if (fresh && (!net.you || fresh.t > net.you.k.t + 0.08)) { net.you ??= { odd: 0, k: null }; note(net.you, fresh, deaf.includes('you'), (w.tethers ?? []).some(r => r.a === h)); net.ghosts = []; }
-      if (habit) for (const q of w.shots) if (q.id >= shotId - 1) { const T = things.get(q.by?.id); if (T) T.hab = 0; }
-      if (net.you && shots.length && !deaf.includes('shots') && w.t - net.you.k.t < 1) { net.you.hab = 0; for (const q of shots) jolt(net.you, 65); }
+      if (habit) for (const q of w.shots) if (q.id >= shotId - 1) { const T = things.get(q.by?.id); if (T) T.hab = (T.hab ?? 0) * .5; }
+      if (net.you && shots.length && !deaf.includes('shots') && w.t - net.you.k.t < 1) { net.you.hab = (net.you.hab ?? 0) * .5; for (const q of shots) jolt(net.you, 65); }
       net.eyes = team.filter(s => s.seesFoe).length;
       if (w.tick % 5 === 0) { const dt = 0.1, fade = Math.exp(-dt / memory);
         for (const T of [net.you, ...things.values()]) if (T) { T.odd *= fade; if (habit && T.k && w.t - T.k.t > 2) T.hab = (T.hab ?? 0) * Math.exp(-dt / habitForget); }

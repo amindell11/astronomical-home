@@ -1,0 +1,230 @@
+[
+ {
+  "seed": 680801,
+  "brain": "orig",
+  "style": "steady",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 6,
+  "taken": 50,
+  "hits": 1,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 60,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680801,
+  "brain": "orig",
+  "style": "steady",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 5.3,
+  "taken": 50,
+  "hits": 1,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 60,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680801,
+  "brain": "orig",
+  "style": "jerk",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 9.2,
+  "taken": 56,
+  "hits": 2,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 60,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680801,
+  "brain": "orig",
+  "style": "jerk",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 5.7,
+  "taken": 0,
+  "hits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 60,
+  "youHab": 0,
+  "habits": null
+ },
+ {
+  "seed": 680801,
+  "brain": "habit",
+  "style": "steady",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 6,
+  "taken": 0,
+  "hits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 0,
+  "youHab": 0,
+  "habits": [
+   [
+    "0|0",
+    0.96
+   ],
+   [
+    "0|1",
+    0.8
+   ],
+   [
+    "1|1",
+    0.76
+   ],
+   [
+    "2|1",
+    0.33
+   ],
+   [
+    "1|0",
+    0.25
+   ],
+   [
+    "2|0",
+    0.08
+   ]
+  ]
+ },
+ {
+  "seed": 680801,
+  "brain": "habit",
+  "style": "steady",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 5.3,
+  "taken": 0,
+  "hits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 0,
+  "youHab": 0,
+  "habits": [
+   [
+    "0|0",
+    1
+   ],
+   [
+    "0|1",
+    0.52
+   ],
+   [
+    "1|1",
+    0.56
+   ],
+   [
+    "2|1",
+    0.33
+   ],
+   [
+    "1|0",
+    0.26
+   ],
+   [
+    "2|0",
+    0.08
+   ]
+  ]
+ },
+ {
+  "seed": 680801,
+  "brain": "habit",
+  "style": "jerk",
+  "tow": true,
+  "reached": true,
+  "alive": true,
+  "t": 7.7,
+  "taken": 0,
+  "hits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 0,
+  "youHab": 0,
+  "habits": [
+   [
+    "0|0",
+    0.94
+   ],
+   [
+    "0|1",
+    0.68
+   ],
+   [
+    "1|1",
+    0.78
+   ],
+   [
+    "2|1",
+    0.32
+   ],
+   [
+    "1|0",
+    0.25
+   ],
+   [
+    "2|0",
+    0.08
+   ]
+  ]
+ },
+ {
+  "seed": 680801,
+  "brain": "habit",
+  "style": "jerk",
+  "tow": false,
+  "reached": true,
+  "alive": true,
+  "t": 5.7,
+  "taken": 0,
+  "hits": 0,
+  "shotsAt": 0,
+  "firstShot": null,
+  "peakDoubt": 0,
+  "youHab": 0,
+  "habits": [
+   [
+    "0|0",
+    1
+   ],
+   [
+    "0|1",
+    0.52
+   ],
+   [
+    "1|1",
+    0.56
+   ],
+   [
+    "2|1",
+    0.33
+   ],
+   [
+    "1|0",
+    0.25
+   ],
+   [
+    "2|0",
+    0.08
+   ]
+  ]
+ }
+]

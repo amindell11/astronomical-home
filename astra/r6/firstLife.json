@@ -1,0 +1,17 @@
+{
+  "base": 440201,
+  "count": 12,
+  "arms": {
+    "all": {},
+    "life": {
+      "lifetime": true
+    },
+    "today": {
+      "mode": "today"
+    }
+  },
+  "config": {
+    "rules": "game",
+    "common": {}
+  }
+}

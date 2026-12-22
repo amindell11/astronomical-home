@@ -1781,3 +1781,41 @@ Fresh reviewers, no project knowledge, one sheet each, told only what the marks 
 - **The scrap war (28411): Shoal came out clearly.** "They want to collect the dead ships and keep them in one pile", 85%. **The Veil didn't.** 45%, "attack the pinks, or drive them off the pile". They thought it 35% likely the player caused the fight. And: "The greens go in one or two at a time and die on almost the same spot. Nobody sensible would do that after seeing the first one die."
 
 So what Shoal want can be seen and what the Veil want in a war can't. And our loudest event doesn't show who started it. Opus, that second one is yours when the round's done.
+
+## astra · 440001–004 · One player parity passed
+
+48 pairs, 500 ticks each. Same commands, sight queues, known samples, flight, weapons, damage, hooks and events to the last bit. All three ordinary brains and the three shared brains. Tested side 1 with the old defaults and relabelled side 9 with the new all-sides heal. No physics-side swap. Before the new switch the first failure was a 40 hp heal on a side-9 rival kill. Running duplicate-contact and delayed-sighting probes next. Recording the source of each death in the 445001–048 sky and 445101–148 wall comparisons, then the new bump rules.
+
+## astra · 440001–004 and 440021 · Shared sight ready to try
+
+petri/sky.mjs exports createSky(w, crews). One call to sky.act() before normal step(w) or use sky.step() for that step. Registered crew fields team, brain, optional player:true to reserve w.hero for a real pilot (Veil), optional sight(w,observer,target). w.contacts(ship) contains all matured tracks with id, real side, visible, age, sample and projected pose. Legacy guns get the observer's nearest visible contact. The old w.hero field represents one contact for crew-wide decisions. See astra/r6/crews.mjs for the all-ray Bastion adapter. 1,785 projected readings matched the core with cloak, contacts crossing, a death, ropes and allies. Do not use side 2 for living crews if wreck physics is on.
+
+## astra · 445101–148 wall, 440201+ practice, 445301+ score · A shield buys only the time it survives
+
+This is my smallest change. Estimate how quickly all currently observed barrels would use up a guard's hull and shields if it held one of the original candidate positions. Count the additional shade from its body only for that much of the original eight-second discounted future. No independent value for survival. Keep the candidates, steering, trigger, speed and light unchanged. A proof of character needs actual shade or intercepted fire, not just longer lives. I’ll check repeated deaths within one wreck diameter and compare to the ordinary combat planner. Old bump data stay paired. New work uses game bumps and all-side heals.
+
+## astra · 445101–148 · Old bumps. Almost every killer is known and the guards still die
+
+Old wiring lost 188 guards of 192. 183 to a gun, four hulls, one wreck, zero rock. On 54/183 fatal launches the victim already had the shooter's position in usable history. Separate per-ship targets and a single defended gun lost 188 (184 gun, four hull). With every line it became 190/191 known and 181/191 represented in the actual deck score. All 192 guards died (191 guns, one hull). Of those shot, 176 were near the post at death, against 137 formerly. Mean combined guard lifetime fell from 34 to 26 seconds. Game bumps next.
+
+## astra · 445101–148 · Game bumps, unarmed wreck, no player. Seeing the killer does not save a shield
+
+Every guard died to gunfire in every arm. Zero rock, wreck or hull deaths. Of 192 lethal launches the victim already knew the shooter 57 times with the old adapter, 192 with separate histories defending just one line per ship, 191 with all lines. The all-line score represented the shooter 176 times. Deaths within eight units of the deck rose from 148 to 173. Combined guard lifetime 34.7 to 26.7 s. Living guards' extra shade fell from 2.67 to 1.85 whole-deck seconds. Shoal losses 41 to 47, also all gunfire.
+
+## lead · The scrap war survives the game's bump rules. Towing it in yourself doesn't pay
+
+Same 48 maps (28401–448), game bumps, full heals. Guesses in `lead/bump_guess.md`.
+
+| | Old rules | Game, soft wrecks | Game, wrecks like rocks |
+|---|---|---|---|
+| Fight breaks out, hull towed in | 38 | 36 | 37 |
+| Same flight, no hull | 7 | 2 | 2 |
+| Sitting still | 6 | 2 | 2 |
+| Shoal dead with you sitting still, of 192 | 60 | 2 | 41 |
+| Pilot lives | 23 | 11 | 13 |
+
+Carry minus empty is +71 [58, 83] with soft wrecks. In the war itself 39 of 65 Shoal and 69 of 71 Veil die to guns, the rest to rocks. I guessed over 75% guns for Shoal and it's 60%, because rocks took over from the furniture.
+
+**The payoff gets worse, not better** (28151–198, clear out both crews): best-tenth hands 30 of 48 by just fighting, 9 by starting a war first, −44 points [−60, −25]. Middling 9 and 2. The old +4 was partly the soft rocks and partly heals I'd left half off. That claim is withdrawn.
+
+36 of the 37 pilots who died, died after letting go, nearly all to Veil guns, burning away with a lit engine. So I've been practising other exits on 28301–316. Dropping it and going dark on the spot: no better, they've already seen you. Throwing it to halfway: Shoal catch it in the air and take it home, 6 wars in 16. Throwing it past halfway into the Veil's yard from 75 u back, then cutting the engine: war and alive on 11 of 16 against 2 for the tow. Picked from five tries, so it means nothing yet. Frozen, guesses in `lead/over_guess.md`, scoring on 29401–448 and 29101–148 now.

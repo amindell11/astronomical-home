@@ -2,7 +2,7 @@
 // readable sight-stare nose on actual-hull guarding, zero-timer haul-out when nothing
 // is left to gain, physical dead-hull welding, and E-key Trawl harpoon in play.html.
 import {
-  DT, SHIPS, GUNS, makePlanner, safety, perceive, tether, rocksNear,
+  DT, SHIPS, GUNS, makePlanner, safety, perceive, tether, rocksNear, hurt,
   dist, headingOf, aimYaw, clamp, nose, wrap, clearLine, lead, rng
 } from '../../petri/core.mjs';
 import { attachPhysicalWeld, weldWorldPos, tickBoltedGun, WELD_SLOTS, TOW_DIST, CLEAR_R } from './scrap_weld.mjs';
@@ -26,6 +26,7 @@ export const variants = [
 const HERO_HULL = [[0, 1.7], [1.3, -1], [0.4, -0.6], [-0.4, -0.6], [-1.3, -1]];
 const VAL_HULL = [[0, 1.9], [0.7, -0.2], [1.5, -1.3], [0, -0.6], [-1.5, -1.3], [-0.7, -0.2]];
 const RAD = Math.PI / 180, MASS_UNIT = 215, THREAT_LAMBDA = 0.38, BASE_DECAY = 0.28, HULL_VAL_SCALE = 4.6, PILE_R = 10.5;
+const knock = (w, s, dv) => { const d = Math.max(0, dv - 5) * 3; return s === w.hero ? Math.min(40, d) : d; };
 const uiByCanvas = new WeakMap();
 
 function segHitT(ax, ay, bx, by, cx, cy, r) {
@@ -45,7 +46,7 @@ function makeLooseHull(id, { x, y, vx = 0, vy = 0, yaw = 0, cls = 'ValisMinion',
   return {
     id, side: 2, rank: 'salvage', kind: isTrophy ? 'trophy' : (armed ? 'cousin' : 'derelict'),
     armed, isTrophy, cls, gunName, value: hullValue(gunName, armed), inertia,
-    alive: true, welded: false, sorted: false, towedDist: 0, hitFlash: 0, winching: false,
+    alive: true, welded: false, sorted: false, towedDist: 0, hitFlash: 0, winching: false, dealt: 0,
     x, y, vx, vy, yaw, yawRate: 0, d: { mass, radius, linearDrag: 0.40, maxSpeed: 24 }, pullX: 0, pullY: 0,
   };
 }
@@ -276,18 +277,19 @@ export default function shoal(arg = 'shoal', opts = {}) {
       if (sp > c.d.maxSpeed) { c.vx *= c.d.maxSpeed / sp; c.vy *= c.d.maxSpeed / sp; }
       c.x += c.vx * DT; c.y += c.vy * DT;
 
-      if (w.hero.alive) {
-        const h = w.hero, dx = c.x - h.x, dy = c.y - h.y, L = Math.hypot(dx, dy) || 1e-6, pen = h.d.radius + c.d.radius - L;
-        if (pen > 0) {
-          const nx = dx / L, ny = dy / L, M = h.d.mass + c.d.mass, vn = (c.vx - h.vx) * nx + (c.vy - h.vy) * ny;
-          h.x -= nx * pen * c.d.mass / M; h.y -= ny * pen * c.d.mass / M;
-          c.x += nx * pen * h.d.mass / M; c.y += ny * pen * h.d.mass / M;
-          if (vn < 0) {
-            const J = -1.35 * vn * h.d.mass * c.d.mass / M;
-            h.vx -= (J / h.d.mass) * nx; h.vy -= (J / h.d.mass) * ny;
-            c.vx += (J / c.d.mass) * nx; c.vy += (J / c.d.mass) * ny;
-            c.lastHeroPushT = w.t;
-          }
+      for (const sh of w.ships) {
+        if (!sh.alive || sh.side === 2 || (c.winching && hauler === sh)) continue;
+        const dx = c.x - sh.x, dy = c.y - sh.y, L = Math.hypot(dx, dy) || 1e-6, pen = sh.d.radius + c.d.radius - L;
+        if (pen <= 0) continue;
+        const nx = dx / L, ny = dy / L, M = sh.d.mass + c.d.mass, vn = (c.vx - sh.vx) * nx + (c.vy - sh.vy) * ny;
+        sh.x -= nx * pen * c.d.mass / M; sh.y -= ny * pen * c.d.mass / M;
+        c.x += nx * pen * sh.d.mass / M; c.y += ny * pen * sh.d.mass / M;
+        if (vn < 0) {
+          const J = -1.3 * vn * sh.d.mass * c.d.mass / M;
+          sh.vx -= (J / sh.d.mass) * nx; sh.vy -= (J / sh.d.mass) * ny;
+          c.vx += (J / c.d.mass) * nx; c.vy += (J / c.d.mass) * ny;
+          if (sh === w.hero) c.lastHeroPushT = w.t;
+          if (w.bump === 'game' && w.wrecks === 'rock') hurt(w, sh, knock(w, sh, J / sh.d.mass), c);
         }
       }
       for (const rock of rocksNear(w, c, c.d.radius)) {
@@ -366,7 +368,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
     }
   }
 
-  function makeCost(w, s, activeTeam, activeHulls, sortedNow, p, rocks, mates, myTowHull, gunAllowed) {
+  function makeCost(w, s, activeTeam, activeHulls, sortedNow, p, rocks, wrecks, mates, myTowHull, gunAllowed) {
     const nWelds = s.welds?.length ?? 0, myMass = s.d.mass / MASS_UNIT;
     const hpFrac = (s.hull + s.shield) / Math.max(1, s.d.hull + s.d.shield);
     const vuln = Math.min(3.5, 1 / ((0.22 + 0.78 * hpFrac) ** 2));
@@ -377,6 +379,11 @@ export default function shoal(arg = 'shoal', opts = {}) {
     const optR = Math.min(34, effRange * 0.56);
     const mateTowByHull = new Map();
     for (const r of w.tethers) if (r.b.rank === 'salvage' && r.b.alive && r.a !== s && r.a.alive && r.a.side === 1) mateTowByHull.set(r.b.id, r.a);
+    const wreckObs = wrecks.map(c => {
+      const mh = mateTowByHull.get(c.id);
+      return { x: c.x, y: c.y, r: c.d.radius, src: c, mh, mPath: mh ? minds.get(mh.id)?.path : null };
+    });
+    const obs = [...rocks, ...wreckObs];
 
     const fireAt = (px, py, ex, ey, range, spreadOk, mult = 1) => {
       const r = Math.hypot(px - ex, py - ey) || 1e-6;
@@ -384,6 +391,16 @@ export default function shoal(arg = 'shoal', opts = {}) {
     };
 
     return (q, k, t) => {
+      for (const wr of wreckObs) {
+        if (wr.mPath) {
+          const gp = wr.mPath[Math.min(k, wr.mPath.length - 1)];
+          wr.x = wr.src.x + (gp.x - wr.mh.x) * 0.78;
+          wr.y = wr.src.y + (gp.y - wr.mh.y) * 0.78;
+        } else {
+          wr.x = wr.src.x + wr.src.vx * t * 0.8;
+          wr.y = wr.src.y + wr.src.vy * t * 0.8;
+        }
+      }
       const ex = heroAlive ? p.x + p.vx * t : (pile?.x ?? 0), ey = heroAlive ? p.y + p.vy * t : (pile?.y ?? 0);
       const rx = q.x - ex, ry = q.y - ey, rH = heroAlive ? (Math.hypot(rx, ry) || 1e-6) : 999, angH = Math.atan2(ry, rx);
 
@@ -483,7 +500,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
         if (host < 0.28) heroAvoid = gH < 2.4 ? 250 : (gH < 9.0 ? 55 * ((9.0 - gH) / 6.6) ** 2 : 0);
         else heroAvoid = gH < 1.4 ? 180 : (gH < 3.5 ? 4.5 * (3.5 - gH) / 2.1 : 0);
       }
-      return -6.0 * (eLoose + eHero + eSelf + eBank + eIdle) + safety(q, k, s, rocks, mates) + heroAvoid;
+      return -6.0 * (eLoose + eHero + eSelf + eBank + eIdle) + safety(q, k, s, obs, mates) + heroAvoid;
     };
   }
 
@@ -527,6 +544,10 @@ export default function shoal(arg = 'shoal', opts = {}) {
 
         if ((w.tick + s.id * 2) % 6 === 0) {
           const rocks = rocksNear(w, s, 40);
+          const wrecks = [
+            ...hulls.filter(c => c.alive && !(c.winching && myTow?.b === c) && dist(s, c) < 40),
+            ...w.ships.filter(o => o.alive && o.side === 2 && dist(s, o) < 40),
+          ];
           const mates = activeTeam.filter(o => o !== s).map(o => {
             const om = minds.get(o.id);
             return om?.path ? {
@@ -537,8 +558,8 @@ export default function shoal(arg = 'shoal', opts = {}) {
             } : null;
           }).filter(Boolean);
 
-          const costHero = makeCost(w, s, activeTeam, activeHulls, sortedNow, p, rocks, mates, myTow?.b ?? null, true);
-          const costFree = makeCost(w, s, activeTeam, activeHulls, sortedNow, p, rocks, mates, myTow?.b ?? null, false);
+          const costHero = makeCost(w, s, activeTeam, activeHulls, sortedNow, p, rocks, wrecks, mates, myTow?.b ?? null, true);
+          const costFree = makeCost(w, s, activeTeam, activeHulls, sortedNow, p, rocks, wrecks, mates, myTow?.b ?? null, false);
           const faceHero = (q, t) => heroAlive ? headingOf((p.x + p.vx * t) - q.x, (p.y + p.vy * t) - q.y) : headingOf((pile?.x ?? 0) - q.x, (pile?.y ?? 0) - q.y);
           const eps = 3.0, qBase = { x: s.x, y: s.y, vx: s.vx, vy: s.vy, yaw: s.yaw };
           const gx = -(costFree({ ...qBase, x: s.x + eps }, 0, 0.3) - costFree({ ...qBase, x: s.x - eps }, 0, 0.3)) / (2 * eps);
@@ -553,7 +574,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
           const solHero = m.planHero.solve(w, s, costHero, faceHero), solFree = m.planFree.solve(w, s, costFree, faceFree);
           let dropWins = false;
           if (myTow && !myTow.b.winching) {
-            const costNoTow = makeCost(w, s, activeTeam, activeHulls, sortedNow, p, rocks, mates, null, heroAlive);
+            const costNoTow = makeCost(w, s, activeTeam, activeHulls, sortedNow, p, rocks, wrecks, mates, null, heroAlive);
             const solNoTow = m.planHero.solve(w, s, costNoTow, heroAlive ? faceHero : faceFree);
             if (solNoTow.cost + 0.7 < Math.min(solHero.cost, solFree.cost)) {
               if ((m.dropTimer += 0.12) >= 0.36) {

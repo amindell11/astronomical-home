@@ -1,0 +1,29 @@
+{
+  "count": 64,
+  "rules": [
+    "old",
+    "game",
+    "rock"
+  ],
+  "stationary": [
+    "plug",
+    "loose",
+    "fake",
+    "straight",
+    "reverse",
+    "reverseStraight"
+  ],
+  "target": [
+    "plug",
+    "loose",
+    "sham",
+    "straight",
+    "turn",
+    "corner",
+    "around",
+    "noFetch",
+    "hold"
+  ],
+  "stay": 438301,
+  "hit": 438501
+}

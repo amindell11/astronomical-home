@@ -10,7 +10,7 @@ export const standard={count:3,mode:'both',density:.4,ring:15,work:21.5,reach:10
 const active=a=>a.filter(s=>s.alive);
 export function sector(seed,options={}){
   const c={...standard,...options};
-  const w=createWorld({seed,density:c.density,team:[],hullsStopShots:true});
+  const w=createWorld({seed,density:c.density,team:[],hullsStopShots:true,bump:c.bump,wrecks:c.wrecks,heals:c.heals});
   return setup(w,c);
 }
 
@@ -166,6 +166,7 @@ export function settle(A){
     if(e.e==='hit'&&a&&q!==p&&a!==p&&a!==w.hero&&q!==w.hero&&a.side!==q.side)z.cross+=e.dmg;
     if(e.e==='hit'&&a&&q===w.hero)z.blue+=e.dmg;
   }
+  c.observeDamage?.(A);
   if(w.tick===250)z.dead5=A.losses.length;
   if(w.tick===500){z.dead10=A.losses.length;z.hp10=Math.max(p.hull,0);}
   if(w.tick===1000){z.dead20=A.losses.length;z.hp20=Math.max(p.hull,0);}

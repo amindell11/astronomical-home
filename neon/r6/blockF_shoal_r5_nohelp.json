@@ -1,0 +1,72 @@
+{
+  "seeds": "626001..626048",
+  "part": "shoal_r5_nohelp",
+  "rows": {
+    "shoal_r5_nohelp": {
+      "3stop": {
+        "burn": {
+          "n": 48,
+          "ok": 25,
+          "okPct": 52.1,
+          "deadPct": 47.9,
+          "hullLeft": 24.19,
+          "dmg": 131.1,
+          "sec": 18.92,
+          "thrown": 0,
+          "hitsPerMin": 6.26,
+          "killsPerMin": 0.46
+        },
+        "throw": {
+          "n": 48,
+          "ok": 25,
+          "okPct": 52.1,
+          "deadPct": 47.9,
+          "hullLeft": 30.19,
+          "dmg": 126.29,
+          "sec": 20.37,
+          "thrown": 3.35,
+          "hitsPerMin": 5.67,
+          "killsPerMin": 0.38
+        },
+        "noseaway": {
+          "n": 48,
+          "ok": 14,
+          "okPct": 29.2,
+          "deadPct": 68.8,
+          "hullLeft": 11.37,
+          "dmg": 146.96,
+          "sec": 26.02,
+          "thrown": 0,
+          "hitsPerMin": 3.01,
+          "killsPerMin": 0.04
+        }
+      },
+      "sit": {
+        "burn": {
+          "n": 48,
+          "ok": 1,
+          "okPct": 2.1,
+          "deadPct": 97.9,
+          "hullLeft": 1.33,
+          "dmg": 152.42,
+          "sec": 10.47,
+          "thrown": 0,
+          "hitsPerMin": 12.16,
+          "killsPerMin": 0.24
+        },
+        "throw": {
+          "n": 48,
+          "ok": 4,
+          "okPct": 8.3,
+          "deadPct": 91.7,
+          "hullLeft": 1.35,
+          "dmg": 153.2,
+          "sec": 12.21,
+          "thrown": 3.35,
+          "hitsPerMin": 10.52,
+          "killsPerMin": 0.33
+        }
+      }
+    }
+  }
+}

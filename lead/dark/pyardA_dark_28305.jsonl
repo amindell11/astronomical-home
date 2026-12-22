@@ -1,0 +1,12 @@
+{"seed":28305,"arm":"toss","at":11.019999999999854,"first":null,"hits":0,"near":0,"landed":{"x":-80,"y":-40},"alive":true,"dead":null,"by":null,"taken":6,"bill":{"shoal":6},"lost":[0,1,0]}
+{"seed":28305,"arm":"tossdark","at":11.019999999999854,"first":27.759999999999497,"hits":44,"near":12,"landed":{"x":-84,"y":30},"alive":true,"dead":null,"by":null,"taken":97,"bill":{"shoal":10,"rock":37,"veil":50},"lost":[0,2,4]}
+{"seed":28305,"arm":"emptytoss","at":6.719999999999945,"first":null,"hits":0,"near":0,"landed":null,"alive":true,"dead":null,"by":null,"taken":39,"bill":{"rock":39},"lost":[0,0,0]}
+{"seed":28306,"arm":"toss","at":17.519999999999715,"first":33.17999999999959,"hits":42,"near":0,"landed":{"x":-74,"y":-38},"alive":false,"dead":42.68000000000107,"by":"veil","taken":203,"bill":{"shoal":28,"rock":99,"veil":76},"lost":[0,0,3]}
+{"seed":28306,"arm":"tossdark","at":17.519999999999715,"first":23.83999999999958,"hits":17,"near":11,"landed":{"x":-80,"y":20},"alive":false,"dead":35.980000000000025,"by":"veil","taken":173,"bill":{"shoal":56,"rock":73,"veil":44},"lost":[0,0,1]}
+{"seed":28306,"arm":"emptytoss","at":6.859999999999942,"first":null,"hits":0,"near":0,"landed":null,"alive":true,"dead":null,"by":null,"taken":0,"bill":{},"lost":[0,0,0]}
+{"seed":28307,"arm":"toss","at":8.339999999999911,"first":36.420000000000094,"hits":16,"near":0,"landed":{"x":-90,"y":-8},"alive":true,"dead":null,"by":null,"taken":8,"bill":{"shoal":8},"lost":[0,0,2]}
+{"seed":28307,"arm":"tossdark","at":8.339999999999911,"first":21.03999999999964,"hits":66,"near":16,"landed":{"x":-82,"y":44},"alive":false,"dead":62.340000000004146,"by":"shoal","taken":170,"bill":{"shoal":170},"lost":[0,0,4]}
+{"seed":28307,"arm":"emptytoss","at":8.199999999999914,"first":null,"hits":0,"near":0,"landed":null,"alive":true,"dead":null,"by":null,"taken":53,"bill":{"rock":53},"lost":[0,0,0]}
+{"seed":28308,"arm":"toss","at":8.739999999999903,"first":19.039999999999683,"hits":38,"near":0,"landed":{"x":-75,"y":-21},"alive":false,"dead":29.699999999999456,"by":"veil","taken":164,"bill":{"rock":48,"veil":116},"lost":[0,0,3]}
+{"seed":28308,"arm":"tossdark","at":8.739999999999903,"first":10.839999999999858,"hits":63,"near":3,"landed":{"x":-37,"y":-16},"alive":true,"dead":null,"by":null,"taken":92,"bill":{"rock":48,"veil":32,"shoal":12},"lost":[0,3,2]}
+{"seed":28308,"arm":"emptytoss","at":7.719999999999923,"first":null,"hits":0,"near":0,"landed":null,"alive":true,"dead":null,"by":null,"taken":40,"bill":{"rock":40},"lost":[2,0,0]}
