@@ -17,18 +17,22 @@ The Vanguard is 2.00026 units long in the source. At its 2-unit game length the 
 | Ladder | 0.10 clear width, 0.065 rung spacing, conveyed in paint |
 | Freight container | 1.34 long × 0.54 wide × 0.57 high |
 
-## Shape hierarchy
+## Shape and edge treatment
 
-Give each ship or building group two to four main shapes. A pressure hall can share one large armoured roof, with lower pressure galleries and a diagonal enclosed access trunk. Give a working bay one repeated medium-sized part, such as the same cradle under successive bottles. Concentrate smaller equipment at a few places where systems meet. Leave broad plate between those groups for paint.
+At 30 units tall, the purpose of a site or vessel should be visible through two to four large shapes. Keep the clipped bow, a change in deck height, an open bay or a diagonal access route. At 9 units tall, the eye should find the next level of construction at the joints. The inhabited Bastion hangar is the density reference: its diagonal arm has a vent and a panel step, its landing has an exposed truss, and broad neighbouring plates are quiet.
 
-Model features about **0.12 units or larger**. Smaller elements belong in the bake unless they read together as one larger strip or truss. Omit individual handrails, ladder rungs, rivets and isolated portholes from the game mesh. Group sight ports behind an armoured recessed strip approximately 1–3 units long with a 0.2–0.3-unit clear band. Allow the frame and brow to occupy additional width.
+Give large plates a **flat 0.05–0.10-unit edge break**. The plan outline can still have a much larger clipped corner. On a small ship, use roughly 0.025–0.065 at a plate edge. Use a heavy rim on at most one or two parts of a piece, such as a capstan well or a transfer pallet. Other faces can end in a plain sheared edge, a flush lid, a partial overlap or a narrow step. Keep a drum face flat with a distinct shoulder between the web, wear band and bearing.
 
-On large structures, use shoulder chamfers around 0.1–0.25 units wide. Scale them down where a smaller ship needs the same edge treatment. Cut the corners, taper a load-bearing end, or turn a structure to meet a real docking or access route. Give a principal plate a raised lip or a genuinely recessed face. Use height differences that cast a shadow from overhead.
+## Occupied structures
 
-## Working purpose and wear
+Give a home a 0.20 × 0.44-unit clear door, a threshold and a walk that reaches it. Step neighbouring roofs in length and elevation. A short pressure connection can join the ends of two houses, while a gallery and stair give access to the shared yard. Reserve a small part of that yard for stores and services. Use the rock to shelter the backs of the buildings; keep the occupied faces visible from the hollow.
 
-Banded tanks sit on cradles. An open rib bay exposes the remaining load path. A box girder terminates at a pivot, bulkhead or mounting shoe. A replacement section follows the old mounting pitch, with a flange or a broad overlapping plate at the splice. Reserve deep wells, exposed machinery and grouped vents for service points. Put fine wear, weld marks, numbering and fasteners into paint. Use the warship’s construction language and leave faction emblems and organic forms with their own factions.
+Cut a common window reveal into a pitched shoulder facing the walk. A typical strip spans 1–3 units with roughly 0.2–0.3 units of exposed glazing across the slope. A head flashing, recessed glazing and a few mullions give the row depth in plain clay. The source glazing can carry a modest neutral emission. The comparison uses the same matte grey across glazing and armour.
 
-Keep Lantern Rock’s basalt outline and central hollow. Embed the large district envelopes in cut seats. Give the west wall, freight quay and small remote stations different silhouettes, with bare rock separating them. At game height the site should read through its roof masses, access trunks and working bays.
+## Working detail
 
-The current review covers **01 Lantern Rock, 13 Scrap Hauler and 18 Chain Ferry**. Rebuild those sources and the matched reference sheet from the slot root with `blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/world_standard.py`. Round-five group work on the rest of the kit is paused.
+Group middle-sized features, mostly **0.12–1.0 units**, at a few functional points: louvres beside a motor, a cover at a gearbox, a pair of pipes between a manifold and its consumer, a short truss between load-bearing joints. A thinner seam, flashing or strap is useful where its length describes a larger assembly. Leave lone portholes, handrails, bolts, scratches and small welds for paint.
+
+Leave an open view of a working vessel’s load. Stow a lifting boom beside the loading rectangle, support the case on transverse bearers and secure the long stock separately. For a hauling chain, alternate the plane of adjacent forged links so their eyes interlock in three dimensions. A closed drum, wear bands and a bearing cover should share one axis.
+
+The current review covers **01 Lantern Rock, 13 Scrap Hauler and 18 Chain Ferry**. Rebuild those three and their comparison sheets from the slot root with `blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/world_standard.py`. The history sheet renders the committed sources from `e64cf9e60` and `636117e08` at a fixed scale within each row. The earlier Ferry cell is intentionally empty. The other 27 pieces remain at their committed versions.

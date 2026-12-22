@@ -44,22 +44,30 @@ def slab(name,x,y,l,w,base,top,clip,edge,rim=0,well=0,mat=HULL):
     return plate(name,rectangle(x,y,l,w,clip),base,top,edge,rim,well,mat)
 
 
+def sharp_stations(obj,n):
+    for edge in obj.data.edges:
+        i,j=edge.vertices
+        if i//n==j//n:edge.use_edge_sharp=True
+    return obj
+
+
 def wheel(name,x,y,z,r,depth,profile,mat,n=40):
-    return turned(name,Vector((x,y,z)),Z,X,Y,[(d*depth,r*k) for d,k in profile],mat,n)
+    obj=turned(name,Vector((x,y,z)),Z,X,Y,[(d*depth,r*k) for d,k in profile],mat,n)
+    return sharp_stations(obj,n)
 
 
 def machinery(name,x,y,z,r,depth):
     # The well in the top casting is open; a recessed cover closes the shaft.
-    wheel(name,x,y,z,r,depth,[(0,.83),(.12,1),(.78,1),(1,.89),(1,.63),(.71,.55),(.55,.55)],HULL)
+    wheel(name,x,y,z,r,depth,[(0,.86),(.09,1),(.84,1),(1,.93),(1,.68),(.75,.60),(.60,.60)],HULL)
     wheel("Recessed service cover",x,y,z+depth*.54,r*.51,depth*.19,[(0,1),(.72,1),(1,.89)],PATCH,32)
 
 
 def pressure_bottle(x,y,z,l,r):
     shape=[(-.50,.61),(-.475,.81),(-.415,.96),(-.36,1),(.36,1),(.415,.96),(.475,.81),(.50,.61)]
-    turned("Pressure bottle",Vector((x,y,z)),X,Y,Z,[(t*l,v*r) for t,v in shape],HULL,20)
+    sharp_stations(turned("Pressure bottle",Vector((x,y,z)),X,Y,Z,[(t*l,v*r) for t,v in shape],HULL,20),20)
     for t in [-.255,.255]:
-        turned("Forged bottle band",Vector((x+t*l,y,z)),X,Y,Z,
-               [(-.042*l,r*.99),(-.033*l,r+.12),(.033*l,r+.12),(.042*l,r*.99)],PATCH,20,False)
+        sharp_stations(turned("Forged bottle band",Vector((x+t*l,y,z)),X,Y,Z,
+               [(-.035*l,r*.99),(-.029*l,r+.064),(.029*l,r+.064),(.035*l,r*.99)],PATCH,20,False),20)
 
 
 def knee(name,x,y,z,w,h,depth):
@@ -69,53 +77,123 @@ def knee(name,x,y,z,w,h,depth):
 
 def tank_bay(x,y,z,l,w,r):
     # An exposed bank shares one frame and one thick manifold across the ends.
-    slab("Bay bed",x,y,l+.35,w,z,z+.36,.39,.12,mat=IRON)
+    slab("Bay bed",x,y,l+.35,w,z,z+.29,.39,.075,mat=IRON)
     for j in [-1,0,1]:
         yy=y+j*(r*2+.12)
         for s in [-1,1]:
             knee("Cast cradle block",x+s*l*.255,yy,z+.20,.42,r*.91,r*1.59)
         pressure_bottle(x,yy,z+.30+r,l,r)
     for s in [-1,1]:
-        slab("Bay headframe",x+s*(l/2+.09),y,.45,w+.22,z+.13,z+.30+r*1.47,.105,.09,mat=IRON)
+        slab("Bay headframe",x+s*(l/2+.09),y,.45,w+.22,z+.13,z+.30+r*1.47,.105,.050,mat=IRON)
 
 
-def strip(name,x,y,z,length,width=.60):
-    outline=rectangle(x,y,length,width,.15)
-    rings=[(0,0),(.014,.14),(.077,.24),(.15,.24),(.172,.102)]
-    vs=[]
-    for inset_d,h in rings:
-        for px,py in inset(outline,inset_d):
-            slope=(py-y)/width+.5
-            vs.append((px,py,z+h+slope*(.215 if h else 0)))
-    n=len(outline);fs=[tuple(reversed(range(n)))]
-    fs.extend((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(rings)-1) for i in range(n))
-    fs.append(tuple(range(n*4,n*5)))
-    mesh(name,vs,fs,IRON)
-    if length>2.0:
-        for dx in [-length*.18,length*.18]:
-            beam("Glazing mullion",(x+dx,y-width*.5+.14,z+.18),(x+dx,y+width*.5-.14,z+.32),.125,.13,HULL)
+def pipe_run(name,points,r=.075,mat=IRON):
+    from geometry import pipe
+    return pipe(name,points,r,mat,10)
 
 
-def vents(x,y,z,l,w,count):
-    slab("Recessed ventilation pocket",x,y,l,w,z-.025,z+.12,.15,.045,.10,.09,IRON)
-    for j in range(count):
-        xx=x-l*.32+j*l*.64/max(1,count-1)
-        beam("Vent blade",(xx,y-w*.31,z+.076),(xx+.07,y+w*.31,z+.14),.12,.13,HULL)
+def louvres(x,y,z,l,w,count,angle=0):
+    with at(x,y,z,angle):
+        from geometry import solid
+        slab("Pressed vent surround",0,0,l,w,-.035,.091,.10,.023,.047,.080,IRON)
+        for j in range(count):
+            xx=(j-(count-1)/2)*(l-.25)/count
+            dx=min(.082,l/(count*3.6))
+            face=[(xx-dx,-w*.385,.023),(xx+dx,-w*.385,.136),(xx+dx,w*.385,.136),(xx-dx,w*.385,.023)]
+            solid("Folded louvre blade",face,[(a,b,c+.026) for a,b,c in face],HULL,False)
+
+
+def access(x,y,z,size=.34):
+    slab("Service coaming",x,y,size*1.28,size,z-.027,z+.035,.065,.018,mat=IRON)
+    slab("Flush service cover",x,y,size*1.12,size*.82,z+.018,z+.064,.049,.017,mat=PATCH)
+
+
+def housing(name,length,width,height,windows,door=True):
+    """Punched faces share the shell vertices. The glazing follows the pitched front shoulder."""
+    a,b=length/2,width/2
+    foot=.07
+    head=max(.64,height-.36) if door else max(.20,height-.32)
+    roof_front=-b+min(.45,width*.24)
+    def ring(x,s):
+        return [(x,-b*s,.16),(x,-b*s,head),(x,roof_front*s,height-.065),
+                (x,(roof_front+.075)*s,height),(x,b*s-.12,height),(x,b*s,height-.12),
+                (x,b*s,foot),(x,-b*s+.12,foot)]
+    cs=[ring(-a,.78),ring(-a+.28,1),ring(a-.36,1),ring(a,.70)]
+    vs=sum(cs,[]);fs=[tuple(range(7,-1,-1)),tuple(range(24,32))]
+    for j in range(3):
+        for k in range(8):
+            if j==1 and (k==1 or (door and k==0)):continue
+            fs.append((j*8+k,j*8+(k+1)%8,(j+1)*8+(k+1)%8,(j+1)*8+k))
+    finishes={}
+    left=-a+.28;right=a-.36
+    def recess(k,cx,l,t0,t1,reveal,pane,mullions):
+        v0,v1=Vector(cs[1][k]),Vector(cs[1][k+1])
+        def p(x,t):
+            u=v0.lerp(v1,t);u.x=x;return u
+        x0=max(left+.052,cx-l/2);x1=min(right-.052,cx+l/2);l=x1-x0
+        corners=[8+k,16+k,17+k,9+k]
+        hole=[p(x0,t0),p(x1,t0),p(x1,t1),p(x0,t1)]
+        off=Vector((0,reveal,-reveal*.51 if v1.y!=v0.y else 0))
+        base=len(vs);vs.extend(hole+[v+off for v in hole])
+        for i in range(4):
+            j=(i+1)%4
+            fs.append((corners[i],corners[j],base+j,base+i))
+            finishes[len(fs)]=IRON
+            fs.append((base+i,base+j,base+4+j,base+4+i))
+        finishes[len(fs)]=pane
+        fs.append(tuple(range(base+4,base+8)))
+        for u in mullions:
+            x=x0+l*u
+            beam("Window frame",p(x,t0)+off*.40,p(x,t1)+off*.40,.095,.085,HULL)
+    cx,l=windows
+    recess(1,cx,l,.06,.92,.154,LIGHT,
+           [.25,.50,.75] if l>2.1 else ([.34,.67] if l>1.2 else [.50]))
+    # The eyebrow shields the strip; a thin sill catches light below the recessed panes.
+    x0=max(left+.052,cx-l/2);x1=min(right-.052,cx+l/2)
+    brow_y=-b+.92*(roof_front+b)
+    brow_z=head+.92*(height-.065-head)
+    beam("Window head flashing",(x0-.055,brow_y-.026,brow_z+.015),(x1+.055,brow_y-.026,brow_z+.015),.154,.072,HULL)
+    beam("Continuous window sill",(x0,-b+.025,head+.025),(x1,-b+.025,head+.025),.088,.054,PATCH)
+    if door:
+        dx=left+.31
+        recess(0,dx,.20,.025,.025+.44/(head-.16),.07,PATCH,[])
+        slab("Door threshold",dx,-b-.055,.38,.25,.095,.16,.05,.016,mat=HULL)
+    from geometry import materials
+    obj=mesh(name,vs,fs,HULL)
+    glass=materials[LIGHT];glass.use_nodes=True
+    shader=glass.node_tree.nodes.get('Principled BSDF')
+    if shader:
+        shader.inputs['Base Color'].default_value=glass.diffuse_color
+        shader.inputs['Emission Color'].default_value=(.78,.78,.78,1)
+        shader.inputs['Emission Strength'].default_value=.32
+    for slot,mat in enumerate([IRON,LIGHT,PATCH],1):
+        obj.data.materials.append(materials[mat])
+        for index,finish in finishes.items():
+            if finish==mat:obj.data.polygons[index].material_index=slot
+    return obj
+
+
+def short_truss(name,a,b,w,depth,bays):
+    a,b=Vector(a),Vector(b);d=b-a;side=Z.cross(d).normalized()
+    for s in [-1,1]:
+        beam(name+" chord",a+side*w*.5*s,b+side*w*.5*s,.10,depth,HULL)
+    for j in range(bays):
+        p=a.lerp(b,j/bays);q=a.lerp(b,(j+1)/bays)
+        sign=1 if j%2 else -1
+        beam(name+" diagonal",p+side*sign*w*.5,q-side*sign*w*.5,.105,depth*.72,IRON)
 
 
 def bridge(name,a,b,width,depth):
     a,b=Vector(a),Vector(b);d=b-a
     run=d.xy.length;angle=atan2(d.y,d.x)*180/pi
     with at(a.x,a.y,0,angle):
-        outline=[(-.18,-width*.22),(.34,-width*.5),(run-.54,-width*.5),(run+.08,-width*.20),
-                 (run+.08,width*.23),(run-.34,width*.5),(.24,width*.5),(-.18,width*.23)]
-        # Ring heights follow the grade from one landing to the other.
-        vs=[]
-        profile=[(.08,-depth),(0,-depth+.10),(0,-.17),(.15,0)]
-        if width>1.4:profile.extend([(.31,0),(.34,-.13)])
-        for inset_d,h in profile:
-            for x,y in inset(outline,inset_d):vs.append((x,y,a.z+d.z*x/run+h))
+        outline=[(-.15,-width*.21),(.24,-width*.5),(run-.33,-width*.5),(run+.05,-width*.26),
+                 (run+.05,width*.24),(run-.26,width*.5),(.19,width*.5),(-.15,width*.20)]
+        vs=[]; edge=min(.07,depth*.22,width*.12)
+        profile=[(edge,-depth),(0,-depth+edge),(0,-edge),(edge,0)]
+        for off,h in profile:
+            for x,y in inset(outline,off):vs.append((x,y,a.z+d.z*x/run+h))
         n=len(outline);fs=[tuple(reversed(range(n)))]
-        fs.extend((i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(profile)-1) for j in range(n))
-        fs.append(tuple(range(n*(len(profile)-1),n*len(profile))))
+        fs.extend((i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(3) for j in range(n))
+        fs.append(tuple(range(3*n,4*n)))
         mesh(name,vs,fs,HULL)

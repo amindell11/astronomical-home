@@ -62,6 +62,32 @@ def setup(scene,axis,res):
     return cam
 
 
+HISTORY=[('e64cf9e60a89281611b58313d7bd12d81be8778d','e64cf9e60'),('636117e082c0900acd39379e79322b79bb482d32','636117e08')]
+HISTORY_HEIGHT={'01':42.5,'13':7.0,'18':20.5}
+
+
+def expose(scene,cam,path,point,height,scale,res):
+    cam.location=point
+    cam.data.ortho_scale=height/scale*res[0]/res[1]
+    scene.render.filepath=str(path)
+    bpy.ops.render.render(write_still=True)
+
+
+def history(work,res):
+    from style_test import baseline
+    rows={r['id']:r for r in json.loads((ROOT/'manifest.json').read_text())}
+    for key in HISTORY_HEIGHT:
+        r=rows[int(key)]
+        for revision,short in HISTORY+[(None,'round6')]:
+            if key=='18' and short=='e64cf9e60':continue
+            path=ROOT/r['file']
+            if revision:
+                path=work/'history-source.blend'
+                baseline(r,path,revision)
+            scene,lo,hi=load_asset(path);cam=setup(scene,'XY',res)
+            expose(scene,cam,work/f'{key}-history-{short}.png',Vector((0,0,hi.z+100)),HISTORY_HEIGHT[key],1,res)
+
+
 def render(preview=False):
     OUT.mkdir(parents=True,exist_ok=True)
     res=(800,600) if preview else (1440,1080)
@@ -71,10 +97,12 @@ def render(preview=False):
             scene,lo,hi=load_asset(path);cam=setup(scene,axis,res)
             center=(lo+hi)/2;size=hi-lo;v=1 if axis=='XY' else 2
             fit=max(size.x*.75,size[v])*scale*1.13
-            for mode,height in [('whole',fit),('game',30),('close',9)]:
+            modes=[('whole',fit),('game',30),('close',9)]
+            if key=='01':modes.append(('quay-close',9))
+            for mode,height in modes:
                 p=center.copy()
                 if mode!='whole':
-                    if key=='01':p.x,p.y=((-2.0,.8) if mode=='game' else (-12.25,.80))
+                    if key=='01':p.x,p.y={'game':(-2.0,.8),'close':(-12.26,.66),'quay-close':(13.8,5.40)}[mode]
                     if key=='18' and mode=='close':p.x,p.y=-5.55,4.03
                     if key=='warship':
                         p.x-=size.x*(.15 if mode=='game' else .31)
@@ -82,9 +110,8 @@ def render(preview=False):
                     if key=='hangar':p.z+=size.z*.125
                 if axis=='XY':p.z=hi.z+100
                 else:p.y=hi.y+100
-                cam.location=p;cam.data.ortho_scale=height/scale*res[0]/res[1]
-                scene.render.filepath=str(work/f'{key}-{mode}.png')
-                bpy.ops.render.render(write_still=True)
-            meta.append(dict(key=key,name=title,fit=fit))
+                expose(scene,cam,work/f'{key}-{mode}.png',p,height,scale,res)
+            meta.append(dict(key=key,name=title,fit=fit,history_height=HISTORY_HEIGHT.get(key)))
+        history(work,res)
         (work/'meta.json').write_text(json.dumps(meta))
         subprocess.run([shutil.which('python'),str(ROOT/'world_sheet.py'),str(work),'preview' if preview else 'final'],check=True)

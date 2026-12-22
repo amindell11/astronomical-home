@@ -9,7 +9,7 @@
       "y": 37.7848,
       "z": 16.3231
     },
-    "triangles": 24086,
+    "triangles": 27798,
     "round1_triangles": 11250
   },
   {
@@ -162,10 +162,10 @@
     "group": "ships",
     "dimensions": {
       "x": 8.0,
-      "y": 2.885,
-      "z": 1.54
+      "y": 2.8,
+      "z": 1.472
     },
-    "triangles": 2772,
+    "triangles": 3936,
     "round1_triangles": 2604
   },
   {
@@ -214,10 +214,10 @@
     "group": "wrecks",
     "dimensions": {
       "x": 23.964,
-      "y": 16.2246,
-      "z": 2.9079
+      "y": 15.4451,
+      "z": 2.9588
     },
-    "triangles": 5960,
+    "triangles": 10764,
     "round1_triangles": 4660
   },
   {
