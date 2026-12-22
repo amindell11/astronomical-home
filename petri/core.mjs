@@ -57,7 +57,7 @@ export function clearLine(w, a, b) {
 }
 
 // ---------- world ----------
-function makeShip(w, id, side, rank, cls, gun, x, y, yaw) {
+export function makeShip(w, id, side, rank, cls, gun, x, y, yaw) {
   const d = SHIPS[cls];
   return {
     id, side, rank, cls, d, x, y, vx: 0, vy: 0, yaw, yawRate: 0,

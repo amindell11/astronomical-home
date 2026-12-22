@@ -1,0 +1,7 @@
+today shoal        corpse_bait   alive 88% secs 80 kills/min 16.3 damage/min 250 about 1.4 squads/fight 10.3 friend alive 29% welds 8,0,0,0 {}
+today bastion      corpse_bait   alive 100% secs 90 kills/min 16.1 damage/min 196 about 1.3 squads/fight 11.0 friend alive 6% welds 8,0,0,0 {}
+today veil         corpse_bait   alive 100% secs 90 kills/min 18.0 damage/min 166 about 1.3 squads/fight 12.8 friend alive 39% welds 8,0,0,0 {}
+weld shoal         corpse_bait   alive 63% secs 78 kills/min 12.8 damage/min 206 about 1.6 squads/fight 7.9 friend alive 30% welds 3,5,0,0 {}
+own prize shoal    corpse_bait   alive 50% secs 70 kills/min 13.4 damage/min 260 about 1.5 squads/fight 7.1 friend alive 25% welds 3,5,0,0 {}
+own prize bastion  corpse_bait   alive 100% secs 12 kills/min 20.6 damage/min 9 about 1.2 squads/fight 1.6 friend alive 8% welds 8,0,0,0 {"The disabled ship broke apart":6,"Bastion took it home":2}
+own prize veil     corpse_bait   alive 100% secs 53 kills/min 17.4 damage/min 203 about 1.5 squads/fight 7.3 friend alive 48% welds 8,0,0,0 {"They have the vane":7}

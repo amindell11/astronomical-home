@@ -1,0 +1,7 @@
+today shoal        kite49        alive 100% secs 90 kills/min 14.9 damage/min 74 about 2.9 squads/fight 11.2 friend alive 96% welds 12,0,0,0 {}
+today bastion      kite49        alive 100% secs 90 kills/min 11.2 damage/min 38 about 3.1 squads/fight 8.3 friend alive 100% welds 12,0,0,0 {}
+today veil         kite49        alive 92% secs 88 kills/min 23.0 damage/min 100 about 2.7 squads/fight 16.9 friend alive 95% welds 12,0,0,0 {}
+weld shoal         kite49        alive 100% secs 90 kills/min 8.2 damage/min 80 about 3.2 squads/fight 6.3 friend alive 100% welds 0,10,2,0 {}
+own prize shoal    kite49        alive 100% secs 90 kills/min 15.1 damage/min 27 about 2.9 squads/fight 11.3 friend alive 98% welds 1,10,1,0 {}
+own prize bastion  kite49        alive 100% secs 17 kills/min 7.8 damage/min 23 about 3.2 squads/fight 1.9 friend alive 96% welds 12,0,0,0 {"Bastion took it home":11}
+own prize veil     kite49        alive 100% secs 20 kills/min 16.1 damage/min 112 about 2.9 squads/fight 2.5 friend alive 100% welds 12,0,0,0 {"They have the vane":12}

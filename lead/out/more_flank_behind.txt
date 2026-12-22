@@ -1,0 +1,7 @@
+today shoal        flank_behind  alive 42% secs 77 kills/min 22.5 damage/min 333 about 2.7 squads/fight 14.7 friend alive 97% welds 12,0,0,0 {}
+today bastion      flank_behind  alive 67% secs 81 kills/min 18.8 damage/min 284 about 2.9 squads/fight 12.7 friend alive 99% welds 12,0,0,0 {}
+today veil         flank_behind  alive 92% secs 89 kills/min 28.2 damage/min 189 about 2.5 squads/fight 20.6 friend alive 89% welds 12,0,0,0 {}
+weld shoal         flank_behind  alive 33% secs 57 kills/min 15.1 damage/min 283 about 3.0 squads/fight 7.3 friend alive 99% welds 0,10,2,0 {}
+own prize shoal    flank_behind  alive 42% secs 64 kills/min 19.3 damage/min 285 about 2.8 squads/fight 10.3 friend alive 100% welds 0,11,1,0 {}
+own prize bastion  flank_behind  alive 100% secs 7 kills/min 20.8 damage/min 20 about 2.7 squads/fight 1.5 friend alive 100% welds 12,0,0,0 {"Bastion took it home":3,"The disabled ship broke apart":9}
+own prize veil     flank_behind  alive 100% secs 19 kills/min 27.0 damage/min 217 about 2.5 squads/fight 4.6 friend alive 85% welds 12,0,0,0 {"They have the vane":12}

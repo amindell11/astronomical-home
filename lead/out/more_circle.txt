@@ -1,0 +1,7 @@
+today shoal        circle        alive 0% secs 27 kills/min 14.8 damage/min 532 about 2.9 squads/fight 3.3 friend alive 98% welds 12,0,0,0 {}
+today bastion      circle        alive 8% secs 32 kills/min 12.2 damage/min 465 about 3.0 squads/fight 3.7 friend alive 98% welds 12,0,0,0 {}
+today veil         circle        alive 75% secs 82 kills/min 25.5 damage/min 251 about 2.7 squads/fight 17.3 friend alive 88% welds 12,0,0,0 {}
+weld shoal         circle        alive 0% secs 24 kills/min 9.7 damage/min 507 about 3.0 squads/fight 2.2 friend alive 96% welds 3,5,4,0 {}
+own prize shoal    circle        alive 0% secs 26 kills/min 11.5 damage/min 514 about 3.0 squads/fight 2.6 friend alive 100% welds 5,7,0,0 {}
+own prize bastion  circle        alive 100% secs 11 kills/min 11.5 damage/min 101 about 3.0 squads/fight 1.7 friend alive 100% welds 12,0,0,0 {"Bastion took it home":10,"The disabled ship broke apart":2}
+own prize veil     circle        alive 100% secs 20 kills/min 20.9 damage/min 278 about 2.6 squads/fight 3.4 friend alive 71% welds 12,0,0,0 {"They have the vane":12}

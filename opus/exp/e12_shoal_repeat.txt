@@ -1,0 +1,5 @@
+shoal seeds 501301..501396 density 0.5 gun x0.35: damage/kill, median fight, share of time news of you is over 1 s old, per minute: two wrong together / one wrong while another has you
+live/round  slip 76 30s old 0% 0.0/0.0 | blindfold 79 24s old 0% 0.0/0.0
+own/ahead   slip 64 30s old 19% 0.0/2.9 | blindfold 73 24s old 5% 0.0/0.7
+live/round   slip over blindfold 0.04 [-0.04, 0.11] vs shipped 0.00 [0.00, 0.00]
+own/ahead    slip over blindfold 0.13 [0.05, 0.20] vs shipped 0.09 [-0.02, 0.21]

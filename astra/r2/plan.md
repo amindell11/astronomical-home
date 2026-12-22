@@ -16,3 +16,9 @@ The four arms are vanish, drift, stick and links. All share the same maps within
 
 Primary estimate for each arm is mean intact recovery rate with those three choices minus mean recovery with that arm's own fixed choice. Resample whole maps. Also compare the improvement for links against the improvement for stick, with both using their own frozen choices, and with both using the same links choices. Report the old fixed policy on each faction and compare absolute specialist performance to test for a uniform difficulty change. Identical rules can produce different outcomes with different ship trajectories. None of these tests allow choosing the winner again on validation maps.
 
+
+## A final, narrower comparison
+
+The extended menu exposed a confound. The new pilot steers toward the hull instead of the targeted escort and asks for 9 instead of 8 units per second on each axis. Cross four switches on 415001–032, freeze each best policy and one global best before testing 415101–228. Compare eligibility outside 12 units, aiming nearest the pilot or nearest the prize, changing targets freely or holding one, and chasing the target or the prize.
+
+For an independent check use 415301–556. Hold aim on the visible escort nearest the prize until it dies. At the same requested pace (8 per axis in both conditions), compare flying at that escort to flying at the prize. Before seeing this block predict fly to the prize for Bastion and Veil, fly toward the escort for Shoal. The fixed comparison flies at the prize. Repeat with the same pace of 9 for both as sensitivity. Use the same tests with wrecks removed and with the three attachments. This is deliberately only one change to one pilot. Its results do not supersede the broader policy-set test.

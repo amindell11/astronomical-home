@@ -61,6 +61,9 @@ export function setup(w,cfg){
   w.factions=mixed?['bastion','shoal']:[cfg.crew];
   if(cfg.shape)install(w,cfg);
   for(const s of foes(w))if(s!==c){
+    if(cfg.crewArmor){
+      s.hull=cfg.crewArmor;s.d={...s.d,hull:cfg.crewArmor};
+    }
     s.crew=mixed?((s.id%2===0)!==!!cfg.swap?'bastion':'shoal'):cfg.crew;
     if(s.crew==='shoal'&&cfg.preTie!==false&&clearLine(w,s,c))attach(w,s,cfg);
   }

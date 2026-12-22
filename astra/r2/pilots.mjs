@@ -14,7 +14,8 @@ function aim(w,h,p,m,fire) {
       clearLine(w,h,p)&&h.gun.heatNow<85);
 }
 export function player(cfg) {
-  const mode=cfg.bot;
+  const mode=['pressLock','pressTrack'].includes(cfg.bot)?'factor':cfg.bot;
+  if(mode==='factor'&&cfg.bot!=='factor')cfg={...cfg,outerOnly:false,aimNear:false,retarget:cfg.bot==='pressTrack',driveHull:true,factorPace:8};
   const m={rand:rng(cfg.seed*773+2),error:0},bot=['long','finish49','hunt49'].includes(mode)?longKite():BOTS[mode]?.();
   return w=>{
     const h=w.hero,c=w.cargo;
@@ -68,7 +69,7 @@ export function player(cfg) {
       }
       if(eligible.includes(m.mark)){
         aim(w,h,m.mark,m,true);
-        const target=cfg.driveHull?b:m.mark,pace=cfg.driveHull?9:8;
+        const target=cfg.driveHull?b:m.mark,pace=cfg.factorPace??(cfg.driveHull?9:8);
         throttle(h,clamp(target.x-h.x,-pace,pace),clamp(target.y-h.y,-pace,pace));return;
       }
     }
