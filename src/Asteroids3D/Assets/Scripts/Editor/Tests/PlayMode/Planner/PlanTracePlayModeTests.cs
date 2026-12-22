@@ -7,7 +7,6 @@ using AI;
 using AI.Navigation.MPC;
 using Movement;
 using NUnit.Framework;
-using Ships;
 using Ships.Command;
 using Substrate;
 using Substrate.Sectors.Factions;
@@ -84,7 +83,6 @@ namespace Tests.PlayMode.Planner
                             errors.OwnHeading / count, errors.TargetPosition / errors.TargetCount,
                             errors.TargetHeading / errors.TargetCount, errors.OwnBaseline / count,
                             errors.TargetBaseline / errors.TargetCount);
-                        TestContext.Out.WriteLine(line);
                         Debug.Log(line);
                         rows.Add((faction.id, behavior, Horizons[h], errors));
                     }
@@ -176,23 +174,26 @@ namespace Tests.PlayMode.Planner
         private static Prediction CopyPrediction(Mpc mpc, double now, float horizon, Kinematics own, Kinematics target)
         {
             var config = mpc.Config;
-            var time = 0f;
-            var closestTime = 0f;
-            var closestStep = 0;
-            for (var step = 1; step < config.horizon; step++)
-            {
-                time += config.StepDt(step - 1);
-                if (Mathf.Abs(time - horizon) >= Mathf.Abs(closestTime - horizon)) break;
-                closestTime = time;
-                closestStep = step;
-            }
+            var step = 0;
+            var start = 0f;
+            while (start + config.StepDt(step) < horizon) start += config.StepDt(step++);
+            var fraction = (horizon - start) / config.StepDt(step);
 
-            // Mpc stores step ends, so its preceding row matches SolverBuffers' step start.
-            var predictedOwn = closestStep > 0 ? mpc.PredictedStates[closestStep - 1] : mpc.LastInitialState;
-            State? predictedTarget = mpc.Solver.LastEnemyStateCount > 0 ? mpc.Solver.EnemyStates[closestStep] : null;
-            return new Prediction(now + closestTime, predictedOwn, predictedTarget,
-                own.pos + own.vel * closestTime, target.pos + target.vel * closestTime);
+            // PredictedStates holds step ends; EnemyStates holds step starts.
+            var ownStart = step > 0 ? mpc.PredictedStates[step - 1] : mpc.LastInitialState;
+            var predictedOwn = Between(ownStart, mpc.PredictedStates[step], fraction);
+            State? predictedTarget = mpc.Solver.LastEnemyStateCount > 0
+                ? Between(mpc.Solver.EnemyStates[step], mpc.Solver.EnemyStates[step + 1], fraction)
+                : null;
+            return new Prediction(now + horizon, predictedOwn, predictedTarget,
+                own.pos + own.vel * horizon, target.pos + target.vel * horizon);
         }
+
+        private static State Between(State from, State to, float fraction) => new()
+        {
+            pos = Vector2.Lerp(from.pos, to.pos, fraction),
+            yaw = Mathf.LerpAngle(from.yaw * Mathf.Rad2Deg, to.yaw * Mathf.Rad2Deg, fraction) * Mathf.Deg2Rad,
+        };
 
         private static void Compare(ref ErrorTotals errors, in Prediction prediction,
             Kinematics previousOwn, Kinematics own, Kinematics previousTarget, Kinematics target, float fraction)
@@ -200,7 +201,7 @@ namespace Tests.PlayMode.Planner
             var ownPosition = Vector2.Lerp(previousOwn.pos, own.pos, fraction);
             var ownHeading = Mathf.LerpAngle(previousOwn.yaw, own.yaw, fraction);
             errors.Count++;
-            errors.OwnPosition += Vector2.Distance(ownPosition, PositionOf(prediction.Own));
+            errors.OwnPosition += Vector2.Distance(ownPosition, prediction.Own.pos);
             errors.OwnHeading += Mathf.Abs(Mathf.DeltaAngle(ownHeading, prediction.Own.yaw * Mathf.Rad2Deg));
             errors.OwnBaseline += Vector2.Distance(ownPosition, prediction.OwnBaseline);
 
@@ -208,12 +209,10 @@ namespace Tests.PlayMode.Planner
             var targetPosition = Vector2.Lerp(previousTarget.pos, target.pos, fraction);
             var targetHeading = Mathf.LerpAngle(previousTarget.yaw, target.yaw, fraction);
             errors.TargetCount++;
-            errors.TargetPosition += Vector2.Distance(targetPosition, PositionOf(predictedTarget));
+            errors.TargetPosition += Vector2.Distance(targetPosition, predictedTarget.pos);
             errors.TargetHeading += Mathf.Abs(Mathf.DeltaAngle(targetHeading, predictedTarget.yaw * Mathf.Rad2Deg));
             errors.TargetBaseline += Vector2.Distance(targetPosition, prediction.TargetBaseline);
         }
-
-        private static Vector2 PositionOf(State state) => new(state.pos.x, state.pos.y);
 
         private static FlightInput Cruise(in Kinematics motion, in Dynamics dynamics, float turnRate)
         {
