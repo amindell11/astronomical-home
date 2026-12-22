@@ -39,6 +39,11 @@ for a in arms:
     bv_first = [r['first'].get('BV') for r in v if 'BV' in r['first']]
     if bs_first: print(a, 'BS first-hit median', st.median(bs_first))
     if bv_first: print(a, 'BV first-hit median', st.median(bv_first))
+for a, p in [('deckdinner','BS'), ('blanketshoal','BS'), ('blanketveil','BV'), ('borrowveil','BV'), ('borrowguard','BS')]:
+    if a not in arms: continue
+    d = [D[a,s]['first'][p] - D[a,s]['droppedAt'] for s in S if p in D[a,s]['first'] and D[a,s]['droppedAt'] is not None]
+    bothN = sum(1 for s in S if both(D[a,s], P[p]))
+    if d: print(f"{a}: drop->first {p} hit median {st.median(d):.1f}s (n={len(d)}, before-drop {sum(x<0 for x in d)}, within5 {sum(0<=x<=5 for x in d)}), both-ways {bothN}/{len(S)}")
 print('killed-by (dead pilots):')
 for a in arms:
     cc = c.Counter()

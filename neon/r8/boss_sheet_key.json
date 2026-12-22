@@ -1,0 +1,62 @@
+{
+  "A": {
+    "crew": "indifferent",
+    "seed": 641052,
+    "endT": 11.9,
+    "heroAlive": false,
+    "bossAlive": true,
+    "rips": 3,
+    "bossRopes": 0,
+    "rewelds": 0
+  },
+  "B": {
+    "crew": "wants_hulls",
+    "seed": 641051,
+    "endT": 15.7,
+    "heroAlive": true,
+    "bossAlive": false,
+    "rips": 2,
+    "bossRopes": 2,
+    "rewelds": 0
+  },
+  "C": {
+    "crew": "wants_hulls",
+    "seed": 641055,
+    "endT": 22,
+    "heroAlive": true,
+    "bossAlive": true,
+    "rips": 3,
+    "bossRopes": 5,
+    "rewelds": 1
+  },
+  "D": {
+    "crew": "indifferent",
+    "seed": 641056,
+    "endT": 17.9,
+    "heroAlive": false,
+    "bossAlive": true,
+    "rips": 3,
+    "bossRopes": 0,
+    "rewelds": 0
+  },
+  "E": {
+    "crew": "indifferent",
+    "seed": 641054,
+    "endT": 20.3,
+    "heroAlive": false,
+    "bossAlive": true,
+    "rips": 3,
+    "bossRopes": 0,
+    "rewelds": 0
+  },
+  "F": {
+    "crew": "wants_hulls",
+    "seed": 641053,
+    "endT": 22,
+    "heroAlive": true,
+    "bossAlive": true,
+    "rips": 3,
+    "bossRopes": 6,
+    "rewelds": 1
+  }
+}

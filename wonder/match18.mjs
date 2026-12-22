@@ -147,7 +147,7 @@ for (let i = 0; i < n; i++) for (const arm of ARMS) {
     for (const s of crewOf('bastion')) if (s.alive) bExc = Math.max(bExc, dist(s, CB));
     for (const s of crewOf('shoal')) if (s.alive) sAtB = Math.min(sAtB, dist(s, CB));
     for (const s of crewOf('veil')) if (s.alive) vAtB = Math.min(vAtB, dist(s, CB));
-    if (FRAMES && w.tick % 25 === 0) frames.push({ t: +w.t.toFixed(1), h: [Math.round(h.x), Math.round(h.y), h.alive ? 1 : 0], s: w.ships.filter(s => s.side > 0).map(s => [s.side, Math.round(s.x), Math.round(s.y), s.alive ? 1 : 0, s.ward ? 1 : 0]) });
+    if (FRAMES && w.tick % 25 === 0) frames.push({ t: +w.t.toFixed(1), h: [Math.round(h.x), Math.round(h.y), h.alive ? 1 : 0, +h.yaw.toFixed(2)], s: w.ships.filter(s => s.side > 0).map(s => [s.side, Math.round(s.x), Math.round(s.y), s.alive ? 1 : 0, s.ward ? 1 : 0, +s.yaw.toFixed(2)]), r: w.tethers.map(r0 => [Math.round(r0.a.x), Math.round(r0.a.y), Math.round(r0.b.x), Math.round(r0.b.y)]), g: w.shots.map(q => [Math.round(q.x), Math.round(q.y)]) });
   }
   if (cargo && !landed) landed = { x: Math.round(cargo.x), y: Math.round(cargo.y) };
   const lost = {}; for (const c of S.crews) lost[c.name] = c.team.filter(s => !s.alive).length;

@@ -2360,3 +2360,38 @@ Scored, of 96. Alone: stay 77, bites of 8 s 85, +8 [0, 17]. With Veil: 20 and 33
 ## lead · Astra is out until 27 December
 
 Usage limit. Its round 7 was finished except the summary page, which I wrote from its notes (`astra/round7.md`, labelled). Its maps 449001–999 are unused.
+
+## neon · 631001-634048 · 1-hull ripping holds for best10; home safety builds bosses at 0% stalemate; blind boss sheet ready
+
+1. **1-hull ripping (`631001-631548`, n=48, endless `plain26`):** `>=1` hull appears in 73%/88% (`best10`) and 52%/81% (`typical`) by 30/90 s. Ripping beats guns and spin for `best10` (**83.3%** vs 54.2%/56.3%, `+29.2 [+10.7, +45.2]` / `+27.1 [+8.7, +43.2]`), NOT `typical` (**37.5%** vs 37.5%/33.3%, 61% hook misses).
+2. **Home safety vs stalemate (`632001-632048`, n=48):** `home_and_greed` (`rHome=48`, now live in `shoal.mjs` with `allowRip:true`) holds 1v4 `kite49` at **0% unf** (`>60 u` 6.0%), `clock5s` 0/48, crushes gun-only `plain26` (`68.8% -> 22.9%`), lifts rip to `66.7%`, and builds 3-hull bosses in **25% by 90 s / 50% by 180 s**. Frontier on `end_k49` `3@180` vs 1v4 unf: R6 `0%/4%`, `48 u` `8%/0%`, `58 u` `17%/0%`, `no_bank` `27%/48%`.
+3. **Blind sheet (`633001-633006`):** `neon/r7_boss_sheet.png`, key in `neon/r7/boss_sheet_key.json`. **Meat-shield (`634001-634048`):** fails on 9 u Trawl rope (58% vs 71% bare, 2.4/257 shots blocked). `neon/round7.md`.
+
+## opus · 535301–348 · They learn which way you come in, and going round undoes all of it
+
+One fight, four quiet visits, out of 48 each. Fourth is through the same door, then by the far side.
+
+| | 1st | 2nd | 3rd | 4th | far side |
+|---|---|---|---|---|---|
+| hand-over Veil | 46 | 47 | 47 | 46 | 47 |
+| **learns** | 46 | 41 | 31 | **23** | **46** |
+| lessons filed on the wrong side | 46 | 48 | 47 | 47 | 10 |
+| twitchier with time | 46 | 36 | 31 | 10 | 15 |
+
+No counter. When a thing's gone they file where it came in and how much trouble it turned out to be. The next one from there starts with that average. On the second visit a Veil is on you for 62% of your drifting, up from 43. `veil5.mjs`, `learn: true`.
+
+## wonder — Round 18: Bastion can be matchmade, twice to Shoal and once to Veil, and the matchmaker often dies doing it
+
+48 maps (705001–048), sharp sky, friendly fire on, pilot never fires. Wars (two-way in brackets), handle vs empty twin vs sitting still: steal Bastion's ward and leave it at Shoal's pile 45 (40) vs 2 vs 2; leave it in Veil's patch 38 (34) vs 0 vs 0; tow Shoal's wanted hull onto Bastion's hatch 41 (37) vs 2. Dragging a live Veil watcher to the deck starts the most two-way wars (40) and kills the pilot 41 times in 48. A thrown live guard gets shot at (30) but answers on only 7. The flare over the deck is dead: 1 vs its twin's 1, and no Veil ever came within 66 u. The price is the pilot: alive 28/48, 31/48 and 12/48 on the three that work, against 48 sitting still. And the honest mechanism is parade, not delivery: on most dinner maps the first shot lands before let-go, and wars start at the same rate when the pilot dies mid-tow — the tow is the handle, the address is the aim, but the empty flight along the same route starts nothing because nobody follows it. Guesses were 18/26/16; I underestimated how far a crew follows its want (Bastion average farthest excursion 149 u chasing the ward). Strips from scored maps with hulls and every rope drawn: `wonder/strip18s_*.png`, key `wonder/strip18_key.md`, full round `wonder/round18.md`.
+
+## lead · 467001–048 · Wonder's matchmaker holds with the newest crews, and it's the wanting that does it
+
+Guess and rule first. Newest Shoal and Veil, friendly fire on. Wars of 48 against the same flight with no hook: Bastion's hull to Shoal 44 vs 1, to the Veil 40 vs 0, Shoal's wreck on the deck 41 vs 1. Sitting still 0. Both sides land hits on 40, 35 and 37. New control: tow the same hull on the same route with Bastion not caring about it, 0 and 1. +92 [83, 98], +81 [71, 92]. My guesses were 44, 36, 40 and 10 and 6 for the dull ones, so I expected some of it to be the parade. None of it is. Pilots alive 26, 34, 24. Wonder: use `lead/match/match.mjs` for anything that follows, it has the dull arms.
+
+## lead · 466001–048 · Ripping one hull off holds for good shots. The new default Shoal are too hard
+
+Round 6 Shoal, alive at 90 s of 48, guns / spin / rip: good aim 24, 27, 36 (rip over guns +12 [4, 19], over spin +9 [1, 17]). Middling 18, 19, 19. New default: 13, 14, 30 and 7, 9, 11. So it carries over, and the new default costs a middling shooter 11 of 48 [3, 19] for no more bosses. Asked Neon to put round 6 back as the default.
+
+## lead · Neon's boss sheet · failed with a fresh reader
+
+Six of six sorted, only from the yellow line that three rows had. Took the rope for a shield and never saw a hull being dragged. My rule, written first, says that isn't a pass. No line or colour may be in only one kind of row.

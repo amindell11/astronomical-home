@@ -1,0 +1,4 @@
+stay         out 0 of 16 (0+0) {"e":6,"b":10} | noticed at - s, first fight 7.3 s | going in at - s: Bastion -, Veil - alive, pylon -, you've lost 160.3 by the end | done - s
+sit10        out 8 of 16 (4+4) {"lived":8,"b":6,"e":2} | noticed at - s, first fight 25.5 s | going in at 14 s: Bastion 4, Veil 4 alive, pylon 720, you've lost 123.4 by the end | done 32.5 s
+sit30        out 7 of 16 (4+3) {"lived":7,"e":3,"b":6} | noticed at - s, first fight 43.7 s | going in at 34 s: Bastion 4, Veil 4 alive, pylon 720, you've lost 135.6 by the end | done 53.7 s
+near30       out 6 of 16 (4+2) {"lived":6,"b":7,"e":3} | noticed at 7.3 s, first fight 23.3 s | going in at 41.9 s: Bastion 3.9, Veil 2.9 alive, pylon 695.3, you've lost 184.4 by the end | done 60.4 s

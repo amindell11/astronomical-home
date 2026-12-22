@@ -12,14 +12,20 @@ export const variants = [
   {
     arg: 'shoal',
     label: 'Shoal · Scavengers (Harpoon)',
-    note: 'They want hulls. Press E to hook a wreck or ship, E again to throw it. Pass quietly, throw them a wreck to slip away, or flank an armoured carrier.',
+    note: 'They want hulls. Press E to hook a wreck or armoured carrier, E again to throw it or rip a bolted hull off. Pass quietly, throw them scrap to slip away, or strip their armour.',
     ships: 'shoal',
+    bump: 'game',
+    heals: 'all',
+    friends: 'game',
   },
   {
     arg: 'shoal_trophy',
     label: 'Shoal · Scavengers (Your Last Wreck)',
-    note: 'Your cyan hull from your last death is drifting nearby. Press E to hook and throw hulls; back off and they bolt your own gun onto their prow.',
+    note: 'Your cyan hull from your last death is drifting nearby. Press E to hook and throw hulls or rip bolted plates off; back off and they bolt your own gun onto their prow.',
     ships: 'shoal',
+    bump: 'game',
+    heals: 'all',
+    friends: 'game',
   },
 ];
 
@@ -84,7 +90,9 @@ function drawPoly(ctx, shape, rr, fill, stroke, lw) {
 export default function shoal(arg = 'shoal', opts = {}) {
   const withTrophyStart = arg === 'shoal_trophy' || !!opts.startTrophy;
   const bankScale = opts.bankScale ?? ((opts.allowBank ?? (arg !== 'shoal_nodock')) ? 1.0 : 0.0);
-  const allowRip = !!opts.allowRip;
+  const allowRip = opts.allowRip ?? true;
+  const homeSafe = opts.homeSafe ?? false;
+  const rHome = opts.rHome ?? 48;
   const liveMode = opts.live ?? false;
   const hulls = [], weldLog = [], departures = [], knownAliveIds = new Set(), knownTeamIds = new Set(), minds = new Map(), trawlReloads = [], harmBy = new Map();
   let initDone = false, pile = null, lastTick = -1, lastHeroFireT = -99, nextCastT = 0, seenEvents = 0, lastMissT = -99, pendingReq = null;
@@ -377,7 +385,8 @@ export default function shoal(arg = 'shoal', opts = {}) {
     }
 
     const sortedNow = hulls.filter(c => !c.armed && c.sorted).length;
-    if (pile && bankScale > 0) {
+    const homeSafeExit = !homeSafe || !w.hero.alive || lastHostility <= 0.28 || dist(w.hero, pile) > rHome;
+    if (pile && bankScale > 0 && homeSafeExit) {
       for (const s of team) {
         const nw = s.welds?.length ?? 0;
         const canLeaveEmpty = nw === 0 && sortedNow >= 2 && everAttacked && (!w.hero.alive || dist(s, w.hero) >= 40);
@@ -502,17 +511,23 @@ export default function shoal(arg = 'shoal', opts = {}) {
         if (!mateHauler) { bestAnyP = Math.max(bestAnyP, pDeliver); if (c.armed && slotsOpen) bestLooseP = Math.max(bestLooseP, pDeliver); }
       }
 
-      const dHeroPile = (heroAlive && pile) ? Math.hypot(ex - pile.x, ey - pile.y) : 0;
+      const dHeroPile = (heroAlive && pile) ? Math.hypot(ex - pile.x, ey - pile.y) : 999;
+      const useHomeSafe = homeSafe && bankScale > 0;
+      const pHomeSafe = (useHomeSafe && heroAlive && pile) ? 1 / (1 + host * Math.exp((rHome - dHeroPile) / 7)) : 1;
+      const carriedVal = nWelds ? s.welds.reduce((a, x) => a + (x.value ?? 1.0), 0) : 0;
       const pKillHero = heroAlive ? (1 - Math.exp(-0.58 * (mateFireSum + myFire))) : 0;
-      const eHero = host * 2.4 * Math.exp(-Math.max(0, dHeroPile - 45) / 120) * pKillHero;
+      const eHero = host * (2.4 + (useHomeSafe ? carriedVal * (1 - pHomeSafe) : 0)) * Math.exp(-Math.max(0, dHeroPile - 45) / 120) * pKillHero;
       const noseOff = heroAlive ? Math.abs(wrap(headingOf(rx, ry) - p.yaw)) / 0.48 : 3, inNose = heroAlive ? Math.exp(-0.5 * noseOff * noseOff) : 0;
       const lambdaSelf = host * THREAT_LAMBDA * (0.12 + 0.88 * inNose) * Math.exp(-rH / 16) * vuln * (1 - frontShieldCover) / (1 + 0.4 * mateFireSum);
       const eSelf = Math.min(1.6, myMass) * Math.exp(-lambdaSelf * 0.9);
 
       let eBank = 0;
       if (pile && bankScale > 0 && !myTowHull) {
-        const carriedVal = nWelds ? s.welds.reduce((a, x) => a + (x.value ?? 1.0), 0) : 0;
-        const pMore = (slotsOpen && heroAlive) ? clamp(hpFrac * Math.max(bestLooseP, host * pKillHero * 1.35), 0, 1) : 0;
+        const effHp = homeSafe ? clamp(hpFrac / (1 - 0.65 * frontShieldCover), 0, 1) : hpFrac;
+        const fieldOp = homeSafe
+          ? clamp(host * (pKillHero * 1.35 + 0.48 * Math.min(1.5, mateFireSum + myFire)), 0, 1)
+          : host * pKillHero * 1.35;
+        const pMore = (slotsOpen && heroAlive) ? clamp(effHp * Math.max(bestLooseP, fieldOp), 0, 1) : 0;
         let bankAdv = 0;
         if (nWelds > 0) bankAdv = Math.max(0, carriedVal - (slotsOpen ? (carriedVal + 1.0) * pMore : 0));
         else if (sortedNow >= 2 && everAttacked) {
@@ -524,7 +539,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
           const dPile = Math.hypot(q.x - pile.x, q.y - pile.y);
           const progPile = 0.55 * Math.exp(-dPile / 22) + 0.45 / (1 + dPile / 90);
           const lambdaHome = host * THREAT_LAMBDA * (0.15 + 0.85 * inNose) * Math.exp(-rH / 48) * vuln * (1 - frontShieldCover) / (1 + 0.4 * mateFireSum);
-          eBank = bankScale * bankAdv * HULL_VAL_SCALE * progPile * Math.exp(-lambdaHome * 1.2);
+          eBank = bankScale * bankAdv * HULL_VAL_SCALE * progPile * pHomeSafe * Math.exp(-lambdaHome * 1.2);
         }
       }
 

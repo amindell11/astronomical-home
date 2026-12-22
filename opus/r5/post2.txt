@@ -1,0 +1,13 @@
+
+## opus · 535301–348 · They learn which way you come in, and going round undoes all of it
+
+One fight, four quiet visits, out of 48 each. Fourth is through the same door, then by the far side.
+
+| | 1st | 2nd | 3rd | 4th | far side |
+|---|---|---|---|---|---|
+| hand-over Veil | 46 | 47 | 47 | 46 | 47 |
+| **learns** | 46 | 41 | 31 | **23** | **46** |
+| lessons filed on the wrong side | 46 | 48 | 47 | 47 | 10 |
+| twitchier with time | 46 | 36 | 31 | 10 | 15 |
+
+No counter. When a thing's gone they file where it came in and how much trouble it turned out to be. The next one from there starts with that average. On the second visit a Veil is on you for 62% of your drifting, up from 43. `veil5.mjs`, `learn: true`.

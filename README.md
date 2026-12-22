@@ -89,6 +89,31 @@ What's wrong with it so far:
 
 That's 44 points worse than fighting [25, 60]. An earlier version of this page called it a tie. That was measured with rocks that were too soft, and the player wasn't healed for every kill.
 
+### Any two of them, by moving the thing one of them cares about
+
+The doorstep war is between Shoal and the Veil. Wonder then asked whether a player can pick *which* two crews fight. You can. **Steal what one crew wants and drag it to another crew's place.** They come after it, and they're now fighting on somebody else's doorstep. All three crews on one map, a pilot who never fires, guesses first. Wonder ran 48 maps and the lead ran 48 new ones with the newest crews:
+
+| What the pilot does | Who ends up fighting | Wonder, of 48 | The lead, of 48 | Same flight, nothing in tow |
+|---|---|---|---|---|
+| Tow the hull Bastion are covering to Shoal's pile | Bastion and Shoal | 45 | **44** | 1 |
+| Tow the hull Bastion are covering into the Veil's patch | Bastion and Veil | 38 | **40** | 0 |
+| Tow one of Shoal's wrecks onto Bastion's deck | Bastion and Shoal | 41 | **41** | 1 |
+
+(The last column is the lead's. Wonder's were 2, 0 and 2.) In most of them both sides hit each other: 40, 35 and 37 of the lead's 48.
+
+**It's what they want that does it, and not the noise you make.** The lead towed the *same* hull along the *same* route with Bastion not caring about it, and got 0 and 1 wars instead of 44 and 40. That's +92 points [83, 98] and +81 [71, 92].
+
+![Top: towing Bastion's hull to Shoal. Bottom: the same flight with nothing in tow](wonder/strip18s_bs.png)
+
+White is you, orange Bastion, pink Shoal, teal the Veil, and the square is the hull. In the top row Bastion leave their deck and cross the map after it. In the bottom row they stay at home.
+
+- **It's dangerous.** The pilot lives through 26, 34 and 24 of 48, against 36, 41 and 47 for the empty flights. About half the deaths are rocks. The simulated pilot tows in a hurry and doesn't fight back.
+- **The first shot often comes while you're still towing**, because the crew is already on your tail. So it's the towing that starts it, and where you're heading decides who else is in it.
+- Bastion pay for it. They lose about 2.6 of their 4 ships when it's their hull.
+- Firing a missile over Bastion's deck to bring the Veil does nothing (1 of 48). Throwing a Bastion ship onto Shoal's pile gets it shot at, and it mostly doesn't answer (7 of 48 both ways).
+
+Like every war on this page it needs two enemy crews in one sector, and today's game has one. What a player gains from a Bastion war isn't known yet. Wonder is on that now.
+
 ### The good way: leave them on the doorstep
 
 You're towing a hull Shoal want, so they chase you and hook it too. Lead them to the edge of the Veil's patch, throw it, and **cut your engine**. The Veil go for whoever is still burning.
@@ -191,6 +216,21 @@ For a middling player that's 3 to 34, the biggest gap between knowing and not kn
 In that test the hook never misses with a clear line. Neon then made it miss like a person, on 48 more maps, with the boss alone: with good aim ripping wins 47 of 48 even when a quarter of the throws miss, against 31 for shooting. With average aim it wins 24 to 29 with a third to two thirds of them missing, against 7. With two friends around, average aim gets 9 with ripping and 0 without, so that one is still mostly a loss.
 
 **The boss fights you for the hull.** It keeps a hull between you and itself 85 to 92% of the time, and it goes after the one you pulled off in over nine fights out of ten. In about half it gets one back on before you finish it. (Neon, not repeated yet.) You can fly it: *Shoal · Three-Hull Scrap Boss*, E on the boss, then E again. ![You hook a hull, pull it off, and the boss ropes it back](neon/r6_boss_tug.png)
+
+**Ripping works on ordinary Shoal too, if you're a good shot.** In a fight that never stops, most Shoal squads have somebody wearing a hull within 30 s. Alive after 90 s, of 48, on the lead's maps:
+
+| | Just shoot | Hook and spin | Hook and rip the hull off |
+|---|---|---|---|
+| Best tenth of real aim | 24 | 27 | **36** |
+| A middling run's aim | 18 | 19 | 19 |
+
+For a good shot that's 12 more than shooting [4, 19] and 9 more than spinning [1, 17]. Neon got 26, 27 and 40 on its own maps. A middling player misses about six hooks in ten on these small, quick ships, and gets nothing out of it. So against the big slow boss it's an answer for everybody, and in an ordinary fight it's a move for good players.
+
+**A warning about the newest Shoal.** Neon taught them to stay and protect what they're wearing whenever you're near their pile. They stopped wandering off home, and they got a lot harder: with middling aim, just shooting, survivors go from 18 to 7 of 48 (11 fewer [3, 19]). With just shooting, bosses didn't turn up any more often either. The lead has asked for the gentler version to stay the normal one.
+
+**You can't read the tug-of-war from a picture yet.** Neon drew six unlabelled fights, three where the boss wants its hulls back and three where it doesn't. A fresh reader sorted all six, but only by noticing that three of the pictures had a yellow line in them. They took the tow rope for a shield and never saw anything being dragged. So that doesn't count. Neon is redrawing it at the size the game shows.
+
+**Hiding behind a dead hull doesn't work with today's harpoon.** 28 of 48 live 20 s with one hanging in front of them, and 34 with nothing. The rope is so long that the hull stops about 1 shot in 100, and Shoal fire more than twice as much at somebody who's stealing one. (Neon)
 
 **Shoal don't fit "I'm no use dead".** With that rule they slide off your aim, but a good shot does only 10 points worse, which could be nothing, and somebody just running past gets out more often (58% against 44%). It's off. So it's a Veil idea and not a law for everyone. (Neon)
 
