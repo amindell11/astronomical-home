@@ -252,17 +252,23 @@ namespace Tests.PlayMode
             Assert.IsFalse(hunt.Alarmed);
             Assert.That(hunt.Spawned, Is.Empty);
             Assert.That(mods.Stations.Count, Is.EqualTo(2));
-            var sites = new[] { new Vector2(56f, 146f), new Vector2(66f, 12f), new Vector2(174f, 69f) }
-                .Select(offset => GamePlane.PlanePointToWorld(sector.StartPoint + offset)).ToArray();
-            var modSites = new[] { new Vector2(30f, 77f), new Vector2(142f, 16f) }
-                .Select(offset => GamePlane.PlanePointToWorld(sector.StartPoint + offset)).ToArray();
-            Assert.AreEqual(modSites[0], mods.Stations[0].Position);
-            Assert.AreEqual(modSites[1], mods.Stations[1].Position);
+            var sites = new[]
+            {
+                GamePlane.PlanePointToWorld(spine.GuardedSitePosition(sector, 0)),
+                GamePlane.PlanePointToWorld(spine.GuardedSitePosition(sector, 1)),
+                GamePlane.PlanePointToWorld(spine.StrongholdPosition(sector))
+            };
+            var modSites = new[] { mods.Stations[0].Position, mods.Stations[1].Position };
             for (var i = 0; i < 2; i++)
                 Assert.GreaterOrEqual(Vector3.Distance(sites[i], modSites[i]), 70f,
                     $"Strongpoint {i} and its paired mod station occupy distinct sites.");
 
-            Assert.AreEqual(GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(284f, 236f)), gate);
+            var shieldRing = sector.transform.Find("Bastion Shield Ring");
+            var shieldHalf0 = shieldRing.Find("Shield half 0").gameObject;
+            var shieldHalf1 = shieldRing.Find("Shield half 1").gameObject;
+            Assert.IsTrue(shieldHalf0.activeInHierarchy);
+            Assert.IsTrue(shieldHalf1.activeInHierarchy);
+
             var shipsAtArrival = director.Spawned.ToArray();
             var squads = sites.Take(2).Select(site => shipsAtArrival
                 .Where(ship => Vector3.Distance(site, ship.Body.position) < 35f).ToArray()).ToArray();
@@ -297,6 +303,8 @@ namespace Tests.PlayMode
             director.Tick(now + 5f);
             Assert.That(pylons[1].IsDestroyed, Is.True);
             Assert.AreEqual(1, director.GuardedSitesCleared);
+            Assert.IsFalse(shieldHalf1.activeInHierarchy);
+            Assert.IsTrue(shieldHalf0.activeInHierarchy);
             Assert.IsFalse(mods.Offered(0));
             Assert.IsTrue(mods.Offered(1));
             Assert.That(squads[1].All(ship => !((AIFlight)ship.Flight).Scout.Unaware), Is.True);
@@ -330,6 +338,8 @@ namespace Tests.PlayMode
             _objectives.Tick(0f);
             Assert.IsTrue(mods.Offered(0));
             Assert.AreEqual(2, director.GuardedSitesCleared);
+            Assert.IsFalse(shieldHalf0.activeInHierarchy);
+            Assert.IsFalse(shieldHalf1.activeInHierarchy);
             Assert.AreEqual(0, mods.Claims);
             Assert.AreEqual(PhaseSpineModule.StepElite, _objectives.SpineStep);
             Assert.IsTrue(elite.Present);

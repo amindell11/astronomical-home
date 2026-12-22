@@ -413,14 +413,16 @@ namespace Substrate.Sectors.Elements
                     ships[i + 1] = minion;
                 }
 
+                var clearedSite = site;
                 guardedSquads[site] = new StrongpointPatrol(site, center, route, pylon, ships, hero, hunt,
                     presentGuardedSites, groupSpread, () => sectorBus.Frozen,
-                    caller => WaveSent?.Invoke(sectorIndex, caller), ClearGuardedSite);
+                    caller => WaveSent?.Invoke(sectorIndex, caller), () => ClearGuardedSite(clearedSite));
             }
         }
 
-        private void ClearGuardedSite()
+        private void ClearGuardedSite(int site)
         {
+            sectorBus.Latch(PhaseSpineModule.StrongpointBroken[site]);
             GuardedSitesCleared++;
             if (GuardedSitesCleared != guardedSquads.Length) return;
 
