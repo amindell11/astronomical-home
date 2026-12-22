@@ -7,7 +7,7 @@ import {job} from './job.mjs';
 import {open} from './writers.mjs';
 
 function pose(s){return [s.x,s.y,s.vx,s.vy,s.yaw,s.yawRate];}
-function trial(seed,c){
+export function trial(seed,c){
   const frames=[],hits=[],shots=[],arrival=[];
   const z={friendlyHits:0,friendlyDamage:0,friendlyDeath:0,stopped:0,playerGuard:0,playerRock:0,
     liveClarity:0,spot:0,possible:0,sight:0,ready:0,guardShots:0,through:0};

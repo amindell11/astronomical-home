@@ -169,7 +169,13 @@ Weak spots: backing off leaves 44% of fights unfinished at 90 s. A hand-written 
 | Hook it and only spin it round | 20 | 12 | |
 | **Hook it and rip the hulls off** | **47** | **34** | **43** |
 
-For a middling player that's 3 to 34, the biggest gap between knowing and not knowing on this page. The catch: today's harpoon can't do this. It throws whole ships, so ripping a piece off would have to be built, and so would the boss. In the test the hook never misses when it has a clear line.
+For a middling player that's 3 to 34, the biggest gap between knowing and not knowing on this page. The catch: today's harpoon can't do this. It throws whole ships, so ripping a piece off would have to be built, and so would the boss.
+
+In that test the hook never misses with a clear line. Neon then made it miss like a person, on 48 more maps, with the boss alone: with good aim ripping wins 47 of 48 even when a quarter of the throws miss, against 31 for shooting. With average aim it wins 24 to 29 with a third to two thirds of them missing, against 7. With two friends around, average aim gets 9 with ripping and 0 without, so that one is still mostly a loss.
+
+**The boss fights you for the hull.** It keeps a hull between you and itself 85 to 92% of the time, and it goes after the one you pulled off in over nine fights out of ten. In about half it gets one back on before you finish it. (Neon, not repeated yet.) You can fly it: *Shoal · Three-Hull Scrap Boss*, E on the boss, then E again. ![You hook a hull, pull it off, and the boss ropes it back](neon/r6_boss_tug.png)
+
+**Shoal don't fit "I'm no use dead".** With that rule they slide off your aim, but a good shot does only 10 points worse, which could be nothing, and somebody just running past gets out more often (58% against 44%). It's off. So it's a Veil idea and not a law for everyone. (Neon)
 
 **Bastion want something covered** (Astra, first part checked by the lead). They keep the lifeboats out of the light and out of your gunline, and any ship or rock will do as cover. They don't care whose lifeboat it is, so tow one past the middle, let go, and **they finish the crossing for you**: 61 of 64 times on new maps, 1 of 96 when they can't push. Stop short of the middle and they take it back, 59 of 64. **The game's own harpoon does it.** Hook the ship once, burn for a second, then don't touch anything until the line drops by itself: across and at rest 76 of 80 times, 9 of 80 if the crew doesn't push. The lead got 58 and 6 of 64 on new maps, and 56 and 11 with slow, sloppy hands. Throwing it is worse (50 of 80 aimed at the far guard, 8 of 80 aimed straight at the berth). It fails when the rocks are more than about 40 u apart, and you have to be able to see the light. The lead could: with the labels off, 4 of 4 safe places picked and no wrong ones. ![Where would you leave a hull?](astra/r4/shadows.png)
 

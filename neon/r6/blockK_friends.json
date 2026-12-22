@@ -1,0 +1,185 @@
+{
+  "seeds": "629501..629548",
+  "unit": {
+    "dmgDealt": 12,
+    "grudgeOnFriend": 0,
+    "grudgeOnHero": 0,
+    "hostAfter": 0,
+    "dmgAfterPlate": 0,
+    "plateBlockedFriend": true,
+    "pass": true
+  },
+  "rows": {
+    "1v4_flank_ff": {
+      "n": 48,
+      "clrPct": 6.3,
+      "bankPct": 81.3,
+      "unfPct": 4.2,
+      "alivePct": 91.7,
+      "heroDmg": 95.2,
+      "shoalDmgTot": 176.3,
+      "shoalDmgHero": 165.5,
+      "shoalDmgFF": 1.3,
+      "shoalDmgRock": 9.4,
+      "ffSharePct": 0.8,
+      "ffHits": 15,
+      "blkHero": 21,
+      "blkFF": 0,
+      "dead": {
+        "hero": 95,
+        "ff": 0,
+        "rock": 3
+      },
+      "maxFriendHarm": 0
+    },
+    "1v4_flank_ctrl": {
+      "n": 48,
+      "clrPct": 6.3,
+      "bankPct": 83.3,
+      "unfPct": 4.2,
+      "alivePct": 93.8,
+      "heroDmg": 93.5,
+      "shoalDmgTot": 175.2,
+      "shoalDmgHero": 165,
+      "shoalDmgFF": 0,
+      "shoalDmgRock": 10.2,
+      "ffSharePct": 0,
+      "ffHits": 0,
+      "blkHero": 22,
+      "blkFF": 0,
+      "dead": {
+        "hero": 96,
+        "ff": 0,
+        "rock": 3
+      },
+      "maxFriendHarm": 0
+    },
+    "1v4_kite49_ff": {
+      "n": 48,
+      "clrPct": 2.1,
+      "bankPct": 95.8,
+      "unfPct": 0,
+      "alivePct": 97.9,
+      "heroDmg": 25.1,
+      "shoalDmgTot": 105.9,
+      "shoalDmgHero": 102.5,
+      "shoalDmgFF": 0,
+      "shoalDmgRock": 3.4,
+      "ffSharePct": 0,
+      "ffHits": 0,
+      "blkHero": 31,
+      "blkFF": 0,
+      "dead": {
+        "hero": 53,
+        "ff": 0,
+        "rock": 2
+      },
+      "maxFriendHarm": 0
+    },
+    "3stop_burn_ff": {
+      "n": 48,
+      "ok": 29,
+      "okPct": 60.4,
+      "alivePct": 60.4,
+      "heroDmg": 123.3,
+      "shoalDmgTot": 15.2,
+      "shoalDmgHero": 0,
+      "shoalDmgFF": 10.7,
+      "shoalDmgRock": 4.5,
+      "ffSharePct": 70.5,
+      "ffHits": 117,
+      "blkHero": 0,
+      "blkFF": 0,
+      "dead": {
+        "hero": 0,
+        "ff": 0,
+        "rock": 1
+      },
+      "maxFriendHarm": 0
+    },
+    "3stop_burn_ctrl": {
+      "n": 48,
+      "ok": 25,
+      "okPct": 52.1,
+      "alivePct": 52.1,
+      "heroDmg": 125.1,
+      "shoalDmgTot": 3.2,
+      "shoalDmgHero": 0,
+      "shoalDmgFF": 0,
+      "shoalDmgRock": 3.2,
+      "ffSharePct": 0,
+      "ffHits": 0,
+      "blkHero": 0,
+      "blkFF": 0,
+      "dead": {
+        "hero": 0,
+        "ff": 0,
+        "rock": 1
+      },
+      "maxFriendHarm": 0
+    },
+    "3stop_throw_ff": {
+      "n": 48,
+      "ok": 31,
+      "okPct": 64.6,
+      "alivePct": 64.6,
+      "heroDmg": 122.5,
+      "shoalDmgTot": 16.9,
+      "shoalDmgHero": 0,
+      "shoalDmgFF": 11.3,
+      "shoalDmgRock": 5.6,
+      "ffSharePct": 67,
+      "ffHits": 120,
+      "blkHero": 0,
+      "blkFF": 0,
+      "dead": {
+        "hero": 0,
+        "ff": 0,
+        "rock": 1
+      },
+      "maxFriendHarm": 0
+    },
+    "3stop_throw_ctrl": {
+      "n": 48,
+      "ok": 32,
+      "okPct": 66.7,
+      "alivePct": 66.7,
+      "heroDmg": 120.4,
+      "shoalDmgTot": 2.5,
+      "shoalDmgHero": 0,
+      "shoalDmgFF": 0,
+      "shoalDmgRock": 2.5,
+      "ffSharePct": 0,
+      "ffHits": 0,
+      "blkHero": 0,
+      "blkFF": 0,
+      "dead": {
+        "hero": 0,
+        "ff": 0,
+        "rock": 0
+      },
+      "maxFriendHarm": 0
+    },
+    "3stop_b10_ff": {
+      "n": 48,
+      "ok": 18,
+      "okPct": 37.5,
+      "alivePct": 64.6,
+      "heroDmg": 276,
+      "shoalDmgTot": 600,
+      "shoalDmgHero": 534,
+      "shoalDmgFF": 3.7,
+      "shoalDmgRock": 62.3,
+      "ffSharePct": 0.6,
+      "ffHits": 41,
+      "blkHero": 118,
+      "blkFF": 6,
+      "dead": {
+        "hero": 347,
+        "ff": 0,
+        "rock": 44
+      },
+      "maxFriendHarm": 0
+    }
+  }
+}

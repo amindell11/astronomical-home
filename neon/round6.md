@@ -2,7 +2,7 @@
 
 We deleted `helpGoodwill` permanently from `neon/brains/shoal.mjs` (shrinking from 976 to 705 lines in the lean rewrite; now 779 lines after per-attacker blame, friendly-fire bolted-shield blocking, boss E-key plate ripping, and the reproducible `opts.live` control), paired Shoal's actual-hull trigger with a Wonder-style stare nose, closed the 1v4 `kite49` stalemate with zero-timer haul-outs, added nearby wrecks into `safety(...)` alongside rocks in both `shoal.mjs` and `shoal_shared.mjs`, tested "a hull is only mine if I live to bring it home" (clean NO, kept off by default), made `Shoal · Three-Hull Scrap Boss` E-key ripping flyable with exact tick-for-tick parity, and re-verified under `bump: 'game', heals: 'all'` (`soft` and `rock` wrecks) plus `friends: 'game'`.
 
-Dev tuning stayed inside `620001..620199` (never scored). Held-out scoring used disjoint fresh blocks inside `621001..629048`:
+Dev tuning stayed inside `620001..620199` (never scored). Held-out scoring used disjoint fresh blocks inside `621001..629601`:
 - **Block A (`621001..621032`, n=32)**: Line-by-line deletion table on `shoal.mjs`.
 - **Block B (`622001..622048`, n=48 + 24 blind panels `622501..622524`)**: 5 s turnback pass mark and nose stare (`neon/r6_point_sheet.png`).
 - **Block C (`623001..623048`, n=48; endless 180 s `623501..623524`, n=24; strip `623902`)**: 1v4 stalemate, no-harpoon play, Opus `best10` human hands, and endless 3-hull boss preservation (`neon/r6_leave_strip.png`).
@@ -13,6 +13,7 @@ Dev tuning stayed inside `620001..620199` (never scored). Held-out scoring used 
 - **Block H (`628101..628132`, n=32 shared sky; `628201..628224`, n=24 solo)**: Per-attacker blame (`harm(id)`) in `shoal_shared.mjs` and `shoal.mjs`, plus solo parity check.
 - **Block I (`628501..628548`, n=48 3-stop; `628601..628648`, n=48 1v4/clock)**: "A hull is only mine if I live to bring it home" (`pLive` on marginal hulls) vs `as_is` and backward-nose (`wrong`) control.
 - **Block J (`629001..629048`, n=48)**: Tick-for-tick `play.html` parity for `Shoal · Three-Hull Scrap Boss` E-key rip, human-miss harpoon tests (generous `pad=1.6` and strict `pad=0.2`), real game camera visibility (`opus/r4/screen.mjs`), and boss tug-of-war telemetry (`neon/r6_boss_tug.png`).
+- **Block K (`629501..629548`, n=48 + unit `629601`)**: Friendly fire (`friends: 'game'` vs off) in normal fights, bolted-shield friendly-shot blocking, and grudge immunity in both `shoal.mjs` and `shoal_shared.mjs`.
 
 ---
 
@@ -32,7 +33,7 @@ Dev tuning stayed inside `620001..620199` (never scored). Held-out scoring used 
 
 ## 2. Held-out results (one consolidated table + deletion table)
 
-### Master held-out scoreboard (`622001..629048`, plus `lead/wreck_deaths.mjs 12 28401`)
+### Master held-out scoreboard (`622001..629548`, plus `lead/wreck_deaths.mjs 12 28401`)
 
 | Question & seed block | Arm / condition | Headline outcome (95% CI vs control) | Secondary / cause breakdown (`gun / rock / wreck / hull`) |
 |---|---|---|---|
@@ -68,6 +69,9 @@ Dev tuning stayed inside `620001..620199` (never scored). Held-out scoring used 
 | | `boss0 typical`: `rip_human` (`37.1%` miss) / `strict` (`63.8%` miss) vs `guns` | **60.4%** (`+45.8 [+26.9, +60.4]`) / **50.0%** (`+35.4 [+16.9, +50.9]`) vs 14.6% | `rip_human`: 111.2 dmg, 46.7 s, chase **97.9%**, reweld **45.8%** (0.77); real screen (`n=24`): boss **97.5%**, fetch rope **99.1%**, **10/13** re-welds on screen |
 | | `boss2 best10` (2 escorts): `rip_human` (`8.3%` miss) / `strict` (`28.5%` miss) vs `guns` | **81.3%** (`+62.5 [+43.8, +74.6]`) / **70.8%** (`+52.1 [+32.8, +66.0]`) vs 18.8% | `rip_human`: 123.1 dmg, 41.2 s, **4.15 rips, reweld 72.9% (1.33), chase 97.9%**, real screen: fetch rope **96.5%**, **12/26** re-welds on screen |
 | | `boss2 typical` (2 escorts): `rip_human` (`45.6%` miss) vs `guns` | **18.8%** (`+18.8 [+7.4, +31.9]`) vs 0.0% | 198.6 dmg, 50.8 s, reweld **62.5%** (1.04), chase **91.7%**, 7.1 h/m, 1.77 k/m |
+| **Friendly fire** (`629501..629548`, n=48, `bump=game, heals=all, friends=game, soft`) | K0 unit (`shoal` & `shoal_shared`) | FF deals full 12 dmg; **0 grudge** (`harm=0, host=0`); bolted plate blocks FF (`dmg=0`) | `maxFriendHarm = 0` across all 240 held-out fights |
+| | Shooting (`1v4 flank`, `1v4 kite49`, `3stop best10+`) | Shoal FF share **0.8%** (1.3/176.3), **0.0%** (0/105.9), **0.6%** (3.7/600.0); **0 FF kills** | `1v4 flank` clr 6.3% vs 6.3% ctrl; `3stop best10+` ok 37.5%, bolted plates blocked **6 FF** + 118 hero shots |
+| | Unarmed chase (`3stop burn` & `throw`, `ff` vs `ctrl`) | `burn` 60.4% vs 52.1%; `throw` 64.6% vs 66.7% (`+4.2 [-14.8, +22.7]`) | Shoal take **10.7** / **11.3** FF dmg/fight (70.5% / 67.0% of tiny 15.2 / 16.9 tot dmg; 117 / 120 hits, **0 FF kills**) |
 
 ### Code deletion table (`621001..621032`, n=32, legacy baseline)
 
@@ -92,7 +96,7 @@ Dev tuning stayed inside `620001..620199` (never scored). Held-out scoring used 
 3. **Readable stare without false shots.** Blending nose aim smoothly onto any sighted ship (`stareW`) while guarding only actual hulls resting inside the pile passes the `<= 5/48` 5 s turnback mark at `2/48 (0 shots)` legacy and `0/48 (0 shots)` under both `game+soft` and `game+rock`, with `8.15` to `9.54 deg` median nose error at 30 u (`109.9 deg` decoy). The 24-panel unlabelled blind sheet (`neon/r6_point_sheet.png`, `11.35 deg` median error, key in `neon/r6/r6_point_key.json`) shows parallel arrows pointing at the omitted player.
 4. **Zero-timer haul-out ends backing-off standoffs visibly.** When no loose hulls remain and an attacker stays beyond gun range, `eBank` pulls survivors into the amber pile where they depart with expanding gold rings (`neon/r6_leave_strip.png`, seed `623902`, `16.1 s`), cutting 1v4 `kite49` unfinished fights from `39.6%` to `4.2%` legacy (`2.1%` game bumps) while keeping `>60 u` time at `2.3%` to `3.6%`.
 5. **Real `Harpoons.cs` Trawl turns 2 to 3 ships, and boss plate-ripping survives realistic human misses and turns into a tug of war.** Throwing a hooked wreck past or back turns `2.41` to `2.59` of 4 ships (`93.8%` / `90.6%` escape under `game+soft` vs `59.4%` timeout). Against the 3-hull boss (`Shoal · Three-Hull Scrap Boss`, exact 4,435-tick parity between `play.html` and scored `ripBossPlate`), Lead's repeat (`30401..30448`, `lead/again/`) confirmed ripping at `47/48` best10 and `34/48` middling (`43/48` and `25/48` with escorts). Making the hook miss like a person (`Block J`, `629001..629048`, n=48) keeps the gap large even at brutal miss rates: `best10` wins `97.9%` at `6.6%` and `26.0%` miss vs `64.6%` guns and `58.3%` spin; `typical` wins `60.4%` at `37.1%` miss (`+45.8 [+26.9, +60.4]`) and `50.0%` even at `63.8%` miss (`+35.4 [+16.9, +50.9]`) vs `14.6%` guns; with 2 escorts `best10` wins `81.3%` (`70.8%` at `28.5%` miss) vs `18.8%` guns. And the boss fights back for its scrap: it keeps a bolted plate facing the player `84.8%` to `92.2%` of the time when shot or spun, turns to rope its ripped plate back in `91.7%` to `100%` of fights, and re-welds torn hulls mid-fight in `45.8%` of middling solo fights, `47.9%` of `live` boss fights (`3.60` rips), and `72.9%` of escort fights (`4.15` rips, `41.2 s`, `neon/r6_boss_tug.png`).
-6. **Per-attacker blame (`harm(id)`) fixes cross-faction grudge bleed without touching solo behavior.** Both `shoal.mjs` and `shoal_shared.mjs` track weapon hits on Shoal per attacker id and evaluate per-contact hostility under `w.contacts`, cutting silent-drifter Shoal damage by `62%` (`52.6 -> 19.9`) identically with or without a custom `select`, while all five solo rows on `628201..628224` remain bit-for-bit identical.
+6. **Per-attacker blame (`harm(id)`) and friendly-fire handling (`friends: 'game'`) stay clean.** Both `shoal.mjs` and `shoal_shared.mjs` track weapon hits on Shoal per attacker id and ignore hits from their own side (`maxFriendHarm = 0` across 240 held-out fights plus unit tests), cutting silent-drifter Shoal damage in the shared sky by `62%` (`52.6 -> 19.9`) while keeping all five solo rows bit-for-bit identical. Under `friends: 'game'`, bolted plates now stop stray friendly shots as well as enemy shots (`6` friendly shots caught in `3stop best10+`), and friendly fire accounts for only `0.0%` to `0.8%` of Shoal damage taken in shooting fights (`0` FF deaths) and `10.7` to `11.3` dmg/fight (`0` FF deaths) in unarmed chases (`burn`/`throw`).
 7. **Flyable builds:** **`Shoal · Scavengers (Harpoon)`** (`neon/brains/shoal.mjs:shoal`) for the full faction, and **`Shoal · Three-Hull Scrap Boss`** (`neon/brains/scrap_weld.mjs`, `arg: 'boss'`, the only variant touched for boss ripping) where `E` hooks the boss and `E` again rips one bolted hull plate toward the cursor.
 
 ![Round 6 summary: nose readability, stalemate fix, game-bump soft vs rock jobs, and two-crew prize](fig8_r6_summary.png)

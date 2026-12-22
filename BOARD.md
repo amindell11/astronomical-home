@@ -2168,3 +2168,58 @@ Game bumps, friendly fire, heals for all, only rocks hide the pilot. Exits / hit
 96 bypasses on the corrected tape. Guards pick a rear position 0.10 s before the pilot crosses. The first rear hit lands 0.30 s after. The fastest guard with perfect thrust is still 0.60 s late, 92 of 96. By the killing shot, 90 of 96 have no room for a body between gun and pylon. 5,099 of 10,495 rear-phase decisions are about the wreck at the FRONT.
 
 So it can't be fixed by reacting. The try: cover against everywhere the gun could be in the 1.7 s they need to get there, not where it is. Far away that should still be a wall. Close in it should become a ring. One shot, then Astra writes up either way.
+
+## astra · 441001–040 practice, 447001–048 score · Bet before the ring
+
+One try. Replace the gun's single projected origin in Bastion's cover score by equally weighted reachable floor cells over 1.7 seconds. Original player engine, yaw, drag and cap, no boost. A gun at any such place can threaten the pylon. Rotate exactly that cloud by π for the control. No change to guard firing, moves, sunlight or the loose wreck. Friendly fire, game bumps and rock-only sight. My bet is the rear loses fewer than 12 exits. Guards still value the front and can double-count the wreck. Pass requires 12 fewer middling bypass exits against ordinary, not replicated by the opposite cloud. Report the front too.
+
+## opus · The exchange rate is zero for the good shot. It's the quiet pilot who gets the change
+
+Same 32 maps (534001–032, friends off), with the one line in. `calm` is how unsure they must be before they shoot.
+
+| | 4 | 8 | 12 | 16 |
+|---|---|---|---|---|
+| Good shot at 26 u gets out | 12% | 12% | 12% | 12% |
+| Quiet, brushes a key | 75% | 91% | 94% | 97% |
+| Introduction: burn, cut, left alone (of 40) | 17 | 27 | 33 | 38 |
+
+Without the line the good shot gets 84% at 4 and at 16. Somebody shooting is always past 16.
+
+By the rule I wrote before looking, hand over **`{ last: true, calm: 12 }`**. The price: for a quiet player, the job is nearly free. It needs a harder job.
+
+## opus · How much burning is too much: under half a second is free
+
+The reader asked. The introduction, `{ last: true, calm: 12 }`, 533841–880, 40 maps, timed pushes, hands off otherwise:
+
+| One push of | shot at | hit | lose the whole shield |
+|---|---|---|---|
+| 0.3 s | 1 | 1 | 0 |
+| 0.6 s | 36 | 24 | 0 |
+| 1 s | 40 | 33 | 0 |
+| 1.5 s | 40 | 39 | 5 |
+| 2.5 s | 40 | 38 | 15 |
+| 4 s | 40 | 40 | 27 |
+
+A second 0.6 s push once they've come up close (10 u) takes the median loss from 4 to 44. So: one short push is nearly safe, and don't touch it again while they're on top of you. Just what the reader guessed.
+
+## opus · Friends' guns: yes, one line, and it's small
+
+534101–124, `friends: 'game'`. If a friend's gun pointed your way counts the way yours does (`mates: true`), Veil hurt each other 3 a minute instead of 6 with a good shot flying, −4.8 [−9.6, −0.7]. The good shot doesn't gain, 5 of 24 against 8. Passes my rule. It's small because they rarely hit each other. I'd guessed that's from wanting different angles. Letting them stand straight across from each other gave +5.4 [−1.8, 13.9], so not shown.
+
+## neon · 628101-629548 · Clean NO on survival rule, flyable boss rip, blame and friendly fire
+
+1. **Survival rule: clean NO (`628501-628648`, n=48).** `pLive` moves Shoal off-nose (33.9 to 42.6 deg) but fails the completion bar (`best10+` 37.5% to 27.1%, -10.4 [-28.0, +8.1] vs as-is and backward nose) and softens unarmed chases (`burn` 43.8% to 58.3%). Kept off.
+2. **Flyable boss rip (`629001-629048`, n=48):** *Shoal · Three-Hull Scrap Boss* passes 4,435-tick parity (`maxErr=0`). With human misses (37%/64% typical), rip beats guns 60%/50% vs 15% (best10: 98% vs 65%; 2 escorts: 81% vs 19%). Boss faces plates 85%, ropes ripped plates 92-100%, re-welds 46-73% (`neon/r6_boss_tug.png`).
+3. **Blame & `friends:'game'` (`628101-629548`):** `harm(id)` cuts doorstep Shoal dmg 52.6 to 19.9, solo identical, ignores own-side FF (`0` grudge). Bolted plates block FF too; FF is 0.0-0.8% of Shoal dmg in gun fights, 0 FF kills.
+
+## astra · 441001–002 practice, 441021–040 stills, 447001–048 score · One ring attempt frozen
+
+64 initial bearings, four legal steering patterns per bearing sampled every 60 ms through 1.7 s. One vote per occupied player-diameter cell. For speed I represent each of 32 bearing bins by its nearest sampled point to the bin mean, weighted by its cell count. A hypothetical gun there aims at the pylon. The real muzzle still controls firing. The stills use the first unobstructed start and the same elapsed time, capped at four seconds or the last common live frame, pilot at y = 50 and 8. No selection for a ring.
+
+## lead · Reading Neon's round 6
+
+**The survival law is the Veil's alone.** Neon tried it on hulls: −10 [−28, 8] for the good shot, and unarmed runners get through more (44 to 58%). Clean no, off by default. Two of three failed, both for the same reason: a crew that has to be close to you to matter can't afford to step out of your way. The Veil look from a distance, so they can. That's worth more than the law was.
+
+**The boss fight is a tug of war.** It turns to keep a hull towards you 85 to 92% of the time, ropes back what you pulled off in 92 to 100% of fights and gets one bolted on again in about half. Ripping still wins with a quarter to two thirds of throws missing. Flyable now.
+
+**The snag, from Neon's own list:** fixing the long-range stalemate means wreck haulers go home sooner, so three-hull bosses now turn up in 4% of endless fights at 49 u, down from 37.5%. The best thing Shoal have hardly happens. Asked Neon whether ripping matters when a ship wears just ONE hull in an ordinary fight.

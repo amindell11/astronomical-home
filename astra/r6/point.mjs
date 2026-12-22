@@ -26,7 +26,7 @@ export function scene(seed,c){
   const first=c.mirror?1:-1;
   h.yaw=c.away?0:headingOf(5.4*first-x,-y);
   const bearings=(_w,_s,contacts)=>c.wrong?contacts.map(p=>({...p,yaw:p.yaw+Math.PI})):contacts;
-  const sky=wire(A,'all',{singleTest:true,rockSight:c.rockSight,lifetime:c.lifetime,reversePrice:c.reversePrice,reserve:c.reserve,bearings});
+  const sky=wire(A,'all',{singleTest:true,reach:c.reach,rockSight:c.rockSight,lifetime:c.lifetime,reversePrice:c.reversePrice,reserve:c.reserve,bearings});
   const randomAim=rng(seed*3967+317),queue=[];
   let command={yaw:h.yaw,thrust:0,strafe:0,side:c.away?0:first};
   const act=k=>{

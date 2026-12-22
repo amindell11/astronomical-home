@@ -3,6 +3,7 @@ import today from '../../petri/brains/today.mjs';
 import {drive} from '../r3/aim.mjs';
 import {course} from '../dipole.mjs';
 import {service,useful} from './life.mjs';
+import {scatter} from './reach.mjs';
 import {blockers} from '../r4/yard.mjs';
 import {blocked,radius,rays,add} from '../r4/rays.mjs';
 
@@ -45,7 +46,8 @@ export function incoming(w,s,c,p){
     const v=rays(w,gun,track);
     if(v.lines.length)s.gunSources.push(track.id);
     out.threat=Math.max(out.threat,v.threat);
-    for(const line of v.lines){line.shooter=track.id;out.lines.push(line);}
+    if(c.reach)out.lines.push(...scatter(w,c,track,gun));
+    else for(const line of v.lines){line.shooter=track.id;out.lines.push(line);}
   }
   return out;
 }

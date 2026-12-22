@@ -1,0 +1,53 @@
+{
+  "base": 447001,
+  "count": 48,
+  "arms": {
+    "best10_straight_base": {
+      "pilot": "straight",
+      "lifetime": false,
+      "hands": "best10",
+      "reach": false
+    },
+    "best10_straight_reach": {
+      "pilot": "straight",
+      "lifetime": false,
+      "hands": "best10",
+      "reach": "reach"
+    },
+    "best10_straight_opposite": {
+      "pilot": "straight",
+      "lifetime": false,
+      "hands": "best10",
+      "reach": "opposite"
+    },
+    "best10_around_base": {
+      "pilot": "around",
+      "edge": 15,
+      "lifetime": false,
+      "hands": "best10",
+      "reach": false
+    },
+    "best10_around_reach": {
+      "pilot": "around",
+      "edge": 15,
+      "lifetime": false,
+      "hands": "best10",
+      "reach": "reach"
+    },
+    "best10_around_opposite": {
+      "pilot": "around",
+      "edge": 15,
+      "lifetime": false,
+      "hands": "best10",
+      "reach": "opposite"
+    }
+  },
+  "config": {
+    "pylon": true,
+    "friends": "game",
+    "rockSight": true,
+    "bump": "game",
+    "heals": "all",
+    "cap": 90
+  }
+}

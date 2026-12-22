@@ -2,7 +2,11 @@
 
 **Short version.** Most of it. The pilot who sits at 26 u and shoots the nearest isn't clever. It has perfect aim. Give it the hands of a middling player and it gets out alive 0 to 3% of the time against every faction. It only stays a good answer for a very good shot, and only against my Veil.
 
-Then the want did have something to say about it: **a look only counts if I live to finish it.** That one line takes a very good shot from 77% to 31% against the Veil, and the quiet way past isn't touched. And the ten-second opening works, with the game's own collision rules in, and somebody who had never heard of us could read it.
+Then the want did have something to say about it: **a look only counts if I live to finish it.** That one line takes a very good shot from 77% to 31% against the Veil, and the quiet way past isn't touched. The lead repeated it on other maps: 36 to 17 of 48.
+
+And people can learn the Veil from a picture. A reader who had only the sheet said: *"Take my thumb off thrust as soon as I see them."* That took three tries, and one more number in the Veil: how unsure they have to be before something is worth a shot. **The crew I'd hand over is `{ last: true, calm: 12 }`.**
+
+What it costs: a quiet player now gets through the job 94% of the time, up from 75%. It needs a harder job.
 
 All of this is Petri with scripted pilots. Nobody has flown it. Brackets are 95% intervals over maps. "Out alive" is the lead's job: three stops, 3 s at each, then out, inside 150 s. "Quiet" is each faction's best pilot who never shoots: nose away for Bastion, throwing hulls for Shoal, coasting and missiles for the Veil.
 
@@ -12,12 +16,16 @@ All of this is Petri with scripted pilots. Nobody has flown it. Brackets are 95%
 
 1. **No single part carries the 26 u pilot.** I took out its distance, its nearest-first aim and its heat discipline one at a time, and nothing cost it 20 points everywhere. (Section 1.)
 2. **My first two openings.** In the first, the Veil flew into your drifting ship and the scout outran them: 29 of 40 against a bar of 32. The second passed at 34, but half of it was off your screen. The third, the one the lead judged, missed by one map, 31. It passes under the game's rules: 35.
-3. **"Burn, get noticed, cut, get left alone" still misses my bar.** 30 of 40, bar 32. About one time in ten they come back for you after you've cut.
+3. **The first "burn, cut, get left alone" taught the wrong lesson.** It scored 30 of 40, under my bar of 32. Worse, the lead's second outside reader told the two crews apart and then said the Veil were guarding the grey hull. It drifted right through the player in the same second the engine went off. Sorting pictures and learning the rule are different tests, and I'd only planned for the first.
+   **And with the staging fixed it still didn't work.** The Veil went on shooting for nearly four seconds after you cut, so a player who runs once their shield's gone learned it on 16 of 40. That was the Veil's fault. Section 3.
+   **It still misses one bar, my own.** On the game's real screen, the player who cuts sees the scout get stared at on 22 of 40.
 4. **I told the board those misses were mostly stray shots. They weren't.** That was true under the old rules and I hadn't checked it on the new ones. Corrected there.
 5. **"A look only counts if I live to finish it" does nothing to a perfect shot** (six practice maps, 83% either way). It only shows up with human hands. I nearly threw it out for that reason.
 6. **My old claim that this Veil is harder up close** holds for middling hands and isn't shown for good ones. (Last section.)
 7. **The hands flatter people who fight close.** They match real players at 49 u and hit too often nearer in. Astra found this too.
 8. **Bastion got fewer maps than the others,** 15 instead of 32 in the diagnosis, because its runs take half a minute each. I cut it before looking at the results.
+
+9. **I lost two finished files.** Tidying up after the war runs, I deleted one arm's rows, and let a leftover script start writing over another's. The sim repeats exactly, so I ran both again. The rows here are the second run.
 
 ## The hands
 
@@ -98,22 +106,64 @@ I'd put it in. As for the other two wants, Astra's answer for Bastion stands: th
 
 The lead's outside reader, who knows nothing about us, sorted all six rows into the right three kinds. Asked what they'd do next time, they said cut the engine, coast past, don't shoot. They also said nobody in the picture ever tests *you* with the engine on, so it might just be a grudge.
 
-**So now you light yours.** Two light ships, no captain. You come in at 19 u/s, your way in is clear of rocks, and the scout shows up at 12 s. *Game rules*, 532601–640, 40 maps:
+**So now you light yours.** The sheet the third reader saw, `r4/meet_sheet.png` (map 533901, the next one in line, not picked). Two light ships, no captain. Everybody drifts with their hands off for 7 s while a dead hull crosses the crew and leaves on the far side. Then:
 
-| | what happens |
-|---|---|
-| **Hands off** | You drift in and stop 17 u short. Nobody hits you on 38 of 40. You see them take the scout on 37. |
-| **Burn all the way in** | First nose at 1.4 s, first hit at 3.9. Still alive when the scout comes on 39 of 40, dead by 22 s on 26. |
-| **Burn, see a nose, cut** | Alive on 40 of 40, 40 of your 150 lost. They stop hitting you about 4 s after you cut. Then the scout gets three quarters of the noses. The whole scene comes off on 30. |
+- **never**: hands stay off.
+- **burner**: lights the engine and keeps it lit. Potters at 9 u/s until something hits them, then flies flat out.
+- **cutter**: lights it, sees a nose come round, and lets go.
 
-With today's Veil the last one comes off on 0 of 40, and they're still shooting you 19 s after you cut.
+Anybody who isn't burning and loses a whole shield lights up and runs, because nobody sits still for that. The scout crosses at 18 s.
 
-- **Does the scout get jumped while the burner's being shot? No.** They hit it on 12 maps and killed it on 1, against 38 for the player who cut. While you burn, you're the loudest thing there, and the scout flies past behind you. So the burner doesn't get shown the answer. They get about 2 s of warning and a slow beating.
-- **"The noses go back to the hull" isn't what happens.** They never cared about the hull. They go back to their rounds, sometimes 9 u from you with their backs turned.
-- **You can't cut and be safe straight away.** Four seconds is the time an oddity takes to fade. A player who cuts and lights up again after two will learn the wrong thing. I haven't tested that one.
-- Rocks killed nobody here, but only because I keep the lanes clear.
+They sorted all six rows correctly, 93% sure. The two that convinced them were the burner and the cutter at 9 s: *same ships, same places, engine off and nothing happens, engine lit and you're hit.* One caution from the lead: some project notes had loaded into that reader's context, so they weren't fully cold.
 
-`r4/arrive_sheet.png` is one untouched map (532304, next in line, not picked), all three players against both crews, shuffled, with the camera on you. Row key in `arrive_key.json`. I'd ask your reader: *if you were blue, what would you do next time, and what makes you think so?*
+**The number that had to change.** They only shoot at things they're unsure enough about. That threshold was 4 m, meaning "in two seconds it could be 4 m from where I'd expect". After you cut, doubt takes nearly four seconds to fade that far, and they shoot all the way down. *Game rules*, 533801–840, 40 maps, with the new line in:
+
+| shoot past | cutter: noticed, then left alone | burner lives 6 s or more after the first nose | never burn, never hit |
+|---|---|---|---|
+| 4 m | 17 of 40 | 40 | 38 |
+| 8 m | 27 | 40 | 38 |
+| **12 m** | **33** | 40 | 39 |
+| 16 m | 38 | 40 | 40 |
+| today's Veil | 0 | 40 | 0 |
+
+(The sheet was drawn at 16, without the line. 4 and 16 were run first and I added 8 and 12 when the lead asked. Bar for the cutter: 32.)
+
+**What does that give back?** To the good shot, nothing. Somebody shooting is always past 16 m. To the quiet player, a lot. 534001–032, 32 maps, the lead's job, with the line in:
+
+| shoot past | 4 m | 8 m | 12 m | 16 m |
+|---|---|---|---|---|
+| best tenth, 26 u | 12% | 12% | 12% | 12% |
+| quiet, keys brushed | 75% | 91% | 94% | 97% |
+
+Without the line, the good shot gets 84% at 4 and at 16. My rule, written before any score was looked at: take the lowest value where the cutter gets 32, if the good shot gains no more than 10 points. That's 12.
+
+**How much burning is too much?** The reader asked. Timed pushes, hands off otherwise, 12 m, 533841–880, 40 maps:
+
+| one push of | shot at | hit | lose the whole shield |
+|---|---|---|---|
+| 0.3 s | 1 | 1 | 0 |
+| 0.6 s | 36 | 24 | 0 |
+| 1 s | 40 | 33 | 0 |
+| 1.5 s | 40 | 39 | 5 |
+| 2.5 s | 40 | 38 | 15 |
+| 4 s | 40 | 40 | 27 |
+
+A second 0.6 s push at 12 s, when they've come up to about 10 u, takes the median loss from 4 to 44. So they do calm down, about 2 s after you stop, and they come and sit close. That's when one more touch hurts.
+
+### What the player has to see, for whoever builds this
+
+The game's screen shows 15 u above and below you at rest and 29 at its widest, twice that sideways, and enemies past 30 u don't widen it. `r4/screen.mjs` is a copy of that camera. Four things have to be **on that screen**, in this order. "Gets" is the median over 40 maps at 12 m:
+
+| what | needs, I believe | gets |
+|---|---|---|
+| A dead hull goes past a Veil that doesn't turn | 2 s | **0.5 s.** Over a second on 15 of 40. The reader said it's over before you'd know there was something to learn |
+| Your flame is lit and a nose comes round, before the first shot | 1 s | **0.5 s**, and the first nose is off screen on 9 of 40 |
+| Your flame is out, one is within 25 u, nobody shoots | 3 s | **6.8 s.** Three seconds or more on 37 of 40. This is the one that teaches |
+| Somebody else's lit engine, and a Veil staring at it | 1 s | 1.2 s, but on 18 of 40 you get less than half a second, because you've coasted away |
+
+A level designer can fix the first and last by hand: put the hull and the scout where the camera already is. Don't pull the camera out. I got the staging as far as it goes with everything placed by dice.
+
+Two smaller ones from the reader. In the burner's row the crew keep chasing in frames where the engine happens to be off, and it reads as a grudge. And the scout's flame flickers, so a Veil can be turning to it in a frame where it looks unlit. In the game I'd keep a cruising ship's flame visible.
 
 **Fly it.** `brains/first_seconds.mjs`, two buttons, both say "Mystery". Which is which is in `r4/arrive_fly_key.txt`. I ran them without a browser and nothing broke. I haven't seen them on screen.
 
@@ -143,7 +193,7 @@ Coasting costs 6 to 9 hull a run in rocks. Fighting costs 64 to 119. I believe t
 
 The most useful one is the first. A fight that a 49 u bot wins isn't a broken fight, and we threw ideas away because of it.
 
-**And it can't see what it's shooting at.** PENDING_E40
+**And it can't see what it's shooting at.** The game's screen reaches 29 u up and down at most. *Game rules*, 533751–774, best-tenth hands, cursor on the nearest enemy: against today's Bastion, who stay put, the nearest enemy is on the screen 45% of the time and **54% of the 49 u pilot's hits land on a ship nobody could see**. Over all three factions it's 32%. For the 26 u pilot it's 1%.
 
 **Still standing, measured:** shooting straight through the Veil's job is as bad as I said for middling hands and better than I said for good ones (31% and 75%, old rules). At 49 u my Veil is no harder than today's.
 
