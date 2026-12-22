@@ -82,6 +82,34 @@ def walking_routes(scene,ob,project):
     return routes
 
 
+def geology(ob):
+    world=[tuple(ob.matrix_world@v.co) for v in ob.data.vertices]
+    polys=ob.data.polygons
+    normals=[np.asarray((ob.matrix_world.to_3x3()@f.normal).normalized()) for f in polys]
+    neighbors=collections.defaultdict(list)
+    for f in polys:
+        for key in f.edge_keys:neighbors[key].append(f.index)
+    data={}
+    for f in polys:
+        breaks=[]
+        for key in f.edge_keys:
+            other=next((j for j in neighbors[key] if j!=f.index),None)
+            if other is None:breaks.append(0);continue
+            dot=np.dot(normals[f.index],normals[other])
+            breaks.append(float(max(0,1-dot)) if normals[f.index][2]>=normals[other][2] else 0.)
+        data[f.index]=[[world[k] for k in f.vertices],normals[f.index].tolist(),breaks]
+    return data
+
+
+def deck_edges(scene):
+    names=(*WALKS,'Shore manifold plinth','Relay terrace','Water station • cut steel shoe','Refuge seat')
+    outlines=[]
+    for name in names:
+        ob=scene.objects[name];face=max((f for f in ob.data.polygons if f.normal.z>.95),key=lambda f:f.area)
+        outlines.append([tuple(ob.matrix_world@ob.data.vertices[k].co) for k in face.vertices])
+    return outlines
+
+
 def collect(row):
     bpy.ops.wm.open_mainfile(filepath=str(BLOCK/row['file']))
     charts=[]
@@ -93,6 +121,7 @@ def collect(row):
         direction=b[:,-1]
         if direction[0]<0:direction=-direction
         basis=np.array([[*direction,0],[-direction[1],direction[0],0],[0,0,1]])
+        rock=geology(ob) if any(m.name=='Basalt' for m in me.materials) else None
         pts=pts@basis.T
         normal_matrix=basis@np.asarray(ob.matrix_world.to_3x3().inverted().transposed())
         groups=collections.defaultdict(list)
@@ -125,7 +154,20 @@ def collect(row):
                 return (xy-lo).tolist()
             routes=walking_routes(scene,ob,project) if row['id']==1 and axis==2 and positive else []
             slopes=[round(float((ob.matrix_world.to_3x3()@f.normal).normalized().z),3) for f in faces] if mat=='Basalt' else []
-            charts.append(dict(routes=routes,slopes=slopes,drum=drum,visible=visible,letter=letter,id=row['id'],obj=ob.name,mat=mat,axis=axis,positive=positive,
+            extra={}
+            if mat=='Basalt':
+                extra['stone']=[rock[f.index] for f in faces]
+                extra['pads']=deck_edges(scene)
+            if row['id']==18 and axis==2 and positive:
+                # In-plane coordinates relative to the removable gearbox cover.
+                lid=scene.objects['Split gearbox lid']
+                lid_points=np.array([tuple(lid.matrix_world@v.co)[:2] for v in lid.data.vertices])
+                direction=np.linalg.eigh(np.cov(lid_points.T))[1][:,-1]
+                if direction[1]<0:direction=-direction
+                lid_origin=lid_points.mean(0)
+                local_origin=np.array(project(lid_origin))
+                extra['cover_axes']=[local_origin.tolist(),(np.array(project(lid_origin+direction))-local_origin).tolist()]
+            charts.append(dict(**extra,routes=routes,slopes=slopes,drum=drum,visible=visible,letter=letter,id=row['id'],obj=ob.name,mat=mat,axis=axis,positive=positive,
                 span=span.tolist(),faces=[(f.index,(v-lo).round(6).tolist()) for f,v in zip(faces,poly)]))
     return charts
 
@@ -258,8 +300,10 @@ def main():
     print('ATLAS',density,'metal; 15 rock;',len(charts),'charts',flush=True)
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         src=Path(d)/'charts.json';src.write_text(json.dumps(charts,separators=(',',':')))
-        subprocess.run([shutil.which('python'),str(ROOT/'paint_charts.py'),str(src),str(EXPORT)],check=True)
-    if '--maps-only' in sys.argv:return
+        args=[shutil.which('python'),str(ROOT/'paint_charts.py'),str(src),str(EXPORT)]
+        if '--stone-and-winch' in sys.argv:args.append('--stone-and-winch')
+        subprocess.run(args,check=True)
+    if '--maps-only' in sys.argv or '--stone-and-winch' in sys.argv:return
     for row in ROWS:
         set_uv(row,[c for c in charts if c['id']==row['id']])
         export(row)

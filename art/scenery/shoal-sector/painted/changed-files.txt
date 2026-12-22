@@ -4,12 +4,13 @@ art/scenery/shoal-sector/painted/homestead_paint.py
 art/scenery/shoal-sector/painted/paint_charts.py
 art/scenery/shoal-sector/painted/paint_sheets.py
 art/scenery/shoal-sector/painted/paint_surfaces.py
+art/scenery/shoal-sector/painted/paint_views.py
 art/scenery/shoal-sector/painted/renders/native-crops.png
 art/scenery/shoal-sector/painted/renders/shoal-30u.png
 art/scenery/shoal-sector/painted/renders/shoal-9u.png
 art/scenery/shoal-sector/painted/renders/stencils.png
+art/scenery/shoal-sector/painted/stone_and_winch.py
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Base.png
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Emission.png
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Ink.png
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Light.png
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Shadow.png

@@ -4,6 +4,7 @@ sys.dont_write_bytecode=True
 from pathlib import Path
 import numpy as np
 from paint_surfaces import coverage,weather_edges,windows,stencil,deck_paint,basalt_light
+from stone_and_winch import selected,group_stone,dust_field,stone_tile,deck_stock,drum_track,float_joint
 from PIL import Image,ImageDraw,ImageFilter,ImageOps
 
 ROOT=Path(__file__).resolve().parent
@@ -18,7 +19,8 @@ maps={n:Image.new('RGB' if n=='Base' or n=='Emission' else 'L',(SIZE,SIZE), (45,
 lamps={'Cargo wharf casting':(.28,.48),'Quay dispatch booth':(.74,.82),'Guide access hood':(.74,.52),
        'Family accommodation deck':(.80,.67)}
 
-def mark(c):
+def mark(c,legacy=False):
+    glyph=None
     name=c['obj'];mat=c['mat'];rock=mat=='Basalt';glass=mat in ('Glass','Roof glass')
     seed=zlib.crc32((str(c['id'])+name).encode())
     size=c['w'],c['h']
@@ -112,7 +114,8 @@ def mark(c):
             base=Image.fromarray(np.uint8(arr*(1-soot[:,:,None]*.56)));d=ImageDraw.Draw(base)
             seam_set=([[(.02,.29),(.30,.29),(.36,.35),(.64,.35)],[(.09,.76),(.55,.76),(.65,.65),(.97,.65)]]
                       if name=='Clipped reduction housing' else [[(.27,.02),(.27,.41),(.35,.49),(.35,.98)],[(.67,.05),(.67,.92)]])
-            for seam in seam_set:
+            if not legacy:deck_stock(c,base,sh,light,ink)
+            for seam in seam_set if legacy else ():
                 stroke(base,seam,(43,40,33),.082)
                 a,b=np.array(seam[0]),np.array(seam[1]);normal=np.array([-(b-a)[1],(b-a)[0]])
                 normal/=max(.001,np.linalg.norm(normal))
@@ -164,7 +167,10 @@ def mark(c):
             wear=where*exposure/255
             color=np.asarray(base)*(1-.54*wear[:,:,None])+np.array([167,131,93])*.54*wear[:,:,None]
             base=Image.fromarray(np.uint8(color));d=ImageDraw.Draw(base)
-        stencil(c,visible,base)
+        if not legacy and selected(c):
+            if name.startswith(('Closed drive sprocket','Closed return drum')):drum_track(c,base,light,ink)
+            if name in ('Guide access hood','Transfer pallet'):float_joint(c,base,ink,light)
+        glyph=stencil(c,visible,base)
         if name in lamps and mat=='Hull':
             x,y=[pad+round(v*n) for v,n in zip(lamps[name],(ww,hh))]
             r=max(2,round(c['density']*.047));d.rectangle((x-r-2*ss,y-r-2*ss,x+r*3+2*ss,y+r+2*ss),fill=INK)
@@ -173,5 +179,37 @@ def mark(c):
     for n,im in zip(maps,(base,sh,light,ink,emit)):
         maps[n].paste(im.resize(size,Image.Resampling.LANCZOS) if ss>1 else im,(c['x'],c['y']))
 
-for c in json.loads(Path(sys.argv[1]).read_text()):mark(c)
-for n,im in maps.items():im.save(Path(sys.argv[2])/f'Shoal_Homestead_{n}.png',compress_level=6)
+    if glyph:return tuple(v+(c['x'] if i%2==0 else c['y']) for i,v in enumerate(glyph))
+
+
+charts=json.loads(Path(sys.argv[1]).read_text())
+partial='--stone-and-winch' in sys.argv
+out=Path(sys.argv[2])
+if partial:
+    for key in maps:maps[key]=Image.open(out/f'Shoal_Homestead_{key}.png').copy()
+group_stone(charts)
+field=dust_field(next(c['pads'] for c in charts if c['mat']=='Basalt'))
+for c in charts:
+    if c['id']==1 and c['mat']=='Basalt':
+        for key,tile in zip(('Base','Shadow','Light','Ink'),stone_tile(c,field)):
+            maps[key].paste(tile,(c['x'],c['y']))
+    elif selected(c) and c['letter']:
+        box=(c['x'],c['y'],c['x']+c['w'],c['y']+c['h'])
+        protected={k:m.crop(box) for k,m in maps.items()} if partial else None
+        mark(c,legacy=True)
+        old={k:m.crop(box) for k,m in maps.items()}
+        glyph=mark(c)
+        local=tuple(v-box[i%2] for i,v in enumerate(glyph))
+        yy,xx=np.ogrid[:c['h'],:c['w']]
+        dx=np.maximum(0,np.maximum(local[0]-xx,xx-local[2]))
+        dy=np.maximum(0,np.maximum(local[1]-yy,yy-local[3]))
+        feather=np.clip(1-np.hypot(dx,dy)/(.33*c['density']),0,1)
+        blend=Image.fromarray(np.uint8(255*feather**2*(3-2*feather)))
+        for k,image in old.items():
+            maps[k].paste(image,box,blend)
+            if partial:maps[k].paste(protected[k].crop(local),glyph)
+        print('PROTECTED',c['letter'],*glyph)
+    elif not partial or selected(c):mark(c)
+for k,im in maps.items():
+    if partial and k=='Emission':continue
+    im.save(out/f'Shoal_Homestead_{k}.png',compress_level=6)

@@ -11,7 +11,27 @@ RENDER=ROOT/'renders'
 SHIP=ASSETS[0][2]
 VISUALS=SHIP.parents[4]
 CANVAS=VISUALS/'Environment/Stations/Armory/Shoal'
-SUBJECTS=[('Warship foredeck',None),('Warship machinery',None),('Lantern Rock',1),('Houseboat',14),('Chain Ferry',18),('Scrap Bales',31)]
+SUBJECTS=[('Warship foredeck',None),('Bastion hangar','bastion'),('Lantern Rock',1),
+          ('Lantern Rock','southeast'),('Chain Ferry',18),('Warship machinery',None),('Houseboat',14),('Scrap Bales',31)]
+
+
+def bastion():
+    path=ASSETS[1][2]
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.fbx(filepath=str(path),use_image_search=False)
+    m=bpy.data.materials.new('Bastion painted comparison');m.use_nodes=True
+    nodes=m.node_tree.nodes;wire=m.node_tree.links.new;bs=nodes.get('Principled BSDF')
+    def texture(key):
+        n=nodes.new('ShaderNodeTexImage');n.image=bpy.data.images.load(str(path.parent/f'Bastion_{key}.png'))
+        if key!='Base':n.image.colorspace_settings.name='Non-Color'
+        return n.outputs['Color']
+    mix=nodes.new('ShaderNodeMixRGB');wire(texture('Base'),mix.inputs[1]);mix.inputs[2].default_value=(.010,.012,.017,1)
+    strength=nodes.new('ShaderNodeMath');strength.operation='MULTIPLY';wire(texture('Ink'),strength.inputs[0])
+    strength.inputs[1].default_value=.6;wire(strength.outputs[0],mix.inputs[0]);wire(mix.outputs[0],bs.inputs['Base Color'])
+    wire(texture('Emission'),bs.inputs['Emission Color']);bs.inputs['Emission Strength'].default_value=.4
+    bs.inputs['Roughness'].default_value=.91
+    for ob in bpy.context.scene.objects:
+        if ob.type=='MESH':ob.data.materials.clear();ob.data.materials.append(m)
 
 
 def reference():
@@ -58,21 +78,33 @@ def main():
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         tmp=Path(d)
         for j,(name,i) in enumerate(SUBJECTS):
-            if i:bpy.ops.wm.open_mainfile(filepath=str(ROOT/(name+'.blend')))
+            if i=='bastion':bastion()
+            elif i:bpy.ops.wm.open_mainfile(filepath=str(ROOT/(name+'.blend')))
             else:reference()
             scene=bpy.context.scene
             points=[o.matrix_world@Vector(v) for o in scene.objects if o.type=='MESH' for v in o.bound_box]
             lo,hi=[Vector([fn(v[a] for v in points) for a in range(3)]) for fn in (min,max)]
-            cam=setup(scene,'XY',(1440,1080));scale=1 if i else ASSETS[0][3]
+            cam=setup(scene,'+Y' if i=='bastion' else 'XY',(1440,1080));scale=1 if i else ASSETS[0][3]
+            print('REVIEW BOUNDS',name,tuple(lo),tuple(hi),flush=True)
             for height in (30,9):
                 p=(lo+hi)*.5;p.z=hi.z+100
                 if i==1:p.x,p.y=(GAME if height==30 else CLOSE)[1]
+                if i=='southeast':p.x,p.y=(7,-4) if height==30 else (10,-8)
+                if i=='bastion':
+                    p.x=lo.x+(hi.x-lo.x)*.43
+                    p.z=hi.z-(hi.z-lo.z)*(.34 if height==30 else .12)
+                    p.y=hi.y+100
                 if i==18 and height==9:p.x,p.y=CLOSE[18]
                 if not i:
                     p.x+=(hi.x-lo.x)*((-.15 if height==30 else -.31) if j==0 else .15)
                     p.y+=(hi.y-lo.y)*.025
                 cam.location=p;cam.data.ortho_scale=height/scale*4/3
                 scene.render.filepath=str(tmp/f'{j}-{height}.png');bpy.ops.render.render(write_still=True)
+            if i==18:
+                for float_id,part in enumerate(('Guide access hood','Recovered power cassette')):
+                    p=scene.objects[part].matrix_world.translation.copy();p.z=hi.z+100
+                    cam.location=p;cam.data.ortho_scale=9*4/3
+                    scene.render.filepath=str(tmp/f'float-{float_id}.png');bpy.ops.render.render(write_still=True)
         subprocess.run([shutil.which('python'),str(ROOT/'paint_sheets.py'),str(tmp)],check=True)
 
 if __name__=='__main__':main()

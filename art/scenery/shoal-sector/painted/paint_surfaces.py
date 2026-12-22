@@ -124,7 +124,8 @@ def stencil(c,visible,base):
         ImageDraw.Draw(base).text(pos,c['letter'],font=font,fill=faded)
         print('STENCIL',json.dumps([c['id'],c['obj'],c['letter'],(c['x']+(xx[j]+.5)/ss)/4096,
               1-(c['y']+(yy[j]+.5)/ss)/4096,size/ss]))
-        return
+        return (int(np.floor((pos[0]+l)/ss))-4,int(np.floor((pos[1]+t)/ss))-4,
+                int(np.ceil((pos[0]+r)/ss))+5,int(np.ceil((pos[1]+b)/ss))+5)
     raise ValueError('No exposed stencil position on '+c['obj'])
 
 

@@ -40,9 +40,12 @@ Chart scale is 56 pixels per unit for manufactured surfaces and 15 for rock. The
 - Bake manufactured surfaces at four times the final chart resolution and downsample all five maps together. At 56 px/unit a primary contact is roughly 2–3 texels wide and a secondary seam 1–2. Taper the width along a smooth centreline. Check a circular rim and an oblique edge at native render resolution.
 - Start windows in dark brown-amber. Grade each pane toward a darker sill, interrupt a few with a blind or a furnishing, and keep lit, dim and dark interiors. Use the separate additive emission mask and keep bright pigment out of the glass base.
 
+- For basalt, choose connected ledges across neighbouring faces. Use neutral slate for most of the mass, warm olive-grey on about one fifth to one quarter, and darker colours on inward-facing cuts. Bias warm runs toward upward ledges and the inner rim. Grade each major plane, rub the high edge, and ink only a pronounced change of slope. Carry bedding across adjoining faces in world space. Place dust at the actual terrace footprint.
+- Divide large decks at load-bearing edges, removable covers and machinery seats. Use straight butt joints and cross joints, restrained plate-to-plate value changes, and rows of fasteners tied to those joints. Reserve one working area for rubbing or grease. Smaller floats need at most one joint or wear strip.
+
 ## Rebuild and checks
 
-Run Blender 5.1 in background mode with `--python-exit-code 1 -P homestead_paint.py` from this folder. For paint-only work on the existing charts, append `-- --maps-only` to write just the PNGs. The atlas painter uses Python on PATH, NumPy, SciPy, Pillow and the Windows Consolas font. Then run `-P paint_views.py` with the same Blender options for the comparisons. The grey sources are the inputs.
+Run Blender 5.1 in background mode with `--python-exit-code 1 -P homestead_paint.py` from this folder. For the Lantern Rock stone and the Chain Ferry deck, drum and floats, append `-- --stone-and-winch` to update four maps on the existing atlas and preserve stencil pixels. For a complete paint bake on the existing charts, append `-- --maps-only` to write just the PNGs. The atlas painter uses Python on PATH, NumPy, SciPy, Pillow and the Windows Consolas font. Then run `-P paint_views.py` with the same Blender options for the comparisons. The grey sources are the inputs.
 
 The exporter reopens each painted source, freezes its tessellation and applies the Veil/Bastion axis basis before FBX export. Reimport checks compare the vertex positions, triangle count, UV triangle coordinates, material assignment and dimensions. Looking from Blender +Y at the reimport reproduces the authored +Z view. The maximum measured round-trip vertex displacement was 0.000002 units.
 
@@ -61,3 +64,9 @@ Houseboat’s 14 is small and falls in shadow on the courier bunk. Fine scratche
 The revised paint keeps wear at service points and gives the west district distinct traffic routes, inset grating and darker plate divisions. The donor bunkhouse and freighter cab use grey-teal. Upward basalt facets receive a small lift and a soft crest light. The bale bands and torn ends expose steel through the primer.
 
 The native crops show the smoothed drum ring, gearbox seam and roof contacts. C2 now sits on exposed plate below the service cover. A 17 by 13 grid of player-side sightlines cleared the stencil and its margin on the reimported ferry. In the matched 30-unit render, mean display luma changed by +2.1 for Lantern Rock, −2.8 for Houseboat, −0.5 for Chain Ferry and +1.1 for Scrap Bales on a 0–255 scale. The existing four Blender sources and four FBXs remained byte-identical throughout the paint pass.
+
+## Round eleven review
+
+2,963 of 13,545 basalt faces carry the warm olive-grey, in connected groups of at least five faces. Two dipping beds cross the southeast shoulder. The winch cover and adjoining hull plating use five fitted plate fields apiece. The chain entry and contact ring have local wear, and the drum web carries radial joints. The guide hood and transfer pallet each have one lighter joint.
+
+The 30- and 9-unit sheets include the painted Bastion hangar and Shoal capital warship, the western settlement and the southeast lobe. Each float was also photographed at 9 units for the native crops. A before/after pixel comparison protects the other 3,076 atlas charts, the two affected stencil rectangles and the full emission image.
