@@ -39,3 +39,10 @@
 {"seed":690613,"arm":"sit","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":11,"at":null,"held":0,"left":null,"moved":68,"lost":[0,0,0]}
 {"seed":690614,"arm":"carry","first":null,"hits":0,"you":11,"firstYou":16.4,"alive":true,"t":90,"taken":127,"at":21.819999999999624,"held":12.6,"left":{"x":-58,"y":17},"moved":66,"lost":[0,0,0]}
 {"seed":690614,"arm":"empty","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":0,"at":8.699999999999903,"held":0,"left":{"x":-125,"y":-91},"moved":69,"lost":[1,0,0]}
+{"seed":690614,"arm":"sit","first":{"t":40.9,"who":"shoal>veil"},"hits":22,"you":0,"firstYou":null,"alive":true,"t":90,"taken":0,"at":null,"held":0,"left":null,"moved":66,"lost":[1,0,1]}
+{"seed":690615,"arm":"carry","first":null,"hits":0,"you":3,"firstYou":7.2,"alive":true,"t":90,"taken":73,"at":19.63999999999967,"held":10,"left":{"x":-48,"y":-2},"moved":69,"lost":[3,0,0]}
+{"seed":690615,"arm":"empty","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":0,"at":9.139999999999894,"held":0,"left":{"x":-125,"y":-91},"moved":61,"lost":[2,0,0]}
+{"seed":690615,"arm":"sit","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":0,"at":null,"held":0,"left":null,"moved":75,"lost":[1,0,0]}
+{"seed":690616,"arm":"carry","first":{"t":16.7,"who":"veil>shoal"},"hits":29,"you":10,"firstYou":9.3,"alive":true,"t":90,"taken":129,"at":18.71999999999969,"held":11.4,"left":{"x":-33,"y":5},"moved":66,"lost":[0,1,1]}
+{"seed":690616,"arm":"empty","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":80,"at":10.659999999999862,"held":0,"left":{"x":-85,"y":-69},"moved":66,"lost":[0,0,0]}
+{"seed":690616,"arm":"sit","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":0,"at":null,"held":0,"left":null,"moved":68,"lost":[0,0,0]}

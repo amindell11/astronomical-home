@@ -1,0 +1,29 @@
+48 maps 533501 to 533548
+  Veil new   burn     out   8%  dead  92%  hull lost 156
+  Veil new   coast    out  46%  dead  42%  hull lost 150
+  Veil new   missile  out  90%  dead  10%  hull lost 104
+  Veil today burn     out  33%  dead  67%  hull lost 148
+  Veil today coast    out   0%  dead 100%  hull lost 176
+  Veil today missile  out   0%  dead 100%  hull lost 172
+   new missile minus new burn +81 [+67, +92]
+   new coast minus new burn +38 [+21, +54]
+   new burn minus today burn -25 [-42, -8]
+   new coast minus today coast +46 [+31, +60]
+veil today 32 maps
+  best10+  out  28%  died to guns 16, rocks 1, out of time 6  kills/min 7.6  hits/min 14  rocks took 95
+  typical+ out   0%  died to guns 24, rocks 6, out of time 2  kills/min 4.2  hits/min 9  rocks took 68
+  quiet5   out   0%  died to guns 32, rocks 0, out of time 0  kills/min 0.0  hits/min 0  rocks took 1
+   best10+ minus quiet5 +28 [+12, +44]
+   typical+ minus quiet5 +0 [+0, +0]
+bastion new 14 maps
+  best10+  out  57%  died to guns 0, rocks 0, out of time 6  kills/min 7.6  hits/min 28  rocks took 80
+  typical+ out   0%  died to guns 4, rocks 1, out of time 9  kills/min 4.1  hits/min 19  rocks took 104
+  quiet5   out 100%  died to guns 0, rocks 0, out of time 0  kills/min 0.0  hits/min 0  rocks took 10
+   best10+ minus quiet5 -43 [-71, -21]
+   typical+ minus quiet5 -100 [-100, -100]
+shoal new 32 maps
+  best10+  out   0%  died to guns 18, rocks 13, out of time 1  kills/min 3.9  hits/min 13  rocks took 100
+  typical+ out   0%  died to guns 26, rocks 6, out of time 0  kills/min 2.7  hits/min 9  rocks took 61
+  quiet5   out  75%  died to guns 6, rocks 2, out of time 0  kills/min 0.0  hits/min 0  rocks took 17
+   best10+ minus quiet5 -75 [-91, -59]
+   typical+ minus quiet5 -75 [-88, -59]

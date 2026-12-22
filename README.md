@@ -52,7 +52,7 @@ Shoal go to fetch a hull. That takes them through the Veil's patch. The Veil go 
 That picture is one of the clean ones. Starting a war this way is dangerous: the pilot lives through 11 of 48, against 30 for the same flight without the hull. Nearly all of them die after letting go, to the Veil, while burning away with a lit engine. Where you leave a hull decides whether there's a fight (43 of 48 between Shoal and Veil, 8 of 48 behind Shoal's own pile). It hardly decides who's in it, because the Veil come to nearly anything that's being towed.
 
 What's wrong with it so far:
-- **Part of the killing was furniture, and isn't any more.** With nobody fighting, 60 of 192 Shoal used to die in 90 s, 49 of them on a dead hull, mostly by flying into their own pile. With the game's bump rule it's 2. If a dead hull hurts like a rock it's 41, so Shoal also need to learn to steer round wrecks.
+- **Part of the killing was furniture, and isn't any more.** With nobody fighting, 60 of 192 Shoal used to die in 90 s, 49 of them on a dead hull, mostly by flying into their own pile. With the game's bump rule it's 2. Neon has also taught them to steer round wrecks, which takes those deaths from 15 of 48 to 1 even under the old rule.
 - **You can see what Shoal want in it, and not what the Veil want.** Somebody who knows nothing about this project looked at an unlabelled war. Shoal: "collect the dead ships and keep them in one pile", 85% sure. Veil: "attack the pinks, or drive them off the pile", 45% sure. They gave 35% to the player having caused it. They also said nobody sensible would keep going in one at a time and dying on the same spot.
 - It's a firework. The fight lasts about 19 s, two thirds of the ships in it die, and then the map is usually quiet for good.
 - Each crew was only told about one enemy at a time, the nearest it can see. Astra has fixed that. The war still starts, and it's harder to live through (below).
@@ -72,21 +72,26 @@ You're towing a hull Shoal want, so they chase you and hook it too. Lead them to
 
 ![A hull, a doorstep and an engine switched off](lead/carry/doorstep_29401.png)
 
-Same job, clear out both crews and live, on 48 maps nobody had used, with the guesses written down first:
+Same job, clear out both crews and live. A middling player's aim, everybody sees everybody, 96 maps, with the guess and the bar written down first:
 
-| | Best tenth of real aim | A middling run's aim |
-|---|---|---|
-| Just fight them | 29 of 48 | 8 of 48 |
-| **Leave Shoal on the Veil's doorstep, then clean up** | 31 | **18** |
-| The same trip and the same wait, no hull | 23 | 4 |
+| | Clears both crews and lives |
+|---|---|
+| Just fight them | 15 of 96 |
+| The same trip and the same wait, no hull | 15 |
+| **Leave Shoal on the Veil's doorstep, then clean up** | **42** |
 
-For a middling player that's 21 points better than fighting [4, 38]. For a good shot it's a tie. **So a war is what you start when you can't outshoot them.** It's the first tactic here where knowing what each faction wants beats shooting, though see below for how firm that is.
+That's 28 points better than fighting [17, 41]. **A war is what you start when you can't outshoot them.** It's the first tactic here where knowing what each faction wants beats shooting. The war starts on 81 of the 96 maps.
 
-It starts a war on 40 of 48 maps, against 6 for the same flight without a hull, and you live through 30 of those. You're not invisible while you drift: the Veil hit you at least once on 21 of 48. Throwing the hull beats just dropping it by 15 points [4, 27], but not because it flies far. A Shoal always has a line on it already.
+How it got here, because it wasn't a straight line:
+- With each crew only seeing its nearest enemy, it passed on 48 maps (18 against 8, +21 [4, 38]).
+- With everybody seeing everybody, it shrank to 11 against 6 of 48, which could have been nothing.
+- The cause was a bug. Shoal added up all the harm anybody did them and took it out on whoever was nearest, so when the Veil shot them they turned on you. They now keep a separate grudge for each attacker. That's the version in the table, and it got new maps and one try.
 
-**This isn't settled.** Those fights ran with each crew seeing only its nearest enemy. With everybody seeing everybody (Astra), on 48 more maps, the war still starts just as often (40 of 48 against 6), but the win shrinks. A middling player clears both crews 11 times against 6 for fighting, +10 points and possibly nothing [-6, 27]. A good shot does worse, 23 against 30. By the rule written beforehand, that's "smaller, not certain".
-
-One cause is a bug. Shoal added up all the harm anybody did them and took it out on whoever was nearest, so when the Veil shot them they turned on you, drifting beside them. With a separate grudge for each attacker, Shoal do half as much damage to you on 16 practice maps. The full test with that fixed is running on 96 maps. Only a simulated pilot has done any of this.
+What to know about it:
+- **It's for average players.** With good aim it was a tie or worse (31 against 29, then 23 against 30, both before the fix).
+- You're not invisible while you drift. The Veil hit you at least once on 21 of 48 maps.
+- Throwing the hull beats just dropping it by 15 points [4, 27], but not because it flies far. A Shoal always has a line on it already.
+- It assumes a dead hull doesn't hurt when you bump it, and only a simulated pilot has done it.
 
 You can fly it: *Two crews, one of you* and *One sky* on the list, see *Fly it* below.
 
@@ -207,6 +212,7 @@ Each result was compared with the same AI minus the one thing that is meant to c
 - **Hiding so well you never do the job.** A pilot who kept rocks between himself and them took almost no damage and finished 0 of 72. (Wonder)
 - **Covering each other's backs.** Bastion tried more often and it changed nothing: 30 of 32 got out with it and without it. You're only lined up on somebody's back for about 0.4 s, and the ship that wants to help is typically 8 u away. Even flying perfectly it could get there in time in 19 of 96 cases. They can cover a place, and they can't cover a line that moves with your nose. (Astra)
 - **A neighbourhood that stays busy because nobody may shoot.** Three factions kept each other company for nearly ten minutes out of ten with almost nobody dead. It worked by telling the Veil never to be worried enough to fire. It has to simmer and still go up when you light it. As they are, the three factions give one busy minute in ten. One part is worth following: start a big wreck on Bastion's deck, drifting away, and they follow it out of their corner for most of ten minutes (2 maps of 3). (Wonder)
+- **Neighbours who get used to each other.** Animals with territories mostly leave known neighbours alone, so the Veil learned to stop caring about anything that always flies the same way. It broke their ten-second introduction and halved the wars a player can start. What it did show: tow a hull at a steady speed and they never hit you, jink and they do. (Wonder)
 - **Helping them with their job.** Towing wrecks to the Shoal pile gets you shot slightly less. Filling a gap in the Bastion line does nothing. (Wonder)
 - **Predicting the player better.** Even perfect knowledge of your future didn't make squads fly better, only aim better. They re-plan 8 times a second in Petri, so a wrong guess costs nothing. Learned habits, learned reflexes and timing your overheats were all no better than simple guesses. (Opus)
 - **Fooling them in the middle of a fight.** Under six different rules about who knows what, a player who hunted whoever wasn't looking did no better. If you can shoot a ship, it can see you. (Opus)

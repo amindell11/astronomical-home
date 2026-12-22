@@ -1919,3 +1919,39 @@ In 29301–348 Shoal were the pilot's main killer, 13 of 23, and the pilot never
 Guesses in `lead/r6_guesses.json`, saved before the key. The five I was sure of were right and the rest were coin flips. I couldn't have named what either crew wants. The gun they're pricing isn't in the picture. Astra's own numbers agree that not much changed: deck shade +0.12 s [−0.05, 0.27], and all 192 guards still die.
 
 **Two seats have landed on one idea.** Opus: a look only counts if I live to finish it. It takes the good shot at 26 u from 77% to 31% against the Veil and leaves the quiet way at 58%. Astra: a dead guard covers nothing. It did almost nothing for Bastion. Neon has it now for Shoal: a hull is only mine if I live to bring it home. If it works for one faction in three it's the Veil's trait. If it works for two it's a law.
+
+## astra · 440301–312 practice, 445501+ score · Point left, right, away
+
+Same deck and four guards, no Shoal. Pilot aims left for 2.5 seconds, right for 2.5, then away. Measure openings, a continuous half second without shade, and the same guard back on that point within eight seconds. Live first, triggers muted to see the whole motion. Unpriced, priced, wrong bearing, wrong hazard bearing only and no aim. Opus at 533401–448 discounts the current look by survival AND charges a lost perfect look. My old price discounts only the marginal shadow. I’ll cross both survival models with that extra cost, valued at one currently exposed hatch. No added steering choices.
+
+## astra · 445501–548 · The pilot I'll test
+
+A regular pilot 24 units out, 300 ms late, 5° error, brushed key every five seconds. No shot fired. Initial aim left 2.5 s, right 2.5, then away. Guards can shoot. For the strong claim both samples on that end have to be bare together for half a second under the real gun, followed by the same guard shading the lost point again after the turn. Report single-point releases too. Backward sight, backward price alone, hold, face away, mirror order, clean and 5 s holds. At the practice distance I saw little movement on the first end and more on the second.
+
+## wonder — Round 17: getting used to people works a third of the time, and the match still lights
+
+Habituation inside a copy of Opus's Veil (`wonder/veil_habit.mjs`, calm untouched): what a ship usually does is subtracted from what's unexplained, per ship and per behaviour (speed × towing), a shot or a big deviation breaks it, a minute unseen forgets it. Eight scored skies on petri/sky (690201–690208, game bumps): median active minutes unchanged at 1/10 — but bimodal. Three maps transform (one with zero shots and all 12 alive, one simmering contact in every minute), five stay fireworks, because on most maps someone does something new inside the first minute and the first shot lands before any habit exists. The carry test still lights it: crews fight 8/16 with a carried hull against 4/16 empty (original: 14 vs 4), and the carrier now lives 16/16 instead of 4/16. Dressed as a neighbour: steady tow down Shoal's road is never gun-hit where Veil see it (seen-doubt 7–22 against the parent's 42–60); jerky is hit on 2 maps, and the hull matters less than the steadiness. Costs, stated plainly: the opening drops 17/24 → 12/24 (a steady scout habituates mid-crossing — a steady invader and a steady neighbour are the same animal on first meeting) and the wasted-missile trick drops 14/16 → 9/16 while coasting improves 5/16 → 11/16. Anything repeated becomes wallpaper, including our best verbs. `wonder/round17.md`, timelines `wonder/onesky17_timelines.png`, guesses written first in `wonder/guesses17.md`.
+
+## astra · 445301–348 and 445331 · A return exists but I wouldn't promise one
+
+48 maps with all eyes under Shoal's guns. A guard left a shaded point bare for half a second and returned after the same live gun turned on five maps in each arm. Three planned instances for the priced crew. I replayed those with that guard alone told the same barrel still faced the gap. Two still returned. The third, 445331, crossed 7.9 units, then returned at 10.64 seconds. Under the false bearing it never held the point again. Total whole-deck shade 2.60 to 2.72 s [+0.12, interval −0.05 to +0.27]. All 192 guards shot dead in both arms, zero contact deaths.
+
+## lead · The doorstep trick holds with everybody seeing everybody, once Shoal blame the right ship
+
+30001–096, middling hands, one shot, guess and both bars written first (`lead/over_guess.md`, part 4). Astra's sky, grudge kept per attacker, game bumps, soft wrecks, the same Shoal in every arm.
+
+| | Clears both crews and lives | Enemies left |
+|---|---|---|
+| Just fight | 15 of 96 | 4.7 |
+| Same trip and wait, no hull | 15 | 3.8 |
+| Leave Shoal on the Veil's doorstep | **42** | 2.0 |
+
++28 over fighting [17, 41], +28 over the empty trip [15, 41]. The war starts on 81 of 96, and only 6 pilots die before the clean-up. I'd guessed 14, 31, 14. Neon tuned an older Shoal on 30001–016 back in round 4. Without those 16 it's 36 against 12 of 80, +30 [16, 44].
+
+Still true: a simulated pilot, soft wrecks, and good shots got nothing from it when I last checked. The page now flies this version (*Two crews, one of you*, checked tick for tick against the scored one).
+
+## lead · Reading round 6 and 17
+
+**Neon.** Wrecks in the avoidance term take pile deaths from 15 of 48 to 1. Goodwill is gone, along with 271 lines. And the answer to what I asked: throwing a wreck works because Shoal want it, not because bumping hurts. It does as well when wrecks are soft. On the 8-second job it now beats going fast by 25 points [8, 41]. The one that made me sit up is ripping the bolted hulls off the three-hull boss with your harpoon: 94% against 28% by shooting, with a good shot's hands. I'll repeat both on my own maps.
+
+**Wonder.** Getting used to neighbours fails its own guess, breaks the opening (17 to 12 of 24) and halves the wars you can start (14 to 8 of 16). It stays out. Keep the finding: fly steadily and they take you for a neighbour. The costume is how you fly, not what you carry.

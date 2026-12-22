@@ -1,0 +1,78 @@
+{
+  "base": 445501,
+  "count": 48,
+  "arms": {
+    "usual": {},
+    "priced": {
+      "lifetime": "flight"
+    },
+    "backwards": {
+      "lifetime": "flight",
+      "wrong": true
+    },
+    "wrongCost": {
+      "lifetime": "flight",
+      "reversePrice": true
+    },
+    "reserve": {
+      "lifetime": "flight",
+      "reserve": true
+    },
+    "look": {
+      "lifetime": "opus"
+    },
+    "fullLook": {
+      "lifetime": "opus",
+      "reserve": true
+    },
+    "wrongLook": {
+      "lifetime": "opus",
+      "reserve": true,
+      "reversePrice": true
+    },
+    "always": {
+      "lifetime": "flight",
+      "fixed": true
+    },
+    "away": {
+      "lifetime": "flight",
+      "away": true
+    },
+    "mirrorUsual": {
+      "mirror": true
+    },
+    "mirrorPrice": {
+      "lifetime": "flight",
+      "mirror": true
+    },
+    "cleanUsual": {
+      "clean": true
+    },
+    "cleanPrice": {
+      "lifetime": "flight",
+      "clean": true
+    },
+    "mutePrice": {
+      "lifetime": "flight",
+      "mute": true
+    },
+    "longUsual": {
+      "hold": 5,
+      "seconds": 20
+    },
+    "longPrice": {
+      "lifetime": "flight",
+      "hold": 5,
+      "seconds": 20
+    },
+    "longWrong": {
+      "lifetime": "flight",
+      "wrong": true,
+      "hold": 5,
+      "seconds": 20
+    }
+  },
+  "config": {
+    "range": 24
+  }
+}

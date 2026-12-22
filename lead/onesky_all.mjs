@@ -2,9 +2,9 @@
 // Copy of onesky.mjs on Astra's shared sky (petri/sky.mjs): every crew sees every ship in view, not just the nearest.
 // Three rings, one inside each crew's work, any order, 3 s each. Then get out.
 // E hooks at the cursor, E again throws toward the cursor, or wait 6.5 s and it lets go. Three rounds, one back every 6 s. F: a missile at nobody.
-import { wire } from '../../astra/r6/crews.mjs';
-import { foes, dist, rng, makeShip, FACTIONS, headingOf, rocksNear, clearLine, tether } from '../../petri/core.mjs';
-import shoalShared from '../../neon/brains/shoal_shared.mjs'; import veil, { fireFlare, flyFlares } from '../../opus/brains/veil.mjs'; import bastion from '../../astra/r4/shared.mjs'; import { webThrow } from '../../astra/r4/trawl.mjs';
+import { wire } from '../astra/r6/crews.mjs';
+import { foes, dist, rng, makeShip, FACTIONS, headingOf, rocksNear, clearLine, tether } from '../petri/core.mjs';
+import shoalShared from '../neon/brains/shoal_shared.mjs'; import veil, { fireFlare, flyFlares } from '../opus/brains/veil.mjs'; import bastion from '../astra/r4/shared.mjs'; import { webThrow } from '../astra/r4/trawl.mjs';
 const K = .55, NEAR = 7, NEED = 3, OUT = 175, C = { shoal: { x: -130 * K, y: -90 * K }, bastion: { x: 130 * K, y: -90 * K }, veil: { x: 0, y: 140 * K } };
 const nobody = { id: -1, alive: false, cloaked: true, cmd: { fire: false }, dealt: 0, side: -1, x: 9999, y: 9999, vx: 0, vy: 0, yaw: 0, yawRate: 0, hull: 1, shield: 0, gun: { range: 1, speed: 1 }, d: { radius: 1 } };
 /** Turns a fresh world (four Veil, side 1) into the whole sky. scrap: 'yours' beside you, 'none' no spare hull anywhere. */

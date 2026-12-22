@@ -1,7 +1,7 @@
 // You've let go of the hull between two crews. Burn away, or cut the engine and sit in the dark? node dark.mjs <n> <base> [arms]
 // toss: never go in. Tow it to a spot about 75 u west of halfway with a clear line, out of both crews' sight, and throw it. emptytoss: the same flight without the hull.
 // Same tow as carry.mjs. burn: fly off west. dark: hands off everything until 6 s after the last shot between them (or 20 s if there's no fight), then leave, quietly. empty*: the same two without the hull. The pilot never fires.
-import fs from 'node:fs'; import { createWorld, step, foes, dist, rocksNear } from '../petri/core.mjs'; import make, { variants } from './brains/onesky_all.mjs'; import { late, worker } from '../opus/r3/pilots.mjs';
+import fs from 'node:fs'; import { createWorld, step, foes, dist, rocksNear } from '../petri/core.mjs'; import make, { variants } from './onesky_all.mjs'; import { late, worker } from '../opus/r3/pilots.mjs';
 const [n, base] = process.argv.slice(2, 4).map(Number), ARMS = (process.argv[4] ?? 'burn,dark,emptyburn,emptydark').split(','), N = { 0: 'you', 1: 'veil', 3: 'bastion', 4: 'shoal' }, out = `dark_all/${process.env.TAG ?? 'x'}_${base}.jsonl`; fs.mkdirSync('dark_all', { recursive: true }); fs.writeFileSync(out, '');
 const ROUTE = [{ x: -125, y: 25 }, { x: -40, y: 16 }], AWAY = { x: -200, y: 60 }, MID = { x: +(process.env.TX ?? -36), y: +(process.env.TY ?? 14) }, BACK = +(process.env.BACK ?? 75);
 const clear = (w, a, b) => { const D = dist(a, b); for (let d = 0; d <= D; d += 2) if (rocksNear(w, { x: a.x + (b.x - a.x) * d / D, y: a.y + (b.y - a.y) * d / D }, 1.6).length) return false; return true; };

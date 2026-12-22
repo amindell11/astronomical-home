@@ -34,9 +34,8 @@ export default function shoalShared({
   const minds = new Map();
   const knownTeamIds = new Set();
   const extraArmed = [];
-  const prevDealtById = new Map();
-  let lastHeroFireT = -99;
-  let packHarm = 0;
+  let packHarm = 0, seenEvents = 0;
+  const harmBy = new Map();
   let lastHostility = 0;
   let weldsCompleted = 0;
   let bankedHulls = 0;
@@ -103,7 +102,7 @@ export default function shoalShared({
     return 0.72 * Math.exp(-0.5 * ((rH - optR) / sigR) ** 2) + 0.25 * Math.exp(-rH / 65);
   }
 
-  function makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, host, P) {
+  function makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, host, P, targetAlive) {
     const myMass = s.d.mass / MASS_UNIT;
     const hpFrac = clamp((s.hull + s.shield) / (s.d.hull + s.d.shield), 0.05, 1);
     const vuln = 1.65 - 0.9 * hpFrac;
@@ -111,7 +110,7 @@ export default function shoalShared({
     const slotsOpen = nWelds < WELD_SLOTS.length;
     const effRange = effectiveRange(s);
     const frontShieldCover = nWelds > 0 ? Math.min(0.65, 0.35 + 0.15 * (nWelds - 1)) : 0;
-    const heroAlive = w.hero.alive && !holdFire;
+    const heroAlive = targetAlive && !holdFire;
     const wreckObs = wrecks.map(c => ({ x: c.x, y: c.y, r: c.d.radius, src: c, mate: mates.find(om => om.towHull === c) ?? null }));
     const obs = [...rocks, ...wreckObs];
 
@@ -245,52 +244,84 @@ export default function shoalShared({
       bankedShips,
     }),
 
+    harm: id => harmBy.get(id) ?? 0,
+
     act(w, team) {
       const activeTeam = team.filter(s => s.alive);
+      for (const s of team) knownTeamIds.add(s.id);
       const P = getPile(w, activeTeam);
       resolvedPile = P;
       const targetHulls = getTargetHulls(w);
 
       // Update sight for non-side-1 teams (petri/core.mjs step(w) only populates seesFoe/seen for side === 1).
-      if (w.hero?.alive) {
+      if (!w.contacts && w.hero?.alive) {
         for (const s of activeTeam) if (s.side !== 1) {
           if ((w.tick + s.id) % 5 === 0) s.seesFoe = !w.hero.cloaked && dist(s, w.hero) < 70 && clearLine(w, s, w.hero);
           if (s.seesFoe) s.seen.push({ t: w.t, x: w.hero.x, y: w.hero.y, vx: w.hero.vx, vy: w.hero.vy, yaw: w.hero.yaw, yawRate: w.hero.yawRate });
         }
       }
 
-      // Update hostility (no helpGoodwill: pure harm + theft + pile-footprint intrusion, zero when holdFire)
-      packHarm = Math.max(0, packHarm * Math.exp(-DT / 16));
-      if (w.hero?.alive && w.hero.cmd?.fire) lastHeroFireT = w.t;
-      const hid = w.hero?.id ?? -1;
-      const prevD = prevDealtById.get(hid) ?? (w.hero?.dealt ?? 0);
-      const dealtDelta = Math.max(0, (w.hero?.dealt ?? 0) - prevD);
-      prevDealtById.set(hid, w.hero?.dealt ?? 0);
-      if (!holdFire && ((w.t - lastHeroFireT) < 1.5 && dealtDelta > 0.25)) packHarm += dealtDelta;
+      // Per-attacker blame from hits on Shoal only (ignores rocks, wrecks, and shots on other factions).
+      for (const [id, v] of harmBy) {
+        const nv = v * Math.exp(-DT / 16);
+        if (nv < 0.05) harmBy.delete(id); else harmBy.set(id, nv);
+      }
+      for (; seenEvents < w.events.length; seenEvents++) {
+        const e = w.events[seenEvents];
+        if (holdFire || e.e !== 'hit' || e.by < 0 || !knownTeamIds.has(e.id) || knownTeamIds.has(e.by)) continue;
+        const byShip = w.ships.find(q => q.id === e.by);
+        if (byShip && (byShip.side === 2 || byShip.rank === 'salvage' || byShip.fixture)) continue;
+        harmBy.set(e.by, (harmBy.get(e.by) ?? 0) + e.dmg);
+      }
+      packHarm = harmBy.get(w.hero?.id ?? -1) ?? 0;
 
-      let host = 0;
-      if (!holdFire && w.hero?.alive && !w.hero.cloaked) {
-        const h = w.hero;
-        const intrusion = Math.exp(-Math.max(0, dist(h, P) - P.r) / 4.2);
+      const hostOf = (q) => {
+        if (holdFire || !q || q.alive === false || q.cloaked) return 0;
+        const hHarm = harmBy.get(q.id) ?? 0;
+        const intrusion = Math.exp(-Math.max(0, dist(q, P) - P.r) / 4.2);
         let theft = 0;
-        const hTow = w.tethers.find(r => r.a === h && targetHulls.includes(r.b));
+        const hTow = w.tethers.find(r => r.a.id === q.id && targetHulls.includes(r.b));
         if (hTow) {
           const b = hTow.b;
           const px = P.x - b.x, py = P.y - b.y, pL = Math.hypot(px, py) || 1;
           const vToward = (b.vx * px + b.vy * py) / pL;
           if (vToward < -1.5 || (dist(b, P) > P.r + 12 && vToward < 1.0)) theft = 0.95;
         }
-        host = clamp(packHarm / 22 + theft + 0.95 * intrusion, 0, 1);
-      }
-      lastHostility = host;
+        return clamp(hHarm / 22 + theft + 0.95 * intrusion, 0, 1);
+      };
+      const globalHost = hostOf(w.hero);
+      lastHostility = globalHost;
 
       // Active hulls: any hull outside the pile (live geometry, no sticky sorted flag!)
       const activeHulls = targetHulls.filter(c => c.armed || dist(c, P) > P.r - 0.8);
 
       for (const s of activeTeam) {
-        knownTeamIds.add(s.id);
         const m = getMind(s);
         m.hCd = Math.max(0, m.hCd - DT);
+        let sHost = globalHost;
+        let sTargetAlive = !!(w.hero?.alive && !w.hero.cloaked);
+        if (typeof w.contacts === 'function') {
+          const cs = w.contacts(s).filter(q => q.visible || (w.t - q.t < 1.5));
+          let bestC = null, bestKey = -1, bestH = -1, bestD = Infinity;
+          for (const q of cs) {
+            const hq = hostOf(q);
+            const key = (hq > 0.28 ? 2 : 0) + (q.visible ? 1 : 0);
+            const dq = dist(s, q);
+            if (key > bestKey || (key === bestKey && hq > bestH + 1e-4) || (key === bestKey && Math.abs(hq - bestH) <= 1e-4 && dq < bestD)) {
+              bestC = q; bestKey = key; bestH = hq; bestD = dq;
+            }
+          }
+          if (bestC) {
+            sHost = bestH;
+            sTargetAlive = true;
+            s.known = { t: bestC.sample.t, x: bestC.sample.x, y: bestC.sample.y, vx: bestC.sample.vx, vy: bestC.sample.vy, yaw: bestC.sample.yaw, yawRate: bestC.sample.yawRate };
+            s.seesFoe = !!bestC.visible;
+          } else {
+            sHost = 0;
+            sTargetAlive = false;
+            s.seesFoe = false;
+          }
+        }
         const p = perceive(w, s);
 
         let myTow = w.tethers.find(r => r.a === s && targetHulls.includes(r.b)) ?? null;
@@ -363,13 +394,13 @@ export default function shoalShared({
           const heroFace = (q, t) => headingOf(p.x + p.vx * t * 0.6 - q.x, p.y + p.vy * t * 0.6 - q.y);
 
           m.noseFree = true;
-          const cFree = makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, host, P);
+          const cFree = makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, sHost, P, sTargetAlive);
           const resFree = m.planFree.solve(w, s, cFree, freeFace);
 
           let win = resFree, useFree = true;
-          if (!holdFire && host > 0.08 && w.hero.alive) {
+          if (!holdFire && sHost > 0.08 && sTargetAlive) {
             m.noseFree = false;
-            const cHero = makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, host, P);
+            const cHero = makeCost(w, s, m, p, rocks, wrecks, mates, activeHulls, myTowHull, sHost, P, sTargetAlive);
             const resHero = m.planHero.solve(w, s, cHero, heroFace);
             if (resHero.cost < resFree.cost) { win = resHero; useFree = false; }
           }
@@ -384,23 +415,23 @@ export default function shoalShared({
           ? headingOf(m.freeAimPoint.x - s.x, m.freeAimPoint.y - s.y)
           : headingOf(s.vx || -Math.sin(s.yaw), s.vy || Math.cos(s.yaw));
 
-        if (holdFire || !w.hero.alive || w.hero.cloaked) {
+        if (holdFire || !sTargetAlive) {
           s.cmd.yaw = aimYaw(s, freeH);
           s.cmd.fire = false;
         } else if (!m.noseFree) {
-          gunner(w, s, { hold: host <= 0.28 });
+          gunner(w, s, { hold: sHost <= 0.28 });
         } else {
           const L = lead(s, p, s.gun.speed);
           const heroH = headingOf(L.x - s.x, L.y - s.y);
           const stareW = clamp((62 - dist(s, p)) / 17, 0, 1) * clamp(1 - (p.age ?? 0) / 1.5, 0, 1);
-          const wAim = Math.max(stareW * clamp(1 - (host - 0.15) / 0.25, 0, 1), clamp(1.35 * host, 0, 1) ** 2);
+          const wAim = Math.max(stareW * clamp(1 - (sHost - 0.15) / 0.25, 0, 1), clamp(1.35 * sHost, 0, 1) ** 2);
           const aimH = wrap(freeH + wAim * wrap(heroH - freeH));
           s.cmd.yaw = aimYaw(s, aimH);
           const D = dist(s, p), off = Math.abs(wrap(heroH - s.yaw));
-          s.cmd.fire = host > 0.28 && s.seesFoe && D < s.gun.range * 0.95 && off < Math.max(3 * Math.PI / 180, Math.atan(1.6 / D));
+          s.cmd.fire = sHost > 0.28 && s.seesFoe && D < s.gun.range * 0.95 && off < Math.max(3 * Math.PI / 180, Math.atan(1.6 / D));
         }
 
-        if (!holdFire && s.welds?.length && w.hero.alive) {
+        if (!holdFire && s.welds?.length && sTargetAlive && sHost > 0.28) {
           for (const wld of s.welds) tickBoltedGun(w, s, wld, p);
         }
       }

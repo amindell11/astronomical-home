@@ -1,4 +1,4 @@
-import {GUNS,clamp,headingOf,wrap} from '../../petri/core.mjs';
+import {GUNS,clamp,headingOf,wrap,clearLine} from '../../petri/core.mjs';
 import {radius,add} from '../r4/rays.mjs';
 
 function barrel(p){
@@ -16,7 +16,9 @@ function entry(a,x,y,r){
   return Math.max(0,along-Math.sqrt(r*r-off*off));
 }
 export function service(w,s,c,B,positions){
-  const guns=w.contacts(s).filter(p=>p.visible).map(barrel);
+  const visible=w.contacts(s).filter(p=>p.visible).map(p=>c.reversePrice?{...p,yaw:p.yaw+Math.PI}:p);
+  if(c.lifetime==='opus')return (x,y)=>look(w,s,visible,x,y);
+  const guns=visible.map(barrel);
   const hp=s.hull+s.shield;
   const held=c.lifetime===true;
   function rate(x,y,moved,bx,by){
@@ -56,6 +58,18 @@ export function service(w,s,c,B,positions){
     }
     return share*Math.exp(-hazard*elapsed/(3*hp));
   };
+}
+
+// Opus's two-second look. Independent guns add their expected damage.
+export function look(w,s,tracks,x,y){
+  let damage=0;
+  for(const p of tracks){
+    const dx=x-p.x,dy=y-p.y,r=Math.hypot(dx,dy);
+    if(r>=p.gun.range||!clearLine(w,p,{x,y}))continue;
+    const offset=wrap(headingOf(dx,dy)-p.yaw)/.5;
+    damage+=Math.exp(-.5*offset*offset)/(1+(r/30)**2)*p.gun.dmg*2/p.gun.rate;
+  }
+  return Math.exp(-damage/(s.hull+s.shield));
 }
 
 export function useful(base,extra,line,share,c){

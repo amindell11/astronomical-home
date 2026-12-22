@@ -1,0 +1,60 @@
+
+fight back49
+  was      today  n 20  dead  75%  lived  58 s  my hits/min  37  kills/min  6.6  hurt/min  110  a kill costs   17
+  was      veil   n 20  dead  70%  lived  62 s  my hits/min  39  kills/min  6.5  hurt/min  126  a kill costs   19
+    this Veil minus today's: hurt/min +17 [-34, +72]   dead -5 [-35, +25]
+  best10   today  n 20  dead  90%  lived  55 s  my hits/min  18  kills/min  9.4  hurt/min  172  a kill costs   18
+  best10   veil   n 20  dead  70%  lived  60 s  my hits/min  18  kills/min  9.5  hurt/min  158  a kill costs   17
+    this Veil minus today's: hurt/min -15 [-64, +31]   dead -20 [-45, +5]
+  typical  today  n 20  dead  95%  lived  38 s  my hits/min   8  kills/min  4.6  hurt/min  183  a kill costs   40
+  typical  veil   n 20  dead 100%  lived  44 s  my hits/min  10  kills/min  4.9  hurt/min  227  a kill costs   46
+    this Veil minus today's: hurt/min +43 [-10, +108]   dead +5 [+0, +15]
+    veil: best10 minus was, dead +0 [-25, +25]
+    veil: typical minus was, dead +30 [+10, +50]
+    today: best10 minus was, dead +15 [-5, +35]
+    today: typical minus was, dead +20 [+0, +40]
+
+fight circle
+  was      today  n 20  dead  95%  lived  31 s  my hits/min  37  kills/min  6.7  hurt/min  317  a kill costs   48
+  was      veil   n 20  dead 100%  lived  23 s  my hits/min  40  kills/min  5.7  hurt/min  472  a kill costs   83
+    this Veil minus today's: hurt/min +155 [+57, +230]   dead +5 [+0, +15]
+  best10   today  n 20  dead  85%  lived  37 s  my hits/min  21  kills/min 12.1  hurt/min  292  a kill costs   24
+  best10   veil   n 20  dead 100%  lived  35 s  my hits/min  24  kills/min 12.9  hurt/min  384  a kill costs   30
+    this Veil minus today's: hurt/min +93 [+25, +171]   dead +15 [+0, +30]
+  typical  today  n 20  dead 100%  lived  28 s  my hits/min  12  kills/min  7.7  hurt/min  327  a kill costs   42
+  typical  veil   n 20  dead 100%  lived  21 s  my hits/min  12  kills/min  5.2  hurt/min  425  a kill costs   82
+    this Veil minus today's: hurt/min +98 [-8, +211]   dead +0 [+0, +0]
+    veil: best10 minus was, dead +0 [+0, +0]
+    veil: typical minus was, dead +0 [+0, +0]
+    today: best10 minus was, dead -10 [-30, +10]
+    today: typical minus was, dead +5 [+0, +15]
+
+fight rush
+  was      today  n 20  dead 100%  lived  25 s  my hits/min  53  kills/min 15.5  hurt/min  419  a kill costs   27
+  was      veil   n 20  dead 100%  lived  18 s  my hits/min  58  kills/min 16.6  hurt/min  566  a kill costs   34
+    this Veil minus today's: hurt/min +148 [+69, +222]   dead +0 [+0, +0]
+  best10   today  n 20  dead 100%  lived  24 s  my hits/min  21  kills/min 17.2  hurt/min  419  a kill costs   24
+  best10   veil   n 20  dead 100%  lived  22 s  my hits/min  25  kills/min 18.3  hurt/min  517  a kill costs   28
+    this Veil minus today's: hurt/min +98 [-20, +187]   dead +0 [+0, +0]
+  typical  today  n 20  dead 100%  lived  21 s  my hits/min  12  kills/min 11.2  hurt/min  416  a kill costs   37
+  typical  veil   n 20  dead 100%  lived  17 s  my hits/min  13  kills/min 10.8  hurt/min  541  a kill costs   50
+    this Veil minus today's: hurt/min +125 [+25, +216]   dead +0 [+0, +0]
+    veil: best10 minus was, dead +0 [+0, +0]
+    veil: typical minus was, dead +0 [+0, +0]
+    today: best10 minus was, dead +0 [+0, +0]
+    today: typical minus was, dead +0 [+0, +0]
+
+fight kite
+  was      today  n 20  dead  75%  lived  56 s  my hits/min  35  kills/min  6.3  hurt/min  170  a kill costs   27
+  was      veil   n 20  dead  70%  lived  59 s  my hits/min  39  kills/min  6.7  hurt/min  186  a kill costs   28
+    this Veil minus today's: hurt/min +16 [-30, +57]   dead -5 [-35, +25]
+  best10   today  n 20  dead  70%  lived  61 s  my hits/min  18  kills/min  9.9  hurt/min  185  a kill costs   19
+  best10   veil   n 20  dead  80%  lived  52 s  my hits/min  22  kills/min 11.6  hurt/min  204  a kill costs   18
+    this Veil minus today's: hurt/min +19 [-41, +78]   dead +10 [-20, +40]
+  typical  today  n 20  dead  90%  lived  47 s  my hits/min   8  kills/min  4.3  hurt/min  247  a kill costs   58
+  typical  veil   n 20  dead 100%  lived  31 s  my hits/min  10  kills/min  4.3  hurt/min  293  a kill costs   68
+    this Veil minus today's: hurt/min +46 [-14, +108]   dead +10 [+0, +25]
+    veil: best10 minus was, dead +10 [-20, +35]
+    veil: typical minus was, dead +30 [+10, +50]
+    today: best10 minus was, dead -5 [-25, +15]
+    today: typical minus was, dead +15 [-10, +40]

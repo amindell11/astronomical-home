@@ -84,8 +84,9 @@ function drawPoly(ctx, shape, rr, fill, stroke, lw) {
 export default function shoal(arg = 'shoal', opts = {}) {
   const withTrophyStart = arg === 'shoal_trophy' || !!opts.startTrophy;
   const bankScale = opts.bankScale ?? ((opts.allowBank ?? (arg !== 'shoal_nodock')) ? 1.0 : 0.0);
-  const hulls = [], weldLog = [], departures = [], knownAliveIds = new Set(), minds = new Map(), trawlReloads = [];
-  let initDone = false, pile = null, lastTick = -1, prevHeroDealt = 0, lastHeroFireT = -99, nextCastT = 0;
+  const liveMode = opts.live ?? false;
+  const hulls = [], weldLog = [], departures = [], knownAliveIds = new Set(), knownTeamIds = new Set(), minds = new Map(), trawlReloads = [], harmBy = new Map();
+  let initDone = false, pile = null, lastTick = -1, lastHeroFireT = -99, nextCastT = 0, seenEvents = 0;
   let packHarm = 0, everAttacked = false, pileAlarm = 0, theftHold = 0, lastHostility = 0;
   let playerCorpseSpawned = false, playerCorpseRoped = false, playerCorpseWelded = false, playerCorpseBanked = false, playerCorpseCarrierId = null;
   let weldsCompleted = 0, sortedDerelicts = 0, bankedHulls = 0, bankedShips = 0, shieldBlocks = 0, corpseBlocks = 0, shotsFiredAtHero = 0;
@@ -166,11 +167,23 @@ export default function shoal(arg = 'shoal', opts = {}) {
   }
 
   function syncShipsAndHostility(w, team) {
-    packHarm = Math.max(0, packHarm * Math.exp(-DT / 16));
+    for (const s of team) knownTeamIds.add(s.id);
+    for (const [id, v] of harmBy) {
+      const nv = v * Math.exp(-DT / 16);
+      if (nv < 0.05) harmBy.delete(id); else harmBy.set(id, nv);
+    }
     if (w.hero.alive && w.hero.cmd.fire) lastHeroFireT = w.t;
-    const dealtDelta = Math.max(0, (w.hero.dealt ?? 0) - prevHeroDealt);
-    prevHeroDealt = w.hero.dealt ?? 0;
-    if ((w.t - lastHeroFireT) < 2.2 && dealtDelta > 0.25) { packHarm += dealtDelta; if (packHarm > 4) everAttacked = true; }
+    for (; seenEvents < w.events.length; seenEvents++) {
+      const e = w.events[seenEvents];
+      if (e.e !== 'hit' || e.by < 0 || !knownTeamIds.has(e.id) || knownTeamIds.has(e.by)) continue;
+      if (hulls.some(c => c.id === e.by)) continue;
+      const byShip = w.ships.find(q => q.id === e.by);
+      if (byShip && (byShip.side === 2 || byShip.rank === 'salvage' || byShip.fixture)) continue;
+      if (e.by === 0 && (w.t - lastHeroFireT) >= 2.2) continue;
+      harmBy.set(e.by, (harmBy.get(e.by) ?? 0) + e.dmg);
+    }
+    packHarm = harmBy.get(w.hero?.id ?? -1) ?? 0;
+    if (packHarm > 4) everAttacked = true;
 
     for (const s of w.ships) {
       if (s.side !== 1) continue;
@@ -214,7 +227,10 @@ export default function shoal(arg = 'shoal', opts = {}) {
       const hn = nose(h);
       for (const s of team) {
         const dx = s.x - h.x, dy = s.y - h.y, d = Math.hypot(dx, dy) || 1;
-        if (d < 58 && (dx * hn.x + dy * hn.y) / d > 0.90) { packHarm = Math.max(packHarm, 20); everAttacked = true; break; }
+        if (d < 58 && (dx * hn.x + dy * hn.y) / d > 0.90) {
+          harmBy.set(h.id, Math.max(harmBy.get(h.id) ?? 0, 20));
+          packHarm = harmBy.get(h.id); everAttacked = true; break;
+        }
       }
     }
     lastHostility = clamp(packHarm / 22 + theft + pileAlarm, 0, 1);
@@ -377,6 +393,10 @@ export default function shoal(arg = 'shoal', opts = {}) {
     const gunMult = 1 + 0.65 * nWelds;
     const effRange = Math.max(s.gun.range, ...(s.welds ?? []).map(x => x.enableGun ? x.gun.range : 0));
     const optR = Math.min(34, effRange * 0.56);
+    const heroRange = heroAlive ? (w.hero.gun?.range ?? 58) : 0;
+    const gun2 = (heroAlive && w.hero.gun) ? (w.hero.gun.dmg * 2.0 / Math.max(0.05, w.hero.gun.rate)) : 0;
+    const myHp = Math.max(1, s.hull + s.shield);
+    const noseFlip = liveMode === 'wrong' ? Math.PI : 0;
     const mateTowByHull = new Map();
     for (const r of w.tethers) if (r.b.rank === 'salvage' && r.b.alive && r.a !== s && r.a.alive && r.a.side === 1) mateTowByHull.set(r.b.id, r.a);
     const wreckObs = wrecks.map(c => {
@@ -415,7 +435,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
       const activeFire = (myTowHull || !gunAllowed || !heroAlive) ? 0 : 0.65 * fireAt(q.x, q.y, ex, ey, effRange, spreadOk, gunMult);
       const myFire = reachP + activeFire;
 
-      let eLoose = 0, bestLooseP = 0, bestAnyP = 0;
+      let eLoose = 0, eMyLoose = 0, eMateLoose = 0, bestLooseP = 0, bestAnyP = 0;
       for (const c of activeHulls) {
         const towedByMe = myTowHull === c, mateHauler = mateTowByHull.get(c.id) ?? null;
         const canTake = !(heroAlive && w.tethers.some(r => r.a === w.hero && r.b === c)) && (!c.armed || slotsOpen);
@@ -463,7 +483,9 @@ export default function shoal(arg = 'shoal', opts = {}) {
         }
         const lambdaC = clamp(packHarm / 18, 0, 1) * THREAT_LAMBDA * Math.exp(-dHeroC / 28) / (1 + 1.65 * (mateFireSum + activeFire * interpose + escort));
         const pDeliver = pCatch / (1 + (BASE_DECAY + lambdaC) * (dHaul / 16));
-        eLoose += c.value * HULL_VAL_SCALE * pDeliver;
+        const hullE = c.value * HULL_VAL_SCALE * pDeliver;
+        eLoose += hullE;
+        if (mateHauler) eMateLoose += hullE; else eMyLoose += hullE;
         if (!mateHauler) { bestAnyP = Math.max(bestAnyP, pDeliver); if (c.armed && slotsOpen) bestLooseP = Math.max(bestLooseP, pDeliver); }
       }
 
@@ -494,18 +516,44 @@ export default function shoal(arg = 'shoal', opts = {}) {
       }
 
       const eIdle = (pile && !activeHulls.length) ? (1 - host) * 0.65 * Math.exp(-Math.max(0, Math.hypot(q.x - pile.x, q.y - pile.y) - 14) / 22) : 0;
+      let H = eLoose + eHero + eSelf + eBank + eIdle;
+      if (liveMode) {
+        let clear = 1;
+        const threatW = liveMode === 'shot' ? clamp(packHarm / 18, 0, 1) : host;
+        if (heroAlive && threatW > 0 && rH < heroRange) {
+          const L = rH * rH;
+          for (const o of rocks) {
+            const a = clamp(((o.x - ex) * rx + (o.y - ey) * ry) / L, 0, 1);
+            if ((ex + rx * a - o.x) ** 2 + (ey + ry * a - o.y) ** 2 < o.r * o.r) { clear = 0; break; }
+          }
+        }
+        const o = wrap(headingOf(rx, ry) - p.yaw + noseFlip) / 0.5;
+        const pLive = (heroAlive && threatW > 0 && rH < heroRange)
+          ? Math.exp(-threatW * clear * Math.exp(-0.5 * o * o) / (1 + (rH / 30) ** 2) * (1 - frontShieldCover) * gun2 / myHp)
+          : 1;
+        const rawBank = (pile && bankScale > 0 && !myTowHull && eBank > 0) ? (eBank / Math.max(1e-6, Math.exp(-host * THREAT_LAMBDA * (0.15 + 0.85 * inNose) * Math.exp(-rH / 48) * vuln * (1 - frontShieldCover) / (1 + 0.4 * mateFireSum) * 1.2))) : 0;
+        const selfVal = Math.min(1.6, myMass);
+        if (liveMode === 'marg' || liveMode === 'marg_wrong') {
+          const oM = wrap(headingOf(rx, ry) - p.yaw + (liveMode === 'marg_wrong' ? Math.PI : 0)) / 0.5;
+          const pM = (heroAlive && host > 0 && rH < heroRange) ? Math.exp(-host * clear * Math.exp(-0.5 * oM * oM) / (1 + (rH / 30) ** 2) * (1 - frontShieldCover) * gun2 / myHp) : 1;
+          H = pM * (eMyLoose + eHero + selfVal + rawBank) + eMateLoose + eIdle;
+        } else {
+          H = pLive * (eLoose + eHero + selfVal + rawBank) + eIdle;
+        }
+      }
       let heroAvoid = 0;
       if (heroAlive && s.seesFoe) {
         const gH = rH - (s.d.radius + w.hero.d.radius);
         if (host < 0.28) heroAvoid = gH < 2.4 ? 250 : (gH < 9.0 ? 55 * ((9.0 - gH) / 6.6) ** 2 : 0);
         else heroAvoid = gH < 1.4 ? 180 : (gH < 3.5 ? 4.5 * (3.5 - gH) / 2.1 : 0);
       }
-      return -6.0 * (eLoose + eHero + eSelf + eBank + eIdle) + safety(q, k, s, obs, mates) + heroAvoid;
+      return -6.0 * H + safety(q, k, s, obs, mates) + heroAvoid;
     };
   }
 
   return {
     name: 'shoal:' + arg,
+    harm: id => harmBy.get(id) ?? 0,
     stats: () => ({
       weldsCompleted, sortedDerelicts: hulls.filter(c => !c.armed && c.sorted).length, sortEvents: sortedDerelicts,
       bankedHulls, bankedShips, shieldBlocks, corpseBlocks, shotsFiredAtHero,

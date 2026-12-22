@@ -1,0 +1,127 @@
+{
+  "base": 440301,
+  "count": 12,
+  "arms": {
+    "usual_18": {
+      "range": 18,
+      "mute": false
+    },
+    "usual_18_mute": {
+      "range": 18,
+      "mute": true
+    },
+    "priced_18": {
+      "lifetime": "flight",
+      "range": 18,
+      "mute": false
+    },
+    "priced_18_mute": {
+      "lifetime": "flight",
+      "range": 18,
+      "mute": true
+    },
+    "fullLook_18": {
+      "lifetime": "opus",
+      "reserve": true,
+      "range": 18,
+      "mute": false
+    },
+    "fullLook_18_mute": {
+      "lifetime": "opus",
+      "reserve": true,
+      "range": 18,
+      "mute": true
+    },
+    "usual_24": {
+      "range": 24,
+      "mute": false
+    },
+    "usual_24_mute": {
+      "range": 24,
+      "mute": true
+    },
+    "priced_24": {
+      "lifetime": "flight",
+      "range": 24,
+      "mute": false
+    },
+    "priced_24_mute": {
+      "lifetime": "flight",
+      "range": 24,
+      "mute": true
+    },
+    "fullLook_24": {
+      "lifetime": "opus",
+      "reserve": true,
+      "range": 24,
+      "mute": false
+    },
+    "fullLook_24_mute": {
+      "lifetime": "opus",
+      "reserve": true,
+      "range": 24,
+      "mute": true
+    },
+    "usual_36": {
+      "range": 36,
+      "mute": false
+    },
+    "usual_36_mute": {
+      "range": 36,
+      "mute": true
+    },
+    "priced_36": {
+      "lifetime": "flight",
+      "range": 36,
+      "mute": false
+    },
+    "priced_36_mute": {
+      "lifetime": "flight",
+      "range": 36,
+      "mute": true
+    },
+    "fullLook_36": {
+      "lifetime": "opus",
+      "reserve": true,
+      "range": 36,
+      "mute": false
+    },
+    "fullLook_36_mute": {
+      "lifetime": "opus",
+      "reserve": true,
+      "range": 36,
+      "mute": true
+    },
+    "usual_49": {
+      "range": 49,
+      "mute": false
+    },
+    "usual_49_mute": {
+      "range": 49,
+      "mute": true
+    },
+    "priced_49": {
+      "lifetime": "flight",
+      "range": 49,
+      "mute": false
+    },
+    "priced_49_mute": {
+      "lifetime": "flight",
+      "range": 49,
+      "mute": true
+    },
+    "fullLook_49": {
+      "lifetime": "opus",
+      "reserve": true,
+      "range": 49,
+      "mute": false
+    },
+    "fullLook_49_mute": {
+      "lifetime": "opus",
+      "reserve": true,
+      "range": 49,
+      "mute": true
+    }
+  },
+  "config": {}
+}

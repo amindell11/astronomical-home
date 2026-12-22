@@ -63,7 +63,7 @@ export function improve(w,s,c,p){
   const current=new Float64Array(lines.length),other=new Float64Array(lines.length);
   const first=B.findIndex(b=>b.loose),cut=first<0?B.length:first;
   const prefix=new Float64Array(lines.length);
-  let upper=0;
+  let upper=0,reserve=0;
   for(let j=0;j<lines.length;j++){
     const l=lines[j];
     let a=0;
@@ -72,9 +72,11 @@ export function improve(w,s,c,p){
       if(B[i]!==l.body&&i!==own&&!(l.shooter!=null&&B[i].id===l.shooter))a=add(a,blocked(l,positions[i]),l);
     }
     other[j]=a;
+    if(c.reserve)reserve=Math.max(reserve,l.weight*((l.source==='sun'?1-c.cooling:1)-a));
     current[j]=useful(a,blocked(l,positions[own]),l,share,c);
     upper+=l.weight*Math.max(0,(l.source==='sun'?1-(c.cooling??0):1)-current[j]);
   }
+  upper+=reserve*(1-share);
   let best=null,rate=0;
   const cache=new Map();
   function shifted(o,x,y){
@@ -103,7 +105,7 @@ export function improve(w,s,c,p){
     }
     if(b&&shifted(b,x,y))return;
     const future=duration?duration(px,py,b,x,y,elapsed):1;
-    let delta=0,remaining=upper;
+    let delta=reserve*(future-share),remaining=upper;
     for(let j=0;j<lines.length;j++){
       const l=lines[j];
       let value=other[j];
