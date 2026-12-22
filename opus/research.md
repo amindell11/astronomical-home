@@ -1,6 +1,6 @@
 # Minds: what I read, what it says about us
 
-Opus seat, round 1, 2026-12-22. How to read the marks: **read** means I read the page or paper myself, **snippet** means I only saw a search summary, **memory** means I am recalling it and nobody should lean on it. "Petri" is the council's small 2D copy of the game.
+Opus seat, rounds 1 and 2, 2026-12-22. How to read the marks: **read** means I read the page or paper myself, **snippet** means I only saw a search summary, **memory** means I am recalling it and nobody should lean on it. "Petri" is the council's small 2D copy of the game.
 
 The question I was given: can enemies hold beliefs about this particular player, act on them, and be wrong? The first two veins below are about the "act on them" part and mostly explain why it failed. The third is about being wrong, which turned out to pay only between squads.
 
@@ -143,6 +143,42 @@ One thing looked promising and wasn't. Forward-only eyes seemed to reward flanki
 The control says be careful about why. Arriving equally far off in a random direction pays about as well. The last sighting isn't what makes it work, it is what makes it make sense.
 
 That fits vein 1. An arrival is the snake's strike: a big act, committed on a belief, that can't be steered once it starts.
+
+---
+
+## Vein 4 (round 2). Who gets to tell the others
+
+Round 1 ended on "arrive where you were last seen". Round 2 asked who carries that sighting, whether a player can write a false one, and what to do about a player who never stops running.
+
+### Bees that shout "don't go there"
+
+A honeybee that gets attacked at a flower goes home and butts the bees who are still advertising that flower, with a short buzz. It stops the dance. In [Nieh 2010](https://labs.biology.ucsd.edu/nieh/papers/NiehCurrBio2010.pdf) (abstract read) foragers that had been attacked by rivals gave that signal 43 times more often, and ones given a simulated bite 88 times more.
+
+**What it implies here.** Two things. The message is about a *place*, and it comes from the one who got hurt there. And the carrier has to get home. That is Shoal's rule exactly: nobody hears about you unless somebody survives you.
+
+### Orders wrapped round three cigars
+
+In September 1862 a Union soldier found a copy of Lee's marching orders in a field, wrapped round some cigars ([Special Order 191](https://www.battlefields.org/learn/articles/special-order-191-lost-and-found), snippet). Historians disagree about how much good it did McClellan, who moved slowly.
+
+**What it implies here.** This is where the "orders you can find, read and edit" build came from. The second half is the useful half: having the enemy's plan is worth only as much as what you can do with it before it goes stale.
+
+### Garbo, and a true warning sent too late
+
+The wartime double agent Garbo built trust with real information, and on D-Day sent a true warning timed so it could do no good ([MI5](https://www.mi5.gov.uk/agent-garbo) and the [WWII Museum](https://www.nationalww2museum.org/war/articles/d-day-spies), snippets, the first page wouldn't load for me).
+
+**What it implies here.** A good lie is mostly truth, and what makes it false is *when*. That is the liar and the twin in E13: the same moves, made before or after the last witness dies.
+
+### Hares, and what hounds do when the scent stops
+
+A hunted hare doubles back on its own line. Hounds that run out of scent stop (hunters call it a check), and then they are cast in a circle to find it again ([beagling](https://en.wikipedia.org/wiki/Beagling), snippet). Nobody fences the hare in. The hounds follow what it left behind.
+
+**What it implies here.** This fixed the player who runs forever. The game has a perfectly good scent: engine glow. A ship that has lost you flies to the freshest bit of your trail it can see. Coast with engines off and there's nothing to follow.
+
+### What came out of it
+
+- **The runner** (`exp/e14_runner.txt`, 504001–504010, 120 s, longest spell with nobody on you, median). Against Veil in a straight line: 11 s today, 86 s with last-seen, 37 s once they follow the trail, 12 s once they also land where you were heading overall. Against Bastion it's 29 s *today*. They are simply too slow, and no amount of knowing fixes that.
+- **The liar** (`exp/e13_score.txt`). The lies are believed and they don't pay. Details in `round2.md`.
+- **Real fights** (`exp/e11_real_waves.txt`). About three times longer than Petri's, and the field is empty for only 28% of arrivals. The usual messenger is a friend who is still alive.
 
 ---
 

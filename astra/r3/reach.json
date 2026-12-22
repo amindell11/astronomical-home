@@ -1,0 +1,43 @@
+{
+  "name": "reach",
+  "base": 420021,
+  "count": 14,
+  "plan": {
+    "band": {},
+    "heavier": {
+      "fixed": 15,
+      "leave": 3.2
+    },
+    "fixed": {
+      "fixed": 10,
+      "leave": 4
+    },
+    "ram": {
+      "ram": "line",
+      "leave": 1.5
+    },
+    "ram2": {
+      "ram": "line",
+      "leave": 1.8,
+      "aimX": 13
+    },
+    "mixed": {
+      "ram": "line",
+      "leave": 1.25,
+      "blast": true
+    },
+    "free": {
+      "law": "free",
+      "ram": "line",
+      "leave": 1.5
+    },
+    "one": {
+      "law": "one",
+      "ram": "line",
+      "leave": 1.5
+    }
+  },
+  "common": {
+    "band": 1.2
+  }
+}

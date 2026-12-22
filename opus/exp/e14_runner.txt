@@ -5,3 +5,5 @@ veil     seen+trail        straight 37/102 s 46% 73u | weave 7/24 s 87% 61u | ig
 veil     seen+trail+ahead  straight 12/22 s 75% 7u | weave 7/13 s 89% 42u | ignore 11/13 s 74% 47u
 bastion  today             straight 29/44 s 32% 0u | weave 27/42 s 34% 0u | ignore 11/12 s 82% 0u
 bastion  seen              straight 117/118 s 5% 949u | weave 114/118 s 6% 641u | ignore 12/12 s 81% 29u
+bastion  seen+trail        straight 117/118 s 5% 240u | weave 113/117 s 7% 235u | ignore 12/13 s 83% 33u
+bastion  seen+trail+ahead  straight 33/44 s 31% 14u | weave 75/117 s 15% 118u | ignore 11/12 s 83% 28u

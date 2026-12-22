@@ -1,0 +1,19 @@
+mortal                     plate ends 10.3 of 11.4 your way, one quarter your way 92%, unmoved 8%, touched it 100% died 84% at 28 s, kills 0.5
+mortal-no-push             carrier ended turned 0% of 96, quarter changes per fight 0.00 died 77% at 30 s, kills 0.7
+no-push-free               carrier ended turned 23% of 96, quarter changes per fight 0.40 died 0% at 62 s, kills 3.4
+no-push                    carrier ended turned 1% of 96, quarter changes per fight 0.01 died 0% at 62 s, kills 3.4
+no-boost-0.3s              plate ends -0.2 of 11.4 your way, one quarter your way 0%, unmoved 98%, touched it 0% died 0% at 62 s, kills 3.6
+off-45deg                  plate ends 0.5 of 11.4 your way, one quarter your way 5%, unmoved 95%, touched it 79% died 0% at 62 s, kills 4.0
+off-15deg                  plate ends 8.1 of 11.4 your way, one quarter your way 72%, unmoved 28%, touched it 92% died 0% at 62 s, kills 3.7
+sloppy-heading-30          plate ends 3.5 of 11.4 your way, one quarter your way 33%, unmoved 64%, touched it 76% died 0% at 62 s, kills 3.6
+mortal-then-leaves         plate ends 10.4 of 11.4 your way, one quarter your way 92%, unmoved 8%, touched it 100% died 7% at 59 s, kills 0.0
+from-24u                   plate ends 1.7 of 11.4 your way, one quarter your way 15%, unmoved 85%, touched it 57% died 0% at 62 s, kills 3.8
+from-30u                   plate ends 0.0 of 11.4 your way, one quarter your way 1%, unmoved 98%, touched it 18% died 0% at 62 s, kills 3.7
+as-astra                   plate ends 10.2 of 11.4 your way, one quarter your way 92%, unmoved 8%, touched it 100% died 0% at 62 s, kills 3.5
+delay-0.6s                 plate ends 9.5 of 11.4 your way, one quarter your way 86%, unmoved 10%, touched it 100% died 0% at 62 s, kills 0.6
+sloppy-heading-15          plate ends 7.2 of 11.4 your way, one quarter your way 65%, unmoved 35%, touched it 86% died 0% at 62 s, kills 3.5
+anywhere-within-45         plate ends 6.3 of 11.4 your way, one quarter your way 56%, unmoved 44%, touched it 82% died 0% at 62 s, kills 3.3
+off-30deg                  plate ends 4.0 of 11.4 your way, one quarter your way 33%, unmoved 67%, touched it 84% died 0% at 62 s, kills 3.8
+mortal-full-gun            plate ends 9.7 of 11.4 your way, one quarter your way 88%, unmoved 9%, touched it 100% died 47% at 50 s, kills 5.1
+mortal-leaves-no-push      carrier ended turned 0% of 96, quarter changes per fight 0.00 died 8% at 59 s, kills 0.0
+full-gun                   plate ends 9.7 of 11.4 your way, one quarter your way 86%, unmoved 10%, touched it 100% died 0% at 62 s, kills 6.7

@@ -1,0 +1,41 @@
+{
+  "name": "keys",
+  "base": 420081,
+  "count": 24,
+  "plan": {
+    "body": {},
+    "free": {
+      "law": "free"
+    },
+    "one": {
+      "law": "one"
+    },
+    "reset": {
+      "reset": "cohort"
+    },
+    "wander": {
+      "approach": 21.5,
+      "spread": 3,
+      "jitter": 12
+    },
+    "far": {
+      "approach": 24,
+      "jitter": 8
+    },
+    "m255": {
+      "m": 255
+    },
+    "dead": {
+      "lethal": true
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5
+  }
+}

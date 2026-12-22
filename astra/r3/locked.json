@@ -1,0 +1,42 @@
+{
+  "name": "locked",
+  "base": 421001,
+  "count": 128,
+  "plan": {
+    "keep": {},
+    "cohort": {
+      "reset": "cohort"
+    },
+    "free": {
+      "law": "free"
+    },
+    "one": {
+      "law": "one"
+    },
+    "name": {
+      "reset": "name"
+    },
+    "sharp": {
+      "delay": 0,
+      "bearingError": 0,
+      "aim": 0,
+      "interval": 0.02,
+      "keys": false
+    },
+    "lethal": {
+      "lethal": true
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 60
+  }
+}

@@ -13,5 +13,5 @@ while (w.t < 20) {
   for (const s of foes(w)) s.known = { t: w.t, x: s.x, y: s.y, vx: s.vx, vy: s.vy, yaw: s.yaw, yawRate: 0 };
   w.hero.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
   brain.act(w, foes(w)); step(w);
-  if (w.tick % 100 === 0) console.log(`t ${w.t.toFixed(0)}`, S.wrecks.map(v => dist(v, S.pile).toFixed(1)).join(' '), 'shipsToWreck', foes(w).map(s => Math.min(...S.wrecks.map(v => dist(s, v))).toFixed(0)).join(','));
+  if (w.tick % 100 === 0) console.log(`t ${w.t.toFixed(0)}`, S.wrecks.map(v => dist(v, S.pile).toFixed(1)).join(' '), 'ships', foes(w).map(s => `${s.x.toFixed(0)},${s.y.toFixed(0)}`).join(' '));
 }

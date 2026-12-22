@@ -1,0 +1,46 @@
+{
+  "name": "diagonal",
+  "base": 420051,
+  "count": 16,
+  "plan": {
+    "ram": {},
+    "press": {
+      "leave": 1.6
+    },
+    "rush": {
+      "dash": "keys",
+      "leave": 0.4
+    },
+    "aimed": {
+      "dash": "aim",
+      "leave": 0.4
+    },
+    "light": {
+      "m": 118
+    },
+    "heavyboost": {
+      "m": 215,
+      "dash": "keys",
+      "leave": 0.4
+    },
+    "ramFree": {
+      "law": "free"
+    },
+    "free": {
+      "law": "free",
+      "dash": "keys",
+      "leave": 0.4
+    },
+    "shot": {
+      "ram": false,
+      "leave": 5
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "ram": "line",
+    "leave": 1.15
+  }
+}

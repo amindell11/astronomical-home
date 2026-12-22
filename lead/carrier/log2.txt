@@ -1,0 +1,15 @@
+accident-16u-free          carrier ended turned 76% of 96, quarter changes per fight 2.07 died 0% at 62 s, kills 5.5
+free                       plate ends 7.4 of 11.4 your way, one quarter your way 63%, unmoved 33%, touched it 100% died 0% at 62 s, kills 3.9
+one-plate                  plate ends 0.1 of 11.4 your way, one quarter your way 0%, unmoved 100%, touched it 100% died 0% at 62 s, kills 4.0
+hold-1s-24u                plate ends 1.5 of 11.4 your way, one quarter your way 14%, unmoved 86%, touched it 70% died 0% at 62 s, kills 4.1
+hold-1s-anywhere           plate ends 2.6 of 11.4 your way, one quarter your way 23%, unmoved 77%, touched it 64% died 0% at 62 s, kills 4.0
+heavy-carrier              plate ends 0.3 of 11.4 your way, one quarter your way 1%, unmoved 99%, touched it 100% died 0% at 62 s, kills 4.1
+hold-1s-noboost            plate ends 1.2 of 11.4 your way, one quarter your way 10%, unmoved 90%, touched it 100% died 0% at 62 s, kills 3.8
+accident-fight-at-16u      carrier ended turned 5% of 96, quarter changes per fight 0.06 died 0% at 62 s, kills 5.7
+stay-and-fight             plate ends 10.7 of 11.4 your way, one quarter your way 95%, unmoved 5%, touched it 99% died 87% at 27 s, kills 0.5
+accident-fight-at-20u      carrier ended turned 2% of 96, quarter changes per fight 0.02 died 0% at 62 s, kills 4.7
+hold-1.5s-30u              plate ends 0.4 of 11.4 your way, one quarter your way 2%, unmoved 97%, touched it 22% died 0% at 63 s, kills 3.9
+hold-1.5s-noboost          plate ends 2.5 of 11.4 your way, one quarter your way 26%, unmoved 74%, touched it 100% died 0% at 63 s, kills 4.1
+three-ship-first           plate ends 9.5 of 11.4 your way, one quarter your way 85%, unmoved 10%, touched it 100% died 0% at 62 s, kills 4.8
+two-minutes                plate ends 10.6 of 11.4 your way, one quarter your way 94%, unmoved 6%, touched it 100% died 0% at 122 s, kills 8.6
+leave-and-live             plate ends 10.7 of 11.4 your way, one quarter your way 95%, unmoved 5%, touched it 99% died 9% at 58 s, kills 0.0

@@ -1,22 +1,33 @@
-import {DT,aimYaw,headingOf,lead,wrap,dist,rng,clamp} from '../../petri/core.mjs';
+import {dash,DT,aimYaw,headingOf,lead,wrap,dist,rng,clamp} from '../../petri/core.mjs';
 import {drive,visible} from './aim.mjs';
 
 const deg=Math.PI/180;
 export function pilot(w,c){
   const h=w.hero,random=rng(w.seed*113+739);
   const interval=Math.round(c.interval/DT),delay=Math.round(c.delay/DT);
+  const px=c.diag?(c.sign>0?c.R:0):(c.aimX??c.R)*c.sign;
+  const py=c.diag?(c.sign>0?0:-c.R):0;
+  const approach=headingOf(px-h.x,py-h.y),bearing=h.yaw;
   const orders=[];
-  let order={thrust:0,strafe:0,head:0,fire:false,job:'idle'};
+  let order={thrust:0,strafe:0,head:h.yaw,fire:false,job:'idle'},dashed=false;
   function issue(){
     const noise=random.gauss()*c.aim*deg;
     const goal=Math.round(c.leave/DT);
     const working=w.tick<goal;
     let head=0,fire=false,job='hunt';
     if(working){
-      const x=(c.aimX??c.R)*c.sign;
-      head=headingOf(x-h.x,-h.y)+noise;
+      head=headingOf(px-h.x,py-h.y)+noise;
       fire=c.sign!==0&&Math.abs(wrap(h.yaw-head))<.26;job='nudge';
       drive(h,0,0);
+      if(c.ram){
+        if(c.ram==='line')head=approach+noise;
+        h.cmd.strafe=0;h.cmd.thrust=1;
+        if(!c.blast)fire=false;
+      }
+      if(c.dash==='body'){
+        head=bearing+noise;fire=false;
+        h.cmd.thrust=c.sign?1:0;h.cmd.strafe=c.sign;
+      }
     }else{
       let target=null,D=Infinity;
       for(const s of w.ships)if(s.side===1&&s.alive&&s!==w.cargo&&dist(h,s)<D&&visible(w,h,s)){
@@ -34,6 +45,10 @@ export function pilot(w,c){
         const close=clamp(.9*(D-8),-6,15),out=clamp((c.off-r)*1.4,0,24);
         vx=(target.x-h.x)/D*close+nx*out;vy=(target.y-h.y)/D*close+ny*out;
       }
+      if(c.roam==='hold'){
+        vx=clamp(-h.x*1.2,-17,17);
+        vy=clamp((-c.off-h.y)*1.2,-17,17);
+      }
       drive(h,vx,vy);
     }
     const key=x=>c.keys?Math.round(x):x;
@@ -42,6 +57,15 @@ export function pilot(w,c){
   return ()=>{
     if(w.tick%interval===0)issue();
     if(orders.length&&orders[0].tick<=w.tick)order=orders.shift();
+    if(c.dash&&order.job==='nudge'&&!dashed&&c.sign!==0){
+      const a=order.head,dx=-Math.sin(a),dy=Math.cos(a);
+      if(c.dash==='body'){
+        const nx=-Math.sin(h.yaw),ny=Math.cos(h.yaw);
+        dash(w,h,nx*order.thrust+ny*order.strafe,ny*order.thrust-nx*order.strafe);
+      }else if(c.dash==='keys')dash(w,h,Math.round(dx),Math.round(dy));
+      else dash(w,h,dx,dy);
+      dashed=true;
+    }
     h.job=order.job;
     h.cmd.thrust=order.thrust;h.cmd.strafe=order.strafe;
     h.cmd.yaw=aimYaw(h,order.head);

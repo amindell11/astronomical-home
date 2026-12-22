@@ -1,0 +1,32 @@
+chance of a random landing hitting the named direction: 25%
+
+bastion / dice: 239 landings.  hit rate by move: towards 27% (n 30)  half towards 19% (n 53)  sideways 45% (n 38)  half away 21% (n 29)  away 28% (n 50)  stay 31% (n 39)
+   STEER  squads 1-5: 29%   6-10: 30%   11-20: 32%   favourite by then: sideways
+   DAMAGE per kill by move: towards 55  half towards 59  sideways 59  half away 53  away 55  stay 61
+   WATCH  90% sure after 2 landings (9 in 10 by 5), first settles on {'none': 1261, 'now': 151, 'escape': 88}, ends on {'none': 1496, 'now': 4}; guess of the next landing off by 140 u at first, 140 u later
+
+bastion / seen: 239 landings.  hit rate by move: towards 0% (n 30)  half towards 0% (n 53)  sideways 0% (n 38)  half away 52% (n 29)  away 100% (n 51)  stay 16% (n 38)
+   STEER  squads 1-5: 37%   6-10: 61%   11-20: 86%   favourite by then: away
+   DAMAGE per kill by move: towards 59  half towards 68  sideways 52  half away 64  away 57  stay 70
+   WATCH  90% sure after 99 landings (9 in 10 by 99), first settles on {'captain': 357}, ends on {'captain': 1280, 'lastkill': 220}; guess of the next landing off by 29 u at first, 3 u later
+
+shoal / dice: 234 landings.  hit rate by move: towards 23% (n 30)  half towards 18% (n 51)  sideways 24% (n 37)  half away 10% (n 29)  away 31% (n 49)  stay 21% (n 38)
+   STEER  squads 1-5: 22%   6-10: 22%   11-20: 23%   favourite by then: away
+   DAMAGE per kill by move: towards 45  half towards 52  sideways 48  half away 53  away 51  stay 49
+   WATCH  90% sure after 2 landings (9 in 10 by 5), first settles on {'none': 1313, 'now': 171, 'captain': 9}, ends on {'none': 1495, 'now': 5}; guess of the next landing off by 149 u at first, 149 u later
+
+shoal / seen: 202 landings.  hit rate by move: towards 17% (n 30)  half towards 12% (n 42)  sideways 14% (n 28)  half away 21% (n 28)  away 52% (n 42)  stay 25% (n 32)
+   STEER  squads 1-5: 25%   6-10: 28%   11-20: 31%   favourite by then: away
+   DAMAGE per kill by move: towards 43  half towards 45  sideways 44  half away 41  away 42  stay 51
+   WATCH  90% sure after 1 landings (9 in 10 by 5), first settles on {'escape': 1064, 'lastkill': 334, 'none': 75}, ends on {'escape': 966, 'lastkill': 302, 'none': 232}; guess of the next landing off by 143 u at first, 145 u later
+
+veil / dice: 232 landings.  hit rate by move: towards 23% (n 30)  half towards 26% (n 50)  sideways 31% (n 35)  half away 21% (n 28)  away 27% (n 51)  stay 21% (n 38)
+   STEER  squads 1-5: 26%   6-10: 26%   11-20: 26%   favourite by then: sideways
+   DAMAGE per kill by move: towards 27  half towards 22  sideways 24  half away 24  away 22  stay 28
+   WATCH  90% sure after 2 landings (9 in 10 by 5), first settles on {'none': 1269, 'now': 170, 'escape': 57}, ends on {'none': 1483, 'now': 17}; guess of the next landing off by 140 u at first, 140 u later
+
+veil / seen: 229 landings.  hit rate by move: towards 0% (n 30)  half towards 0% (n 50)  sideways 0% (n 37)  half away 50% (n 28)  away 100% (n 49)  stay 14% (n 35)
+   STEER  squads 1-5: 36%   6-10: 61%   11-20: 86%   favourite by then: away
+   DAMAGE per kill by move: towards 30  half towards 31  sideways 28  half away 23  away 29  stay 30
+   WATCH  90% sure after 4 landings (9 in 10 by 10), first settles on {'lastkill': 1496, 'captain': 1}, ends on {'lastkill': 1499, 'captain': 1}; guess of the next landing off by 31 u at first, 5 u later
+

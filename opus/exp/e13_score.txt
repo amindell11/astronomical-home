@@ -1,0 +1,48 @@
+
+bastion, 40 seeds, 503001..503040
+             damage/kill told|knows   landing off, u   news age, s   alone, s   got away  unfinished
+afterlast        83 |   87          201             10           21        0.0       0/0
+captainfirst    137 |  102          284             19           28        0.0       0/0
+captainlast      70 |   65          201             10           22        0.0       0/0
+captainlate      66 |   70           23             10            3        0.0       0/0
+early            92 |   86           25             10            4        0.0       0/0
+ignore           92 |   90           27             10            3        0.0       0/0
+  afterlast over early: told +0.10 [+0.02, +0.19]   when they simply know -0.02 [-0.10, +0.07]   difference +0.12 [+0.02, +0.23]
+  captainfirst over captainlate: told -0.74 [-0.84, -0.63]   when they simply know -0.38 [-0.46, -0.30]   difference -0.36 [-0.50, -0.23]
+  afterlast over ignore: told +0.10 [+0.02, +0.20]   when they simply know +0.03 [-0.06, +0.11]   difference +0.08 [-0.03, +0.18]
+  captainfirst over ignore: told -0.40 [-0.51, -0.29]   when they simply know -0.13 [-0.19, -0.07]   difference -0.27 [-0.38, -0.16]
+  captainfirst over afterlast: told -0.50 [-0.62, -0.38]   when they simply know -0.16 [-0.25, -0.06]   difference -0.35 [-0.48, -0.22]
+  captainlast over afterlast: told +0.16 [+0.07, +0.26]   when they simply know +0.29 [+0.21, +0.38]   difference -0.13 [-0.23, -0.02]
+
+shoal, 40 seeds, 503001..503040
+             damage/kill told|knows   landing off, u   news age, s   alone, s   got away  unfinished
+afterlast        73 |   88          181             14           31        2.0       0/0
+captainfirst     69 |   70          182             54           25        0.5       0/0
+captainlast      69 |   75          173             11           35        3.3       0/0
+captainlate      60 |   68          220             12           40        3.4       0/0
+early            74 |   84          203             34           32        1.4       1/0
+ignore           85 |   82          219             41           32        1.7       0/0
+letgo            88 |  109          158             11           34        3.3       0/0
+  afterlast over early: told +0.00 [-0.13, +0.14]   when they simply know -0.05 [-0.17, +0.06]   difference +0.06 [-0.10, +0.22]
+  captainfirst over captainlate: told -0.15 [-0.32, +0.02]   when they simply know -0.04 [-0.15, +0.08]   difference -0.11 [-0.30, +0.06]
+  afterlast over ignore: told +0.15 [-0.01, +0.30]   when they simply know -0.08 [-0.18, +0.03]   difference +0.23 [+0.05, +0.41]
+  captainfirst over ignore: told +0.21 [+0.08, +0.33]   when they simply know +0.15 [+0.06, +0.24]   difference +0.06 [-0.08, +0.20]
+  captainfirst over afterlast: told +0.06 [-0.06, +0.17]   when they simply know +0.23 [+0.10, +0.34]   difference -0.17 [-0.32, -0.02]
+  captainlast over afterlast: told +0.06 [-0.10, +0.22]   when they simply know +0.17 [+0.02, +0.33]   difference -0.11 [-0.30, +0.07]
+  afterlast over letgo: told +0.18 [+0.04, +0.32]   when they simply know +0.21 [+0.11, +0.33]   difference -0.03 [-0.21, +0.15]
+  letgo over ignore: told -0.03 [-0.17, +0.10]   when they simply know -0.29 [-0.37, -0.20]   difference +0.26 [+0.10, +0.41]
+
+veil, 40 seeds, 503001..503040
+             damage/kill told|knows   landing off, u   news age, s   alone, s   got away  unfinished
+afterlast        39 |   41          191             10           32        0.0       0/0
+captainfirst     34 |   31          224             10           19        0.0       0/0
+captainlast      41 |   44          181              9           20        0.0       0/0
+captainlate      37 |   42           37              9            4        0.0       0/0
+early            38 |   37           44              9            5        0.0       0/0
+ignore           42 |   43           37              9            4        0.0       0/0
+  afterlast over early: told -0.02 [-0.21, +0.18]   when they simply know -0.10 [-0.24, +0.04]   difference +0.08 [-0.17, +0.32]
+  captainfirst over captainlate: told +0.07 [-0.05, +0.18]   when they simply know +0.29 [+0.17, +0.41]   difference -0.22 [-0.40, -0.04]
+  afterlast over ignore: told +0.08 [-0.08, +0.24]   when they simply know +0.03 [-0.09, +0.16]   difference +0.05 [-0.15, +0.25]
+  captainfirst over ignore: told +0.21 [+0.08, +0.33]   when they simply know +0.31 [+0.16, +0.46]   difference -0.11 [-0.30, +0.09]
+  captainfirst over afterlast: told +0.13 [-0.00, +0.26]   when they simply know +0.28 [+0.15, +0.41]   difference -0.15 [-0.34, +0.05]
+  captainlast over afterlast: told -0.06 [-0.23, +0.11]   when they simply know -0.07 [-0.17, +0.03]   difference +0.01 [-0.20, +0.23]

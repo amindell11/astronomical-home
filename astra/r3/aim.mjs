@@ -29,10 +29,13 @@ export function watch(w,s){
   }
 }
 
-export function utility(law,d,phi,a,v){
+export function utility(law,d,phi,a,v,band=0){
   if(law==='spin')return -((v-phi)**2);
   const k=law==='any'?d.n:1;
-  return Math.cos(k*(a+v/d.drag-phi))/(k*k);
+  const delta=k*(a+v/d.drag-phi);
+  if(!band)return Math.cos(delta)/(k*k);
+  const miss=Math.max(0,Math.abs(wrap(delta))/k-Math.asin((d.r-band)/d.R));
+  return -(miss*miss);
 }
 
 function improve(w,s,cfg){
@@ -41,8 +44,9 @@ function improve(w,s,cfg){
   const z=s.knownPlate;
   if(!z||w.t-z.t>1.5)return;
   const d=w.drum,k=d.drag,v=z.v*Math.exp(-k*(w.t-z.t)),a=z.a+(z.v-v)/k;
+  const value=utility(s.law,d,s.phi,a,v,cfg.band);
+  if(cfg.band&&value===0)return;
   const list=plates(d,a,v);
-  const value=utility(s.law,d,s.phi,a,v);
   const J=cfg.kick*(cfg.fixed??s.gun.dmg);
   let gain=0,choice;
   for(const p of list){
@@ -50,7 +54,7 @@ function improve(w,s,cfg){
     if(D>s.gun.range*.95||!clearLine(w,s,p))continue;
     if(list.some(q=>q!==p&&crosses(s.x,s.y,p.x,p.y,q))||crosses(s.x,s.y,p.x,p.y,w.pin))continue;
     const arm=(s.x*p.y-s.y*p.x)/D;
-    const delta=utility(s.law,d,s.phi,a,v+J*arm/d.I)-value;
+    const delta=utility(s.law,d,s.phi,a,v+J*arm/d.I,cfg.band)-value;
     if(delta<=gain)continue;
     gain=delta;choice=p;
   }

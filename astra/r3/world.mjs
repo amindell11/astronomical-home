@@ -2,6 +2,7 @@ import {DT,makeShip,createWorld,foes,headingOf,rocksNear,rng,dist} from '../../p
 import {reinforce} from '../../petri/more.mjs';
 import {hinge,launch,settle,wipe} from './hinge.mjs';
 import {steer,watch} from './aim.mjs';
+import {ready,launchPair} from './port.mjs';
 
 export const defaults={n:4,R:11.4,r:4.25,m:170,drag:.7,angle:0,density:.5,aimLoose:1.8,
   kick:80,gun:.35,stand:23,law:'any',phi:0,reset:'keep',faction:'bastion',ring:55,N:3,
@@ -24,10 +25,17 @@ export function setup(w,cfg){
   w.hullsStopShots=true;
   h.y=cfg.startY??-23;h.x=cfg.startX??0;
   const initial=foes(w);
-  const cy=h.y;
+  if(cfg.diag){
+    const R=rng(w.seed*91+2919);
+    const a=((cfg.offset??0)+(2*R()-1)*(cfg.jitter??0))*Math.PI/180;
+    const r=((cfg.approach??23)+(2*R()-1)*(cfg.spread??0))*Math.SQRT1_2;
+    h.x=r*(Math.cos(a)+Math.sin(a));h.y=r*(Math.sin(a)-Math.cos(a));
+    h.yaw=headingOf(-h.x,-h.y)+R.gauss()*(cfg.bearingError??0)*Math.PI/180;
+  }
+  const cx=h.x,cy=h.y,L=Math.hypot(cx,cy);
   for(let j=1;rocksNear(w,h,h.d.radius+.1).length;j++){
     if(j>90)throw Error('Blocked pilot');
-    h.y=cy-.4*j;
+    if(cfg.diag){h.x=cx*(1+.4*j/L);h.y=cy*(1+.4*j/L);}else h.y=cy-.4*j;
   }
   if(Math.hypot(h.x,h.y)<cfg.R+cfg.r+h.d.radius)throw Error('Start in wheel');
   h.gun.dmg*=cfg.gun;
@@ -42,7 +50,7 @@ export function setup(w,cfg){
   w.metrics={blue:{shots:0,hullShots:0,gunX:0,gunY:0}};
   w.log={fired:0,hit:0,push:0,returned:0,attempts:0,restore:0,wild:0,stray:0,deflect:0,deflected:0,
     bumps:0,bump:0,heroBumps:0,heroBump:0,deadSquads:0,clears:0,resets:0,added:0};
-  w.died=[];w.face=0;
+  w.died=[];w.face=cfg.port??0;w.departures=[];
 }
 
 export function world(seed,c){
@@ -53,9 +61,11 @@ export function world(seed,c){
 
 export function beforeStep(w,c){
   const n=w.ships.length;
-  w.more();
+  if(!c.hangar||ready(w))w.more();
   if(w.ships.length>n){
-    recruit(w,w.ships.slice(n),c);
+    const rows=w.ships.slice(n);
+    if(c.hangar)launchPair(w,rows,c);
+    recruit(w,rows,c);
     w.log.added++;
   }
   for(const s of w.ships)if(s.side===1&&s!==w.cargo&&s.alive)steer(w,s,c);

@@ -1,9 +1,16 @@
 import {DT,step,dist,wrap} from '../../petri/core.mjs';
 import {defaults,world,beforeStep,afterStep} from './world.mjs';
 import {pilot} from './pilot.mjs';
+import {mouth,reportPort} from './port.mjs';
 
+function mark(w){
+  const d=w.drum;
+  if(!w.isCarrier)return d.p[w.face];
+  const u=mouth(w);
+  return {x:u.x*d.R,y:u.y*d.R};
+}
 function moment(w){
-  const d=w.drum,p=d.p[w.face];
+  const d=w.drum,p=mark(w);
   return {x:p.x,y:p.y,a:d.a,v:d.v,coast:d.a+d.v/d.drag,seat:w.face};
 }
 export function frame(w){
@@ -14,8 +21,13 @@ export function frame(w){
 export function test(seed,options={},save=0){
   const c={...defaults,...options};
   const w=world(seed,c),act=pilot(w,c),d=w.drum,h=w.hero;
+  w.isCarrier=c.hangar;
   const cut=Math.round((c.leave+(c.wash??1.3))/DT),end=cut+Math.round(c.after/DT);
   const frames=[];
+  const startR=dist(h,w.pin),startA=Math.atan2(h.y,h.x),startYaw=h.yaw;
+  const stamps={release:null,freeRelease:null,shoveA:null,shoveV:null,shoveCoast:null,
+    postBumps:0,postBolts:0,flip:0,ten:null,thirty:null,sixty:null,startR,startA,startYaw};
+  let initialBumps=0,initialRimHits=0,turns=0;
   let early={},out=0,late=0,toward=0,away=0,home=0,mean=0,visits=0,depart=0,aligned=0;
   let last,first=0,oldHits=0,pressure=0,turned=0;
   if(save){w.effects=true;frames.push(frame(w));}
@@ -25,12 +37,28 @@ export function test(seed,options={},save=0){
     step(w);
     afterStep(w,pre,c);
     if(save&&w.tick%save===0)frames.push(frame(w));
+    if(w.tick===Math.round((c.leave+c.delay)/DT)){
+      stamps.release=d.a;stamps.freeRelease=d.a+d.v/d.drag;
+    }
+    if(w.log.heroBumps>initialBumps){
+      if(!initialBumps){stamps.shoveA=d.a;stamps.shoveV=d.v;stamps.shoveCoast=d.a+d.v/d.drag;}
+      if(w.tick>cut)stamps.postBumps++;
+      initialBumps=w.log.heroBumps;
+    }
     if(w.tick===cut){
+      initialRimHits=w.log.wild;
       early=moment(w);early.impulse=w.log.push;early.dead=w.log.deadSquads;early.fix=w.log.returned;
       oldHits=w.log.returned;
     }
     if(w.tick>cut){
-      late++;const p=d.p[w.face],s=c.sign||1;
+      late++;const p=mark(w),s=c.sign||1;
+      if(late===500)stamps.ten=p.y;
+      if(late===1500)stamps.thirty=p.y;
+      if(late===3000)stamps.sixty=p.y;
+      if(w.log.wild>initialRimHits){initialRimHits=w.log.wild;stamps.postBolts++;}
+      const next=Math.round(d.a*d.n/(2*Math.PI));
+      if(late>1&&turns!==next)stamps.flip++;
+      turns=next;
       if(dist(w.pin,h)>d.R+d.r+7){out++;if(!first)first=w.tick;}
       const region=p.y*s>d.R*.866?1:p.y*s<-d.R*.866?-1:0;
       if(region>0)toward++;else if(region<0)away++;
@@ -47,10 +75,10 @@ export function test(seed,options={},save=0){
   }
   const final=moment(w),deaths=w.events.filter(e=>e.e==='kill'&&e.id!==h.id);
   const row={seed,sign:c.sign,t:w.t,earlyY:early.y,earlyA:early.a,earlyV:early.v,earlyCoast:early.coast,earlyRestore:early.fix,
-    ...final,...w.log,kills:deaths.filter(e=>e.by===0).length,dead:deaths.length,died:+!h.alive,
+    ...final,...w.log,...stamps,...(c.hangar?reportPort(w):{}),kills:deaths.filter(e=>e.by===0).length,dead:deaths.length,died:+!h.alive,
     damage:h.taken,post:w.log.deadSquads-(early.dead??0),out:out*DT,first:(first-cut)*DT,toward:toward*DT,away:away*DT,
     home:home*DT,mean:mean/(late||1),visits,depart,aligned:aligned*DT,pressure,turned:turned*DT};
-  if(save)return {seed,c,row,frames,events:w.events.filter(e=>e.e==='rim'||e.e==='kill'||e.e==='land'),died:w.died};
+  if(save)return {seed,c,row,frames,events:w.events.filter(e=>e.e==='rim'||e.e==='sortie'||e.e==='kill'||e.e==='land'),died:w.died};
   return row;
 }
 

@@ -1,0 +1,5 @@
+// E18. Repeat of the one hit in E13: Bastion, clearing out right after the last kill (afterlast) over the same move made too early (early). Same rules as E13 (trail on, ahead off), 96 fresh seeds.
+// KILL RULE, written before the run: (early - afterlast) in log damage per kill when they are told, minus the same when they simply know. Interval includes 0 -> E13's hit was luck.
+import { appendFileSync, writeFileSync } from 'node:fs'; import { chain } from './run_chain.mjs';
+const [faction = 'bastion', seeds = 96, base = 510001] = process.argv.slice(2), f = `e18_rows_${faction}.jsonl`; writeFileSync(f, '');
+for (let i = 0; i < +seeds; i++) for (const rule of ['seen', 'today']) for (const policy of ['afterlast', 'early']) { const r = chain({ seed: +base + i, faction, policy, n: 4, rule }); appendFileSync(f, JSON.stringify({ faction, rule, policy, seed: +base + i, taken: +r.taken.toFixed(1), hull: +r.hull.toFixed(1), kills: r.kills, left: r.left, t: +r.t.toFixed(1), quiet: +r.quiet.toFixed(1), errs: r.errs.map(Math.round), done: r.finished }) + '\n'); }

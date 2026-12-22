@@ -1,17 +1,21 @@
-// Round 11, part 2: ordinary days. Each faction is already busy; the player is an interruption.
-// One continuous business term added to today's flying per faction. Arrival changes the numbers
-// (the hero terms in the base cost grow), never the mode: there is no mode.
-// shoal-day: sort loose wrecks into a pile against a rock (stand behind a wreck, pile-ward).
-// bastion-day: take evenly spaced station on a foundation line between two rocks.
-// veil-day: hold a two-view survey angle on a fixed point on a rock.
+// Ordinary days, round 12. Each faction is already busy; the player is an interruption.
+// One continuous business term on today's flying per faction. With {mind:true}, one more continuous
+// term per faction describes not liking the intruder being there, weighted by how close the intruder
+// is to the work. No states, no timers, no thresholds: arrival changes the numbers only.
+// With {help:true}, the intruder counts as a worker inside the business term itself.
+// shoal-day: every wreck covered by somebody, pile-ward (team coverage soft-min per wreck).
+// bastion-day: evenly spaced station on a foundation line; minding turns the line to face the intruder.
+// veil-day: two-view survey angle on a rock point; minding slips the crew into the rock's shadow.
+// shoal-race: lap a rock triangle at racing speed (round 12, for the sheet).
 import today from '../../petri/brains/today.mjs';
-import { makeShip, rocksNear, dist, clamp, rng } from '../../petri/core.mjs';
+import { makeShip, rocksNear, dist, clamp, rng, tether } from '../../petri/core.mjs';
 import { subjectOf } from './vane2.mjs';
 
 export const variants = [
   { arg: 'shoal-day', label: 'Ordinary Shoal: sorting the dead', note: 'watch before you shoot: they are ferrying wrecks to a pile', ships: 'shoal' },
   { arg: 'bastion-day', label: 'Ordinary Bastion: laying the breakwater', note: 'watch before you shoot: a foundation line, evenly spaced', ships: 'bastion' },
   { arg: 'veil-day', label: 'Ordinary Veil: the survey', note: 'watch before you shoot: two views of one point on a rock', ships: 'veil' },
+  { arg: 'shoal-race', label: 'Ordinary Shoal: tow-rights racing', note: 'lapping a rock triangle against nobody', ships: 'shoal' },
 ];
 
 const seg = (q, A, B) => {
@@ -20,10 +24,11 @@ const seg = (q, A, B) => {
   return { d: Math.hypot(q.x - A.x - dx * u, q.y - A.y - dy * u), u: u * Math.sqrt(L) };
 };
 const cross = (ax, ay, bx, by) => { const c = ax * by - ay * bx; return c * c / ((ax * ax + ay * ay) * (bx * bx + by * by) || 1); };
+const mindW = dSiteHero => Math.exp(-Math.max(0, dSiteHero - 12) / 16);
 
-export default function ordinary(arg = 'shoal-day') {
+export default function ordinary(arg = 'shoal-day', { mind = false, help = false } = {}) {
   const faction = arg.split('-')[0];
-  const state = { init: false, wrecks: [], pile: null, A: null, B: null, S: null };
+  const state = { init: false, wrecks: [], pile: null, A: null, B: null, S: null, C: null, R: 20 };
   function init(w) {
     state.init = true;
     const rocks = rocksNear(w, { x: 0, y: 0 }, 70);
@@ -47,58 +52,123 @@ export default function ordinary(arg = 'shoal-day') {
       }
       state.A = best ? { x: best.A.x, y: best.A.y } : { x: -21, y: 0 };
       state.B = best ? { x: best.B.x, y: best.B.y } : { x: 21, y: 0 };
-    } else {
+    } else if (arg === 'veil-day') {
       state.S = subjectOf(w);
+    } else {
+      const picks = [];
+      for (const r of rocks.slice().sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))) {
+        if (picks.every(p => dist(p, r) > 12)) picks.push(r);
+        if (picks.length === 3) break;
+      }
+      state.C = picks.length === 3 ? { x: picks.reduce((a, r) => a + r.x, 0) / 3, y: picks.reduce((a, r) => a + r.y, 0) / 3 } : { x: 0, y: 0 };
+      state.R = picks.length === 3 ? clamp(picks.reduce((a, r) => a + dist(r, state.C), 0) / 3, 12, 30) : 20;
     }
   }
   const base = today(faction, {
-    extra: (w, s, team) => {
+    extra: (w, s, team, p) => {
       if (!state.init) return null;
       if (arg === 'shoal-day') {
-        const P = state.pile, live = state.wrecks.filter(v => v.alive && dist(v, P) > 7);
-        if (!live.length) return q => 1.5 * ((Math.hypot(q.x - P.x, q.y - P.y) - 10) / 8) ** 2;
-        const crowd = live.map(v => team.filter(o => o !== s).reduce((a, o) => a + Math.exp(-dist(o, v) / 5), 0));
-        return (q, k, t) => {
-          let sum = 0, bestAlong = 0;
-          live.forEach((v, i) => {
-            const vx = v.x + v.vx * t, vy = v.y + v.vy * t;
-            const hx = P.x - vx, hy = P.y - vy, hm = Math.hypot(hx, hy) || 1;
-            const sx = vx - hx / hm, sy = vy - hy / hm;
-            const ahead = Math.max(0, ((q.x - vx) * hx + (q.y - vy) * hy) / hm);
-            const d = Math.hypot(q.x - sx, q.y - sy) + 8 * crowd[i] + 2.5 * ahead;
-            sum += Math.exp(-d / 4);
-            const dV = Math.hypot(q.x - vx, q.y - vy);
-            bestAlong = Math.max(bestAlong, ((q.vx * hx + q.vy * hy) / hm) * Math.exp(-0.5 * (dV / 6) ** 2) * (1 - Math.min(1, ahead / 4)));
-          });
-          const soft = Math.max(0, -4 * Math.log(sum || 1e-9));
-          return 9 * (soft / 8) ** 2 - 1.2 * bestAlong;
-        };
-      }
-      if (arg === 'bastion-day') {
-        const { A, B } = state;
-        const mateU = team.filter(o => o !== s).map(o => seg(o, A, B).u);
-        return q => {
-          const { d, u } = seg(q, A, B);
-          let J = 10 * (d / 7) ** 2;
-          for (const mu of mateU) J += 2.5 * Math.exp(-(((u - mu) / 7) ** 2));
+        const P = state.pile;
+        const live = state.wrecks.filter(v => v.alive && dist(v, P) > 7);
+        const sorted = state.wrecks.filter(v => v.alive && dist(v, P) <= 7);
+        const mates = team.filter(o => o !== s);
+        const myTow = w.tethers.find(r => r.a === s && state.wrecks.includes(r.b))?.b ?? null;
+        const towed = new Set(w.tethers.filter(r => state.wrecks.includes(r.b)).map(r => r.b));
+        return (q, k, t, ex, ey) => {
+          let J = 0;
+          if (myTow) {
+            const hx = P.x - myTow.x, hy = P.y - myTow.y, hm = Math.hypot(hx, hy) || 1;
+            const Tx = P.x + hx / hm * 7, Ty = P.y + hy / hm * 7;
+            J += 6 * (Math.hypot(q.x - Tx, q.y - Ty) / 8) ** 2;
+          } else {
+            if (!live.length) J += 1.5 * ((Math.hypot(q.x - P.x, q.y - P.y) - 10) / 8) ** 2;
+            for (const v of live) {
+              if (towed.has(v)) continue;
+              const vx = v.x + v.vx * t, vy = v.y + v.vy * t;
+              let sum = Math.exp(-Math.hypot(q.x - vx, q.y - vy) / 5);
+              for (const o of mates) if (!w.tethers.some(r => r.a === o)) sum += Math.exp(-Math.hypot(o.x + o.vx * t - vx, o.y + o.vy * t - vy) / 5);
+              if (help) sum += Math.exp(-Math.hypot(ex - vx, ey - vy) / 5);
+              const soft = Math.max(0, -5 * Math.log(sum || 1e-9));
+              J += 5 * (soft / 8) ** 2;
+            }
+          }
+          for (const v of sorted) J += 10 * Math.exp(-0.5 * (Math.hypot(q.x - v.x - v.vx * t, q.y - v.y - v.vy * t) / 3) ** 2);
+          J += 1.2 * (Math.max(0, Math.hypot(q.x - P.x, q.y - P.y) - 30) / 9) ** 2;
+          if (mind) {
+            const dSH = Math.hypot(ex - P.x, ey - P.y), mw = mindW(dSH);
+            const L1 = { x: P.x + (ex - P.x) * 0.25, y: P.y + (ey - P.y) * 0.25 };
+            const L2 = { x: P.x + (ex - P.x) * 0.55, y: P.y + (ey - P.y) * 0.55 };
+            J += mw * 7 * (seg(q, L1, L2).d / 9) ** 2;
+          }
           return J;
         };
       }
-      const S = state.S;
-      const mates = team.filter(o => o !== s);
+      if (arg === 'bastion-day') {
+        const mates = team.filter(o => o !== s);
+        return (q, k, t, ex, ey) => {
+          const lineCost = (A, B) => {
+            const { d, u } = seg(q, A, B);
+            let c = 10 * (d / 7) ** 2;
+            for (const o of mates) c += 2.5 * Math.exp(-(((u - seg(o, A, B).u) / 7) ** 2));
+            if (help) c += 2.5 * Math.exp(-(((u - seg({ x: ex, y: ey }, A, B).u) / 7) ** 2));
+            return c;
+          };
+          let J = lineCost(state.A, state.B);
+          if (mind) {
+            const C = { x: (state.A.x + state.B.x) / 2, y: (state.A.y + state.B.y) / 2 };
+            const hx = ex - C.x, hy = ey - C.y, hm = Math.hypot(hx, hy) || 1, mw = mindW(hm);
+            const adv = Math.min(12, 0.3 * hm);
+            const W = { x: C.x + hx / hm * adv, y: C.y + hy / hm * adv };
+            const px = -hy / hm, py = hx / hm;
+            J = (1 - mw) * J + mw * lineCost({ x: W.x - px * 21, y: W.y - py * 21 }, { x: W.x + px * 21, y: W.y + py * 21 });
+          }
+          return J;
+        };
+      }
+      if (arg === 'veil-day') {
+        const S = state.S, mates = team.filter(o => o !== s);
+        return (q, k, t, ex, ey) => {
+          const rx = q.x - S.x, ry = q.y - S.y, r = Math.hypot(rx, ry) || 1e-6;
+          let pay = 0;
+          for (const o of mates) if (Math.hypot(o.x - S.x, o.y - S.y) < 48 && r < 48) pay = Math.max(pay, cross(rx, ry, o.x - S.x, o.y - S.y));
+          let J = -7 * pay + 2 * ((r - 26) / 9) ** 2;
+          if (mind && S.rock) {
+            const Roc = S.rock, hx = Roc.x - ex, hy = Roc.y - ey, hm = Math.hypot(hx, hy) || 1;
+            const mw = mindW(Math.hypot(ex - S.x, ey - S.y));
+            const bx = Roc.x + hx / hm * (Roc.r + 4), by = Roc.y + hy / hm * (Roc.r + 4);
+            const px = -hy / hm, py = hx / hm;
+            let sum = 0;
+            for (const off of [-7, 0, 7]) sum += Math.exp(-Math.hypot(q.x - bx - px * off, q.y - by - py * off) / 4);
+            const soft = Math.max(0, -4 * Math.log(sum || 1e-9));
+            J = (1 - mw) * J + mw * 8 * (soft / 7) ** 2;
+          }
+          return J;
+        };
+      }
+      const C = state.C, R = state.R;
       return q => {
-        const rx = q.x - S.x, ry = q.y - S.y, r = Math.hypot(rx, ry) || 1e-6;
-        let pay = 0;
-        for (const o of mates) if (Math.hypot(o.x - S.x, o.y - S.y) < 48 && r < 48) pay = Math.max(pay, cross(rx, ry, o.x - S.x, o.y - S.y));
-        return -7 * pay + 2 * ((r - 26) / 9) ** 2;
+        const rx = q.x - C.x, ry = q.y - C.y, r = Math.hypot(rx, ry) || 1e-6;
+        const vt = (q.vx * -ry + q.vy * rx) / r;
+        return 6 * ((r - R) / 7) ** 2 + 3 * ((vt - 19) / 19) ** 2;
       };
     },
   });
   return {
-    name: 'wonder:' + arg, state,
+    name: 'wonder:' + arg + (mind ? ':mind' : '') + (help ? ':help' : ''), state,
     act(w, team) {
       if (!state.init) init(w);
       for (const v of state.wrecks) v.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
+      if (arg === 'shoal-day') {
+        const P = state.pile;
+        w.tethers = w.tethers.filter(r => !(state.wrecks.includes(r.b) && dist(r.b, P) <= 7));
+        state.cd = state.cd ?? new Map();
+        for (const s of team) {
+          if (w.tethers.some(r => r.a === s)) continue;
+          if (w.t < (state.cd.get(s.id) ?? 0)) continue;
+          const v = state.wrecks.filter(x => x.alive && dist(x, P) > 7 && !w.tethers.some(r => r.b === x)).sort((a, b) => dist(s, a) - dist(s, b))[0];
+          if (v && dist(s, v) < 6) { tether(w, s, v, { len: Math.max(5, dist(s, v)), min: 5, reel: 1, snap: 14, slip: 6, seconds: 1e9 }); state.cd.set(s.id, w.t + 1); }
+        }
+      }
       base.act(w, team);
     },
     scene(g, w, { X, Y, s }) {
@@ -106,6 +176,7 @@ export default function ordinary(arg = 'shoal-day') {
       if (state.pile) { g.strokeStyle = '#ffd27f'; g.beginPath(); g.arc(X(state.pile.x), Y(state.pile.y), 3 * s, 0, 7); g.stroke(); }
       if (state.A) { g.strokeStyle = 'rgba(255,159,90,0.7)'; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(X(state.A.x), Y(state.A.y)); g.lineTo(X(state.B.x), Y(state.B.y)); g.stroke(); g.setLineDash([]); }
       if (state.S) { g.strokeStyle = '#7dffa8'; g.beginPath(); g.arc(X(state.S.x), Y(state.S.y), 1.4 * s, 0, 7); g.stroke(); }
+      if (state.C && arg === 'shoal-race') { g.strokeStyle = 'rgba(127,212,255,0.6)'; g.setLineDash([4, 6]); g.beginPath(); g.arc(X(state.C.x), Y(state.C.y), state.R * s, 0, 7); g.stroke(); g.setLineDash([]); }
       for (const v of state.wrecks) { g.strokeStyle = '#9fb4c8'; g.beginPath(); g.arc(X(v.x), Y(v.y), (v.d.radius + 0.7) * s, 0, 7); g.stroke(); }
     },
   };

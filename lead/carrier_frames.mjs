@@ -1,0 +1,4 @@
+import fs from 'node:fs'; import { test } from '../astra/r3/test.mjs';
+const base = { band: 1.2, diag: true, approach: 19, dash: 'body', leave: .3, m: 215, bearingError: 5, spread: 1.3, jitter: 6, after: 60, lethal: true, roam: 'gone', off: 60 }, out = [];
+for (const [n, o] of [['A hard shove', {}], ['A half-hearted shove', { offset: 28 }]]) for (let s = 440201; s < 440260; s++) { const r = test(s, { ...base, ...o, sign: 1 }, 2), q = Math.round(r.row.a / (Math.PI / 2)); if (r.died?.length === undefined || r.row.died) continue; if (n.startsWith('A hard') ? q === 1 : (q === 0 && r.row.heroBumps > 0 && Math.max(...r.frames.map(f => f.a)) > .45)) { out.push({ n, seed: s, frames: r.frames }); break; } }
+fs.writeFileSync('carrier/frames.json', JSON.stringify(out)); console.log(out.map(o => [o.n, o.seed, o.frames.length, Math.max(...o.frames.map(f => f.a)).toFixed(2), o.frames.at(-1).a.toFixed(2)]));

@@ -1,0 +1,55 @@
+{
+  "name": "live",
+  "base": 420121,
+  "count": 24,
+  "plan": {
+    "duel": {},
+    "arc": {
+      "roam": "orbit",
+      "off": 28,
+      "orbit": 13
+    },
+    "wide": {
+      "roam": "orbit",
+      "off": 43,
+      "orbit": 13
+    },
+    "loiter": {
+      "roam": "orbit",
+      "off": 41,
+      "orbit": 6
+    },
+    "outside": {
+      "roam": "orbit",
+      "off": 56,
+      "orbit": 11
+    },
+    "normal": {
+      "gun": 1
+    },
+    "standard": {
+      "gun": 1,
+      "roam": "orbit",
+      "off": 38,
+      "orbit": 13
+    },
+    "edge": {
+      "roam": "orbit",
+      "off": 47,
+      "orbit": 17
+    }
+  },
+  "common": {
+    "band": 1.2,
+    "diag": true,
+    "approach": 19,
+    "dash": "body",
+    "leave": 0.3,
+    "m": 215,
+    "bearingError": 5,
+    "spread": 1.3,
+    "jitter": 6,
+    "after": 60,
+    "lethal": true
+  }
+}
