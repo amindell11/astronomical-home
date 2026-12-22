@@ -20,7 +20,7 @@ const bMerged = Object.assign({}, ...['blockB_shoal_r6,sheet.json', 'blockB_shoa
 for (const k of ['shoal_r6', 'shoal_r5', 'wonder_r13', 'today']) {
   if (!bMerged[k]) continue;
   const x = bMerged[k];
-  console.log(`${k.padEnd(11)} | clock=${x.clock.hit}/${x.clock.n} (${x.clock.hitPct}%) | pass=${x.passby.hit}/${x.passby.n} | park=${x.park.hit}/${x.park.n} | slow=${x.slow.hit}/${x.slow.n} medT=${x.slow.medShotT}s | nose30=${x.slow.medNose30Deg} deg (decoy ${x.slow.medDecoy30Deg} deg)`);
+  console.log(`${k.padEnd(11)} | clock=${x.clock.hit}/${x.clock.n} (foe=${x.clock.foeHit}, shot=${x.clock.shot}, ${x.clock.hitPct}%) | pass=${x.passby.hit}/${x.passby.n} (shot=${x.passby.shot}) | park=${x.park.hit}/${x.park.n} | slow=${x.slow.hit}/${x.slow.n} medT=${x.slow.medShotT}s | nose30=${x.slow.medNose30Deg} deg (decoy ${x.slow.medDecoy30Deg} deg)`);
 }
 if (bMerged.shoal_r6 && bMerged.wonder_r13) {
   console.log('  clock r6 vs wonder CI:', newcombe(bMerged.shoal_r6.clock.hit, 48, bMerged.wonder_r13.clock.hit, 48));
@@ -31,7 +31,7 @@ if (bMerged.shoal_r6 && bMerged.today) {
 
 console.log('\n=== BLOCK C: 1v4 Stalemate & No-Harpoon + Endless 180s ===');
 const c1 = {}, c2 = {};
-for (const f of ['blockC_c1_shoal_r6.json', 'blockC_c1_shoal_r5_nohelp.json', 'blockC_c1_today.json', 'blockC_c2_endless.json', 'blockC_all.json']) {
+for (const f of ['blockC_c1_shoal_r6.json', 'blockC_c1_shoal_r5_nohelp,c1_today.json', 'blockC_c1_shoal_r5_nohelp.json', 'blockC_c1_today.json', 'blockC_c2_endless.json', 'blockC_all.json']) {
   const d = load(f);
   if (!d) continue;
   Object.assign(c1, d.c1_1v4 ?? {});
@@ -40,12 +40,21 @@ for (const f of ['blockC_c1_shoal_r6.json', 'blockC_c1_shoal_r5_nohelp.json', 'b
 for (const arm of Object.keys(c1)) {
   console.log(`-- C1 ${arm} --`);
   for (const [pil, r] of Object.entries(c1[arm])) {
-    console.log(`  ${pil.padEnd(14)} clr=${r.clrPct}% bank=${r.bankPct}% unf=${r.unfPct}% died=${r.diedPct}% dmg=${r.dmg} >60u=${r.farPct}% t=${r.sec}s`);
+    console.log(`  ${pil.padEnd(14)} clr=${r.clrPct}% bank=${r.bankPct}% unf=${r.unfPct}% died=${r.diedPct}% dmg=${r.dmg} >60u=${r.farPct}% t=${r.sec}s${r.hitsPerMin != null ? ` h/m=${r.hitsPerMin} k/m=${r.killsPerMin}` : ''}`);
   }
 }
 if (c1.shoal_r6?.kite49 && c1.shoal_r5_nohelp?.kite49) {
   console.log('  kite49 unf r6 vs r5 CI:', newcombe(c1.shoal_r6.kite49.unf, 48, c1.shoal_r5_nohelp.kite49.unf, 48));
   console.log('  kite49 bank r6 vs r5 CI:', newcombe(c1.shoal_r6.kite49.bank, 48, c1.shoal_r5_nohelp.kite49.bank, 48));
+}
+if (c1.shoal_r6?.kite49 && c1.today?.kite49) {
+  console.log('  kite49 clr r6 vs today CI:', newcombe(c1.shoal_r6.kite49.clr, 48, c1.today.kite49.clr, 48));
+}
+if (c1.shoal_r6?.shove_help && c1.shoal_r6?.quiet_intrude) {
+  console.log('  shove_help vs quiet_intrude alive CI:', newcombe(48 - c1.shoal_r6.shove_help.died, 48, 48 - c1.shoal_r6.quiet_intrude.died, 48));
+}
+if (c1.shoal_r6?.flank_behind && c1.shoal_r6?.flank_best10) {
+  console.log('  flank_best10 vs flank_behind clr CI:', newcombe(c1.shoal_r6.flank_best10.clr, 48, c1.shoal_r6.flank_behind.clr, 48));
 }
 for (const arm of Object.keys(c2)) {
   console.log(`-- C2 endless ${arm} --`);
@@ -78,13 +87,15 @@ for (const fn of ['blockF_all.json', 'blockF_shoal_r6.json', 'blockF_shoal_r5_no
 for (const [arm, jobs] of Object.entries(fMerged)) {
   for (const [job, pils] of Object.entries(jobs)) {
     for (const [pil, r] of Object.entries(pils)) {
-      console.log(`  ${arm.padEnd(16)} ${job.padEnd(6)} ${pil.padEnd(9)} ok=${r.okPct}% (${r.ok}/${r.n}) hull=${r.hullLeft} dmg=${r.dmg} thr=${r.thrown}`);
+      console.log(`  ${arm.padEnd(16)} ${job.padEnd(6)} ${pil.padEnd(13)} ok=${r.okPct}% (${r.ok}/${r.n}) hull=${r.hullLeft} dmg=${r.dmg} thr=${r.thrown} h/m=${r.hitsPerMin ?? '-'} k/m=${r.killsPerMin ?? '-'}`);
     }
   }
 }
 if (fMerged.shoal_r6) {
   const r6 = fMerged.shoal_r6;
-  if (r6['3stop']?.throw && r6['3stop']?.burn) console.log('  3stop throw vs burn CI     :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].burn.ok, 48));
-  if (r6['3stop']?.throw && r6['3stop']?.noseaway) console.log('  3stop throw vs noseaway CI :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].noseaway.ok, 48));
-  if (r6.sit?.throw && r6.sit?.burn) console.log('  sit   throw vs burn CI     :', newcombe(r6.sit.throw.ok, 48, r6.sit.burn.ok, 48));
+  if (r6['3stop']?.throw && r6['3stop']?.burn) console.log('  3stop throw vs burn CI       :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].burn.ok, 48));
+  if (r6['3stop']?.throw && r6['3stop']?.throw_rock) console.log('  3stop throw vs throw_rock CI :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].throw_rock.ok, 48));
+  if (r6['3stop']?.throw && r6['3stop']?.noseaway) console.log('  3stop throw vs noseaway CI   :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].noseaway.ok, 48));
+  if (r6.sit?.throw && r6.sit?.burn) console.log('  sit   throw vs burn CI       :', newcombe(r6.sit.throw.ok, 48, r6.sit.burn.ok, 48));
+  if (r6.sit?.throw && r6.sit?.throw_rock) console.log('  sit   throw vs throw_rock CI :', newcombe(r6.sit.throw.ok, 48, r6.sit.throw_rock.ok, 48));
 }

@@ -1,0 +1,115 @@
+{
+  "base": 438001,
+  "count": 48,
+  "plan": {
+    "pull": {},
+    "outside": {
+      "outside": true
+    },
+    "empty": {
+      "gone": true,
+      "noS": true
+    },
+    "still": {
+      "noS": true
+    },
+    "off": {
+      "off": true
+    },
+    "quiet": {
+      "quiet": true
+    },
+    "silentOutside": {
+      "quiet": true,
+      "outside": true
+    },
+    "active": {
+      "distress": true
+    },
+    "both_throw": {
+      "from": 18,
+      "second": 0.6,
+      "boost": true,
+      "wait": 1,
+      "dashAt": 1.4,
+      "player": true,
+      "action": "throw"
+    },
+    "both_fake": {
+      "from": 18,
+      "second": 0.6,
+      "boost": true,
+      "wait": 1,
+      "dashAt": 1.4,
+      "player": true,
+      "action": "fake"
+    },
+    "both_burn": {
+      "from": 18,
+      "second": 0.6,
+      "boost": true,
+      "wait": 1,
+      "dashAt": 1.4,
+      "player": true,
+      "action": "burn"
+    },
+    "solo_throw": {
+      "from": 18,
+      "second": 0.6,
+      "boost": true,
+      "wait": 1,
+      "dashAt": 1.4,
+      "player": true,
+      "noS": true,
+      "action": "throw"
+    },
+    "solo_fake": {
+      "from": 18,
+      "second": 0.6,
+      "boost": true,
+      "wait": 1,
+      "dashAt": 1.4,
+      "player": true,
+      "noS": true,
+      "action": "fake"
+    },
+    "solo_burn": {
+      "from": 18,
+      "second": 0.6,
+      "boost": true,
+      "wait": 1,
+      "dashAt": 1.4,
+      "player": true,
+      "noS": true,
+      "action": "burn"
+    },
+    "quick_throw": {
+      "from": 25,
+      "second": 0.7,
+      "boost": false,
+      "wait": 0,
+      "dashAt": 1.4,
+      "player": true,
+      "action": "throw"
+    },
+    "quick_fake": {
+      "from": 25,
+      "second": 0.7,
+      "boost": false,
+      "wait": 0,
+      "dashAt": 1.4,
+      "player": true,
+      "action": "fake"
+    },
+    "quick_burn": {
+      "from": 25,
+      "second": 0.7,
+      "boost": false,
+      "wait": 0,
+      "dashAt": 1.4,
+      "player": true,
+      "action": "burn"
+    }
+  },
+  "common": {}
+}

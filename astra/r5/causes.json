@@ -1,0 +1,19 @@
+{
+  "base": 438201,
+  "count": 32,
+  "arms": {
+    "live": {},
+    "quiet": {
+      "quiet": true
+    },
+    "silent": {
+      "silence": true
+    },
+    "unarmed": {
+      "disarmS": true
+    },
+    "alone": {
+      "noS": true
+    }
+  }
+}

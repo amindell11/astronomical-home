@@ -1,0 +1,51 @@
+{
+  "seeds": "622001..622048",
+  "shoal_r6": {
+    "clock": {
+      "n": 48,
+      "hit": 2,
+      "hitPct": 4.2,
+      "foeHit": 2,
+      "foeHitPct": 4.2,
+      "shot": 0,
+      "shotPct": 0,
+      "medShotT": null,
+      "medMinD": 35.55
+    },
+    "passby": {
+      "n": 48,
+      "hit": 8,
+      "hitPct": 16.7,
+      "foeHit": 6,
+      "foeHitPct": 12.5,
+      "shot": 3,
+      "shotPct": 6.3,
+      "medShotT": 5.44,
+      "medMinD": 43.09
+    },
+    "park": {
+      "n": 48,
+      "hit": 1,
+      "hitPct": 2.1,
+      "foeHit": 1,
+      "foeHitPct": 2.1,
+      "shot": 0,
+      "shotPct": 0,
+      "medShotT": null,
+      "medMinD": 35
+    },
+    "slow": {
+      "n": 48,
+      "hit": 48,
+      "hitPct": 100,
+      "foeHit": 48,
+      "foeHitPct": 100,
+      "shot": 48,
+      "shotPct": 100,
+      "medShotT": 9.28,
+      "medMinD": 0.21,
+      "medNose30Deg": 8.15,
+      "medDecoy30Deg": 109.89
+    }
+  }
+}

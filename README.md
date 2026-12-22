@@ -25,9 +25,34 @@ Picking the right pilot for each faction gets 89% out, against 64% for the best 
 
 So Bastion and Veil really are different. Shoal's answer is only "be quick". **And "sit at mid range and shoot the nearest" is still a master key.** That's the next thing to fix. These are all simulated pilots.
 
-**Correction, 2026-12-22.** Until today this page called that tactic "get behind them". It was the wrong name. Astra read the pilot's code: it only tries to get behind a ship with wrecks bolted on. Against everyone else it keeps its distance, picks the nearest, and stops shooting before the gun overheats. The lead measured where it is when it fires, over 12 maps each: right in front of today's crews 94 to 95% of the time, and behind them 1 to 2%. The scores haven't changed. What they mean has, because this is an ordinary habit and needs no cleverness. **Really getting behind them is a bad idea**, at least against the new Bastion: at the same range, 3 of 32 got out from behind and 24 of 32 from in front (Astra, not repeated yet).
+**Correction, 2026-12-22.** Until today this page called that tactic "get behind them". It was the wrong name. Astra read the pilot's code: it only tries to get behind a ship with wrecks bolted on. Against everyone else it keeps its distance, picks the nearest, and stops shooting before the gun overheats. The lead measured where it is when it fires, over 12 maps each: right in front of today's crews 94 to 95% of the time, and behind them 1 to 2%. The scores haven't changed. What they mean has, because this is an ordinary habit and needs no cleverness. **Really getting behind them is a bad idea**, at least against the new Bastion: at the same range, 3 of 32 got out from behind and 24 of 32 from in front. With clumsier aim and the gun at full strength it's 0 and 25 (Astra, not repeated yet).
 
-**Simulated pilots shoot better than people.** The game's own run log has a middling run landing 12 laser hits a minute and the best tenth 23 (Opus; the log can't separate the owner's flights from test runs by agents). So every claim on this page about a pilot who shoots is being checked again with hands that clumsy. Claims about pilots who don't shoot aren't affected.
+**Simulated pilots shoot better than people.** The game's own run log has a middling run landing 12 laser hits a minute and the best tenth 23 (Opus; the log can't separate the owner's flights from test runs by agents). So every claim on this page about a pilot who shoots is being checked again with clumsier hands. First result, against Bastion on the 8 s job: the mid-range pilot gets out 30 times in 32 with perfect aim, 18 with 4 degrees of wander and 2 with 18 degrees. Even that last one kills 4.6 ships a minute, and a middling real run about 3.2. Claims about pilots who don't shoot aren't affected.
+
+## The most exciting thing: you can start a war with a piece of scrap
+
+Put all three new factions in one map, each busy with its own work, nobody flying, and no rule anywhere about each other. This is Wonder's test, repeated by the lead on 48 new maps:
+
+| In the middle of the map | Two factions end up fighting |
+|---|---|
+| Two dead hulls that Shoal want | **48 of 48** |
+| No hulls | 6 of 48 |
+| The same hulls, but Shoal don't want them | 6 of 48 |
+
+Shoal go to fetch a hull. That takes them through the Veil's patch. The Veil go for whatever has its engine lit. Nobody wrote the fight.
+
+**And the player can start it, without firing a shot.** A simulated pilot who never shoots hooks a dead hull behind Shoal's pile, tows it to halfway between them and the Veil, lets go and leaves. The two factions fight on **38 of 48** maps. Flying the same way without the hook, 7. Sitting still, 6. (+65 points [50, 79].)
+
+![One of the wars a pilot started](lead/carry/war_28436.png)
+
+That picture is one of the clean ones. Starting a war is dangerous: the pilot lived through 23 of 48, against 33 for the same flight without the hull. Where you leave a hull decides whether there's a fight (43 of 48 between Shoal and Veil, 8 of 48 behind Shoal's own pile). It hardly decides who's in it, because the Veil come to nearly anything that's being towed.
+
+What's wrong with it so far:
+- It's a firework. The fight lasts about 19 s, two thirds of the ships in it die, and then the map is usually quiet for good.
+- Each crew is only told about one enemy at a time, the nearest it can see. Astra is fixing that, and it might change the result.
+- Nobody knows yet whether starting a war gets you anything. That's being tested.
+
+You can fly it: "One sky" on the list, see *Fly it* below.
 
 ## The short version
 
@@ -108,7 +133,9 @@ On the game's real missile rack, 64 more maps (Opus): coast only 36%, one missil
 
 **The Veil will shoot your Shoal for you.** Lead three Shoal into the Veil's patch and cut your engines. The Veil go for the ships still burning. You live 31% of the time, against 2% if the Veil can't notice the Shoal, and 1.5 of the 3 Shoal die against 0.25 (64 new maps by the lead, after 64 by Opus). You still die two times in three, and running straight through instead of coasting gains nothing. In the shipped game two ships are enemies whenever their team numbers differ, so this needs no new combat rules.
 
-**Put two crews round one wreck and you can see they're fighting over it.** From the tracks alone, the lead picked out the six fights where Shoal and Bastion both wanted it from six where they were only enemies, 12 of 12 (Astra). It isn't a story yet: the wreck gets shot to pieces every time. ![Six of these are about the wreck](astra/r5/tracks.png)
+**Put two crews round one wreck and you can see they're fighting over it.** From the tracks alone, the lead picked out the six fights where Shoal and Bastion both wanted it from six where they were only enemies, 12 of 12 (Astra). It isn't a story yet: the wreck gets shot to pieces every time, and when it can't be destroyed Shoal just take it (32 of 32) and Bastion let them. ![Six of these are about the wreck](astra/r5/tracks.png)
+
+**Unless it's a brick in Bastion's wall.** When Shoal take a wreck that's plugging the wall, most of the Bastion crew leave the deck and go after it. When they take one from 25 u away, the crew hardly moves. From the Bastion tracks alone, the lead sorted 12 of 12. In the first ten seconds the middle of the deck is covered for 2 to 4 s, not 9. Nobody wrote that. They're going to fetch it: every push they plan would put it back over the deck. You can pull the brick yourself with the harpoon, and it's a real shortcut through the middle, but **you never need it**. On a job where you have to shoot the deck, with late hands, pulling the brick gets 47 of 64 out and just flying round the end of the wall gets 50, for less damage. What a wall needs is rocks at its ends. ![In six of these somebody took a brick out of the wall](astra/r5/watch.png)
 
 **The game already has the tools.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode), which is what Shoal and Bastion need. Missiles are what Veil need. Harpoon and missiles share one slot, so what you brought would decide which faction you can slip past. What's missing is that dead ships leave no hull behind.
 
@@ -142,6 +169,7 @@ Each result was compared with the same AI minus the one thing that is meant to c
 - **A warning only a program can see.** See *An ordinary day* above. If the point of a behaviour is that you read it, test it with the player hidden and try to point at them. (Lead)
 - **The ship that gets away brings friends to where it last saw you.** Staying put, moving, showing yourself in the wrong place, shooting the messenger and following it home were all worth 2 s or less. Following a ship that's leaving only pays if it leads somewhere. (Wonder, 12 maps each)
 - **Hiding so well you never do the job.** A pilot who kept rocks between himself and them took almost no damage and finished 0 of 72. (Wonder)
+- **Covering each other's backs.** Bastion tried more often and it changed nothing: 30 of 32 got out with it and without it. You're only lined up on somebody's back for about 0.4 s, and the ship that wants to help is typically 8 u away. Even flying perfectly it could get there in time in 19 of 96 cases. They can cover a place, and they can't cover a line that moves with your nose. (Astra)
 - **Helping them with their job.** Towing wrecks to the Shoal pile gets you shot slightly less. Filling a gap in the Bastion line does nothing. (Wonder)
 - **Predicting the player better.** Even perfect knowledge of your future didn't make squads fly better, only aim better. They re-plan 8 times a second in Petri, so a wrong guess costs nothing. Learned habits, learned reflexes and timing your overheats were all no better than simple guesses. (Opus)
 - **Fooling them in the middle of a fight.** Under six different rules about who knows what, a player who hunted whoever wasn't looking did no better. If you can shoot a ship, it can see you. (Opus)
@@ -201,7 +229,7 @@ Wonder attacks all three. Earlier sketches are in `wonder/faction-sheets.md`.
 
 ## Fly it
 
-Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. **Start with the three *Same job* fights**, then the *mystery* ones, which don't say whether you're facing the new factions or today's. E is the harpoon, F fires a missile at nobody. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Ordinary Shoal*, *Ordinary Bastion*, *Ordinary Veil*, *Shoal · Scrap Weld*, *Shoal · Three-Hull Scrap Boss*, *Shoal · Racing for Your Last Hull*, *Bastion pushes*, *Shoal tows*, *Veil repels*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
+Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. **Start with *One sky***: all three new factions in one map, and a dead hull next to you that Shoal want. Then the three *Same job* fights and the *mystery* ones, which don't say whether you're facing the new factions or today's. E is the harpoon, F fires a missile at nobody. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Ordinary Shoal*, *Ordinary Bastion*, *Ordinary Veil*, *Shoal · Scrap Weld*, *Shoal · Three-Hull Scrap Boss*, *Shoal · Racing for Your Last Hull*, *Bastion pushes*, *Shoal tows*, *Veil repels*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
 
 ## Where things are
 

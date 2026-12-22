@@ -1,0 +1,221 @@
+{
+  "seeds": "624001..624032",
+  "part": "all",
+  "q1": {
+    "throw_past": {
+      "n": 32,
+      "alive": 27,
+      "alivePct": 84.4,
+      "esc": 27,
+      "escPct": 84.4,
+      "hitPct": 81.3,
+      "dmg": 110.28,
+      "meanTurned": 2.41,
+      "turnHist": [
+        0,
+        8,
+        8,
+        11,
+        5
+      ],
+      "packOff": 11.42
+    },
+    "throw_back": {
+      "n": 32,
+      "alive": 26,
+      "alivePct": 81.3,
+      "esc": 25,
+      "escPct": 78.1,
+      "hitPct": 84.4,
+      "dmg": 112.67,
+      "meanTurned": 2.59,
+      "turnHist": [
+        0,
+        5,
+        9,
+        12,
+        6
+      ],
+      "packOff": 14.37
+    },
+    "throw_side": {
+      "n": 32,
+      "alive": 27,
+      "alivePct": 84.4,
+      "esc": 26,
+      "escPct": 81.3,
+      "hitPct": 81.3,
+      "dmg": 110.2,
+      "meanTurned": 2.44,
+      "turnHist": [
+        0,
+        8,
+        9,
+        8,
+        7
+      ],
+      "packOff": 15.78
+    },
+    "throw_past_half": {
+      "n": 32,
+      "alive": 22,
+      "alivePct": 68.8,
+      "esc": 22,
+      "escPct": 68.8,
+      "hitPct": 93.8,
+      "dmg": 119.22,
+      "meanTurned": 2.69,
+      "turnHist": [
+        0,
+        3,
+        11,
+        11,
+        7
+      ],
+      "packOff": 13.44
+    },
+    "timeout_drop": {
+      "n": 32,
+      "alive": 17,
+      "alivePct": 53.1,
+      "esc": 12,
+      "escPct": 37.5,
+      "hitPct": 100,
+      "dmg": 141.61,
+      "meanTurned": 1.66,
+      "turnHist": [
+        3,
+        10,
+        15,
+        3,
+        1
+      ],
+      "packOff": 55.3
+    },
+    "hold_steal": {
+      "n": 32,
+      "alive": 23,
+      "alivePct": 71.9,
+      "esc": 0,
+      "escPct": 0,
+      "hitPct": 96.9,
+      "dmg": 116.23,
+      "meanTurned": 0,
+      "turnHist": [
+        32,
+        0,
+        0,
+        0,
+        0
+      ],
+      "packOff": 123.93
+    }
+  },
+  "q3": {
+    "boss_only_orbit_guns": {
+      "n": 32,
+      "won": 0,
+      "wonPct": 0,
+      "bossDeadPct": 0,
+      "alivePct": 100,
+      "dmg": 9.97,
+      "t": 2.08,
+      "shieldBlk": 1.47,
+      "wreckBlk": 1.19,
+      "throws": 0,
+      "rips": 0,
+      "hitsPerMin": 0,
+      "killsPerMin": 0
+    },
+    "boss_only_orbit_sling": {
+      "n": 32,
+      "won": 0,
+      "wonPct": 0,
+      "bossDeadPct": 0,
+      "alivePct": 93.8,
+      "dmg": 38.23,
+      "t": 10.23,
+      "shieldBlk": 10.44,
+      "wreckBlk": 1.25,
+      "throws": 2.63,
+      "rips": 0,
+      "hitsPerMin": 1.1,
+      "killsPerMin": 0
+    },
+    "boss_only_orbit_rip": {
+      "n": 32,
+      "won": 14,
+      "wonPct": 43.8,
+      "bossDeadPct": 43.8,
+      "alivePct": 100,
+      "dmg": 7.77,
+      "t": 4.6,
+      "shieldBlk": 1.16,
+      "wreckBlk": 2.06,
+      "throws": 1.75,
+      "rips": 1.41,
+      "hitsPerMin": 29.4,
+      "killsPerMin": 5.71
+    },
+    "boss_only_orbit_wreck": {
+      "n": 32,
+      "won": 0,
+      "wonPct": 0,
+      "bossDeadPct": 0,
+      "alivePct": 100,
+      "dmg": 7.15,
+      "t": 1.97,
+      "shieldBlk": 1,
+      "wreckBlk": 1.72,
+      "throws": 1.16,
+      "rips": 0,
+      "hitsPerMin": 0,
+      "killsPerMin": 0
+    },
+    "boss_escort_orbit_guns": {
+      "n": 32,
+      "won": 0,
+      "wonPct": 0,
+      "bossDeadPct": 0,
+      "alivePct": 100,
+      "dmg": 22.8,
+      "t": 6.84,
+      "shieldBlk": 0.06,
+      "wreckBlk": 1.84,
+      "throws": 0,
+      "rips": 0,
+      "hitsPerMin": 35.4,
+      "killsPerMin": 17.55
+    },
+    "boss_escort_orbit_wreck": {
+      "n": 32,
+      "won": 0,
+      "wonPct": 0,
+      "bossDeadPct": 0,
+      "alivePct": 96.9,
+      "dmg": 24.59,
+      "t": 5.65,
+      "shieldBlk": 0.16,
+      "wreckBlk": 1.63,
+      "throws": 1.47,
+      "rips": 0,
+      "hitsPerMin": 42.5,
+      "killsPerMin": 20.92
+    },
+    "boss_escort_orbit_rip": {
+      "n": 32,
+      "won": 9,
+      "wonPct": 28.1,
+      "bossDeadPct": 28.1,
+      "alivePct": 100,
+      "dmg": 23.64,
+      "t": 8.98,
+      "shieldBlk": 0.34,
+      "wreckBlk": 3.28,
+      "throws": 1.66,
+      "rips": 1.19,
+      "hitsPerMin": 37,
+      "killsPerMin": 15.25
+    }
+  }
+}

@@ -39,3 +39,20 @@ The pilot entered from the south seven seconds in. Fly straight through and 48/4
 
 Taking the wreck past the far line worked 30/48 times with both crews, 13 with Bastion alone and 42 with Shoal alone. Even granting the hook at the start gave 35, 41 and 48. A throw with a guaranteed hook cost 40 extra damage over aiming the same way without connecting. I found no player move that required both crews.
 
+
+## Does it pay to get behind them?
+
+The published “behind” pilot only uses its flanking maneuver when the target has welded armor. Against ordinary Bastion ships it tries to stay 26 units from the nearest enemy and waits for the gun to cool. The common table measured that tactic accurately. Its name was misleading.
+
+I activated the pilot's existing close flank by showing it one weld in its own view. No enemy gained a part or changed stats. A mirror saw the same target facing the other way. It used the same close-range maneuver, boost and heat discipline to approach the front.
+
+**Getting behind did not pay.** The close flank landed 56% of its hits from behind but finished only 3 of 32 stops and exits, against 24 for its front-facing mirror. The published hunter got out 30 times.
+
+### Does a mate come to help?
+
+I treated each mate's stern as one more exposed hatch. Every other ship could protect it with the same calculation as a deck hatch. The control put the extra point on each bow. No steering branch asked whether anyone was behind, and no ship turned faster.
+
+The hunter still got out **30/32 with or without stern protection**. When the pilot was aiming at a rear half-plane, another live hull actually blocked 9.2% of those lines before and 8.8% after. Include places the guards planned to reach and coverage rose from 12.5% to 21.5%. The bow control got 21.2% including plans. I would drop the extra point.
+
+I replayed 16 maps and followed the same threatened ship even if the pilot changed targets. There were 96 occasions when an open rear gun line contained a guard’s planned location. Median gap from the real hull was about eight units. The median opportunity lasted 0.39 s. Even with perfect steering, maximum simultaneous thrust and strafe could reach the moving sightline in just 19 cases. Seven planned movers got there in time. Another twelve arrived within a second after the opportunity had ended. In 38 cases the gun lost alignment. In 40 it was no longer behind the ship. **A plan to cover a place can survive the flight there. A plan to cover a moving stern often expires before the helper can cross the gap.**
+

@@ -1,0 +1,104 @@
+{
+  "base": 434281,
+  "count": 16,
+  "plan": {
+    "turn0": {
+      "turn": 4,
+      "edge": 12,
+      "stop": -5,
+      "k": 1.1,
+      "latest": 5
+    },
+    "turn1": {
+      "turn": 7,
+      "edge": 12,
+      "stop": -5,
+      "k": 1.1,
+      "latest": 5
+    },
+    "turn2": {
+      "turn": 4,
+      "edge": 12,
+      "stop": -5,
+      "k": 1.4,
+      "latest": 5
+    },
+    "turn3": {
+      "turn": 1,
+      "edge": 12,
+      "stop": -5,
+      "k": 1.4,
+      "latest": 5
+    },
+    "turn4": {
+      "turn": 5,
+      "edge": 11,
+      "stop": -5,
+      "k": 1.6,
+      "latest": 5
+    },
+    "turn5": {
+      "turn": 4,
+      "edge": 14,
+      "stop": -5,
+      "k": 1.4,
+      "latest": 5
+    },
+    "turn6": {
+      "turn": 3,
+      "edge": 0,
+      "stop": -6,
+      "k": 1.4,
+      "latest": 5
+    },
+    "turn7": {
+      "turn": 2,
+      "edge": 0,
+      "stop": -5,
+      "k": 1.65,
+      "latest": 4
+    },
+    "turn8": {
+      "turn": 1,
+      "edge": 0,
+      "stop": -5,
+      "k": 1.75,
+      "latest": 5
+    },
+    "turn9": {
+      "turn": 0,
+      "edge": 0,
+      "stop": -5,
+      "k": 1.1,
+      "latest": 3
+    },
+    "turn10": {
+      "turn": 4,
+      "edge": 0,
+      "stop": -5,
+      "k": 1.2,
+      "latest": 2.5
+    },
+    "shot": {
+      "move": "throw",
+      "stop": -5
+    },
+    "swing": {
+      "edge": 12,
+      "stop": -5
+    },
+    "quick": {
+      "edge": 12,
+      "stop": -5,
+      "k": 1.45
+    },
+    "glide": {
+      "edge": 12,
+      "stop": -5,
+      "k": 1.1,
+      "turn": 6,
+      "latest": 2.3
+    }
+  },
+  "common": {"half":true}
+}

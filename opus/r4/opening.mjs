@@ -5,13 +5,15 @@ import { createWorld, step, foes, dist, makeShip, FACTIONS, headingOf, aimYaw, r
 /** The crew looks after a smaller patch here, so they stay on your screen. */
 export const PATCH = 34;
 export const opening = (seed, o = {}) => stage(createWorld({ seed, density: 0.22, team: { faction: 'veil', minions: 3, rivals: 1 } }), o);
-export function stage(w, { when = 4.5, body = true, from = 46, speed = 5 } = {}) { const seed = w.seed, h = w.hero, u = atWork(w, { from }), r = rng(seed * 311 + 7), side = r() < 0.5 ? 1 : -1, n = { x: -u.y * side, y: u.x * side };
+export function stage(w, { when = 4.5, body = true, from = 46, speed = 5, path = false } = {}) { const seed = w.seed, h = w.hero, u = atWork(w, { from }), r = rng(seed * 311 + 7), side = r() < 0.5 ? 1 : -1, n = { x: -u.y * side, y: u.x * side };
   const clear = (o, a, b, pad) => { for (const k of rocksNear(w, { x: 0, y: 0 }, 95)) { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((k.x - a.x) * dx + (k.y - a.y) * dy) / (dx * dx + dy * dy))); if (Math.hypot(a.x + dx * t - k.x, a.y + dy * t - k.y) < k.r + pad) return false; } return true; };
   // The crew works close in for this scene, so all of it is on your screen.
   foes(w).forEach((s, i) => { const b = r() * 6.283, R = 6 + 16 * r(); s.x = Math.cos(b) * R; s.y = Math.sin(b) * R; for (const k of rocksNear(w, s, 3)) { const L = dist(s, k) || 1; s.x = k.x + (s.x - k.x) / L * (k.r + 4); s.y = k.y + (s.y - k.y) / L * (k.r + 4); } });
   h.vx = u.x * speed; h.vy = u.y * speed;
   // Each lane is slid sideways until no rock is in it, the way a person placing the scene would.
   const lane = (want, a, b, pad) => { for (const d of [0, 3, -3, 6, -6, 9, -9, 12, -12]) { const k = want + d, at = m => ({ x: n.x * m + u.x * k, y: n.y * m + u.y * k }); if (clear(null, at(a), at(b), pad)) return k; } return want; }, low = lane(-3, 40, -34, 2.2), high = lane(12, -50, 58, 2.5);
+  // path: your own way in is slid clear of rocks too.
+  if (path) for (const d of [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20]) { const at = k => ({ x: n.x * d + u.x * k, y: n.y * d + u.y * k }); if (clear(null, at(-from), at(-10), 3)) { const p = at(-from); h.x = p.x; h.y = p.y; break; } }
   const hull = makeShip(w, 900, 2, 'wreck', 'Vanguard', 'Lasers', n.x * 32 + u.x * low, n.y * 32 + u.y * low, r() * 6.283); hull.d = { ...hull.d, hull: 1e6, shield: 0, regenRate: 0 }; hull.hull = 1e6; hull.shield = 0; hull.vx = -n.x * 17; hull.vy = -n.y * 17; hull.yawRate = 0.5; w.ships.push(hull);
   const S = makeShip(w, 901, 3, 'minion', ...FACTIONS.shoal.minion, -n.x * 50 + u.x * high, -n.y * 50 + u.y * high, headingOf(n.x, n.y)); let there = false, plan = makePlanner({ samples: 40 }), out = { thrust: 0, strafe: 0 }, dead = null; const goal = { x: n.x * 90 + u.x * high, y: n.y * 90 + u.y * high };
   return { w, h, u, n, hull, scout: S, get left() { return dead; }, act() { if (!there && w.t >= when) { there = true; S.vx = n.x * 12; S.vy = n.y * 12; w.ships.push(S); }

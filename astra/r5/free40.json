@@ -1,0 +1,24 @@
+{
+  "base": 438401,
+  "count": 48,
+  "plan": {
+    "pilot": {
+      "player": true
+    },
+    "flee": {
+      "player": true,
+      "flee": true
+    },
+    "clean": {
+      "player": true,
+      "clean": true
+    },
+    "noHelpThrow": {
+      "player": true,
+      "unavailable": true
+    }
+  },
+  "common": {
+    "half": false
+  }
+}

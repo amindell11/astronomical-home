@@ -6,15 +6,20 @@
 //       (b) Throw a loose wreck in front of the 3-hull boss (+ with escorts) vs no-throw control.
 import fs from 'node:fs';
 import { createWorld, step, foes, dist, headingOf, aimYaw, wrap, nose, dash, clamp, clearLine, rocksNear, makePlanner, safety, lead, SHIPS } from '../../petri/core.mjs';
-import shoalR6 from '../brains/shoal_r6.mjs';
+import shoalR6 from '../brains/shoal.mjs';
 import { attachPhysicalWeld, WELD_SLOTS } from '../brains/scrap_weld.mjs';
 import { trawlHook, trawlThrow, applyTrawlDrag } from './trawl_util.mjs';
 import { flyTo } from '../r5_harness.mjs';
 import { makeOrbitLag } from '../r4_harness.mjs';
 import { getR3Player } from '../r3_harness.mjs';
+import { late } from '../../opus/r3/pilots.mjs';
+import { ring26 } from '../../opus/r4/hands.mjs';
 import { newcombe, pct, mean } from './stats.mjs';
+const HANDS_B10 = { see: 0.3, wander: 4, start: 8, tighten: 2, lose: 0.7 };
+const brush = (P, every) => ({ act(w, h) { P.act(w, h); if (w.t % every < 0.16) h.cmd.strafe = Math.floor(w.t / every) % 2 ? 1 : -1; } });
 
 const SEEDS = Array.from({ length: 32 }, (_, i) => 624001 + i);
+const SEEDS_Q3 = Array.from({ length: 32 }, (_, i) => 624501 + i);
 
 function runQ1(seeds, mode, { halfShooter = false } = {}) {
   const rows = [];
@@ -140,7 +145,7 @@ function makeBossWorld(seed, { escorts = 0, looseWrecks = 1 } = {}) {
     seed, density: 0.35, aimLoose: 1.8, heals: true,
     team: { faction: 'shoal', minions: escorts, rivals: 1 },
   });
-  const b = shoalR6('shoal', { derelicts: looseWrecks });
+  const b = shoalR6('shoal', { derelicts: looseWrecks, allowBank: false });
   b.act(w, foes(w));
   const boss = foes(w).find(s => s.rank === 'rival');
   // Physically bolt 3 dead mates onto the rival to form the 3-hull boss (exact parallel-axis physics!)
@@ -191,8 +196,9 @@ function runQ3(seeds, mode, { escorts = 0, looseWrecks = 1 } = {}) {
   for (const seed of seeds) {
     const { w, b, boss } = makeBossWorld(seed, { escorts, looseWrecks });
     const h = w.hero;
-    const basePilot = mode.startsWith('orbit') ? makeOrbitLag(14, 24, 12) : getR3Player('circle', b);
-    let ammo = 3, reload = 0, hookT = -1, throws = 0, rips = 0;
+    const basePilot = mode.startsWith('best10') ? brush(late(ring26(w, { hands: HANDS_B10 })), 5)
+      : mode.startsWith('orbit') ? makeOrbitLag(14, 24, 12) : getR3Player('circle', b);
+    let ammo = 3, reload = 0, hookT = -1, throws = 0, rips = 0, e0 = 0, hits = 0;
 
     while (w.t < 75 && h.alive && foes(w).length) {
       basePilot.act(w, h);
@@ -235,8 +241,13 @@ function runQ3(seeds, mode, { escorts = 0, looseWrecks = 1 } = {}) {
       b.act(w, foes(w));
       applyTrawlDrag(w);
       step(w);
+      for (; e0 < w.events.length; e0++) {
+        const e = w.events[e0];
+        if (e.e === 'hit' && e.by === 0 && e.id > 0 && w.ships.some(o => o.id === e.id && o.side === 1)) hits++;
+      }
     }
     const st = b.stats();
+    const k = w.ships.filter(s => s.side === 1 && !s.alive && !s.banked && s.rank !== 'salvage').length;
     rows.push({
       seed,
       won: h.alive && !foes(w).length && st.bankedShips === 0,
@@ -246,10 +257,10 @@ function runQ3(seeds, mode, { escorts = 0, looseWrecks = 1 } = {}) {
       t: +w.t.toFixed(1),
       blocks: st.shieldBlocks,
       corpseBlocks: st.corpseBlocks,
-      throws, rips,
+      throws, rips, hits, k,
     });
   }
-  const n = rows.length;
+  const n = rows.length, totMin = Math.max(0.05, rows.reduce((a, r) => a + r.t, 0) / 60);
   return {
     n,
     won: rows.filter(r => r.won).length,
@@ -262,6 +273,8 @@ function runQ3(seeds, mode, { escorts = 0, looseWrecks = 1 } = {}) {
     wreckBlk: mean(rows.map(r => r.corpseBlocks)),
     throws: mean(rows.map(r => r.throws)),
     rips: mean(rows.map(r => r.rips)),
+    hitsPerMin: +(rows.reduce((a, r) => a + r.hits, 0) / totMin).toFixed(1),
+    killsPerMin: +(rows.reduce((a, r) => a + r.k, 0) / totMin).toFixed(2),
   };
 }
 
@@ -286,23 +299,26 @@ if (part === 'all' || part === 'q1') {
 }
 
 if (part === 'all' || part === 'q3') {
-  console.log('\n=== Q3: Three-Hull Boss + Real Harpoons.cs Trawl (624001..624032, n=32) ===');
+  console.log('\n=== Q3: Three-Hull Boss (allowBank=false) + Real Harpoons.cs Trawl (624501..624532, n=32) ===');
   for (const [name, mode, cfg] of [
     ['boss_only_orbit_guns', 'orbit_guns', { escorts: 0, looseWrecks: 1 }],
     ['boss_only_orbit_sling', 'orbit_sling_boss', { escorts: 0, looseWrecks: 1 }],
     ['boss_only_orbit_rip', 'orbit_rip_plate', { escorts: 0, looseWrecks: 1 }],
     ['boss_only_orbit_wreck', 'orbit_throw_wreck', { escorts: 0, looseWrecks: 1 }],
+    ['boss_only_best10_guns', 'best10_guns', { escorts: 0, looseWrecks: 1 }],
+    ['boss_only_best10_rip', 'best10_rip_plate', { escorts: 0, looseWrecks: 1 }],
     ['boss_escort_orbit_guns', 'orbit_guns', { escorts: 2, looseWrecks: 1 }],
     ['boss_escort_orbit_wreck', 'orbit_throw_wreck', { escorts: 2, looseWrecks: 1 }],
     ['boss_escort_orbit_rip', 'orbit_rip_plate', { escorts: 2, looseWrecks: 1 }],
   ]) {
-    q3[name] = runQ3(SEEDS, mode, cfg);
+    q3[name] = runQ3(SEEDS_Q3, mode, cfg);
     console.log(name.padEnd(24), JSON.stringify(q3[name]));
   }
   console.log('boss rip vs guns won CI     :', newcombe(q3.boss_only_orbit_rip.won, 32, q3.boss_only_orbit_guns.won, 32));
+  console.log('boss best10 rip vs guns CI  :', newcombe(q3.boss_only_best10_rip.won, 32, q3.boss_only_best10_guns.won, 32));
   console.log('boss sling vs guns won CI   :', newcombe(q3.boss_only_orbit_sling.won, 32, q3.boss_only_orbit_guns.won, 32));
   console.log('boss+esc wreck vs guns CI   :', newcombe(q3.boss_escort_orbit_wreck.won, 32, q3.boss_escort_orbit_guns.won, 32));
 }
 
-fs.writeFileSync(new URL(`./blockD_${part}.json`, import.meta.url), JSON.stringify({ seeds: '624001..624032', part, q1, q3 }, null, 2));
+fs.writeFileSync(new URL(`./blockD_${part}.json`, import.meta.url), JSON.stringify({ seeds: part === 'q3' ? '624501..624532' : '624001..624032', part, q1, q3 }, null, 2));
 console.log(`\nSaved blockD_${part}.json`);

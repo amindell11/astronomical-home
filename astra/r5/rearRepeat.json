@@ -1,0 +1,18 @@
+{
+  "base": 437001,
+  "count": 16,
+  "plan": {
+    "rearFour": {
+      "edge": -1,
+      "hands": "best10"
+    },
+    "rearEighteen": {
+      "edge": -1,
+      "hands": "typical"
+    }
+  },
+  "common": {
+    "fast": true,
+    "fullGun": true
+  }
+}

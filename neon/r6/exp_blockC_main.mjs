@@ -8,11 +8,13 @@ import { createWorld, step, foes, dist, dash } from '../../petri/core.mjs';
 import { reinforce } from '../../petri/more.mjs';
 import today from '../../petri/brains/today.mjs';
 import ablate from '../../lead/neon5/shoal_ablate.mjs';
-import shoalR6 from '../brains/shoal_r6.mjs';
+import shoalR6 from '../brains/shoal.mjs';
 import { getR5Player, flyTo } from '../r5_harness.mjs';
+import { late } from '../../opus/r3/pilots.mjs';
 import { ring26 } from '../../opus/r4/hands.mjs';
-import { HANDS, brush } from '../../opus/r4/why.mjs';
 import { newcombe, pct, mean, median } from './stats.mjs';
+const HANDS = { best10: { see: 0.3, wander: 4, start: 8, tighten: 2, lose: 0.7 }, typical: { see: 0.3, wander: 18, start: 36, tighten: 2, lose: 0.7 } };
+const brush = (P, every) => every ? { act(w, h) { P.act(w, h); if (w.t % every < 0.16) h.cmd.strafe = Math.floor(w.t / every) % 2 ? 1 : -1; } } : P;
 
 const SEEDS48 = Array.from({ length: 48 }, (_, i) => 623001 + i);
 const SEEDS24 = Array.from({ length: 24 }, (_, i) => 623501 + i);
@@ -40,19 +42,24 @@ function mkPunt(keep, brain) {
 }
 
 function run1v4(seeds, mkBrain, pilotName, dur = 90) {
-  let clr = 0, bank = 0, unf = 0, died = 0, hit = 0, farTicks = 0, totTicks = 0;
+  let clr = 0, bank = 0, unf = 0, died = 0, hit = 0, farTicks = 0, totTicks = 0, totHits = 0, totKills = 0, totSec = 0;
   const dmgs = [], ts = [], kills = [], sorts = [];
   for (const seed of seeds) {
     const w = createWorld({ seed, density: 0.35, aimLoose: 1.8, heals: true, team: { faction: 'shoal', minions: 3, rivals: 1 } });
     const b = mkBrain();
     const p = pilotName === 'punt_leave' ? mkPunt(false, b)
-      : pilotName === 'flank_best10' ? brush(ring26(w, { hands: HANDS.best10 }), 5)
-        : pilotName === 'flank_typical' ? brush(ring26(w, { hands: HANDS.typical }), 5)
+      : pilotName === 'flank_best10' ? brush(late(ring26(w, { hands: HANDS.best10 })), 5)
+        : pilotName === 'kite49_best10' ? brush(late(ring26(w, { R: 49, clear: 44, side: 'front', pull: 0, hands: HANDS.best10 })), 5)
           : getR5Player(pilotName, b);
+    let e0 = 0, hits = 0;
     while (w.t < dur && w.hero.alive && (foes(w).length || dur <= 45)) {
       p.act(w, w.hero);
       b.act(w, foes(w));
       step(w);
+      for (; e0 < w.events.length; e0++) {
+        const e = w.events[e0];
+        if (e.e === 'hit' && e.by === 0 && e.id > 0 && w.ships.some(o => o.id === e.id && o.side === 1)) hits++;
+      }
       const F = foes(w);
       if (F.length && w.tick % 10 === 0) {
         totTicks++;
@@ -62,17 +69,19 @@ function run1v4(seeds, mkBrain, pilotName, dur = 90) {
     const st = b.stats?.() ?? {};
     const k = w.ships.filter(s => s.side === 1 && !s.alive && !s.banked && s.rank !== 'salvage').length;
     dmgs.push(w.hero.taken); ts.push(w.t); kills.push(k); sorts.push(st.sortedDerelicts ?? 0);
+    totHits += hits; totKills += k; totSec += w.t;
     if (w.hero.taken > 0) hit++;
     if (!w.hero.alive) died++;
     else if (foes(w).length) unf++;
     else if ((st.bankedShips ?? 0) > 0) bank++;
     else clr++;
   }
-  const n = seeds.length;
+  const n = seeds.length, totMin = Math.max(0.05, totSec / 60);
   return {
     n, clr, clrPct: pct(clr, n), bank, bankPct: pct(bank, n), unf, unfPct: pct(unf, n),
     died, diedPct: pct(died, n), alivePct: pct(n - died, n), hit, hitPct: pct(hit, n),
-    dmg: mean(dmgs), farPct: pct(farTicks, totTicks || 1), sec: mean(ts), kills: mean(kills), sort: mean(sorts),
+    dmg: mean(dmgs), farPct: pct(farTicks, totTicks || 1), sec: mean(ts), kills: mean(kills),
+    hitsPerMin: +(totHits / totMin).toFixed(1), killsPerMin: +(totKills / totMin).toFixed(2), sort: mean(sorts),
   };
 }
 
@@ -123,6 +132,8 @@ function runEndless(seeds, mkBrain, pilotName) {
 }
 
 const part = process.argv[2] ?? 'all';
+const parts = new Set(part.split(','));
+const hasPart = (p) => part === 'all' || parts.has(p);
 const out = { part, c1_1v4: {}, c2_endless: {} };
 const arms = [
   ['shoal_r6', () => shoalR6('shoal', {})],
@@ -130,14 +141,14 @@ const arms = [
   ['today', () => today('shoal')],
 ];
 const pilots = [
-  ['kite49', 90], ['kite38', 90], ['flank_behind', 90], ['flank_best10', 90], ['flank_typical', 90],
+  ['kite49', 90], ['kite49_best10', 90], ['kite38', 90], ['flank_behind', 90], ['flank_best10', 90],
   ['orbit14lag', 90], ['circle', 90], ['rush', 90], ['deny_tow', 90],
   ['quiet_pass', 35], ['shove_help', 35], ['quiet_intrude', 35], ['punt_leave', 35],
 ];
-if (part === 'all' || part.startsWith('c1_')) {
+if (part === 'all' || [...parts].some(x => x.startsWith('c1_'))) {
   console.log(`=== Held-Out Block C1 (${part}): 1v4 Stalemate & No-Harpoon Suite (623001..623048, n=48) ===`);
   for (const [armName, mk] of arms) {
-    if (part !== 'all' && part !== `c1_${armName}`) continue;
+    if (!hasPart(`c1_${armName}`)) continue;
     out.c1_1v4[armName] = {};
     for (const [pil, dur] of pilots) {
       if (armName === 'today' && ['shove_help', 'punt_leave'].includes(pil)) continue;
@@ -147,7 +158,7 @@ if (part === 'all' || part.startsWith('c1_')) {
   }
 }
 
-if (part === 'all' || part === 'c2_endless') {
+if (hasPart('c2_endless')) {
   console.log('\n=== Held-Out Block C2: Endless 180s Boss Preservation (623501..623524, n=24) ===');
   for (const [armName, mk] of arms) {
     out.c2_endless[armName] = {};
@@ -160,7 +171,7 @@ if (part === 'all' || part === 'c2_endless') {
 
 // Record one clean kite49 leaving episode for 200-px visual strip
 let leaveTrace = null;
-if (part === 'all' || part === 'c1_shoal_r6') {
+if (hasPart('c1_shoal_r6')) {
   for (let sd = 623901; sd <= 623912; sd++) {
     const w = createWorld({ seed: sd, density: 0.35, aimLoose: 1.8, heals: true, team: { faction: 'shoal', minions: 3, rivals: 1 } });
     const b = shoalR6('shoal', {});

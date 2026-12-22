@@ -4,7 +4,7 @@
 // ITS HANDS.  best10 / typical: aim set so hits a minute match the best tenth and the middle of real runs (calib.mjs), and a key brushed every 5 s.
 // quiet / quiet5: that faction's best pilot from the table who never shoots (Bastion nose away, Shoal throw, Veil coast and missiles), clean, and brushing a key every 5 s.
 // RULES, written before the held-out run (531001..531032, four factions, 95% intervals over maps, out alive with the job done):
-//  Bastion runs take half a minute each, so it gets 24 maps (531001..531024) and nine arms. Changed after 8 Bastion runs, before looking at them.
+//  Bastion runs take half a minute each, so it gets 20 maps (531001..531020) and six arms (as is, R14, R38, anyone, hot, quiet5), plus the '+' arms on 24. Cut down twice for time, both before looking at any Bastion result.
 //  (a) a part carries it if taking it out costs 20 points or more and the interval clears 0. Distance counts only if both nearer and farther do.
 //  (b) the same for each thing about the world.
 //  A '+' on an arm = the gun at the game's own damage. The table halves it because a bot aims too well; halving it for human hands as well would punish them twice. Added before any scoring: rule (c) uses the '+' arms.

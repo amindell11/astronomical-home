@@ -1,0 +1,5 @@
+// Practice only (530611..530618): which crew, how far out, how fast you come in, when the scout comes.
+import { play, table } from './arrive.mjs';
+const V = { base: { from: 66, speed: 16, when: 9 }, slow: { from: 66, speed: 5, when: 9 }, far: { from: 85, speed: 10, when: 10 }, noRival: { from: 66, speed: 16, when: 9, team: { minions: 3, rivals: 0 } }, two: { from: 66, speed: 16, when: 9, team: { minions: 2, rivals: 0 } }, twoFar: { from: 80, speed: 10, when: 10, team: { minions: 2, rivals: 0 } }, threeFar: { from: 80, speed: 10, when: 10, team: { minions: 3, rivals: 0 } } };
+const [n = 8, which = Object.keys(V).join(',')] = process.argv.slice(2);
+for (const k of which.split(',')) { const R = []; for (let i = 0; i < +n; i++) for (const p of ['never', 'burner', 'cutter']) R.push(play(530611 + i, p, { scene: V[k], max: 20 })); console.log('\n== ' + k + ' ' + JSON.stringify(V[k])); table(R); const B = R.filter(r => r.kind === 'burner').map(r => r.t).sort((a, b) => a - b); console.log('burner ended at', B.join(' ')); }

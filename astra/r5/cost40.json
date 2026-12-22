@@ -1,0 +1,32 @@
+{
+  "base": 438401,
+  "count": 48,
+  "plan": {
+    "shoal": {
+      "noS": false,
+      "quiet": true
+    },
+    "live": {
+      "noS": false
+    },
+    "pilot": {
+      "player": true
+    },
+    "flee": {
+      "player": true,
+      "flee": true
+    },
+    "drift": {
+      "drift": 6
+    },
+    "oblique": {
+      "drift": 6,
+      "outward": 6
+    },
+    "still": {}
+  },
+  "common": {
+    "charge": true,
+    "half": false
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "base": 438201,
+  "count": 32,
+  "options": {
+    "seconds": 60,
+    "quiet": false,
+    "modes": [
+      "all",
+      "hull",
+      "ships",
+      "fixed",
+      "blank"
+    ]
+  },
+  "modes": [
+    "all",
+    "hull",
+    "ships",
+    "fixed",
+    "blank"
+  ]
+}

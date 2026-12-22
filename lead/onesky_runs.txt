@@ -1,0 +1,288 @@
+m1_28001 events 94 kills 10 shotsBy {"1":47,"4":81} losses {"bastion":1,"shoal":2,"veil":4} midEnd [{"x":-71,"y":16,"alive":false,"dPile":66,"dBastion":157,"dVeil":93},{"x":-67,"y":-53,"alive":true,"dPile":6,"dBastion":139,"dVeil":146}] ownPileDist [12,3,6]
+minPairDist {"bs":36,"bv":71,"sv":5} maxStray {"bastion":1,"shoal":2,"veil":2} crossTowSamples 38
+m1_28002 events 82 kills 8 shotsBy {"1":29,"4":68} losses {"bastion":0,"shoal":1,"veil":4} midEnd [{"x":-3,"y":13,"alive":false,"dPile":93,"dBastion":98,"dVeil":64},{"x":-63,"y":-51,"alive":true,"dPile":9,"dBastion":134,"dVeil":143}] ownPileDist [6,9,8]
+minPairDist {"bs":75,"bv":82,"sv":3} maxStray {"bastion":0,"shoal":2,"veil":0} crossTowSamples 30
+m1_28003 events 44 kills 4 shotsBy {"1":25,"4":36} losses {"bastion":0,"shoal":0,"veil":3} midEnd [{"x":-77,"y":-20,"alive":false,"dPile":30,"dBastion":151,"dVeil":124},{"x":-50,"y":-29,"alive":false,"dPile":30,"dBastion":123,"dVeil":117}] ownPileDist [7,2,7]
+minPairDist {"bs":76,"bv":74,"sv":3} maxStray {"bastion":0,"shoal":1,"veil":1} crossTowSamples 21
+m0_28002 events 20 kills 2 shotsBy {} losses {"bastion":0,"shoal":1,"veil":0} midEnd [] ownPileDist [7,4,5]
+minPairDist {"bs":120,"bv":63,"sv":62} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 17
+m0_28003 events 18 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [2,7,5]
+minPairDist {"bs":100,"bv":67,"sv":55} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 32
+m2_28002 events 20 kills 2 shotsBy {} losses {"bastion":0,"shoal":1,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [7,4,5]
+minPairDist {"bs":120,"bv":63,"sv":62} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 17
+m0_28001 events 14 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [2,10,5]
+minPairDist {"bs":114,"bv":65,"sv":67} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 22
+m2_28001 events 18 kills 0 shotsBy {"1":3} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":2,"y":-11,"alive":true,"dPile":83,"dBastion":79,"dVeil":88},{"x":13,"y":6,"alive":true,"dPile":101,"dBastion":80,"dVeil":72}] ownPileDist [2,10,5]
+minPairDist {"bs":114,"bv":74,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 22
+m1_28004 events 95 kills 6 shotsBy {"1":60,"3":22,"4":80} losses {"bastion":0,"shoal":2,"veil":4} midEnd [{"x":-74,"y":-52,"alive":true,"dPile":4,"dBastion":146,"dVeil":149},{"x":-67,"y":-50,"alive":true,"dPile":4,"dBastion":139,"dVeil":144}] ownPileDist [6,3,2]
+minPairDist {"bs":3,"bv":60,"sv":3} maxStray {"bastion":0,"shoal":2,"veil":2} crossTowSamples 23
+m1_28005 events 97 kills 9 shotsBy {"1":61,"4":79} losses {"bastion":0,"shoal":3,"veil":4} midEnd [{"x":-22,"y":1,"alive":false,"dPile":71,"dBastion":106,"dVeil":79},{"x":-1,"y":15,"alive":false,"dPile":95,"dBastion":98,"dVeil":62}] ownPileDist [5,10,5]
+minPairDist {"bs":30,"bv":48,"sv":3} maxStray {"bastion":0,"shoal":4,"veil":1} crossTowSamples 28
+m2_28003 events 18 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [2,7,5]
+minPairDist {"bs":100,"bv":67,"sv":55} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 32
+m0_28004 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [10,8,6]
+minPairDist {"bs":122,"bv":70,"sv":72} maxStray {"bastion":0,"shoal":1,"veil":0} crossTowSamples 10
+m2_28004 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [10,8,6]
+minPairDist {"bs":122,"bv":70,"sv":72} maxStray {"bastion":0,"shoal":1,"veil":0} crossTowSamples 10
+m1_28006 events 79 kills 5 shotsBy {"1":83,"4":59} losses {"bastion":0,"shoal":0,"veil":4} midEnd [{"x":-39,"y":-5,"alive":false,"dPile":55,"dBastion":119,"dVeil":91},{"x":-75,"y":-58,"alive":true,"dPile":9,"dBastion":147,"dVeil":154}] ownPileDist [6,1,7]
+minPairDist {"bs":57,"bv":59,"sv":4} maxStray {"bastion":0,"shoal":2,"veil":3} crossTowSamples 31
+m0_28005 events 18 kills 2 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [7,10,10]
+minPairDist {"bs":89,"bv":51,"sv":50} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 15
+m2_28005 events 18 kills 2 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [7,10,10]
+minPairDist {"bs":89,"bv":51,"sv":50} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 15
+m0_28006 events 8 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [3,1,4]
+minPairDist {"bs":113,"bv":72,"sv":65} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 23
+m1_28007 events 75 kills 6 shotsBy {"1":125,"4":53} losses {"bastion":0,"shoal":3,"veil":1} midEnd [{"x":5,"y":1,"alive":false,"dPile":92,"dBastion":83,"dVeil":76},{"x":-3,"y":11,"alive":false,"dPile":91,"dBastion":96,"dVeil":66}] ownPileDist [1,9,4]
+minPairDist {"bs":71,"bv":61,"sv":2} maxStray {"bastion":0,"shoal":2,"veil":1} crossTowSamples 28
+m1_28008 events 76 kills 11 shotsBy {"1":34,"4":93} losses {"bastion":0,"shoal":3,"veil":4} midEnd [{"x":-75,"y":-55,"alive":false,"dPile":7,"dBastion":146,"dVeil":152},{"x":-25,"y":-9,"alive":false,"dPile":61,"dBastion":105,"dVeil":90}] ownPileDist [9,6,8]
+minPairDist {"bs":73,"bv":66,"sv":4} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 33
+m0_28007 events 11 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [6,5,6]
+minPairDist {"bs":102,"bv":61,"sv":80} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 20
+m0_28009 events 71 kills 9 shotsBy {"1":37,"4":40} losses {"bastion":0,"shoal":3,"veil":3} midEnd [] ownPileDist [10,4,8]
+minPairDist {"bs":86,"bv":58,"sv":6} maxStray {"bastion":0,"shoal":0,"veil":3} crossTowSamples 18
+m2_28006 events 8 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [3,1,4]
+minPairDist {"bs":113,"bv":72,"sv":65} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 23
+m1_28009 events 90 kills 9 shotsBy {"1":70,"4":27} losses {"bastion":0,"shoal":4,"veil":2} midEnd [{"x":-63,"y":-34,"alive":true,"dPile":18,"dBastion":135,"dVeil":128},{"x":60,"y":36,"alive":false,"dPile":157,"dBastion":86,"dVeil":73}] ownPileDist [12,8,50]
+minPairDist {"bs":62,"bv":42,"sv":3} maxStray {"bastion":0,"shoal":2,"veil":2} crossTowSamples 51
+m2_28007 events 11 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [6,5,6]
+minPairDist {"bs":102,"bv":61,"sv":80} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 20
+m2_28009 events 71 kills 9 shotsBy {"1":37,"4":40} losses {"bastion":0,"shoal":3,"veil":3} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [10,4,8]
+minPairDist {"bs":86,"bv":58,"sv":6} maxStray {"bastion":0,"shoal":0,"veil":3} crossTowSamples 18
+m0_28008 events 16 kills 0 shotsBy {} losses {"bastion":2,"shoal":0,"veil":0} midEnd [] ownPileDist [4,6,5]
+minPairDist {"bs":104,"bv":70,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 29
+m2_28008 events 18 kills 0 shotsBy {} losses {"bastion":2,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":18,"y":14,"alive":true,"dPile":109,"dBastion":83,"dVeil":65}] ownPileDist [4,6,5]
+minPairDist {"bs":104,"bv":61,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 29
+m1_28010 events 72 kills 5 shotsBy {"1":65,"4":81} losses {"bastion":0,"shoal":0,"veil":4} midEnd [{"x":-9,"y":5,"alive":false,"dPile":83,"dBastion":97,"dVeil":73},{"x":-72,"y":-18,"alive":false,"dPile":32,"dBastion":147,"dVeil":119}] ownPileDist [6,3,3]
+minPairDist {"bs":72,"bv":52,"sv":5} maxStray {"bastion":0,"shoal":2,"veil":1} crossTowSamples 29
+m1_28011 events 64 kills 6 shotsBy {"1":16,"4":58} losses {"bastion":0,"shoal":2,"veil":3} midEnd [{"x":-71,"y":-48,"alive":false,"dPile":2,"dBastion":143,"dVeil":144},{"x":-41,"y":-5,"alive":false,"dPile":54,"dBastion":121,"dVeil":92}] ownPileDist [2,9,3]
+minPairDist {"bs":64,"bv":59,"sv":9} maxStray {"bastion":0,"shoal":2,"veil":1} crossTowSamples 47
+m0_28010 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [15,2,7]
+minPairDist {"bs":107,"bv":46,"sv":73} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 19
+m1_28012 events 67 kills 8 shotsBy {"1":32,"4":73} losses {"bastion":0,"shoal":2,"veil":4} midEnd [{"x":-77,"y":-54,"alive":true,"dPile":7,"dBastion":149,"dVeil":152},{"x":-29,"y":-35,"alive":false,"dPile":45,"dBastion":101,"dVeil":116}] ownPileDist [10,9,7]
+minPairDist {"bs":59,"bv":69,"sv":10} maxStray {"bastion":0,"shoal":1,"veil":1} crossTowSamples 29
+m2_28010 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":10,"y":-2,"alive":true,"dPile":94,"dBastion":78,"dVeil":80}] ownPileDist [15,2,7]
+minPairDist {"bs":107,"bv":53,"sv":63} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 19
+m0_28011 events 22 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [4,5,9]
+minPairDist {"bs":92,"bv":61,"sv":71} maxStray {"bastion":0,"shoal":1,"veil":1} crossTowSamples 52
+m2_28011 events 22 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [4,5,9]
+minPairDist {"bs":92,"bv":61,"sv":71} maxStray {"bastion":0,"shoal":1,"veil":1} crossTowSamples 52
+m1_28013 events 82 kills 7 shotsBy {"1":49,"4":92} losses {"bastion":0,"shoal":1,"veil":4} midEnd [{"x":-49,"y":-5,"alive":false,"dPile":50,"dBastion":129,"dVeil":96},{"x":-69,"y":-50,"alive":true,"dPile":2,"dBastion":141,"dVeil":145}] ownPileDist [6,9,25]
+minPairDist {"bs":81,"bv":72,"sv":2} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 27
+m1_28014 events 90 kills 6 shotsBy {"1":92,"4":38} losses {"bastion":0,"shoal":4,"veil":2} midEnd [{"x":-50,"y":-31,"alive":false,"dPile":28,"dBastion":123,"dVeil":119},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [48,21,23]
+minPairDist {"bs":70,"bv":53,"sv":3} maxStray {"bastion":0,"shoal":1,"veil":3} crossTowSamples 19
+m0_28012 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [6,10,6]
+minPairDist {"bs":97,"bv":66,"sv":76} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 10
+m2_28012 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":6,"y":-7,"alive":true,"dPile":88,"dBastion":78,"dVeil":85}] ownPileDist [6,10,6]
+minPairDist {"bs":97,"bv":69,"sv":78} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 10
+m1_28015 events 82 kills 7 shotsBy {"1":57,"4":95} losses {"bastion":0,"shoal":2,"veil":4} midEnd [{"x":-62,"y":-39,"alive":false,"dPile":14,"dBastion":134,"dVeil":132},{"x":-75,"y":-48,"alive":true,"dPile":4,"dBastion":146,"dVeil":145}] ownPileDist [4,14,8]
+minPairDist {"bs":65,"bv":76,"sv":3} maxStray {"bastion":0,"shoal":2,"veil":1} crossTowSamples 62
+m0_28013 events 18 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [6,4,6]
+minPairDist {"bs":109,"bv":69,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 15
+m2_28013 events 18 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [6,4,6]
+minPairDist {"bs":109,"bv":69,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 15
+m0_28014 events 14 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [6,2,8]
+minPairDist {"bs":95,"bv":52,"sv":71} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 8
+m2_28014 events 14 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [6,2,8]
+minPairDist {"bs":95,"bv":52,"sv":71} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 8
+m1_28016 events 118 kills 7 shotsBy {"1":89,"3":14,"4":82} losses {"bastion":0,"shoal":4,"veil":2} midEnd [{"x":-81,"y":-56,"alive":false,"dPile":11,"dBastion":152,"dVeil":155},{"x":64,"y":-28,"alive":true,"dPile":137,"dBastion":23,"dVeil":123}] ownPileDist [10,2,8]
+minPairDist {"bs":23,"bv":26,"sv":2} maxStray {"bastion":0,"shoal":2,"veil":2} crossTowSamples 67
+m0_28015 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [7,8,3]
+minPairDist {"bs":112,"bv":70,"sv":53} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 11
+m1_28017 events 81 kills 6 shotsBy {"1":38,"4":73} losses {"bastion":0,"shoal":2,"veil":4} midEnd [{"x":-70,"y":-49,"alive":false,"dPile":2,"dBastion":141,"dVeil":144},{"x":-73,"y":-46,"alive":true,"dPile":4,"dBastion":145,"dVeil":143}] ownPileDist [9,8,7]
+minPairDist {"bs":75,"bv":72,"sv":3} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 37
+m2_28015 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":11,"y":5,"alive":true,"dPile":99,"dBastion":82,"dVeil":73}] ownPileDist [7,8,7]
+minPairDist {"bs":112,"bv":72,"sv":53} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 12
+m0_28016 events 4 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [9,9,6]
+minPairDist {"bs":118,"bv":65,"sv":70} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 17
+m0_28017 events 16 kills 2 shotsBy {} losses {"bastion":0,"shoal":1,"veil":0} midEnd [] ownPileDist [4,7,11]
+minPairDist {"bs":117,"bv":38,"sv":81} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 7
+m2_28016 events 4 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [9,9,6]
+minPairDist {"bs":118,"bv":65,"sv":70} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 17
+m1_28018 events 85 kills 10 shotsBy {"1":27,"4":66} losses {"bastion":0,"shoal":2,"veil":4} midEnd [{"x":-78,"y":-50,"alive":false,"dPile":7,"dBastion":150,"dVeil":149},{"x":-62,"y":-38,"alive":false,"dPile":15,"dBastion":134,"dVeil":131}] ownPileDist [29,3,8]
+minPairDist {"bs":85,"bv":78,"sv":2} maxStray {"bastion":0,"shoal":2,"veil":2} crossTowSamples 36
+m1_28019 events 109 kills 8 shotsBy {"1":108,"3":9,"4":66} losses {"bastion":0,"shoal":3,"veil":4} midEnd [{"x":-74,"y":-47,"alive":false,"dPile":4,"dBastion":146,"dVeil":144},{"x":28,"y":-19,"alive":false,"dPile":104,"dBastion":53,"dVeil":100}] ownPileDist [7,2,4]
+minPairDist {"bs":7,"bv":43,"sv":3} maxStray {"bastion":0,"shoal":2,"veil":4} crossTowSamples 47
+m2_28017 events 16 kills 2 shotsBy {} losses {"bastion":0,"shoal":1,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [4,7,11]
+minPairDist {"bs":117,"bv":38,"sv":81} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 7
+m0_28018 events 8 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [9,9,6]
+minPairDist {"bs":117,"bv":67,"sv":78} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 10
+m2_28018 events 8 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [9,9,6]
+minPairDist {"bs":117,"bv":67,"sv":78} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 10
+m1_28020 events 74 kills 7 shotsBy {"1":74,"4":68} losses {"bastion":0,"shoal":2,"veil":3} midEnd [{"x":-73,"y":-55,"alive":false,"dPile":6,"dBastion":145,"dVeil":151},{"x":-50,"y":3,"alive":false,"dPile":57,"dBastion":132,"dVeil":89}] ownPileDist [6,4,11]
+minPairDist {"bs":81,"bv":75,"sv":8} maxStray {"bastion":0,"shoal":2,"veil":1} crossTowSamples 39
+m0_28019 events 16 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [4,8,1]
+minPairDist {"bs":91,"bv":76,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 16
+m1_28021 events 100 kills 5 shotsBy {"1":35,"3":35,"4":128} losses {"bastion":1,"shoal":2,"veil":3} midEnd [{"x":-65,"y":-43,"alive":true,"dPile":9,"dBastion":136,"dVeil":137},{"x":-24,"y":-13,"alive":false,"dPile":60,"dBastion":102,"dVeil":93}] ownPileDist [8,8,6]
+minPairDist {"bs":4,"bv":11,"sv":3} maxStray {"bastion":0,"shoal":2,"veil":1} crossTowSamples 31
+m0_28020 events 13 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [23,8,4]
+minPairDist {"bs":97,"bv":53,"sv":69} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 22
+m2_28019 events 18 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":4,"y":-5,"alive":true,"dPile":88,"dBastion":81,"dVeil":82}] ownPileDist [4,8,1]
+minPairDist {"bs":91,"bv":77,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 16
+m2_28020 events 13 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [23,8,4]
+minPairDist {"bs":97,"bv":53,"sv":69} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 22
+m1_28022 events 26 kills 3 shotsBy {"1":1,"4":3} losses {"bastion":0,"shoal":1,"veil":1} midEnd [{"x":-67,"y":-48,"alive":false,"dPile":5,"dBastion":138,"dVeil":142},{"x":-73,"y":-53,"alive":true,"dPile":4,"dBastion":145,"dVeil":149}] ownPileDist [7,3,7]
+minPairDist {"bs":69,"bv":53,"sv":6} maxStray {"bastion":0,"shoal":1,"veil":1} crossTowSamples 39
+m0_28021 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [9,7,7]
+minPairDist {"bs":116,"bv":60,"sv":70} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 10
+m2_28021 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [9,7,7]
+minPairDist {"bs":116,"bv":60,"sv":70} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 10
+m1_28023 events 98 kills 7 shotsBy {"1":75,"4":86} losses {"bastion":0,"shoal":1,"veil":4} midEnd [{"x":-78,"y":-49,"alive":false,"dPile":7,"dBastion":150,"dVeil":148},{"x":-83,"y":-46,"alive":false,"dPile":12,"dBastion":155,"dVeil":148}] ownPileDist [8,2,7]
+minPairDist {"bs":72,"bv":77,"sv":5} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 25
+m0_28022 events 8 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [2,4,6]
+minPairDist {"bs":106,"bv":67,"sv":65} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 12
+m2_28022 events 6 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-28,"y":9,"alive":true,"dPile":73,"dBastion":116,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [8,4,7]
+minPairDist {"bs":106,"bv":52,"sv":61} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 12
+m0_28023 events 16 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [8,7,3]
+minPairDist {"bs":76,"bv":61,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 23
+m1_28025 events 155 kills 10 shotsBy {"1":100,"3":28,"4":165} losses {"bastion":4,"shoal":2,"veil":4} midEnd [{"x":-34,"y":17,"alive":false,"dPile":76,"dBastion":125,"dVeil":69},{"x":-8,"y":-31,"alive":false,"dPile":66,"dBastion":82,"dVeil":109}] ownPileDist [7,5,9]
+minPairDist {"bs":11,"bv":48,"sv":2} maxStray {"bastion":0,"shoal":2,"veil":3} crossTowSamples 24
+m1_28024 events 104 kills 9 shotsBy {"1":29,"4":76} losses {"bastion":0,"shoal":2,"veil":4} midEnd [{"x":-71,"y":-37,"alive":false,"dPile":12,"dBastion":143,"dVeil":135},{"x":-73,"y":-48,"alive":false,"dPile":2,"dBastion":145,"dVeil":145}] ownPileDist [4,7,2]
+minPairDist {"bs":73,"bv":72,"sv":3} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 54
+m2_28023 events 16 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [8,7,3]
+minPairDist {"bs":76,"bv":61,"sv":66} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 23
+m1_28026 events 64 kills 8 shotsBy {"1":95,"4":34} losses {"bastion":0,"shoal":3,"veil":3} midEnd [{"x":-81,"y":-3,"alive":false,"dPile":48,"dBastion":160,"dVeil":114},{"x":-71,"y":-45,"alive":false,"dPile":4,"dBastion":142,"dVeil":141}] ownPileDist [3,7,2]
+minPairDist {"bs":81,"bv":82,"sv":4} maxStray {"bastion":0,"shoal":2,"veil":2} crossTowSamples 42
+m0_28024 events 40 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [1,4,7]
+minPairDist {"bs":99,"bv":48,"sv":55} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 21
+m2_28024 events 40 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [1,4,7]
+minPairDist {"bs":99,"bv":48,"sv":55} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 21
+m0_28025 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [8,7,9]
+minPairDist {"bs":95,"bv":76,"sv":82} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 15
+m1_28027 events 82 kills 7 shotsBy {"1":45,"4":108} losses {"bastion":0,"shoal":1,"veil":4} midEnd [{"x":-13,"y":8,"alive":false,"dPile":82,"dBastion":102,"dVeil":70},{"x":-8,"y":10,"alive":false,"dPile":87,"dBastion":99,"dVeil":68}] ownPileDist [6,8,8]
+minPairDist {"bs":71,"bv":76,"sv":3} maxStray {"bastion":0,"shoal":4,"veil":0} crossTowSamples 24
+m0_28026 events 54 kills 3 shotsBy {"4":24} losses {"bastion":1,"shoal":0,"veil":0} midEnd [] ownPileDist [8,10,5]
+minPairDist {"bs":9,"bv":52,"sv":51} maxStray {"bastion":1,"shoal":0,"veil":1} crossTowSamples 38
+m2_28026 events 47 kills 4 shotsBy {"1":8,"4":17} losses {"bastion":1,"shoal":0,"veil":0} midEnd [{"x":2,"y":4,"alive":true,"dPile":90,"dBastion":88,"dVeil":73},{"x":6,"y":31,"alive":false,"dPile":111,"dBastion":104,"dVeil":47}] ownPileDist [2,11,7]
+minPairDist {"bs":8,"bv":52,"sv":56} maxStray {"bastion":1,"shoal":0,"veil":1} crossTowSamples 25
+m2_28025 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [8,7,9]
+minPairDist {"bs":95,"bv":76,"sv":82} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 15
+m1_28028 events 84 kills 7 shotsBy {"1":57,"4":75} losses {"bastion":0,"shoal":2,"veil":3} midEnd [{"x":-9,"y":-14,"alive":false,"dPile":72,"dBastion":88,"dVeil":92},{"x":-34,"y":-13,"alive":false,"dPile":53,"dBastion":112,"dVeil":96}] ownPileDist [9,5,13]
+minPairDist {"bs":71,"bv":65,"sv":2} maxStray {"bastion":0,"shoal":2,"veil":1} crossTowSamples 34
+m0_28027 events 6 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [7,8,7]
+minPairDist {"bs":107,"bv":56,"sv":68} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 14
+m1_28029 events 93 kills 7 shotsBy {"1":82,"4":53} losses {"bastion":0,"shoal":4,"veil":2} midEnd [{"x":-113,"y":-47,"alive":true,"dPile":42,"dBastion":184,"dVeil":168},{"x":-30,"y":-3,"alive":false,"dPile":62,"dBastion":112,"dVeil":86}] ownPileDist [22,17,5]
+minPairDist {"bs":71,"bv":70,"sv":2} maxStray {"bastion":1,"shoal":1,"veil":3} crossTowSamples 21
+m2_28027 events 6 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [7,8,7]
+minPairDist {"bs":107,"bv":56,"sv":68} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 14
+m0_28028 events 26 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [7,1,8]
+minPairDist {"bs":97,"bv":64,"sv":77} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 21
+m2_28028 events 26 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [7,1,8]
+minPairDist {"bs":97,"bv":64,"sv":77} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 21
+m0_28029 events 13 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [8,9,8]
+minPairDist {"bs":98,"bv":76,"sv":67} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 20
+m1_28030 events 69 kills 6 shotsBy {"1":35,"4":47} losses {"bastion":0,"shoal":1,"veil":4} midEnd [{"x":-73,"y":-7,"alive":false,"dPile":43,"dBastion":151,"dVeil":111},{"x":-72,"y":-45,"alive":true,"dPile":5,"dBastion":144,"dVeil":142}] ownPileDist [7,8,6]
+minPairDist {"bs":51,"bv":62,"sv":6} maxStray {"bastion":0,"shoal":1,"veil":3} crossTowSamples 29
+m2_28029 events 13 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [8,9,8]
+minPairDist {"bs":98,"bv":76,"sv":67} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 20
+m1_28031 events 92 kills 9 shotsBy {"1":68,"3":10,"4":51} losses {"bastion":0,"shoal":3,"veil":4} midEnd [{"x":-66,"y":-48,"alive":false,"dPile":6,"dBastion":137,"dVeil":141},{"x":9,"y":9,"alive":false,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [6,4,13]
+minPairDist {"bs":55,"bv":23,"sv":2} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 38
+m1_28032 events 94 kills 8 shotsBy {"1":78,"4":63} losses {"bastion":0,"shoal":4,"veil":3} midEnd [{"x":-18,"y":-8,"alive":false,"dPile":68,"dBastion":99,"dVeil":87},{"x":-62,"y":-47,"alive":false,"dPile":10,"dBastion":133,"dVeil":139}] ownPileDist [8,5,7]
+minPairDist {"bs":74,"bv":71,"sv":2} maxStray {"bastion":0,"shoal":1,"veil":3} crossTowSamples 59
+m0_28030 events 18 kills 0 shotsBy {} losses {"bastion":1,"shoal":0,"veil":0} midEnd [] ownPileDist [7,2,9]
+minPairDist {"bs":91,"bv":70,"sv":75} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 21
+m2_28030 events 18 kills 0 shotsBy {} losses {"bastion":1,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [7,2,9]
+minPairDist {"bs":91,"bv":70,"sv":75} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 21
+m0_28031 events 41 kills 4 shotsBy {"4":9} losses {"bastion":2,"shoal":1,"veil":0} midEnd [] ownPileDist [13,5,8]
+minPairDist {"bs":6,"bv":80,"sv":69} maxStray {"bastion":2,"shoal":1,"veil":0} crossTowSamples 27
+m2_28031 events 41 kills 4 shotsBy {"4":9} losses {"bastion":2,"shoal":1,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [13,5,8]
+minPairDist {"bs":6,"bv":80,"sv":69} maxStray {"bastion":2,"shoal":1,"veil":0} crossTowSamples 27
+m0_28032 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [12,8,13]
+minPairDist {"bs":105,"bv":68,"sv":47} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 26
+m1_28033 events 108 kills 8 shotsBy {"1":115,"4":106} losses {"bastion":0,"shoal":3,"veil":3} midEnd [{"x":-70,"y":-54,"alive":false,"dPile":5,"dBastion":142,"dVeil":149},{"x":-78,"y":-49,"alive":true,"dPile":7,"dBastion":149,"dVeil":148}] ownPileDist [6,3,8]
+minPairDist {"bs":58,"bv":65,"sv":3} maxStray {"bastion":0,"shoal":1,"veil":3} crossTowSamples 49
+m2_28032 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [12,8,13]
+minPairDist {"bs":105,"bv":68,"sv":47} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 26
+m1_28034 events 41 kills 5 shotsBy {"1":24,"4":1} losses {"bastion":0,"shoal":2,"veil":1} midEnd [{"x":-26,"y":9,"alive":false,"dPile":75,"dBastion":114,"dVeil":72},{"x":-50,"y":-34,"alive":false,"dPile":26,"dBastion":122,"dVeil":122}] ownPileDist [8,10,7]
+minPairDist {"bs":65,"bv":63,"sv":10} maxStray {"bastion":0,"shoal":2,"veil":0} crossTowSamples 22
+m1_28035 events 82 kills 7 shotsBy {"1":59,"4":102} losses {"bastion":0,"shoal":2,"veil":4} midEnd [{"x":-62,"y":-21,"alive":false,"dPile":30,"dBastion":137,"dVeil":116},{"x":-63,"y":-43,"alive":false,"dPile":11,"dBastion":134,"dVeil":135}] ownPileDist [7,5,7]
+minPairDist {"bs":66,"bv":76,"sv":3} maxStray {"bastion":0,"shoal":2,"veil":2} crossTowSamples 30
+m0_28033 events 17 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [10,7,3]
+minPairDist {"bs":107,"bv":75,"sv":57} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 10
+m0_28034 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [9,7,5]
+minPairDist {"bs":57,"bv":59,"sv":71} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 16
+m2_28033 events 17 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [10,7,3]
+minPairDist {"bs":107,"bv":75,"sv":57} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 10
+m2_28034 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [9,7,5]
+minPairDist {"bs":57,"bv":59,"sv":71} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 16
+m0_28035 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [8,7,8]
+minPairDist {"bs":87,"bv":56,"sv":60} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 10
+m1_28036 events 64 kills 7 shotsBy {"1":80,"4":31} losses {"bastion":0,"shoal":3,"veil":2} midEnd [{"x":10,"y":-17,"alive":false,"dPile":88,"dBastion":70,"dVeil":94},{"x":-2,"y":-8,"alive":false,"dPile":81,"dBastion":84,"dVeil":86}] ownPileDist [8,3,18]
+minPairDist {"bs":63,"bv":69,"sv":4} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 21
+m2_28035 events 10 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [8,7,8]
+minPairDist {"bs":87,"bv":56,"sv":60} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 10
+m1_28037 events 86 kills 8 shotsBy {"1":72,"4":77} losses {"bastion":0,"shoal":3,"veil":2} midEnd [{"x":-79,"y":-45,"alive":false,"dPile":9,"dBastion":151,"dVeil":145},{"x":-71,"y":-46,"alive":true,"dPile":4,"dBastion":143,"dVeil":142}] ownPileDist [0,10,7]
+minPairDist {"bs":55,"bv":50,"sv":4} maxStray {"bastion":0,"shoal":1,"veil":3} crossTowSamples 26
+m0_28036 events 31 kills 2 shotsBy {"1":1} losses {"bastion":0,"shoal":0,"veil":1} midEnd [] ownPileDist [12,6,6]
+minPairDist {"bs":105,"bv":75,"sv":3} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 19
+m1_28038 events 107 kills 8 shotsBy {"1":97,"3":10,"4":81} losses {"bastion":1,"shoal":2,"veil":4} midEnd [{"x":2,"y":-8,"alive":false,"dPile":85,"dBastion":81,"dVeil":85},{"x":-42,"y":-6,"alive":false,"dPile":52,"dBastion":122,"dVeil":93}] ownPileDist [9,5,1]
+minPairDist {"bs":33,"bv":3,"sv":5} maxStray {"bastion":0,"shoal":2,"veil":3} crossTowSamples 31
+m0_28037 events 6 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [9,4,8]
+minPairDist {"bs":110,"bv":54,"sv":86} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 11
+m2_28036 events 31 kills 2 shotsBy {"1":1} losses {"bastion":0,"shoal":0,"veil":1} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [12,6,6]
+minPairDist {"bs":105,"bv":75,"sv":3} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 19
+m2_28037 events 6 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [9,4,8]
+minPairDist {"bs":110,"bv":54,"sv":86} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 11
+m1_28039 events 52 kills 5 shotsBy {"1":24,"4":46} losses {"bastion":1,"shoal":4,"veil":0} midEnd [{"x":0,"y":16,"alive":false,"dPile":97,"dBastion":97,"dVeil":61},{"x":-13,"y":4,"alive":true,"dPile":79,"dBastion":100,"dVeil":74}] ownPileDist [12,10,9]
+minPairDist {"bs":68,"bv":59,"sv":5} maxStray {"bastion":1,"shoal":1,"veil":2} crossTowSamples 18
+m0_28038 events 4 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [2,9,7]
+minPairDist {"bs":101,"bv":48,"sv":60} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 10
+m1_28040 events 92 kills 9 shotsBy {"1":73,"4":85} losses {"bastion":0,"shoal":3,"veil":4} midEnd [{"x":-22,"y":15,"alive":false,"dPile":81,"dBastion":114,"dVeil":66},{"x":-37,"y":-8,"alive":false,"dPile":54,"dBastion":116,"dVeil":92}] ownPileDist [5,10,2]
+minPairDist {"bs":75,"bv":81,"sv":3} maxStray {"bastion":0,"shoal":4,"veil":2} crossTowSamples 59
+m2_28038 events 4 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-5,"y":3,"alive":true,"dPile":85,"dBastion":93,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [2,9,7]
+minPairDist {"bs":101,"bv":48,"sv":60} maxStray {"bastion":0,"shoal":0,"veil":2} crossTowSamples 10
+m0_28039 events 28 kills 1 shotsBy {"4":19} losses {"bastion":1,"shoal":0,"veil":0} midEnd [] ownPileDist [4,7,3]
+minPairDist {"bs":7,"bv":76,"sv":68} maxStray {"bastion":1,"shoal":0,"veil":0} crossTowSamples 19
+m2_28039 events 28 kills 1 shotsBy {"4":19} losses {"bastion":1,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [4,7,3]
+minPairDist {"bs":7,"bv":76,"sv":68} maxStray {"bastion":1,"shoal":0,"veil":0} crossTowSamples 19
+m1_28041 events 26 kills 1 shotsBy {"4":49} losses {"bastion":0,"shoal":1,"veil":1} midEnd [{"x":-59,"y":-16,"alive":false,"dPile":36,"dBastion":135,"dVeil":110},{"x":-59,"y":-14,"alive":false,"dPile":38,"dBastion":135,"dVeil":108}] ownPileDist [6,6,11]
+minPairDist {"bs":80,"bv":67,"sv":8} maxStray {"bastion":0,"shoal":2,"veil":1} crossTowSamples 13
+m0_28041 events 11 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [8,4,12]
+minPairDist {"bs":106,"bv":53,"sv":64} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 8
+m0_28040 events 14 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [0,5,6]
+minPairDist {"bs":111,"bv":63,"sv":62} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 13
+m1_28042 events 91 kills 7 shotsBy {"1":42,"4":82} losses {"bastion":0,"shoal":2,"veil":3} midEnd [{"x":-54,"y":-25,"alive":false,"dPile":30,"dBastion":127,"dVeil":115},{"x":-51,"y":-35,"alive":false,"dPile":25,"dBastion":124,"dVeil":123}] ownPileDist [5,8,5]
+minPairDist {"bs":65,"bv":73,"sv":3} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 37
+m2_28040 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":13,"y":9,"alive":true,"dPile":103,"dBastion":82,"dVeil":70}] ownPileDist [7,3,8]
+minPairDist {"bs":117,"bv":59,"sv":59} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 11
+m2_28041 events 11 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [8,4,12]
+minPairDist {"bs":106,"bv":53,"sv":64} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 8
+m1_28043 events 70 kills 7 shotsBy {"1":42,"4":49} losses {"bastion":0,"shoal":4,"veil":1} midEnd [{"x":-75,"y":-52,"alive":true,"dPile":4,"dBastion":146,"dVeil":149},{"x":-52,"y":-33,"alive":false,"dPile":25,"dBastion":124,"dVeil":122}] ownPileDist [16,11,4]
+minPairDist {"bs":54,"bv":61,"sv":5} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 27
+m1_28044 events 90 kills 10 shotsBy {"1":63,"4":88} losses {"bastion":0,"shoal":2,"veil":4} midEnd [{"x":-90,"y":-13,"alive":false,"dPile":40,"dBastion":165,"dVeil":127},{"x":-73,"y":-50,"alive":true,"dPile":1,"dBastion":144,"dVeil":146}] ownPileDist [16,10,7]
+minPairDist {"bs":73,"bv":79,"sv":6} maxStray {"bastion":0,"shoal":1,"veil":3} crossTowSamples 43
+m0_28042 events 14 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [2,9,7]
+minPairDist {"bs":121,"bv":50,"sv":70} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 9
+m0_28043 events 11 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [7,12,8]
+minPairDist {"bs":86,"bv":63,"sv":76} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 7
+m2_28043 events 11 kills 1 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [7,12,8]
+minPairDist {"bs":86,"bv":63,"sv":76} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 7
+m2_28042 events 14 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [2,9,7]
+minPairDist {"bs":121,"bv":50,"sv":70} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 9
+m1_28045 events 55 kills 5 shotsBy {"1":34,"4":80} losses {"bastion":0,"shoal":1,"veil":4} midEnd [{"x":-32,"y":-5,"alive":false,"dPile":59,"dBastion":113,"dVeil":88},{"x":-15,"y":-21,"alive":false,"dPile":63,"dBastion":91,"dVeil":100}] ownPileDist [7,4,5]
+minPairDist {"bs":64,"bv":70,"sv":6} maxStray {"bastion":0,"shoal":2,"veil":3} crossTowSamples 13
+m0_28044 events 2 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [0,7,7]
+minPairDist {"bs":106,"bv":69,"sv":76} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 13
+m2_28044 events 6 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":1,"y":-7,"alive":true,"dPile":85,"dBastion":82,"dVeil":84},{"x":11,"y":17,"alive":true,"dPile":106,"dBastion":90,"dVeil":61}] ownPileDist [0,7,7]
+minPairDist {"bs":106,"bv":70,"sv":76} maxStray {"bastion":0,"shoal":0,"veil":0} crossTowSamples 13
+m1_28046 events 71 kills 8 shotsBy {"1":38,"4":27} losses {"bastion":0,"shoal":3,"veil":3} midEnd [{"x":-61,"y":-53,"alive":false,"dPile":12,"dBastion":132,"dVeil":144},{"x":-73,"y":-60,"alive":false,"dPile":10,"dBastion":145,"dVeil":155}] ownPileDist [10,8,2]
+minPairDist {"bs":67,"bv":83,"sv":4} maxStray {"bastion":0,"shoal":1,"veil":3} crossTowSamples 43
+m0_28045 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [8,4,9]
+minPairDist {"bs":101,"bv":60,"sv":58} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 13
+m2_28045 events 24 kills 1 shotsBy {"1":6} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":-1,"y":12,"alive":false,"dPile":93,"dBastion":95,"dVeil":65}] ownPileDist [8,4,9]
+minPairDist {"bs":101,"bv":70,"sv":58} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 13
+m1_28047 events 66 kills 7 shotsBy {"1":63,"4":42} losses {"bastion":0,"shoal":4,"veil":2} midEnd [{"x":-59,"y":-36,"alive":false,"dPile":18,"dBastion":131,"dVeil":127},{"x":12,"y":45,"alive":false,"dPile":126,"dBastion":112,"dVeil":34}] ownPileDist [29,7,7]
+minPairDist {"bs":69,"bv":65,"sv":4} maxStray {"bastion":0,"shoal":2,"veil":2} crossTowSamples 29
+m0_28046 events 15 kills 1 shotsBy {} losses {"bastion":0,"shoal":1,"veil":0} midEnd [] ownPileDist [4,6,5]
+minPairDist {"bs":106,"bv":74,"sv":61} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 11
+m0_28047 events 66 kills 7 shotsBy {"1":40,"4":96} losses {"bastion":0,"shoal":2,"veil":3} midEnd [] ownPileDist [19,10,5]
+minPairDist {"bs":77,"bv":72,"sv":3} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 21
+m1_28048 events 89 kills 9 shotsBy {"1":55,"4":112} losses {"bastion":1,"shoal":3,"veil":3} midEnd [{"x":-18,"y":-29,"alive":false,"dPile":57,"dBastion":92,"dVeil":107},{"x":-41,"y":-30,"alive":false,"dPile":36,"dBastion":115,"dVeil":114}] ownPileDist [9,8,3]
+minPairDist {"bs":19,"bv":55,"sv":2} maxStray {"bastion":0,"shoal":2,"veil":2} crossTowSamples 23
+m2_28047 events 66 kills 7 shotsBy {"1":40,"4":96} losses {"bastion":0,"shoal":2,"veil":3} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [19,10,5]
+minPairDist {"bs":77,"bv":72,"sv":3} maxStray {"bastion":0,"shoal":1,"veil":2} crossTowSamples 21
+m2_28046 events 15 kills 1 shotsBy {} losses {"bastion":0,"shoal":1,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [4,6,5]
+minPairDist {"bs":106,"bv":74,"sv":61} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 11
+m0_28048 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [] ownPileDist [9,9,1]
+minPairDist {"bs":106,"bv":66,"sv":65} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 12
+m2_28048 events 12 kills 0 shotsBy {} losses {"bastion":0,"shoal":0,"veil":0} midEnd [{"x":-4,"y":3,"alive":true,"dPile":85,"dBastion":92,"dVeil":74},{"x":9,"y":9,"alive":true,"dPile":100,"dBastion":86,"dVeil":68}] ownPileDist [9,9,1]
+minPairDist {"bs":106,"bv":66,"sv":65} maxStray {"bastion":0,"shoal":0,"veil":1} crossTowSamples 12

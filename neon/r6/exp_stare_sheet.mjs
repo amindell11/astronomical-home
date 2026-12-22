@@ -6,7 +6,7 @@ import { createWorld, step, foes, dist, makePlanner, safety, rocksNear, headingO
 import today from '../../petri/brains/today.mjs';
 import ordinary from '../../wonder/brains/ordinary.mjs';
 import ablate from '../../lead/neon5/shoal_ablate.mjs';
-import shoalR6 from '../brains/shoal_r6.mjs';
+import shoalR6 from '../brains/shoal.mjs';
 import { newcombe, pct, median } from './stats.mjs';
 
 const SEEDS48 = Array.from({ length: 48 }, (_, i) => 622001 + i);

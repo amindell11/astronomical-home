@@ -117,40 +117,42 @@ def render_leave_strip():
     if len(frames) < 4:
         return
     P = D['pile']
-    idxs = [int(len(frames) * f) for f in (0.18, 0.48, 0.78, 0.99)]
+    idxs = [int(len(frames) * f) for f in (0.14, 0.44, 0.76, 0.99)]
     idxs = [min(len(frames) - 1, max(0, i)) for i in idxs]
     # Unlabelled 200-px height strip (4 square 200x200 panels = 800x200!)
     fig, axes = plt.subplots(1, 4, figsize=(8.0, 2.0), dpi=100, facecolor=BG)
     for a, idx in zip(axes, idxs):
         fr = frames[idx]
         a.set_facecolor(BG)
-        a.set_xlim(P['x'] - 55, P['x'] + 55)
-        a.set_ylim(P['y'] - 55, P['y'] + 55)
+        a.set_xlim(P['x'] - 70, P['x'] + 70)
+        a.set_ylim(P['y'] - 70, P['y'] + 70)
         a.set_aspect('equal'); a.set_xticks([]); a.set_yticks([])
         for sp in a.spines.values():
             sp.set_color('#2a3140')
         a.add_patch(Circle((P['x'], P['y']), P['r'], facecolor='#3d2d18', edgecolor='#ffb454', lw=1.2, ls='--'))
         # Trails for last 40 samples (4 s)
         win = frames[max(0, idx - 40):idx + 1]
-        a.plot([f['hero'][0] for f in win], [f['hero'][1] for f in win], color='#7fd4ff', lw=1.2, alpha=0.65)
+        a.plot([f['hero'][0] for f in win], [f['hero'][1] for f in win], color='#7fd4ff', lw=1.4, alpha=0.7)
         hx, hy, hyaw = fr['hero']
-        a.add_patch(Polygon(ship_poly(hx, hy, hyaw, 2.4), color='#7fd4ff', lw=0, zorder=6))
+        a.add_patch(Polygon(ship_poly(hx, hy, hyaw, 3.0), color='#7fd4ff', lw=0, zorder=6))
         # Foe trails by id
         by_id = {}
         for f in win:
             for fid, fx, fy, fyaw, nw in f['foes']:
                 by_id.setdefault(fid, []).append((fx, fy, fyaw, nw))
         for fid, pts in by_id.items():
-            a.plot([q[0] for q in pts], [q[1] for q in pts], color='#c9a3ff', lw=1.1, alpha=0.65)
+            a.plot([q[0] for q in pts], [q[1] for q in pts], color='#c9a3ff', lw=1.2, alpha=0.7)
+        for rx1, ry1, rx2, ry2 in fr.get('ropes', []):
+            a.plot([rx1, rx2], [ry1, ry2], color='#ffd27f', lw=1.2, alpha=0.85, zorder=4)
         for fid, fx, fy, fyaw, nw in fr['foes']:
-            a.add_patch(Polygon(ship_poly(fx, fy, fyaw, 2.3 + 0.5 * nw), color='#ffb454' if nw > 0 else '#c9a3ff', lw=0, zorder=5))
+            a.add_patch(Polygon(ship_poly(fx, fy, fyaw, 2.8 + 0.6 * nw), color='#ffb454' if nw > 0 else '#c9a3ff', lw=0, zorder=5))
         for cx, cy, armed, srt in fr['hulls']:
-            a.add_patch(Circle((cx, cy), 1.4, color='#8e78b8' if armed else '#6b604e', zorder=3))
+            a.add_patch(Circle((cx, cy), 1.8, color='#a088d0' if armed else '#7d705c', zorder=3))
         for t0, dx, dy, nw in fr['deps']:
             age = fr['t'] - t0
-            if 0 <= age <= 3.5:
-                al = max(0.15, 1 - age / 3.5)
-                a.add_patch(Circle((dx, dy), 2.5 + age * 4.5, fill=False, edgecolor='#ffd27f', lw=1.6, alpha=al, zorder=7))
+            if 0 <= age <= 4.0:
+                al = max(0.2, 1 - age / 4.0)
+                a.add_patch(Circle((dx, dy), 3.0 + age * 4.5, fill=False, edgecolor='#ffd27f', lw=1.8, alpha=al, zorder=7))
     fig.subplots_adjust(left=0.005, right=0.995, top=0.99, bottom=0.01, wspace=0.03)
     out = os.path.join(BASE, 'r6_leave_strip.png')
     fig.savefig(out, dpi=100, facecolor=BG)
@@ -172,7 +174,7 @@ def render_summary_chart():
     b_w  = jload('blockB_wonder_r13.json') or b_ctrl
     b_td = jload('blockB_today.json') or b_ctrl
     c1_r6 = (jload('blockC_c1_shoal_r6.json') or jload('blockC_all.json') or {}).get('c1_1v4', {}).get('shoal_r6')
-    c1_r5 = (jload('blockC_c1_shoal_r5_nohelp.json') or jload('blockC_all.json') or {}).get('c1_1v4', {}).get('shoal_r5_nohelp')
+    c1_r5 = (jload('blockC_c1_shoal_r5_nohelp,c1_today.json') or jload('blockC_c1_shoal_r5_nohelp.json') or jload('blockC_all.json') or {}).get('c1_1v4', {}).get('shoal_r5_nohelp')
     dq1 = (jload('blockD_q1.json') or jload('blockD_all.json') or {}).get('q1')
     em = jload('blockE_sector.json')
     if not (b_r6 and c1_r6 and dq1 and em):
@@ -192,40 +194,62 @@ def render_summary_chart():
     hits = [s['clock']['hitPct'] if s else 0 for s in srcs]
     noses = [s['slow']['medNose30Deg'] if s and s['slow'].get('medNose30Deg') is not None else 0 for s in srcs]
     x = list(range(4))
-    a.bar([i - 0.18 for i in x], hits, width=0.35, color='#ff7b72', label='5s turnback hit %')
-    a.bar([i + 0.18 for i in x], noses, width=0.35, color='#7fd4ff', label='30u nose error (deg)')
+    b1 = a.bar([i - 0.18 for i in x], hits, width=0.35, color='#ff7b72', label='5s turnback hit %')
+    b2 = a.bar([i + 0.18 for i in x], noses, width=0.35, color='#7fd4ff', label='30u nose error (deg)')
+    for bar in list(b1) + list(b2):
+        h = bar.get_height()
+        a.text(bar.get_x() + bar.get_width() / 2, h + 1.8, f'{h:.0f}', ha='center', va='bottom', color='#e6edf3', fontsize=7.5)
     a.axhline(10.4, color='#7ee787', ls='--', lw=1.1, label='Pass mark (5/48)')
-    a.set_xticks(x); a.set_xticklabels(labels, fontsize=8.5)
+    a.set_xticks(x); a.set_xticklabels(labels, fontsize=8.5); a.set_ylim(0, 118)
     a.set_title('A. Readable stare without false hits (n=48)', color='#e6edf3', fontsize=10.5, weight='bold')
-    a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=8)
+    a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=7.8)
 
     # Panel B: 1v4 kite49 stalemate broken + no-harpoon survival
     a = axes[0, 1]
     k_r6, k_r5 = c1_r6['kite49'], (c1_r5['kite49'] if c1_r5 else None)
-    cats = ['Unfinished\n(kite49)', 'Left w/ haul\n(kite49)', 'Cleared\n(flank)', 'Alive\n(shove)']
+    cats = ['Unfinished\n(kite49)', 'Left w/ haul\n(kite49)', 'Cleared\n(mid/flank)', 'Alive\n(shove)']
     v6 = [k_r6['unfPct'], k_r6['bankPct'], c1_r6['flank_behind']['clrPct'], c1_r6['shove_help']['alivePct']]
     v5 = [k_r5['unfPct'], k_r5['bankPct'], c1_r5['flank_behind']['clrPct'], c1_r5['shove_help']['alivePct']] if k_r5 else [0]*4
-    a.bar([i - 0.18 for i in x], v5, width=0.35, color='#64748b', label='Round 5 (noHelp)')
-    a.bar([i + 0.18 for i in x], v6, width=0.35, color='#ffb454', label='Round 6 (lean)')
-    a.set_xticks(x); a.set_xticklabels(cats, fontsize=8.5); a.set_ylim(0, 108)
+    b1 = a.bar([i - 0.18 for i in x], v5, width=0.35, color='#64748b', label='Round 5 (noHelp)')
+    b2 = a.bar([i + 0.18 for i in x], v6, width=0.35, color='#ffb454', label='Round 6 (lean)')
+    for bar in list(b1) + list(b2):
+        h = bar.get_height()
+        a.text(bar.get_x() + bar.get_width() / 2, h + 1.5, f'{h:.0f}%', ha='center', va='bottom', color='#e6edf3', fontsize=7.5)
+    a.set_xticks(x); a.set_xticklabels(cats, fontsize=8.5); a.set_ylim(0, 114)
     a.set_title('B. Stalemate cut & no-harpoon answers (n=48)', color='#e6edf3', fontsize=10.5, weight='bold')
-    a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=8)
+    a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=7.8)
 
-    # Panel C: Trawl Q1 escape% & mean ships turned
+    # Panel C: Lead's 3-Stop & Sit jobs — Throw hull vs Throw rock vs Burn vs Nose away (n=48)
+    f_r6 = (jload('blockF_shoal_r6.json') or jload('blockF_all.json') or {}).get('rows', {}).get('shoal_r6')
     a = axes[1, 0]
-    qkeys = ['throw_back', 'throw_past', 'throw_side', 'timeout_drop', 'hold_steal']
-    qlabs = ['Throw\nback', 'Throw\npast', 'Throw\nside', '6.5s\ntimeout', 'Hold\nsteal']
-    escs = [dq1[k]['escPct'] for k in qkeys]
-    turns = [dq1[k]['meanTurned'] * 25 for k in qkeys]
-    x5 = list(range(5))
-    a.bar([i - 0.18 for i in x5], escs, width=0.35, color='#7ee787', label='Escaped >65 u (%)')
-    a.bar([i + 0.18 for i in x5], turns, width=0.35, color='#c9a3ff', label='Pack turned (% of 4)')
-    a.set_xticks(x5); a.set_xticklabels(qlabs, fontsize=8.5); a.set_ylim(0, 108)
-    a.set_title('C. Real Trawl throw vs drop vs hold (n=32)', color='#e6edf3', fontsize=10.5, weight='bold')
-    a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=8)
+    if f_r6:
+        jcats = ['Throw\nhull', 'Throw\nrock', 'Burn\nfast', 'Nose\naway']
+        v3 = [f_r6['3stop']['throw']['okPct'], f_r6['3stop']['throw_rock']['okPct'], f_r6['3stop']['burn']['okPct'], f_r6['3stop']['noseaway']['okPct']]
+        vs = [f_r6['sit']['throw']['okPct'], f_r6['sit']['throw_rock']['okPct'], f_r6['sit']['burn']['okPct'], 0]
+        x4 = list(range(4))
+        b1 = a.bar([i - 0.18 for i in x4], v3, width=0.35, color='#7ee787', label='3-stop job (%)')
+        b2 = a.bar([i + 0.18 for i in x4[:3]], vs[:3], width=0.35, color='#7fd4ff', label='Sit 8 s at 6 u (%)')
+        for bar in list(b1) + list(b2):
+            h = bar.get_height()
+            a.text(bar.get_x() + bar.get_width() / 2, h + 1.5, f'{h:.0f}%', ha='center', va='bottom', color='#e6edf3', fontsize=7.5)
+        a.set_xticks(x4); a.set_xticklabels(jcats, fontsize=8.5); a.set_ylim(0, 62)
+        a.set_title('C. Throw a hull vs throw a rock (n=48)', color='#e6edf3', fontsize=10.5, weight='bold')
+        a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=7.8)
+    else:
+        qkeys = ['throw_back', 'throw_past', 'throw_side', 'timeout_drop', 'hold_steal']
+        qlabs = ['Throw\nback', 'Throw\npast', 'Throw\nside', '6.5s\ntimeout', 'Hold\nsteal']
+        escs = [dq1[k]['escPct'] for k in qkeys]
+        turns = [dq1[k]['meanTurned'] * 25 for k in qkeys]
+        x5 = list(range(5))
+        a.bar([i - 0.18 for i in x5], escs, width=0.35, color='#7ee787', label='Escaped >65 u (%)')
+        a.bar([i + 0.18 for i in x5], turns, width=0.35, color='#c9a3ff', label='Pack turned (% of 4)')
+        a.set_xticks(x5); a.set_xticklabels(qlabs, fontsize=8.5); a.set_ylim(0, 108)
+        a.set_title('C. Real Trawl throw vs drop vs hold (n=32)', color='#e6edf3', fontsize=10.5, weight='bold')
+        a.legend(facecolor='#0f141c', edgecolor='#2a3444', labelcolor='#c9d3e0', fontsize=8)
 
     # Panel D: Two-crew one-hull empty scene (Astra sector.mjs, n=48)
     a = axes[1, 1]
+    x5 = list(range(5))
     ekeys = ['ctrl_bastion_only', 'ctrl_shoal_noWant', 'both_quiet', 'both_live', 'ctrl_shoal_only']
     elabs = ['Bastion\nonly', 'Shoal\nnoWant', 'Both\nquiet', 'Both\nlive', 'Shoal\nonly']
     shd = [em['empty'][k]['shadePct'] for k in ekeys]

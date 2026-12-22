@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import { createWorld, step, foes, dist, dash, clearLine } from '../../petri/core.mjs';
 import shoalR5 from './shoal_r5_orig.mjs';
 import ablateR5 from '../../lead/neon5/shoal_ablate.mjs';
-import shoalR6 from '../brains/shoal_r6.mjs';
+import shoalR6 from '../brains/shoal.mjs';
+import shoalAbl from './shoal_r6_ablate.mjs';
 import { getR5Player, flyTo } from '../r5_harness.mjs';
 import { trawlHook, trawlThrow, applyTrawlDrag } from './trawl_util.mjs';
 import { pct, mean } from './stats.mjs';
@@ -72,18 +73,18 @@ function runPilot(seeds, mkBrain, pil, dur) {
 }
 
 const r5Lines = fs.readFileSync(new URL('./shoal_r5_orig.mjs', import.meta.url), 'utf8').split('\n').length;
-const r6Lines = fs.readFileSync(new URL('../brains/shoal_r6.mjs', import.meta.url), 'utf8').split('\n').length;
+const r6Lines = fs.readFileSync(new URL('../brains/shoal.mjs', import.meta.url), 'utf8').split('\n').length;
 
 const steps = [
   ['R5 baseline (shoal.mjs)', r5Lines, () => shoalR5('shoal')],
   ['Delete helpGoodwill (R5)', r5Lines - 24, () => ablateR5('shoal', { noHelp: true })],
-  ['Lean R6 (shoal_r6.mjs)', r6Lines, () => shoalR6('shoal', {})],
-  ['Delete theft', r6Lines - 14, () => shoalR6('shoal', { noTheft: true })],
-  ['Delete screen/escort', r6Lines - 10, () => shoalR6('shoal', { noScreen: true })],
-  ['Delete eIdlePile', r6Lines - 3, () => shoalR6('shoal', { noIdlePile: true })],
-  ['Delete dropTimer', r6Lines - 4, () => shoalR6('shoal', { noDropTimer: true })],
-  ['Delete dual planner', r6Lines - 28, () => shoalR6('shoal', { noDualPlan: true })],
-  ['Delete banking (noBank)', r6Lines - 22, () => shoalR6('shoal', { allowBank: false })],
+  ['Lean R6 (shoal.mjs)', r6Lines, () => shoalR6('shoal', {})],
+  ['Delete theft', r6Lines - 10, () => shoalAbl('shoal', { noTheft: true })],
+  ['Delete screen/escort', r6Lines - 6, () => shoalAbl('shoal', { noScreen: true })],
+  ['Delete eIdle', r6Lines - 1, () => shoalAbl('shoal', { noIdlePile: true })],
+  ['Delete dropTimer', r6Lines - 4, () => shoalAbl('shoal', { noDropTimer: true })],
+  ['Delete dual planner', r6Lines - 16, () => shoalAbl('shoal', { noDualPlan: true })],
+  ['Delete banking (noBank)', r6Lines - 24, () => shoalAbl('shoal', { allowBank: false })],
 ];
 
 const sIdx = +(process.argv[2] ?? 0);

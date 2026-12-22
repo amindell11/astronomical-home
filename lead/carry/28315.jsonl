@@ -1,0 +1,6 @@
+{"seed":28315,"arm":"carry","first":{"t":15.9,"who":"veil>shoal"},"hits":38,"you":5,"firstYou":11.9,"alive":true,"t":90,"taken":71,"at":10.599999999999863,"held":9.9,"left":{"x":-58,"y":20},"moved":63,"lost":[0,2,4]}
+{"seed":28315,"arm":"empty","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":4,"at":9.199999999999893,"held":0,"left":{"x":-102,"y":-56},"moved":61,"lost":[0,2,0]}
+{"seed":28315,"arm":"sit","first":{"t":55.8,"who":"shoal>bastion"},"hits":5,"you":1,"firstYou":6.4,"alive":true,"t":90,"taken":22,"at":null,"held":0,"left":null,"moved":77,"lost":[1,2,0]}
+{"seed":28316,"arm":"carry","first":{"t":13.9,"who":"veil>shoal"},"hits":43,"you":13,"firstYou":11.3,"alive":true,"t":90,"taken":116,"at":10.079999999999874,"held":9.4,"left":{"x":-57,"y":25},"moved":72,"lost":[0,2,4]}
+{"seed":28316,"arm":"empty","first":null,"hits":0,"you":35,"firstYou":21.6,"alive":false,"t":33.6,"taken":185,"at":9.35999999999989,"held":0,"left":{"x":-125,"y":-91},"moved":71,"lost":[0,0,1]}
+{"seed":28316,"arm":"sit","first":null,"hits":0,"you":0,"firstYou":null,"alive":true,"t":90,"taken":0,"at":null,"held":0,"left":null,"moved":70,"lost":[0,0,0]}

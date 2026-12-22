@@ -1,0 +1,45 @@
+{
+  "base": 438401,
+  "count": 48,
+  "plan": {
+    "shoal": {
+      "noS": false,
+      "quiet": true
+    },
+    "live": {
+      "noS": false
+    },
+    "pilot": {
+      "player": true
+    },
+    "flee": {
+      "player": true,
+      "flee": true
+    },
+    "clean": {
+      "player": true,
+      "clean": true
+    },
+    "drift": {
+      "drift": 6
+    },
+    "oblique": {
+      "drift": 6,
+      "outward": 6
+    },
+    "still": {},
+    "noHelp": {
+      "drift": 6,
+      "unavailable": true
+    },
+    "noHelpThrow": {
+      "player": true,
+      "unavailable": true
+    },
+    "silent": {
+      "noS": false,
+      "silence": true
+    }
+  },
+  "common": {"half":true}
+}

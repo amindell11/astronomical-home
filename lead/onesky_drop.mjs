@@ -1,0 +1,86 @@
+// Round 15 job 2: one sky. Three crews, three corners, three teams, nobody flying.
+// Shoal: neon round-6 shared adapter (side 3). Bastion: astra r4 shared (side 1). Veil: opus crew (side 4).
+// Target handling follows astra/r5/sector.mjs: each crew in turn gets its nearest visible
+// foreign ship swapped in as w.hero, with seen samples injected. No rule mentions another crew
+// beyond the wants already shipped. Two loose hulks drift mid-field; job stops sit one per
+// work area (the crossing nobody flies in this watch).
+// Lead's copy, one change: withMid 2 = the midfield wrecks are there but Shoal don't have them on their list.
+// Usage: node onesky_lead.mjs <seed> <seconds> <tag> [spread=1] [withMid=1]
+import fs from 'node:fs';
+import { createWorld, DT, step, rng, dist, makeShip, FACTIONS, headingOf, clearLine, rocksNear } from '../petri/core.mjs';
+import bastion from '../astra/r4/shared.mjs';
+import shoalShared from '../neon/brains/shoal_shared.mjs';
+import veil, { flyFlares } from '../opus/brains/veil.mjs';
+
+const [seed = 640201, seconds = 60, tag = 'smoke', spread = 1, withMid = 1] = process.argv.slice(2);
+const w = createWorld({ seed: +seed, density: .4, team: [], hullsStopShots: true });
+const R = rng(+seed * 3461 + 933), h = w.hero;
+h.alive = false; h.cloaked = true; h.x = 600; h.y = 600; h.hull = 1e6; h.d = { ...h.d, hull: 1e6 };
+w.briefing = { t: -1e4, x: 600, y: 600, vx: 0, vy: 0, yaw: 0, yawRate: 0 };
+const C = { shoal: { x: -130 * +spread, y: -90 * +spread }, bastion: { x: 130 * +spread, y: -90 * +spread }, veil: { x: 0, y: 140 * +spread } };
+for (const c of [...Object.values(C), { x: 0, y: 0 }]) rocksNear(w, c, 90);
+const free = s => { for (let n = 0; n < 60 && rocksNear(w, s, s.d.radius + .5).length; n++) { s.x += 3; s.y += 2; } return s; };
+const mk = (side, rank, f, x, y, yaw) => { const s = makeShip(w, w.ships.length, side, rank, ...FACTIONS[f][rank], x, y, yaw); free(s); w.ships.push(s); return s; };
+const crewShips = (C0, side, f) => [0, 1, 2, 3].map(i => { const a = i * 1.7 + R(), r = 12 + R() * 8, s = mk(side, i === 0 ? 'rival' : 'minion', f, C0.x + Math.cos(a) * r, C0.y + Math.sin(a) * r, headingOf(C0.x - (C0.x + Math.cos(a) * r), C0.y - (C0.y + Math.sin(a) * r))); return s; });
+const wreck = (x, y, vx = 0, vy = 0, ward = false) => { const s = mk(2, 'minion', 'shoal', x, y, R() * 6.28); s.rank = 'salvage'; s.vx = vx; s.vy = vy; s.ward = ward; s.loose = true; s.fixture = true; return s; };
+// Sides: Veil must be 1 (opus treats side>1 ships as watchable things; side!=1 would make it watch its own mates).
+const B = crewShips(C.bastion, 3, 'bastion'), S = crewShips(C.shoal, 4, 'shoal'), V = crewShips(C.veil, 1, 'veil');
+const ownHulks = [0, 1, 2].map(i => { const a = R() * 6.28, r = 18 + R() * 14; return wreck(C.shoal.x + Math.cos(a) * r, C.shoal.y + Math.sin(a) * r); });
+// One wreck, far away until t=30, then left drifting slowly at the place named: SV between Shoal and Veil, SB between Shoal and Bastion, VB between Veil and Bastion, S behind Shoal's pile, none = it stays away.
+const AT = { SV: { x: (C.shoal.x + C.veil.x) / 2, y: (C.shoal.y + C.veil.y) / 2 }, SB: { x: (C.shoal.x + C.bastion.x) / 2, y: (C.shoal.y + C.bastion.y) / 2 }, VB: { x: (C.veil.x + C.bastion.x) / 2, y: (C.veil.y + C.bastion.y) / 2 }, S: { x: C.shoal.x * 1.98, y: C.shoal.y * 1.98 } }[withMid];
+const midHulks = true ? [wreck(900, -900)] : +withMid ? [wreck(-20 * +spread, 0, 2, 1), wreck(25 * +spread, 20 * +spread, -1.5, -0.5)] : [];
+const wardBody = wreck(C.bastion.x - 6, C.bastion.y + 4, 0, 0, true);
+const pile = { x: C.shoal.x, y: C.shoal.y, r: 10.5 };
+const brains = [
+  { name: 'bastion', side: 3, team: B, home: C.bastion, brain: bastion({ hatches: [{ x: C.bastion.x - 12, y: C.bastion.y }, { x: C.bastion.x, y: C.bastion.y + 10 }, { x: C.bastion.x + 12, y: C.bastion.y }] }) },
+  { name: 'shoal', side: 4, team: S, home: C.shoal, brain: shoalShared({ pile, hulls: [...ownHulks, ...midHulks], allowBank: false }) },
+  { name: 'veil', side: 1, team: V, home: C.veil, brain: veil('veil', { centre: C.veil, patch: 55 }) },
+];
+const jobs = [{ ...C.shoal }, { ...C.bastion }, { ...C.veil }];
+const empty = { ...w.briefing, id: -1, alive: false, cloaked: true, cmd: { fire: false }, dealt: 0, side: -1, x: 9999, y: 9999, vx: 0, vy: 0, yaw: 0, yawRate: 0, hull: 1, shield: 0, gun: { range: 1, speed: 1 }, d: { radius: 1 } };
+const seen = [null, null, null];
+const byId = id => w.ships.find(s => s.id === id);
+function acquire(i) {
+  const own = brains[i].team.filter(s => s.alive);
+  if (w.tick % 5 !== 0 && seen[i]?.alive) return seen[i];
+  let best = 1e9, who = empty;
+  for (const c of brains) { if (c === brains[i]) continue; for (const q of c.team) { if (!q.alive) continue; for (const s of own) { const d = dist(s, q); if (d < 70 && d < best && clearLine(w, s, q)) { best = d; who = q; } } } }
+  if (seen[i] !== who) { for (const s of own) { s.seen.length = 0; s.known = null; s.seesFoe = false; } seen[i] = who; }
+  return who;
+}
+function order(i, opp) {
+  const team = brains[i].team.filter(s => s.alive); if (!team.length) return;
+  const real = w.hero; w.hero = opp;
+  try {
+    for (const s of team) { s.seesFoe = opp.alive && dist(s, opp) < 70 && clearLine(w, s, opp); if (s.seesFoe) s.seen.push({ t: w.t, x: opp.x, y: opp.y, vx: opp.vx, vy: opp.vy, yaw: opp.yaw, yawRate: opp.yawRate }); }
+    brains[i].brain.act(w, team);
+  } finally { w.hero = real; }
+}
+const events = [], frames = [], samples = [];
+let e0 = 0, sid = 0; const shotsBy = {};
+const cent = t => { const a = t.filter(s => s.alive); return a.length ? { x: a.reduce((x, s) => x + s.x, 0) / a.length, y: a.reduce((x, s) => x + s.y, 0) / a.length } : null; };
+const ticks = Math.round(+seconds / DT);
+for (let k = 0; k < ticks; k++) {
+  if (k === 1500 && AT) { const d = midHulks[0]; d.x = AT.x; d.y = AT.y; d.vx = R() * 2 - 1; d.vy = R() * 2 - 1; free(d); }
+  const targets = [acquire(0), acquire(1), acquire(2)];
+  for (let i = 0; i < 3; i++) order(i, targets[i]);
+  h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
+  step(w); flyFlares(w);
+  for (const q of w.shots) if (q.id >= sid) shotsBy[q.by.side] = (shotsBy[q.by.side] ?? 0) + 1;
+  if (w.shots.length) sid = Math.max(sid, w.shots.at(-1).id + 1);
+  for (; e0 < w.events.length; e0++) { const e = w.events[e0], q = byId(e.id), a = byId(e.by); if ((e.e === 'hit' || e.e === 'kill') && a && q && a.side !== q.side && a.side > 0 && q.side > 0) events.push({ t: +w.t.toFixed(1), e: e.e, bySide: a.side, idSide: q.side, by: e.by, id: e.id, dmg: e.dmg ?? null }); }
+  if (w.tick % 50 === 0) {
+    const cs = brains.map(b => cent(b.team));
+    const pair = {};
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { let m = 1e9; for (const a of brains[i].team) for (const b of brains[j].team) if (a.alive && b.alive) m = Math.min(m, dist(a, b)); pair[brains[i].name[0] + brains[j].name[0]] = m === 1e9 ? null : +m.toFixed(0); }
+    samples.push({ t: +w.t.toFixed(0), pairMin: pair, stray: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => s.alive && dist(s, b.home) > 80).length])), maxHome: Object.fromEntries(brains.map(b => [b.name, Math.round(Math.max(0, ...b.team.filter(s => s.alive).map(s => dist(s, b.home))))])), alive: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => s.alive).length])), crossTow: w.tethers.filter(t => t.a.side !== t.b.side).map(t => [t.a.side, t.b.side, t.b.id]), mid: midHulks.map(m => [Math.round(m.x), Math.round(m.y), m.alive ? 1 : 0]), veilThings: brains[2].brain.net ? [...brains[2].brain.net.things.keys()] : null, veilDoubtYou: brains[2].brain.doubt ? +brains[2].brain.doubt(w).toFixed(1) : null });
+  }
+  if (w.tick % 25 === 0) frames.push({ t: +w.t.toFixed(1), ships: w.ships.filter(s => s.side > 0).map(s => [s.id, s.side, +s.x.toFixed(1), +s.y.toFixed(1), +s.yaw.toFixed(2), s.alive ? 1 : 0, s.cmd.fire ? 1 : 0]), ropes: w.tethers.map(t => [t.a.id, t.b.id]) });
+}
+const out = { seed: +seed, seconds: +seconds, spread: +spread, centres: C, jobs, events, shotsBy, samples, losses: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => !s.alive).length])), midEnd: midHulks.map(m => ({ x: Math.round(m.x), y: Math.round(m.y), alive: m.alive, dPile: Math.round(dist(m, pile)), dBastion: Math.round(dist(m, C.bastion)), dVeil: Math.round(dist(m, C.veil)) })), ownEnd: ownHulks.map(m => Math.round(dist(m, pile))), shoalStats: brains[1].brain.stats ? brains[1].brain.stats() : null };
+fs.mkdirSync(new URL('./onesky/', import.meta.url), { recursive: true });
+fs.writeFileSync(new URL(`./onesky/${tag}.json`, import.meta.url), JSON.stringify(out, null, 1));
+fs.writeFileSync(new URL(`./onesky/${tag}_frames.json`, import.meta.url), JSON.stringify(frames));
+console.log(tag, 'events', events.length, 'kills', events.filter(e => e.e === 'kill').length, 'shotsBy', JSON.stringify(shotsBy), 'losses', JSON.stringify(out.losses), 'midEnd', JSON.stringify(out.midEnd), 'ownPileDist', JSON.stringify(out.ownEnd));
+const mins = {}; for (const s of samples) for (const [k, v] of Object.entries(s.pairMin)) if (v !== null) mins[k] = Math.min(mins[k] ?? 1e9, v);
+console.log('minPairDist', JSON.stringify(mins), 'maxStray', JSON.stringify(Object.fromEntries(['bastion', 'shoal', 'veil'].map(n => [n, Math.max(0, ...samples.map(s => s.stray[n]))]))), 'crossTowSamples', samples.filter(s => s.crossTow.length).length);

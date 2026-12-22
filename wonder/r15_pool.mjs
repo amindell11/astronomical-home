@@ -10,9 +10,10 @@ if (!isMainThread) {
   const VARIANT = { shoal: { funeral: true }, bastion: { relay: true }, veil: { survey: true } };
   parentPort.on('message', t => {
     try {
-      const brain = t.brain === 'ctrl' ? () => ordinary(t.f + '-day', { mind: true })
-        : t.brain === 'variant' ? () => ordinary(t.f + '-day', { mind: true, ...VARIANT[t.f] }) : null;
-      const kind = t.brain === 'newauth' ? 'new' : 'today';
+      const base = t.brain.replace(/N$/, '');
+      const brain = base === 'ctrl' ? () => ordinary(t.f + '-day', { mind: true })
+        : base === 'variant' ? () => ordinary(t.f + '-day', { mind: true, ...VARIANT[t.f] }) : null;
+      const kind = (t.brain === 'newauth' || /N$/.test(t.brain)) ? 'new' : 'today';
       const pilot = (t.pilot === 'behind' || t.pilot === 'behind10') ? null : (S) => PILOTS[t.pilot](S);
       const probe = t.pilot === 'behind10' ? 'best10' : t.pilot === 'behind' ? 'as is' : 'p:' + t.pilot;
       let N = 0, front = 0, rear = 0, R = [];

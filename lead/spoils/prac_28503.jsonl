@@ -1,0 +1,6 @@
+{"seed":28503,"arm":"fast","ok":true,"dead":false,"ring":3,"t":18.8,"taken":127,"fought":null,"go":0,"crews":0,"veil":3}
+{"seed":28503,"arm":"quiet","ok":true,"dead":false,"ring":3,"t":22.7,"taken":0,"fought":null,"go":0,"crews":0,"veil":4}
+{"seed":28503,"arm":"war","ok":false,"dead":true,"ring":1.1,"t":36.9,"taken":225,"fought":24.2,"go":30.3,"crews":16,"veil":2}
+{"seed":28503,"arm":"wait","ok":false,"dead":true,"ring":0,"t":30,"taken":166,"fought":null,"go":null,"crews":0,"veil":4}
+{"seed":28503,"arm":"warq","ok":true,"dead":false,"ring":3,"t":52.7,"taken":123,"fought":24.2,"go":30.3,"crews":16,"veil":2}
+{"seed":28503,"arm":"waitq","ok":false,"dead":true,"ring":0,"t":30,"taken":166,"fought":null,"go":null,"crews":0,"veil":4}

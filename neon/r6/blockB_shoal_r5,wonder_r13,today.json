@@ -1,0 +1,147 @@
+{
+  "seeds": "622001..622048",
+  "shoal_r5": {
+    "clock": {
+      "n": 48,
+      "hit": 2,
+      "hitPct": 4.2,
+      "foeHit": 2,
+      "foeHitPct": 4.2,
+      "shot": 4,
+      "shotPct": 8.3,
+      "medShotT": 5.74,
+      "medMinD": 35.55
+    },
+    "passby": {
+      "n": 48,
+      "hit": 6,
+      "hitPct": 12.5,
+      "foeHit": 4,
+      "foeHitPct": 8.3,
+      "shot": 4,
+      "shotPct": 8.3,
+      "medShotT": 5.68,
+      "medMinD": 43.09
+    },
+    "park": {
+      "n": 48,
+      "hit": 1,
+      "hitPct": 2.1,
+      "foeHit": 1,
+      "foeHitPct": 2.1,
+      "shot": 0,
+      "shotPct": 0,
+      "medShotT": null,
+      "medMinD": 35
+    },
+    "slow": {
+      "n": 48,
+      "hit": 48,
+      "hitPct": 100,
+      "foeHit": 48,
+      "foeHitPct": 100,
+      "shot": 48,
+      "shotPct": 100,
+      "medShotT": 8.58,
+      "medMinD": 0.18,
+      "medNose30Deg": 102.01,
+      "medDecoy30Deg": 72.67
+    }
+  },
+  "wonder_r13": {
+    "clock": {
+      "n": 48,
+      "hit": 4,
+      "hitPct": 8.3,
+      "foeHit": 4,
+      "foeHitPct": 8.3,
+      "shot": 1,
+      "shotPct": 2.1,
+      "medShotT": 4.32,
+      "medMinD": 36.01
+    },
+    "passby": {
+      "n": 48,
+      "hit": 3,
+      "hitPct": 6.3,
+      "foeHit": 3,
+      "foeHitPct": 6.3,
+      "shot": 1,
+      "shotPct": 2.1,
+      "medShotT": 6.26,
+      "medMinD": 43.41
+    },
+    "park": {
+      "n": 48,
+      "hit": 1,
+      "hitPct": 2.1,
+      "foeHit": 1,
+      "foeHitPct": 2.1,
+      "shot": 0,
+      "shotPct": 0,
+      "medShotT": null,
+      "medMinD": 35
+    },
+    "slow": {
+      "n": 48,
+      "hit": 43,
+      "hitPct": 89.6,
+      "foeHit": 43,
+      "foeHitPct": 89.6,
+      "shot": 43,
+      "shotPct": 89.6,
+      "medShotT": 10.32,
+      "medMinD": 0.18,
+      "medNose30Deg": 9.33,
+      "medDecoy30Deg": 16.28
+    }
+  },
+  "today": {
+    "clock": {
+      "n": 48,
+      "hit": 36,
+      "hitPct": 75,
+      "foeHit": 36,
+      "foeHitPct": 75,
+      "shot": 36,
+      "shotPct": 75,
+      "medShotT": 3.54,
+      "medMinD": 34.07
+    },
+    "passby": {
+      "n": 48,
+      "hit": 35,
+      "hitPct": 72.9,
+      "foeHit": 35,
+      "foeHitPct": 72.9,
+      "shot": 35,
+      "shotPct": 72.9,
+      "medShotT": 3.04,
+      "medMinD": 42.55
+    },
+    "park": {
+      "n": 48,
+      "hit": 35,
+      "hitPct": 72.9,
+      "foeHit": 35,
+      "foeHitPct": 72.9,
+      "shot": 35,
+      "shotPct": 72.9,
+      "medShotT": 3.68,
+      "medMinD": 35
+    },
+    "slow": {
+      "n": 48,
+      "hit": 36,
+      "hitPct": 75,
+      "foeHit": 36,
+      "foeHitPct": 75,
+      "shot": 36,
+      "shotPct": 75,
+      "medShotT": 3.54,
+      "medMinD": 0.42,
+      "medNose30Deg": 75.94,
+      "medDecoy30Deg": 102.47
+    }
+  }
+}

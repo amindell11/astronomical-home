@@ -1,0 +1,120 @@
+{
+  "seeds": "626001..626048",
+  "part": "shoal_r6",
+  "rows": {
+    "shoal_r6": {
+      "3stop": {
+        "burn": {
+          "n": 48,
+          "ok": 17,
+          "okPct": 35.4,
+          "deadPct": 64.6,
+          "hullLeft": 17.96,
+          "dmg": 135.11,
+          "sec": 17.71,
+          "thrown": 0,
+          "hitsPerMin": 5.95,
+          "killsPerMin": 0.38
+        },
+        "throw": {
+          "n": 48,
+          "ok": 22,
+          "okPct": 45.8,
+          "deadPct": 54.2,
+          "hullLeft": 26.6,
+          "dmg": 129.96,
+          "sec": 20.35,
+          "thrown": 2.52,
+          "hitsPerMin": 6.53,
+          "killsPerMin": 0.74
+        },
+        "throw_rock": {
+          "n": 48,
+          "ok": 11,
+          "okPct": 22.9,
+          "deadPct": 77.1,
+          "hullLeft": 6.06,
+          "dmg": 152.88,
+          "sec": 19.31,
+          "thrown": 3.9,
+          "hitsPerMin": 7.84,
+          "killsPerMin": 0.48
+        },
+        "noseaway": {
+          "n": 48,
+          "ok": 3,
+          "okPct": 6.3,
+          "deadPct": 91.7,
+          "hullLeft": 2.77,
+          "dmg": 153.86,
+          "sec": 24.32,
+          "thrown": 0,
+          "hitsPerMin": 4.02,
+          "killsPerMin": 0.09
+        },
+        "behind": {
+          "n": 48,
+          "ok": 38,
+          "okPct": 79.2,
+          "deadPct": 6.3,
+          "hullLeft": 88.64,
+          "dmg": 172.32,
+          "sec": 94.37,
+          "thrown": 0,
+          "hitsPerMin": 26.8,
+          "killsPerMin": 5.76
+        },
+        "behind_best10": {
+          "n": 48,
+          "ok": 24,
+          "okPct": 50,
+          "deadPct": 25,
+          "hullLeft": 66.86,
+          "dmg": 248.48,
+          "sec": 110.69,
+          "thrown": 0,
+          "hitsPerMin": 11.6,
+          "killsPerMin": 3.19
+        }
+      },
+      "sit": {
+        "burn": {
+          "n": 48,
+          "ok": 6,
+          "okPct": 12.5,
+          "deadPct": 87.5,
+          "hullLeft": 6.32,
+          "dmg": 148.45,
+          "sec": 12.73,
+          "thrown": 0,
+          "hitsPerMin": 10,
+          "killsPerMin": 0.07
+        },
+        "throw": {
+          "n": 48,
+          "ok": 12,
+          "okPct": 25,
+          "deadPct": 75,
+          "hullLeft": 11.26,
+          "dmg": 144.39,
+          "sec": 14.88,
+          "thrown": 2.92,
+          "hitsPerMin": 8.97,
+          "killsPerMin": 0.22
+        },
+        "throw_rock": {
+          "n": 48,
+          "ok": 5,
+          "okPct": 10.4,
+          "deadPct": 89.6,
+          "hullLeft": 6.08,
+          "dmg": 148.05,
+          "sec": 12.53,
+          "thrown": 3.25,
+          "hitsPerMin": 10.42,
+          "killsPerMin": 0.25
+        }
+      }
+    }
+  }
+}

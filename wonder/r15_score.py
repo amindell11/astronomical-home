@@ -10,7 +10,7 @@ for fn in sys.argv[1:]:
 
 for f in ['bastion', 'shoal', 'veil']:
     print('==', f)
-    for b in ['ctrl', 'variant', 'today', 'newauth']:
+    for b in ['ctrl', 'variant', 'ctrlN', 'variantN', 'today', 'newauth']:
         cells = []
         for p in ['behind', 'behind10', 'burn', 'noseaway', 'throw', 'missile']:
             v = D[f, b, p]
@@ -20,7 +20,7 @@ for f in ['bastion', 'shoal', 'veil']:
             cells.append(f"{p}: {ok:.0f}%/{len(v)}")
         print(' ', b.ljust(8), '  '.join(cells))
     # firing geometry for behind rows
-    for b in ['ctrl', 'variant']:
+    for b in ['ctrl', 'variant', 'ctrlN', 'variantN', 'newauth']:
         for p in ['behind', 'behind10']:
             v = [r for r in D[f, b, p] if r.get('fireN')]
             if v:

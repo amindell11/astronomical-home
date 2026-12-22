@@ -6,9 +6,10 @@ import today from '../../petri/brains/today.mjs';
 import ablateR5 from '../../lead/neon5/shoal_ablate.mjs';
 import { late, worker } from '../../opus/r3/pilots.mjs';
 import { ring26 } from '../../opus/r4/hands.mjs';
-import { HANDS, brush } from '../../opus/r4/why.mjs';
 import { webThrow } from '../../astra/r4/trawl.mjs';
-import shoalR6 from '../brains/shoal_r6.mjs';
+const HANDS = { best10: { see: 0.3, wander: 4, start: 8, tighten: 2, lose: 0.7 }, typical: { see: 0.3, wander: 18, start: 36, tighten: 2, lose: 0.7 } };
+const brush = (P, every) => every ? { act(w, h) { P.act(w, h); if (w.t % every < 0.16) h.cmd.strafe = Math.floor(w.t / every) % 2 ? 1 : -1; } } : P;
+import shoalR6 from '../brains/shoal.mjs';
 import { newcombe, pct, mean } from './stats.mjs';
 
 const SEEDS48 = Array.from({ length: 48 }, (_, i) => 626001 + i);
@@ -21,7 +22,7 @@ const free = (w, s, g = 4) => {
   return s;
 };
 
-function makeScene(seed, mkBrain, jobKind) {
+function makeScene(seed, mkBrain, jobKind, withRocks = false) {
   const w = createWorld({ seed, density: 0.4, aimLoose: 1.8, team: { faction: 'shoal', minions: 3, rivals: 1 } });
   const r = rng(seed * 4099 + 5), h = w.hero;
   h.gun.dmg *= 0.5; w.hullsStopShots = true; w.briefing = { ...w.briefing, t: -1e4 };
@@ -44,7 +45,22 @@ function makeScene(seed, mkBrain, jobKind) {
   } else {
     b = mkBrain(); b.act(w, foes(w));
     const st = b.stats(); C = { x: st.pile.x, y: st.pile.y };
-    hulls = () => b.stats().hulls.filter(c => c.alive && !c.sorted && !c.armed);
+    if (withRocks) {
+      // Rock control: 3 identical-mass (215t), identical-radius (1.12u) loose rocks at the exact initial derelict positions.
+      // Shoal do NOT want rocks (not in b.stats().hulls), so throw_rock isolates wanting hulls vs throwing any body!
+      const RKS = st.hulls.filter(c => !c.armed).map((c, i) => {
+        const rk = {
+          id: 950 + i, side: 2, rank: 'rock', alive: true,
+          x: c.x, y: c.y, vx: 0, vy: 0, yaw: c.yaw, yawRate: 0,
+          d: { mass: 215, radius: 1.12, linearDrag: 0.40, maxSpeed: 32 }, pullX: 0, pullY: 0,
+        };
+        return rk;
+      });
+      w._looseRocks = RKS;
+      hulls = () => RKS;
+    } else {
+      hulls = () => b.stats().hulls.filter(c => c.alive && !c.sorted && !c.armed);
+    }
     w.ships.filter(s => s.side === 1).forEach(s => { s.x += C.x; s.y += C.y; free(w, s); });
   }
   const a = r() * 6.283;
@@ -124,56 +140,103 @@ function fighter(S, hands) {
   return { act(w, h) { (foes(w).some(f => dist(f, h) < 60) ? g : j).act(w, h); } };
 }
 
+function tickLooseRocks(w) {
+  if (!w._looseRocks) return;
+  const DT = 0.02, drag = 1 / (1 + 0.40 * DT);
+  if (w.shots.length) {
+    w.shots = w.shots.filter(b => {
+      const x2 = b.x + b.vx * DT, y2 = b.y + b.vy * DT;
+      for (const rk of w._looseRocks) {
+        const dx = x2 - b.x, dy = y2 - b.y, fx = b.x - rk.x, fy = b.y - rk.y, a = dx * dx + dy * dy;
+        const r = rk.d.radius + 0.35;
+        if (a < 1e-12) { if (fx * fx + fy * fy <= r * r) return false; continue; }
+        const t = Math.max(0, Math.min(1, -(fx * dx + fy * dy) / a));
+        if ((fx + dx * t) ** 2 + (fy + dy * t) ** 2 <= r * r) return false;
+      }
+      return true;
+    });
+  }
+  for (const rk of w._looseRocks) {
+    rk.pullX = 0; rk.pullY = 0;
+  }
+  for (const r of w.tethers) {
+    if (r.b.rank !== 'rock' || !r.a.alive) continue;
+    const dx = r.b.x - r.a.x, dy = r.b.y - r.a.y, L = Math.hypot(dx, dy) || 1e-6;
+    if (L > r.len) {
+      const nx = dx / L, ny = dy / L, sep = (r.b.vx - r.a.vx) * nx + (r.b.vy - r.a.vy) * ny;
+      const pull = Math.max(0, Math.min(r.maxForce, r.stiffness * (L - r.len) + r.damping * sep));
+      r.b.pullX -= nx * pull / r.b.d.mass; r.b.pullY -= ny * pull / r.b.d.mass;
+    }
+  }
+  for (const rk of w._looseRocks) {
+    rk.vx = rk.vx * drag + rk.pullX * DT; rk.vy = rk.vy * drag + rk.pullY * DT;
+    const sp = Math.hypot(rk.vx, rk.vy);
+    if (sp > rk.d.maxSpeed) { rk.vx *= rk.d.maxSpeed / sp; rk.vy *= rk.d.maxSpeed / sp; }
+    rk.x += rk.vx * DT; rk.y += rk.vy * DT;
+  }
+}
+
 function runCell(seeds, mkBrain, jobKind, pilName) {
-  let ok = 0, dead = 0; const hullsLeft = [], dmgs = [], ts = [], thrown = [];
+  let ok = 0, dead = 0; const hullsLeft = [], dmgs = [], ts = [], thrown = [], hpm = [], kpm = [];
   for (const seed of seeds) {
-    const S = makeScene(seed, mkBrain, jobKind), { w, b, J } = S;
+    const isRock = pilName === 'throw_rock';
+    const S = makeScene(seed, mkBrain, jobKind, isRock), { w, b, J } = S;
     if (pilName === 'behind_best10') w.hero.gun.dmg *= 2;
-    const raw = pilName === 'throw' ? thrower(S, worker(J.goal, {}))
+    const raw = (pilName === 'throw' || isRock) ? thrower(S, worker(J.goal, {}))
       : pilName === 'noseaway' ? holster(S)
         : pilName === 'behind' ? fighter(S, null)
           : pilName === 'behind_best10' ? fighter(S, HANDS.best10)
             : worker(J.goal, {});
     const p = pilName === 'behind_best10' ? brush(late(raw), 5) : late(raw);
+    let e0 = 0, hits = 0;
     while (w.t < 150 && w.hero.alive) {
-      S.land(); p.act(w, w.hero); b.act(w, foes(w)); step(w);
+      S.land(); p.act(w, w.hero); b.act(w, foes(w)); tickLooseRocks(w); step(w);
+      for (; e0 < w.events.length; e0++) { const e = w.events[e0]; if (e.e === 'hit' && e.by === 0 && e.id > 0) hits++; }
       if (J.tick()) break;
     }
+    const mins = Math.max(0.05, w.t / 60);
+    const kills = w.ships.filter(s => s.side === 1 && !s.alive && !s.banked && s.rank !== 'salvage').length;
     if (J.done && w.hero.alive) ok++;
     if (!w.hero.alive) dead++;
     hullsLeft.push(w.hero.alive ? w.hero.hull : 0);
     dmgs.push(w.hero.taken); ts.push(w.t); thrown.push(S.thrown ?? 0);
+    hpm.push(hits / mins); kpm.push(kills / mins);
   }
   const n = seeds.length;
-  return { n, ok, okPct: pct(ok, n), deadPct: pct(dead, n), hullLeft: mean(hullsLeft), dmg: mean(dmgs), sec: mean(ts), thrown: mean(thrown) };
+  return { n, ok, okPct: pct(ok, n), deadPct: pct(dead, n), hullLeft: mean(hullsLeft), dmg: mean(dmgs), sec: mean(ts), thrown: mean(thrown), hitsPerMin: mean(hpm), killsPerMin: mean(kpm) };
 }
 
 const part = process.argv[2] ?? 'all';
+const fastNoShoot = process.argv.includes('--noshoot');
 const arms = [
   ['shoal_r6', () => shoalR6('shoal', {})],
   ['shoal_r5_nohelp', () => ablateR5('shoal', { noHelp: true })],
   ['today', 'today'],
 ];
 const out = { seeds: '626001..626048', part, rows: {} };
-console.log(`=== Held-Out Block F (${part}): Lead's 3-Stop & Sit Jobs (626001..626048, n=48) ===`);
+console.log(`=== Held-Out Block F (${part}): Lead's 3-Stop & Sit Jobs + Rock Control (626001..626048, n=48) ===`);
 for (const [armName, mk] of arms) {
   if (part !== 'all' && !part.split(',').includes(armName)) continue;
   out.rows[armName] = {};
   for (const job of ['3stop', 'sit']) {
     out.rows[armName][job] = {};
-    for (const pil of ['burn', 'throw', 'noseaway', 'behind', 'behind_best10']) {
-      if (job === 'sit' && !['burn', 'throw'].includes(pil)) continue;
+    for (const pil of ['burn', 'throw', 'throw_rock', 'noseaway', 'behind', 'behind_best10']) {
+      if (pil === 'throw_rock' && armName !== 'shoal_r6') continue;
+      if (fastNoShoot && (pil === 'behind' || pil === 'behind_best10')) continue;
+      if (job === 'sit' && !['burn', 'throw', 'throw_rock'].includes(pil)) continue;
       const r = runCell(SEEDS48, mk, job, pil);
       out.rows[armName][job][pil] = r;
-      console.log(armName.padEnd(16), job.padEnd(6), pil.padEnd(9), `ok=${String(r.okPct).padStart(5)}% (${r.ok}/48) hull=${String(r.hullLeft).padStart(5)} dmg=${String(r.dmg).padStart(5)} thr=${r.thrown}`);
+      console.log(armName.padEnd(16), job.padEnd(6), pil.padEnd(13), `ok=${String(r.okPct).padStart(5)}% (${r.ok}/48) hull=${String(r.hullLeft).padStart(5)} dmg=${String(r.dmg).padStart(5)} thr=${r.thrown} h/m=${r.hitsPerMin} k/m=${r.killsPerMin}`);
     }
   }
 }
 if (out.rows.shoal_r6) {
   const r6 = out.rows.shoal_r6;
-  console.log('3stop throw vs burn CI     :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].burn.ok, 48));
-  console.log('3stop throw vs noseaway CI :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].noseaway.ok, 48));
-  console.log('sit   throw vs burn CI     :', newcombe(r6.sit.throw.ok, 48, r6.sit.burn.ok, 48));
+  console.log('3stop throw vs burn CI       :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].burn.ok, 48));
+  console.log('3stop throw vs throw_rock CI :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].throw_rock.ok, 48));
+  console.log('3stop throw vs noseaway CI   :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].noseaway.ok, 48));
+  console.log('sit   throw vs burn CI       :', newcombe(r6.sit.throw.ok, 48, r6.sit.burn.ok, 48));
+  console.log('sit   throw vs throw_rock CI :', newcombe(r6.sit.throw.ok, 48, r6.sit.throw_rock.ok, 48));
 }
 fs.writeFileSync(new URL(`./blockF_${part}.json`, import.meta.url), JSON.stringify(out, null, 2));
 console.log(`Saved blockF_${part}.json`);

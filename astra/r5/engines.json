@@ -1,0 +1,55 @@
+{
+  "base": 438501,
+  "count": 64,
+  "plan": {
+    "late_plug": {
+      "move": "throw",
+      "stop": -5,
+      "clean": false
+    },
+    "late_loose": {
+      "move": "throw",
+      "stop": -5,
+      "lateral": 25,
+      "clean": false
+    },
+    "late_hold": {
+      "move": "throw",
+      "stop": 12,
+      "k": 0.85,
+      "clean": false
+    },
+    "late_noFetch": {
+      "move": "throw",
+      "stop": -5,
+      "unavailable": true,
+      "clean": false
+    },
+    "clean_plug": {
+      "move": "throw",
+      "stop": -5,
+      "clean": true
+    },
+    "clean_loose": {
+      "move": "throw",
+      "stop": -5,
+      "lateral": 25,
+      "clean": true
+    },
+    "clean_hold": {
+      "move": "throw",
+      "stop": 12,
+      "k": 0.85,
+      "clean": true
+    },
+    "clean_noFetch": {
+      "move": "throw",
+      "stop": -5,
+      "unavailable": true,
+      "clean": true
+    }
+  },
+  "common": {
+    "half": false
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "base": 434241,
+  "count": 24,
+  "plan": {
+    "turn0": {
+      "turn": 4,
+      "edge": 12,
+      "stop": -5,
+      "corner": 2,
+      "k": 1.1,
+      "stopX": 0,
+      "latest": 5
+    },
+    "turn1": {
+      "turn": -1,
+      "edge": 12,
+      "stop": -7,
+      "corner": 0,
+      "k": 0.9,
+      "stopX": 0,
+      "latest": 5
+    },
+    "turn2": {
+      "turn": -3,
+      "edge": 12,
+      "stop": -9,
+      "corner": -2,
+      "k": 1.1,
+      "stopX": 0,
+      "latest": 5
+    },
+    "turn3": {
+      "turn": -2,
+      "edge": 11,
+      "stop": -6,
+      "corner": 0,
+      "k": 1.1,
+      "stopX": 4,
+      "latest": 5
+    },
+    "turn4": {
+      "turn": 0,
+      "edge": 12,
+      "stop": -6,
+      "corner": 1,
+      "k": 0.85,
+      "stopX": 5,
+      "latest": 5
+    },
+    "turn5": {
+      "turn": 4,
+      "edge": 13,
+      "stop": -5,
+      "corner": 3,
+      "k": 0.95,
+      "stopX": 7,
+      "latest": 5
+    },
+    "turn6": {
+      "turn": 3,
+      "edge": 10,
+      "stop": -4,
+      "corner": 2,
+      "k": 0.85,
+      "stopX": 7,
+      "latest": 5
+    },
+    "turn7": {
+      "turn": -2,
+      "edge": 11,
+      "stop": -5,
+      "corner": -1,
+      "k": 1,
+      "stopX": 8,
+      "latest": 5
+    },
+    "turn8": {
+      "turn": -1,
+      "edge": 14,
+      "stop": -6,
+      "corner": 0,
+      "k": 0.9,
+      "stopX": 8,
+      "latest": 5
+    },
+    "turn9": {
+      "turn": 1,
+      "edge": 0,
+      "stop": -7,
+      "corner": 0,
+      "k": 0.9,
+      "stopX": 0,
+      "latest": 5
+    },
+    "turn10": {
+      "turn": 3,
+      "edge": 0,
+      "stop": -6,
+      "corner": 0,
+      "k": 1.4,
+      "stopX": 0,
+      "latest": 5
+    },
+    "throw11": {
+      "move": "throw",
+      "stop": 4,
+      "k": 1.1
+    },
+    "throw12": {
+      "move": "throw",
+      "stop": -5,
+      "k": 1.1
+    },
+    "throw13": {
+      "move": "throw",
+      "stop": 9,
+      "k": 1.1
+    },
+    "throw14": {
+      "move": "throw",
+      "stop": 12,
+      "k": 0.85
+    },
+    "throw15": {
+      "move": "throw",
+      "stop": 15,
+      "k": 1
+    },
+    "throw16": {
+      "move": "throw",
+      "stop": 6,
+      "k": 0.85
+    },
+    "sidestep": {
+      "edge": 12,
+      "stop": -5
+    },
+    "sideFire": {
+      "edge": 11,
+      "stop": -4,
+      "stopX": 7,
+      "k": 0.85,
+      "corner": 2
+    }
+  },
+  "common": {"half":true}
+}

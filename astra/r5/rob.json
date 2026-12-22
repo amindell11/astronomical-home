@@ -1,0 +1,17 @@
+{
+  "base": 438051,
+  "count": 12,
+  "options": {
+    "seconds": 60,
+    "quiet": true
+  },
+  "modes": [
+    "all",
+    "hull",
+    "free",
+    "fixed",
+    "ships",
+    "offset",
+    "blank"
+  ]
+}

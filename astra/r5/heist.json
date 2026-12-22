@@ -1,0 +1,65 @@
+{
+  "base": 438301,
+  "count": 64,
+  "plan": {
+    "clean_plug": {
+      "clean": true
+    },
+    "clean_loose": {
+      "lateral": 25,
+      "clean": true
+    },
+    "clean_straight": {
+      "move": "straight",
+      "clean": true
+    },
+    "clean_fake": {
+      "move": "fake",
+      "clean": true
+    },
+    "clean_reverse": {
+      "reverse": true,
+      "clean": true
+    },
+    "clean_reverseLoose": {
+      "reverse": true,
+      "lateral": 25,
+      "clean": true
+    },
+    "clean_reverseStraight": {
+      "move": "straight",
+      "reverse": true,
+      "clean": true
+    },
+    "late_plug": {
+      "clean": false
+    },
+    "late_loose": {
+      "lateral": 25,
+      "clean": false
+    },
+    "late_straight": {
+      "move": "straight",
+      "clean": false
+    },
+    "late_fake": {
+      "move": "fake",
+      "clean": false
+    },
+    "late_reverse": {
+      "reverse": true,
+      "clean": false
+    },
+    "late_reverseLoose": {
+      "reverse": true,
+      "lateral": 25,
+      "clean": false
+    },
+    "late_reverseStraight": {
+      "move": "straight",
+      "reverse": true,
+      "clean": false
+    }
+  },
+  "common": {}
+}

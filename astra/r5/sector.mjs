@@ -118,7 +118,7 @@ export function plan(A){
   const {w,c}=A;
   const targets=[acquire(A,0),acquire(A,1)];
   order(A,1,targets[1]);
-  w.prize.loose=!w.trawl.cable?.b?.ward&&(c.freeCable||!w.tethers.some(t=>t.b===w.prize));
+  w.prize.loose=!c.unavailable&&w.trawl.cable?.b!==w.prize&&(c.freeCable||!w.tethers.some(t=>t.b===w.prize));
   order(A,0,targets[0]);
   if(w.trawl.cable||w.trawl.flight)apply(w,c);
   for(const s of A.both)if(s.stallUntil>w.t){s.cmd.thrust=0;s.cmd.strafe=0;}
@@ -199,7 +199,7 @@ export function tick(A,action){
 export function capture(A){
   const {w}=A,p=w.prize;
   return {t:w.t,owner:A.current,s:w.ships.filter(q=>q.alive).map(q=>[q.id,q.side,q.x,q.y,q.yaw,q.d.radius,q.vx,q.vy,q.cmd.fire?1:0,q.mark?.body===p?1:0]),
-    rope:w.tethers.map(t=>[t.a.id,t.b.id,t.pull]),shot:w.shots.map(b=>[b.x,b.y,b.by.side]),light:p.sun,hp:p.hull};
+    rope:[...w.tethers.map(t=>[t.a.id,t.b.id,t.pull]),...(w.trawl.cable?[[w.hero.id,w.trawl.cable.b.id,w.trawl.cable.pull]]:[])],shot:w.shots.map(b=>[b.x,b.y,b.by.side]),light:p.sun,hp:p.hull};
 }
 export function report(A){
   const {w,c,stats:z}=A,p=w.prize;

@@ -1,0 +1,5434 @@
+{
+ "seed": 28148,
+ "seconds": 120,
+ "spread": 0.55,
+ "centres": {
+  "shoal": {
+   "x": -71.5,
+   "y": -49.50000000000001
+  },
+  "bastion": {
+   "x": 71.5,
+   "y": -49.50000000000001
+  },
+  "veil": {
+   "x": 0,
+   "y": 77
+  }
+ },
+ "jobs": [
+  {
+   "x": -71.5,
+   "y": -49.50000000000001
+  },
+  {
+   "x": 71.5,
+   "y": -49.50000000000001
+  },
+  {
+   "x": 0,
+   "y": 77
+  }
+ ],
+ "events": [
+  {
+   "t": 1.5,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 15,
+   "id": 7,
+   "dmg": 16.684606571830315
+  },
+  {
+   "t": 1.5,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 7,
+   "id": 15,
+   "dmg": 16.684606571830315
+  },
+  {
+   "t": 3.3,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 15,
+   "id": 5,
+   "dmg": 18.25842709088147
+  },
+  {
+   "t": 3.3,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 5,
+   "id": 15,
+   "dmg": 18.25842709088147
+  },
+  {
+   "t": 4.5,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 13,
+   "id": 7,
+   "dmg": 11.371412978457707
+  },
+  {
+   "t": 4.5,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 7,
+   "id": 13,
+   "dmg": 11.371412978457707
+  },
+  {
+   "t": 4.6,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 15,
+   "id": 7,
+   "dmg": 4.2511745875186
+  },
+  {
+   "t": 4.6,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 7,
+   "id": 15,
+   "dmg": 4.2511745875186
+  },
+  {
+   "t": 4.6,
+   "e": "kill",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 7,
+   "id": 15,
+   "dmg": null
+  },
+  {
+   "t": 8.4,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 10,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 8.7,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 10,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 8.7,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 12,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 8.7,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 10,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 8.8,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 12,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 8.8,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 10,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 8.9,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 10,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 9,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 12,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 9,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 10,
+   "id": 8,
+   "dmg": 4
+  },
+  {
+   "t": 9,
+   "e": "kill",
+   "bySide": 1,
+   "idSide": 4,
+   "by": 10,
+   "id": 8,
+   "dmg": null
+  },
+  {
+   "t": 23.7,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 13,
+   "id": 6,
+   "dmg": 1.345537748893113
+  },
+  {
+   "t": 23.7,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 6,
+   "id": 13,
+   "dmg": 1.345537748893113
+  },
+  {
+   "t": 25.9,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 13,
+   "id": 5,
+   "dmg": 8.432846165086803
+  },
+  {
+   "t": 25.9,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 5,
+   "id": 13,
+   "dmg": 8.432846165086803
+  },
+  {
+   "t": 26.5,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 13,
+   "id": 6,
+   "dmg": 0.8868511752874477
+  },
+  {
+   "t": 26.5,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 6,
+   "id": 13,
+   "dmg": 0.8868511752874477
+  },
+  {
+   "t": 27.8,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 14,
+   "id": 7,
+   "dmg": 3.096908949606784
+  },
+  {
+   "t": 27.8,
+   "e": "kill",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 14,
+   "id": 7,
+   "dmg": null
+  },
+  {
+   "t": 27.8,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 7,
+   "id": 14,
+   "dmg": 3.096908949606784
+  },
+  {
+   "t": 34.6,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 16,
+   "id": 6,
+   "dmg": 25.49984127974026
+  },
+  {
+   "t": 34.6,
+   "e": "kill",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 16,
+   "id": 6,
+   "dmg": null
+  },
+  {
+   "t": 34.6,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 6,
+   "id": 16,
+   "dmg": 25.49984127974026
+  },
+  {
+   "t": 38.9,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 13,
+   "id": 5,
+   "dmg": 6.2253872778619845
+  },
+  {
+   "t": 38.9,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 5,
+   "id": 13,
+   "dmg": 6.2253872778619845
+  },
+  {
+   "t": 40.4,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 2,
+   "by": 12,
+   "id": 16,
+   "dmg": 4
+  },
+  {
+   "t": 44.6,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 12,
+   "dmg": 3.5
+  },
+  {
+   "t": 44.7,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 12,
+   "dmg": 3.5
+  },
+  {
+   "t": 44.8,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 12,
+   "dmg": 3.5
+  },
+  {
+   "t": 44.9,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 3,
+   "by": 12,
+   "id": 1,
+   "dmg": 4
+  },
+  {
+   "t": 44.9,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 12,
+   "dmg": 3.5
+  },
+  {
+   "t": 45,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 3,
+   "by": 12,
+   "id": 1,
+   "dmg": 4
+  },
+  {
+   "t": 45,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 14,
+   "id": 5,
+   "dmg": 13.62649730530958
+  },
+  {
+   "t": 45,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 5,
+   "id": 14,
+   "dmg": 13.62649730530958
+  },
+  {
+   "t": 45,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 12,
+   "dmg": 3.5
+  },
+  {
+   "t": 45.1,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 12,
+   "dmg": 3.5
+  },
+  {
+   "t": 45.1,
+   "e": "kill",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 12,
+   "dmg": null
+  },
+  {
+   "t": 51.6,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 1,
+   "by": 16,
+   "id": 9,
+   "dmg": 5.525797622221058
+  },
+  {
+   "t": 51.6,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 2,
+   "by": 9,
+   "id": 16,
+   "dmg": 5.525797622221058
+  },
+  {
+   "t": 51.6,
+   "e": "kill",
+   "bySide": 1,
+   "idSide": 2,
+   "by": 9,
+   "id": 16,
+   "dmg": null
+  },
+  {
+   "t": 53.1,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 4,
+   "id": 9,
+   "dmg": 15
+  },
+  {
+   "t": 53.4,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 53.7,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 3,
+   "by": 9,
+   "id": 4,
+   "dmg": 50
+  },
+  {
+   "t": 53.7,
+   "e": "kill",
+   "bySide": 1,
+   "idSide": 3,
+   "by": 9,
+   "id": 4,
+   "dmg": null
+  },
+  {
+   "t": 54.4,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 54.5,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 54.8,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 55.9,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 3,
+   "by": 9,
+   "id": 1,
+   "dmg": 0.6332248915761651
+  },
+  {
+   "t": 55.9,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 2.356185643074103
+  },
+  {
+   "t": 56.4,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 3,
+   "by": 9,
+   "id": 3,
+   "dmg": 4.222270517358074
+  },
+  {
+   "t": 56.4,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 3,
+   "id": 9,
+   "dmg": 15.710774018076552
+  },
+  {
+   "t": 57.2,
+   "e": "hit",
+   "bySide": 1,
+   "idSide": 3,
+   "by": 9,
+   "id": 3,
+   "dmg": 50
+  },
+  {
+   "t": 57.2,
+   "e": "kill",
+   "bySide": 1,
+   "idSide": 3,
+   "by": 9,
+   "id": 3,
+   "dmg": null
+  },
+  {
+   "t": 57.9,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 58,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 58.3,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 58.4,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 58.5,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 58.6,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 58.8,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 58.9,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 59.3,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 59.4,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 59.5,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 59.6,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 59.7,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 59.9,
+   "e": "hit",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": 3.5
+  },
+  {
+   "t": 59.9,
+   "e": "kill",
+   "bySide": 3,
+   "idSide": 1,
+   "by": 1,
+   "id": 9,
+   "dmg": null
+  },
+  {
+   "t": 82.6,
+   "e": "hit",
+   "bySide": 2,
+   "idSide": 4,
+   "by": 14,
+   "id": 5,
+   "dmg": 10.491252191043305
+  },
+  {
+   "t": 82.6,
+   "e": "hit",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 5,
+   "id": 14,
+   "dmg": 10.491252191043305
+  },
+  {
+   "t": 82.6,
+   "e": "kill",
+   "bySide": 4,
+   "idSide": 2,
+   "by": 5,
+   "id": 14,
+   "dmg": null
+  }
+ ],
+ "shotsBy": {
+  "1": 27,
+  "3": 39
+ },
+ "samples": [
+  {
+   "t": 1,
+   "pairMin": {
+    "bs": 111,
+    "bv": 116,
+    "sv": 123
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 19,
+    "shoal": 19,
+    "veil": 18
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 4,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     15
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 2,
+   "pairMin": {
+    "bs": 108,
+    "bv": 109,
+    "sv": 105
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 17,
+    "shoal": 23,
+    "veil": 30
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 4,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     15
+    ],
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 3,
+   "pairMin": {
+    "bs": 115,
+    "bv": 90,
+    "sv": 82
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 17,
+    "shoal": 30,
+    "veil": 46
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 4,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ],
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 4,
+   "pairMin": {
+    "bs": 112,
+    "bv": 87,
+    "sv": 71
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 15,
+    "shoal": 38,
+    "veil": 57
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 4,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 5,
+   "pairMin": {
+    "bs": 103,
+    "bv": 99,
+    "sv": 66
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 10,
+    "shoal": 48,
+    "veil": 55
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 4,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 6,
+   "pairMin": {
+    "bs": 91,
+    "bv": 113,
+    "sv": 60
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 9,
+    "shoal": 58,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 4,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [
+    8
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 7,
+   "pairMin": {
+    "bs": 83,
+    "bv": 126,
+    "sv": 44
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 64,
+    "veil": 54
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 4,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [
+    8
+   ],
+   "veilDoubtYou": 16
+  },
+  {
+   "t": 8,
+   "pairMin": {
+    "bs": 84,
+    "bv": 128,
+    "sv": 16
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 72,
+    "veil": 68
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 4,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [
+    8
+   ],
+   "veilDoubtYou": 35.8
+  },
+  {
+   "t": 9,
+   "pairMin": {
+    "bs": 68,
+    "bv": 128,
+    "sv": 80
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 1,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 15,
+    "shoal": 81,
+    "veil": 76
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [
+    8
+   ],
+   "veilDoubtYou": 29.7
+  },
+  {
+   "t": 10,
+   "pairMin": {
+    "bs": 55,
+    "bv": 130,
+    "sv": 70
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 1,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 19,
+    "shoal": 91,
+    "veil": 75
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [
+    8
+   ],
+   "veilDoubtYou": 35.3
+  },
+  {
+   "t": 11,
+   "pairMin": {
+    "bs": 47,
+    "bv": 135,
+    "sv": 67
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 1,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 21,
+    "shoal": 95,
+    "veil": 73
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [
+    8
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 12,
+   "pairMin": {
+    "bs": 51,
+    "bv": 127,
+    "sv": 72
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 1,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 18,
+    "shoal": 98,
+    "veil": 68
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [
+    8
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 13,
+   "pairMin": {
+    "bs": 60,
+    "bv": 115,
+    "sv": 71
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 1,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 95,
+    "veil": 63
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 14,
+   "pairMin": {
+    "bs": 72,
+    "bv": 97,
+    "sv": 78
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 1,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 86,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 51.4
+  },
+  {
+   "t": 15,
+   "pairMin": {
+    "bs": 85,
+    "bv": 82,
+    "sv": 89
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 14,
+    "shoal": 68,
+    "veil": 52
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 35.5
+  },
+  {
+   "t": 16,
+   "pairMin": {
+    "bs": 109,
+    "bv": 79,
+    "sv": 90
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 14,
+    "shoal": 39,
+    "veil": 56
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 21.5
+  },
+  {
+   "t": 17,
+   "pairMin": {
+    "bs": 132,
+    "bv": 88,
+    "sv": 96
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 18,
+    "veil": 60
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 13
+  },
+  {
+   "t": 18,
+   "pairMin": {
+    "bs": 137,
+    "bv": 102,
+    "sv": 103
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 23,
+    "veil": 61
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 7.9
+  },
+  {
+   "t": 19,
+   "pairMin": {
+    "bs": 131,
+    "bv": 114,
+    "sv": 103
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 19,
+    "veil": 57
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 4.8
+  },
+  {
+   "t": 20,
+   "pairMin": {
+    "bs": 123,
+    "bv": 123,
+    "sv": 87
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 17,
+    "veil": 54
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 2.9
+  },
+  {
+   "t": 21,
+   "pairMin": {
+    "bs": 125,
+    "bv": 123,
+    "sv": 82
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 17,
+    "veil": 56
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 1.8
+  },
+  {
+   "t": 22,
+   "pairMin": {
+    "bs": 117,
+    "bv": 122,
+    "sv": 94
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 15,
+    "veil": 49
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 1.1
+  },
+  {
+   "t": 23,
+   "pairMin": {
+    "bs": 113,
+    "bv": 122,
+    "sv": 94
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 15,
+    "shoal": 17,
+    "veil": 50
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0.6
+  },
+  {
+   "t": 24,
+   "pairMin": {
+    "bs": 114,
+    "bv": 117,
+    "sv": 90
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 18,
+    "veil": 56
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0.4
+  },
+  {
+   "t": 25,
+   "pairMin": {
+    "bs": 126,
+    "bv": 108,
+    "sv": 89
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 14,
+    "veil": 52
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0.2
+  },
+  {
+   "t": 26,
+   "pairMin": {
+    "bs": 137,
+    "bv": 93,
+    "sv": 101
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 11,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0.1
+  },
+  {
+   "t": 27,
+   "pairMin": {
+    "bs": 145,
+    "bv": 82,
+    "sv": 125
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 15,
+    "veil": 53
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 3,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0.1
+  },
+  {
+   "t": 28,
+   "pairMin": {
+    "bs": 142,
+    "bv": 82,
+    "sv": 123
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 18,
+    "veil": 57
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 2,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0.1
+  },
+  {
+   "t": 29,
+   "pairMin": {
+    "bs": 139,
+    "bv": 90,
+    "sv": 121
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 23,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 2,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 30,
+   "pairMin": {
+    "bs": 137,
+    "bv": 102,
+    "sv": 123
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 31,
+    "veil": 48
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 2,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     900,
+     -900,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 31,
+   "pairMin": {
+    "bs": 128,
+    "bv": 113,
+    "sv": 120
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 25,
+    "veil": 54
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 2,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     38,
+     15,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 32,
+   "pairMin": {
+    "bs": 102,
+    "bv": 118,
+    "sv": 90
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 46,
+    "veil": 58
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 2,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     38,
+     14,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 33,
+   "pairMin": {
+    "bs": 80,
+    "bv": 113,
+    "sv": 60
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 79,
+    "veil": 60
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 2,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     38,
+     14,
+     1
+    ]
+   ],
+   "veilThings": [],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 34,
+   "pairMin": {
+    "bs": 71,
+    "bv": 111,
+    "sv": 61
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 1,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 110,
+    "veil": 61
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 2,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     38,
+     14,
+     1
+    ]
+   ],
+   "veilThings": [
+    16
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 35,
+   "pairMin": {
+    "bs": 107,
+    "bv": 105,
+    "sv": 82
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 42,
+    "veil": 62
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     41,
+     9,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    6
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 36,
+   "pairMin": {
+    "bs": 115,
+    "bv": 96,
+    "sv": 99
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 25,
+    "veil": 63
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     42,
+     0,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    6
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 37,
+   "pairMin": {
+    "bs": 127,
+    "bv": 92,
+    "sv": 110
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 11,
+    "veil": 64
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     39,
+     -6,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    6
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 38,
+   "pairMin": {
+    "bs": 137,
+    "bv": 89,
+    "sv": 115
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 9,
+    "shoal": 2,
+    "veil": 64
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     37,
+     -11,
+     1
+    ]
+   ],
+   "veilThings": [
+    16
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 39,
+   "pairMin": {
+    "bs": 145,
+    "bv": 80,
+    "sv": 105
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 6,
+    "shoal": 8,
+    "veil": 65
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     36,
+     -15,
+     1
+    ]
+   ],
+   "veilThings": [
+    16
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 40,
+   "pairMin": {
+    "bs": 143,
+    "bv": 64,
+    "sv": 101
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 8,
+    "shoal": 7,
+    "veil": 82
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     35,
+     -17,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 41,
+   "pairMin": {
+    "bs": 140,
+    "bv": 51,
+    "sv": 109
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 1,
+    "veil": 93
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     34,
+     -19,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3
+   ],
+   "veilDoubtYou": 49.3
+  },
+  {
+   "t": 42,
+   "pairMin": {
+    "bs": 133,
+    "bv": 37,
+    "sv": 113
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 4,
+    "veil": 102
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     34,
+     -21,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 43,
+   "pairMin": {
+    "bs": 126,
+    "bv": 25,
+    "sv": 119
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 110
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     33,
+     -22,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 44,
+   "pairMin": {
+    "bs": 133,
+    "bv": 11,
+    "sv": 122
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 6,
+    "veil": 124
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     33,
+     -22,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 57.7
+  },
+  {
+   "t": 45,
+   "pairMin": {
+    "bs": 137,
+    "bv": 7,
+    "sv": 107
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 3,
+    "veil": 130
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 4
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     33,
+     -23,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 46,
+   "pairMin": {
+    "bs": 129,
+    "bv": 117,
+    "sv": 95
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 10,
+    "veil": 57
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     33,
+     -23,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 47,
+   "pairMin": {
+    "bs": 130,
+    "bv": 98,
+    "sv": 92
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 6,
+    "veil": 50
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -24,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 48,
+   "pairMin": {
+    "bs": 138,
+    "bv": 89,
+    "sv": 101
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 7,
+    "veil": 49
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -24,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 49,
+   "pairMin": {
+    "bs": 152,
+    "bv": 85,
+    "sv": 115
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 22,
+    "veil": 53
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -24,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 50,
+   "pairMin": {
+    "bs": 148,
+    "bv": 73,
+    "sv": 114
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 16,
+    "veil": 70
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -24,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 51,
+   "pairMin": {
+    "bs": 138,
+    "bv": 51,
+    "sv": 108
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 4,
+    "veil": 92
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -24,
+     1
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 50.2
+  },
+  {
+   "t": 52,
+   "pairMin": {
+    "bs": 128,
+    "bv": 29,
+    "sv": 107
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 10,
+    "shoal": 9,
+    "veil": 113
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 3.6
+  },
+  {
+   "t": 53,
+   "pairMin": {
+    "bs": 128,
+    "bv": 10,
+    "sv": 118
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 16,
+    "veil": 131
+   },
+   "alive": {
+    "bastion": 4,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 54,
+   "pairMin": {
+    "bs": 139,
+    "bv": 12,
+    "sv": 127
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 9,
+    "shoal": 11,
+    "veil": 137
+   },
+   "alive": {
+    "bastion": 3,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     13
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    16,
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 55,
+   "pairMin": {
+    "bs": 139,
+    "bv": 6,
+    "sv": 134
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 8,
+    "shoal": 2,
+    "veil": 138
+   },
+   "alive": {
+    "bastion": 3,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 56,
+   "pairMin": {
+    "bs": 133,
+    "bv": 3,
+    "sv": 132
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 6,
+    "shoal": 7,
+    "veil": 136
+   },
+   "alive": {
+    "bastion": 3,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    4,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 57,
+   "pairMin": {
+    "bs": 132,
+    "bv": 4,
+    "sv": 133
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 7,
+    "shoal": 22,
+    "veil": 135
+   },
+   "alive": {
+    "bastion": 3,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 55
+  },
+  {
+   "t": 58,
+   "pairMin": {
+    "bs": 139,
+    "bv": 8,
+    "sv": 139
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 24,
+    "veil": 132
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 59,
+   "pairMin": {
+    "bs": 143,
+    "bv": 7,
+    "sv": 140
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 1
+   },
+   "maxHome": {
+    "bastion": 16,
+    "shoal": 12,
+    "veil": 129
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 3
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 60,
+   "pairMin": {
+    "bs": 147,
+    "bv": 164,
+    "sv": 166
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 14,
+    "shoal": 5,
+    "veil": 47
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    3,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 61,
+   "pairMin": {
+    "bs": 143,
+    "bv": 180,
+    "sv": 153
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 3,
+    "veil": 55
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 62,
+   "pairMin": {
+    "bs": 142,
+    "bv": 179,
+    "sv": 136
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 10,
+    "shoal": 2,
+    "veil": 57
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 63,
+   "pairMin": {
+    "bs": 142,
+    "bv": 165,
+    "sv": 118
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 10,
+    "shoal": 1,
+    "veil": 56
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 64,
+   "pairMin": {
+    "bs": 146,
+    "bv": 145,
+    "sv": 100
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 5,
+    "veil": 52
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 65,
+   "pairMin": {
+    "bs": 141,
+    "bv": 125,
+    "sv": 103
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 11,
+    "shoal": 4,
+    "veil": 50
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 60
+  },
+  {
+   "t": 66,
+   "pairMin": {
+    "bs": 130,
+    "bv": 109,
+    "sv": 104
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 9,
+    "veil": 48
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 43.2
+  },
+  {
+   "t": 67,
+   "pairMin": {
+    "bs": 128,
+    "bv": 101,
+    "sv": 107
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 3,
+    "veil": 46
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 26.2
+  },
+  {
+   "t": 68,
+   "pairMin": {
+    "bs": 129,
+    "bv": 98,
+    "sv": 112
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 13,
+    "shoal": 8,
+    "veil": 41
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 15.9
+  },
+  {
+   "t": 69,
+   "pairMin": {
+    "bs": 132,
+    "bv": 88,
+    "sv": 126
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 47
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 9.6
+  },
+  {
+   "t": 70,
+   "pairMin": {
+    "bs": 132,
+    "bv": 91,
+    "sv": 144
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 5,
+    "veil": 49
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 5.9
+  },
+  {
+   "t": 71,
+   "pairMin": {
+    "bs": 131,
+    "bv": 107,
+    "sv": 163
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 1,
+    "veil": 46
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 3.5
+  },
+  {
+   "t": 72,
+   "pairMin": {
+    "bs": 133,
+    "bv": 122,
+    "sv": 177
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 4,
+    "veil": 46
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 2.2
+  },
+  {
+   "t": 73,
+   "pairMin": {
+    "bs": 133,
+    "bv": 134,
+    "sv": 172
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 2,
+    "veil": 47
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 1.3
+  },
+  {
+   "t": 74,
+   "pairMin": {
+    "bs": 129,
+    "bv": 136,
+    "sv": 165
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 6,
+    "veil": 49
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0.8
+  },
+  {
+   "t": 75,
+   "pairMin": {
+    "bs": 122,
+    "bv": 136,
+    "sv": 159
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 13,
+    "veil": 48
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0.5
+  },
+  {
+   "t": 76,
+   "pairMin": {
+    "bs": 117,
+    "bv": 136,
+    "sv": 163
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 14,
+    "veil": 37
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0.3
+  },
+  {
+   "t": 77,
+   "pairMin": {
+    "bs": 127,
+    "bv": 137,
+    "sv": 167
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 5,
+    "veil": 29
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0.2
+  },
+  {
+   "t": 78,
+   "pairMin": {
+    "bs": 135,
+    "bv": 138,
+    "sv": 158
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 4,
+    "veil": 29
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0.1
+  },
+  {
+   "t": 79,
+   "pairMin": {
+    "bs": 140,
+    "bv": 139,
+    "sv": 152
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 9,
+    "veil": 41
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0.1
+  },
+  {
+   "t": 80,
+   "pairMin": {
+    "bs": 139,
+    "bv": 139,
+    "sv": 156
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 8,
+    "veil": 50
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [
+    [
+     4,
+     2,
+     14
+    ]
+   ],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 81,
+   "pairMin": {
+    "bs": 134,
+    "bv": 136,
+    "sv": 168
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 3,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 82,
+   "pairMin": {
+    "bs": 126,
+    "bv": 129,
+    "sv": 168
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 5,
+    "veil": 53
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 83,
+   "pairMin": {
+    "bs": 130,
+    "bv": 137,
+    "sv": 178
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 6,
+    "veil": 55
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 84,
+   "pairMin": {
+    "bs": 136,
+    "bv": 150,
+    "sv": 192
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 7,
+    "veil": 55
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 85,
+   "pairMin": {
+    "bs": 140,
+    "bv": 152,
+    "sv": 190
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 10,
+    "veil": 50
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 86,
+   "pairMin": {
+    "bs": 143,
+    "bv": 144,
+    "sv": 177
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 45
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 87,
+   "pairMin": {
+    "bs": 138,
+    "bv": 129,
+    "sv": 158
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 8,
+    "veil": 40
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 88,
+   "pairMin": {
+    "bs": 134,
+    "bv": 116,
+    "sv": 137
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 8,
+    "veil": 34
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 89,
+   "pairMin": {
+    "bs": 130,
+    "bv": 105,
+    "sv": 118
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 10,
+    "veil": 39
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 90,
+   "pairMin": {
+    "bs": 128,
+    "bv": 105,
+    "sv": 103
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 10,
+    "veil": 50
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 91,
+   "pairMin": {
+    "bs": 126,
+    "bv": 120,
+    "sv": 98
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 54
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 92,
+   "pairMin": {
+    "bs": 125,
+    "bv": 129,
+    "sv": 99
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 58
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 93,
+   "pairMin": {
+    "bs": 124,
+    "bv": 122,
+    "sv": 100
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 13,
+    "veil": 58
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 94,
+   "pairMin": {
+    "bs": 124,
+    "bv": 105,
+    "sv": 102
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 13,
+    "veil": 57
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 95,
+   "pairMin": {
+    "bs": 131,
+    "bv": 90,
+    "sv": 113
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 5,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 96,
+   "pairMin": {
+    "bs": 133,
+    "bv": 81,
+    "sv": 124
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 8,
+    "veil": 54
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 97,
+   "pairMin": {
+    "bs": 125,
+    "bv": 83,
+    "sv": 123
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 7,
+    "veil": 55
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 98,
+   "pairMin": {
+    "bs": 136,
+    "bv": 101,
+    "sv": 139
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 10,
+    "veil": 48
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 99,
+   "pairMin": {
+    "bs": 139,
+    "bv": 120,
+    "sv": 145
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 8,
+    "veil": 48
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 100,
+   "pairMin": {
+    "bs": 122,
+    "bv": 137,
+    "sv": 150
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 101,
+   "pairMin": {
+    "bs": 124,
+    "bv": 154,
+    "sv": 180
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 9,
+    "veil": 48
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 102,
+   "pairMin": {
+    "bs": 140,
+    "bv": 168,
+    "sv": 193
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 9,
+    "veil": 49
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 103,
+   "pairMin": {
+    "bs": 132,
+    "bv": 180,
+    "sv": 186
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 7,
+    "veil": 55
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 104,
+   "pairMin": {
+    "bs": 124,
+    "bv": 186,
+    "sv": 189
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 56
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 105,
+   "pairMin": {
+    "bs": 134,
+    "bv": 180,
+    "sv": 180
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 58
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 106,
+   "pairMin": {
+    "bs": 137,
+    "bv": 168,
+    "sv": 158
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 52
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 107,
+   "pairMin": {
+    "bs": 138,
+    "bv": 159,
+    "sv": 137
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 108,
+   "pairMin": {
+    "bs": 139,
+    "bv": 150,
+    "sv": 118
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 53
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 109,
+   "pairMin": {
+    "bs": 139,
+    "bv": 129,
+    "sv": 108
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 55
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 110,
+   "pairMin": {
+    "bs": 140,
+    "bv": 111,
+    "sv": 111
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 51
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 111,
+   "pairMin": {
+    "bs": 140,
+    "bv": 100,
+    "sv": 109
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 47
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 112,
+   "pairMin": {
+    "bs": 140,
+    "bv": 99,
+    "sv": 111
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 47
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 113,
+   "pairMin": {
+    "bs": 140,
+    "bv": 91,
+    "sv": 117
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 47
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 114,
+   "pairMin": {
+    "bs": 141,
+    "bv": 92,
+    "sv": 132
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 11,
+    "veil": 48
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 115,
+   "pairMin": {
+    "bs": 141,
+    "bv": 110,
+    "sv": 150
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 43
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 116,
+   "pairMin": {
+    "bs": 141,
+    "bv": 127,
+    "sv": 169
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 41
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 117,
+   "pairMin": {
+    "bs": 141,
+    "bv": 145,
+    "sv": 180
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 50
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 118,
+   "pairMin": {
+    "bs": 141,
+    "bv": 154,
+    "sv": 185
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 55
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 119,
+   "pairMin": {
+    "bs": 141,
+    "bv": 162,
+    "sv": 188
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 52
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  },
+  {
+   "t": 120,
+   "pairMin": {
+    "bs": 141,
+    "bv": 172,
+    "sv": 185
+   },
+   "stray": {
+    "bastion": 0,
+    "shoal": 0,
+    "veil": 0
+   },
+   "maxHome": {
+    "bastion": 12,
+    "shoal": 12,
+    "veil": 49
+   },
+   "alive": {
+    "bastion": 2,
+    "shoal": 1,
+    "veil": 2
+   },
+   "crossTow": [],
+   "mid": [
+    [
+     32,
+     -25,
+     0
+    ]
+   ],
+   "veilThings": [
+    1,
+    2,
+    17
+   ],
+   "veilDoubtYou": 0
+  }
+ ],
+ "losses": {
+  "bastion": 2,
+  "shoal": 3,
+  "veil": 2
+ },
+ "midEnd": [
+  {
+   "x": 32,
+   "y": -25,
+   "alive": false,
+   "dPile": 107,
+   "dBastion": 47,
+   "dVeil": 106
+  }
+ ],
+ "ownEnd": [
+  13,
+  5,
+  4
+ ],
+ "shoalStats": {
+  "pile": {
+   "x": -71.5,
+   "y": -49.50000000000001,
+   "r": 10.5
+  },
+  "hostility": 0,
+  "packHarm": 0,
+  "weldsCompleted": 0,
+  "bankedHulls": 0,
+  "bankedShips": 0
+ }
+}

@@ -1,0 +1,58 @@
+{
+  "base": 434001,
+  "count": 12,
+  "plan": {
+    "latch": {},
+    "closed": {
+      "noS": true
+    },
+    "open": {
+      "noS": true,
+      "gone": true
+    },
+    "outer": {
+      "outside": true
+    },
+    "mute": {
+      "quiet": true
+    },
+    "noSgun": {
+      "mute": true
+    },
+    "cold": {
+      "off": true
+    },
+    "beacon": {
+      "distress": true
+    },
+    "shot": {
+      "player": true,
+      "action": "throw"
+    },
+    "fake": {
+      "player": true,
+      "action": "fake"
+    },
+    "burn": {
+      "player": true,
+      "action": "burn"
+    },
+    "empty": {
+      "player": true,
+      "action": "burn",
+      "noS": true,
+      "gone": true
+    },
+    "single": {
+      "player": true,
+      "action": "throw",
+      "noS": true
+    },
+    "still": {
+      "player": true,
+      "action": "burn",
+      "noS": true
+    }
+  },
+  "common": {}
+}

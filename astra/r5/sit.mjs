@@ -49,7 +49,7 @@ function screen(h,T,team){
   return moving?1:0;
 }
 
-export function sit(seed,c={},stride=0){
+export function sit(seed,c={},stride=0,observe=null){
   process.env.JOB='sit';
   const S=scene(seed,'bastion','new'),{w,J}=S,h=w.hero;
   if(c.fullGun)h.gun.dmg*=2;
@@ -68,6 +68,7 @@ export function sit(seed,c={},stride=0){
     player.act(w,h);
     b.act(w,team);
     if(c.mute)for(const s of team)s.cmd.fire=false;
+    if(observe)observe(w,team);
     const fire=w.shots,id=w.shotId,events=w.events.length;
     if(w.tick%5===0){
       for(const T of team){

@@ -1,0 +1,94 @@
+{
+  "base": 438501,
+  "count": 64,
+  "plan": {
+    "late_plug": {
+      "move": "throw",
+      "stop": -5,
+      "clean": false
+    },
+    "late_loose": {
+      "move": "throw",
+      "stop": -5,
+      "lateral": 25,
+      "clean": false
+    },
+    "late_sham": {
+      "move": "fake",
+      "stop": -5,
+      "clean": false
+    },
+    "late_straight": {
+      "stop": -5,
+      "clean": false
+    },
+    "late_turn": {
+      "turn": 3,
+      "edge": 0,
+      "stop": -6,
+      "k": 1.4,
+      "latest": 5,
+      "clean": false
+    },
+    "late_corner": {
+      "turn": 4,
+      "edge": 14,
+      "stop": -5,
+      "k": 1.4,
+      "latest": 5,
+      "clean": false
+    },
+    "late_around": {
+      "edge": 12,
+      "stop": -5,
+      "k": 1.45,
+      "clean": false
+    },
+    "clean_plug": {
+      "move": "throw",
+      "stop": -5,
+      "clean": true
+    },
+    "clean_loose": {
+      "move": "throw",
+      "stop": -5,
+      "lateral": 25,
+      "clean": true
+    },
+    "clean_sham": {
+      "move": "fake",
+      "stop": -5,
+      "clean": true
+    },
+    "clean_straight": {
+      "stop": -5,
+      "clean": true
+    },
+    "clean_turn": {
+      "turn": 3,
+      "edge": 0,
+      "stop": -6,
+      "k": 1.4,
+      "latest": 5,
+      "clean": true
+    },
+    "clean_corner": {
+      "turn": 4,
+      "edge": 14,
+      "stop": -5,
+      "k": 1.4,
+      "latest": 5,
+      "clean": true
+    },
+    "clean_around": {
+      "edge": 12,
+      "stop": -5,
+      "k": 1.45,
+      "clean": true
+    }
+  },
+  "common": {
+    "charge": true,
+    "half": false
+  }
+}

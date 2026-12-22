@@ -1,0 +1,16 @@
+
+This Veil | cutter's rule 28 of 40 | burner's rule 40 | never's rule 36 | saw it happen: never 29, burner 33, cutter 36
+never   alive at the end 40 of 40 | hull and shield lost 0 | first nose 2.9 s, first hit 14.5 s (4 hit at all), nose to hit 10.2 s | cut at - s, nobody looking - s later | noses on you: hands off 0.27, burning -, after cutting - | saw the scout 40, noses on it 0.71, on you meanwhile 0.08 | hull 0.24
+burner  alive at the end 18 of 40 | hull and shield lost 151 | first nose 2.4 s, first hit 3.3 s (40 hit at all), nose to hit 1.5 s | cut at - s, nobody looking - s later | noses on you: hands off -, burning 0.57, after cutting - | saw the scout 37, noses on it 0.11, on you meanwhile 0.67 | hull 0.23
+cutter  alive at the end 40 of 40 | hull and shield lost 60 | first nose 2.4 s, first hit 3.3 s (39 hit at all), nose to hit 1.4 s | cut at 3.1 s, nobody looking 3.3 s later | noses on you: hands off -, burning 0.16, after cutting 0.42 | saw the scout 40, noses on it 0.76, on you meanwhile 0.03 | hull 0.21
+  never: ended at 22 s, last hit 14.6 s, last hit after cutting - s, scout hit on 37 maps, killed on 29, you were hit while the scout burned on 2
+  burner: ended at 21.8 s, last hit 19.3 s, last hit after cutting - s, scout hit on 13 maps, killed on 1, you were hit while the scout burned on 36
+  cutter: ended at 22 s, last hit 6.8 s, last hit after cutting 3.9 s, scout hit on 39 maps, killed on 36, you were hit while the scout burned on 4
+
+Today's Veil | cutter's rule 0 of 40 | burner's rule 40 | never's rule 2 | saw it happen: never 29, burner 39, cutter 24
+never   alive at the end 38 of 40 | hull and shield lost 76 | first nose 1.5 s, first hit 4.3 s (38 hit at all), nose to hit 2.9 s | cut at - s, nobody looking - s later | noses on you: hands off 0.72, burning -, after cutting - | saw the scout 40, noses on it 0.08, on you meanwhile 0.88 | hull 0.24
+burner  alive at the end 35 of 40 | hull and shield lost 109 | first nose 1.5 s, first hit 3.1 s (40 hit at all), nose to hit 1.6 s | cut at - s, nobody looking - s later | noses on you: hands off -, burning 0.79, after cutting - | saw the scout 40, noses on it 0.17, on you meanwhile 0.85 | hull 0.39
+cutter  alive at the end 37 of 40 | hull and shield lost 100 | first nose 1.5 s, first hit 3.1 s (40 hit at all), nose to hit 1.6 s | cut at 2 s, nobody looking 1.7 s later | noses on you: hands off -, burning 0.33, after cutting 0.83 | saw the scout 40, noses on it 0.01, on you meanwhile 0.9 | hull 0.32
+  never: ended at 22 s, last hit 20.3 s, last hit after cutting - s, scout hit on 2 maps, killed on 0, you were hit while the scout burned on 36
+  burner: ended at 22 s, last hit 20.4 s, last hit after cutting - s, scout hit on 18 maps, killed on 1, you were hit while the scout burned on 40
+  cutter: ended at 22 s, last hit 21 s, last hit after cutting 19.2 s, scout hit on 12 maps, killed on 1, you were hit while the scout burned on 38
