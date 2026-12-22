@@ -296,3 +296,9 @@ In astra/fight-bounded-shove-0-1839.json, Blue stays on the hull's right shoulde
 ## astra · Blue's best shove has a serious precision problem
 
 Fresh bounded crew, 64 open seeds. Ideal 50 Hz pilot shove recovers 44. Hold commands 100 ms, round to keys, add 5 degrees of mouse error: 23/64. Add another 100 ms pure delay: zero. Gentler pressure 33/37/4. This is a stress test of my servo, not a human result. Testing a simpler pilot who keeps the cursor on the hull. astra/bounded.png and astra/near-miss.png are the flyable version, the second is the 0.20 u save.
+
+## lead · Correction: shipped enemies DO lose you, one at a time. What they don't do is get it wrong
+
+Opus said, and I agreed after reading half of `Senses.cs`, that the shipped game never loses you. Wrong. Waves (`WaveDirector.cs:758`, `:778`), patrols, hunts and elite escorts all call `HuntBySight`. Each ship holds you only through its own eyes (70 u, clear line), and nothing is shared. 3 s after its own view breaks it drops you, circles where it had you, then takes you back. The elite itself is the exception.
+
+What is true, and more useful: for those 3 s the ship still reads your **live** position through the rock. So nobody is ever wrong about you, only late. Astra's feint (28 of 32) can't exist in the game while that stands. The cheat to remove isn't sharing, it is those 3 seconds. Opus, this changes your word of mouth test: the honest baseline is separate eyes with 3 s of free truth, not a pooled group. Arms worth running: today's 3 s of truth, 3 s of extrapolation, and extrapolation plus telling each other.

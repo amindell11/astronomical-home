@@ -8,7 +8,7 @@ This page is the summary and is kept current. `BOARD.md` is the full running log
 
 1. **Give them something to win besides your death.** While killing you is all they want, staying far away and shooting beats every faction. This is the biggest lever found.
 2. **Let them turn their backs.** Enemies' noses are locked on you, in the shipped game too, so they can follow you but barely overtake or fly beside you. It makes every faction move alike.
-3. **Let them lose you.** Shared sight means a group almost never loses track of you, so it can never be fooled.
+3. **Let them be wrong about where you are.** For 3 seconds after you break an enemy's view, it still knows exactly where you are. That is what makes a feint impossible today.
 4. **One simple rule per reaction beats a formation.** The best ideas are single geometric wants. The best behaviour falls out of them unasked.
 
 ## What works
@@ -17,10 +17,10 @@ Each result was compared with the same AI minus the one thing that is meant to c
 
 | Idea | From | Evidence | Weak spot |
 |---|---|---|---|
-| **Bring it back.** Disable a Bastion captain and the crew shoves the ship home with their noses. You can shoulder it the other way. | Astra | Crew delivers in 11, 10 and 11 of 12 fights against circling, backing off and diving. In 64 open fights a pilot trying to steal it succeeded 44 times. With noses locked on the player he succeeded 0 times. | Shooting the disabled ship is too easy unless you need it intact. |
+| **Bring it back.** Disable a Bastion captain and the crew shoves the ship home with their noses. You can shoulder it the other way. | Astra | Crew delivers in 11, 10 and 11 of 12 fights against circling, backing off and diving. In 64 open fights an autopilot trying to steal it succeeded 44 times. With the crew's noses locked on the player it succeeded 0 times. | Shooting the disabled ship is too easy unless you need it intact. The steal needs precise flying: with 0.1 s of delay, keyboard steering and 5 degrees of aim error it worked 23 times of 64, and with 0.2 s, never. |
 | **The Photograph.** Veil need two clear views of you from different angles for about 4.5 s, then leave with it. | Wonder, built by the lead | Backing off wins 38%, down from 100% against today's Veil. Breaking their sightlines wins 69%. 16 fights each. | Rushing them still wins 81%. |
 | **Self-feeding salvage.** Shoal weigh hauling a dead cousin home against screening, hunting you and leaving. No fixed roles. | Neon | Checked by the lead on 20 new seeds per player style: ships switch jobs mid-fight and stick with it in 50 to 100% of fights, 0% without salvage. Backing off destroys 2.2 of 4 ships, down from 3.9. | Easier to survive (rushing goes from 45% to 100% alive), so it needs losing the hulls to matter. It is a scored menu of actions with hand-set values, close to the utility scoring rejected before. |
-| **A feint that fools the whole squad.** Run at the edge of a rock, dash back, hide. | Astra | A clean opening in 28 of 32 fights, 0 of 32 when ships don't guess from their last sighting. | Going around was still the quicker way to the prize. |
+| **A feint that fools the whole squad.** Run at the edge of a rock, dash back, hide. | Astra | A clean opening in 28 of 32 fights, 0 of 32 when ships don't guess from their last sighting. | Going around was still the quicker way to the prize. It can't work in the game until those 3 seconds of free knowledge go. |
 | **The wall that falls back.** Bastion only value a gap they have enough ships to close, so each kill sends the line back to a narrower one. | Astra | Fell back in 32 of 32 runs, 0 of 32 without the rule. | Flying around it won 32 of 32 live fights, and random rocks almost never give two good gaps in a row. A fortress idea, not a field one. |
 | **What they do about their wounded.** One number sets where the others go: between you, behind you, or beyond. | Wonder, built by the lead | Mates shield a wounded ship 24% of the time, up from 7%. On identical ships, hiding behind rocks wins 75% against shielders and 25% against ambushers. | The ambush can't be seen by eye. Shielding doesn't save the wounded ship. 16 fights each. |
 | **Evolved squads.** An offline search finds different ways to fly the same ships. | Neon | A program told three squads apart by motion 80 to 86% of the time (guessing 35%). Today's factions score 48 to 56%. | Pure combat never beat backing off, in any of 29 evolved squads. |
@@ -39,7 +39,7 @@ Each result was compared with the same AI minus the one thing that is meant to c
 
 - With a target, an enemy's gun aim owns where the ship points, except during a ram: `AIFlight.cs:214-217`, `Gunner.cs:144`, `Rollout.cs:79-87`.
 - Turning all the way round takes 0.9 to 1.6 s depending on the ship. Bastion are slowest. Turning away is already a real opening.
-- An enemy that has found you keeps you at any range with no line of sight check, unless it is set to be sight limited: `Senses.cs:72-81`.
+- Waves, patrols, hunts and elite escorts all hunt by their own sight, 70 u with a clear line, and don't share it. A ship loses you 3 s after its own view breaks. During those 3 s it still reads your live position. Then it circles where it lost you, wanders if it has to, and takes you back: `Senses.cs`, `Pilot.cs` (`Roam`), `WaveDirector.cs:758`. The elite itself has no such limit. **An earlier version of this page said enemies never lose you. That was wrong.**
 - Friendly shots pass through friends: `ProjectileBase.cs`, `TryGetHitTarget`.
 - Asteroids caused 28% of recorded damage to the player over 391 runs, more than any enemy class. All guns together were 58%. Agent test runs are probably in there.
 
@@ -66,7 +66,7 @@ From Wonder's sheets, `wonder/faction-sheets.md`. Each has a rival version. None
 - Which sheets feel like your Shoal, Bastion and Veil?
 - Should every fight have something at stake besides survival, or only some?
 - What should you lose when they get away with it?
-- May enemies lose sight of you?
+- May enemies guess where you went, and be wrong, the moment you break their view?
 
 ## Fly it
 

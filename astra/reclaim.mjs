@@ -53,7 +53,10 @@ export function retrieve(w,bot,state,cfg={}) {
     return;
   }
   const method=pull?'blind':bot==='nudge'?'offset':'dipole';
-  const direction=course(h,p,goal,method);
+  const preview=cfg.preview??0;
+  const carrier={x:p.x+p.vx*preview,y:p.y+p.vy*preview,d:p.d};
+  const pilot={x:h.x+h.vx*preview,y:h.y+h.vy*preview,d:h.d};
+  const direction=course(pilot,carrier,goal,method);
   const speed=cfg.pace??(bot==='brush'?12:25);
   drive(h,p.vx+speed*direction.vx,p.vy+speed*direction.vy);
   if(cfg.cursor){
