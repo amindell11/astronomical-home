@@ -82,8 +82,12 @@ namespace AI.Navigation.MPC
         /// <summary>Obstacle threat: the MPC's obstacle handling fires this step — hull overlap or collision-course turn-away, mirroring <see cref="ObstacleCosts"/>' two mutually exclusive branches.</summary>
         internal static bool ObstacleThreat(float2 pos, float2 vel,
             NativeArray<ObstacleData> obstacles, int count, float hullRadius, float maxLatAccel)
-            => count > 0 && (Collides(pos, obstacles, count, hullRadius)
-                || TurnAwayCost(pos, vel, obstacles, count, hullRadius, maxLatAccel) > 0f);
+        {
+            if (count <= 0) return false;
+            var input = new CostInput { obstacles = obstacles, obstacleCount = count };
+            return Collides(pos, in input, hullRadius, -1, 0f, false)
+                || TurnAwayCost(pos, vel, in input, hullRadius, maxLatAccel, -1, 0f, false) > 0f;
+        }
 
         /// <summary>Bank profile: cos(strafe * maxBank) is the fraction of the ship's cross-section visible in-plane — banking rolls the collider, narrowing the hull. Drives obstacle clearance.</summary>
         internal static float BankProfileScale(float strafe, in Config cfg)
@@ -98,11 +102,6 @@ namespace AI.Navigation.MPC
             var row = (obstacle.mateIndexPlusOne - 1) * input.squadPlanHorizon;
             return input.squadPlans[row + planStep];
         }
-
-        internal static bool Collides(float2 pos, NativeArray<ObstacleData> obstacles, int count, float hullRadius,
-            float stepTime = 0f, bool exemptEnemy = false)
-            => Collides(pos, new CostInput { obstacles = obstacles, obstacleCount = count }, hullRadius,
-                -1, stepTime, exemptEnemy);
 
         private static bool Collides(float2 pos, in CostInput input, float hullRadius,
             int planStep, float stepTime, bool exemptEnemy)
@@ -120,9 +119,9 @@ namespace AI.Navigation.MPC
         }
 
         internal static float TurnAwayCost(float2 pos, float2 vel, NativeArray<ObstacleData> obstacles, int count,
-            float hullRadius, float maxLatAccel, float stepTime = 0f, bool exemptEnemy = false)
+            float hullRadius, float maxLatAccel)
             => TurnAwayCost(pos, vel, new CostInput { obstacles = obstacles, obstacleCount = count },
-                hullRadius, maxLatAccel, -1, stepTime, exemptEnemy);
+                hullRadius, maxLatAccel, -1, 0f, false);
 
         private static float TurnAwayCost(float2 pos, float2 vel, in CostInput input, float hullRadius,
             float maxLatAccel, int planStep, float stepTime, bool exemptEnemy)

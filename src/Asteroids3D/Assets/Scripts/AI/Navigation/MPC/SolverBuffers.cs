@@ -61,9 +61,9 @@ namespace AI.Navigation.MPC
         public CostInput Load(State initialState, in MpcInputs inputs, in Config cfg, MpcSettings settings)
         {
             EnsureBuffers(cfg.horizon, settings.samples);
-            CopySquadPlans(in inputs.squadPlans, in cfg);
             ConvertObstacles(inputs.obstacleScan, inputs.enableObstacleAvoidance, settings.multiSphereObstacles,
                 initialState.pos, inputs.enemyAnchorId, in inputs.squadPlans);
+            CopySquadPlans(in inputs.squadPlans, in cfg);
             RollEnemyTrack(in inputs, in cfg);
             return BuildCostInput(initialState, in inputs);
         }

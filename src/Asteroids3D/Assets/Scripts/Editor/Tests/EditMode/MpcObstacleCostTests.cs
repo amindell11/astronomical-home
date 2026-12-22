@@ -111,6 +111,9 @@ namespace Tests.EditMode
             {
                 settings.samples = 1;
                 var input = solver.Load(default, in inputs, in cfg, settings);
+                var live = Cost.EvaluateBreakdown(new State { pos = pos }, default, default, input, cfg, step: 0, stepTime: 0f);
+                Assert.That(live.collision, Is.EqualTo(cfg.collisionPenalty), "step 0 uses the live position");
+
                 CostBreakdown AtSecondStep(float2 ship) => Cost.EvaluateBreakdown(new State { pos = ship },
                     default, default, input, cfg, step: 1, stepTime: cfg.StepDt(0));
 

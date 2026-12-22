@@ -186,7 +186,7 @@ namespace AI.Navigation.MPC
         /// <summary>Live only while the aim servo owns yaw: the armed AIM slot then faces it instead of the anchor's lead.</summary>
         public AimReference aimReference;
 
-        /// <summary>One-tick-lagged squadmate samples at mateIndex * squadPlanHorizon + step. XY is position, ZW is velocity.</summary>
+        /// <summary>Squadmate plans at most one tick old, at mateIndex * squadPlanHorizon + step: XY position, ZW velocity at that step's end.</summary>
         public NativeArray<float4> squadPlans;
         public int squadMateCount;
         public int squadPlanHorizon;
