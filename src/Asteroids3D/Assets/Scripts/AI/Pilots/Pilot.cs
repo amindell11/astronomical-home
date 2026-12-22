@@ -48,10 +48,9 @@ namespace AI.Pilots
         private OpponentDraw shape = new()
         {
             speedFraction = 0.85f,
-            jukePeriod = 1.2f,
             desiredRange = 10f,
         };
-        private int jukeSeed = 1;
+        private int roamSeed = 1;
         private float borderRadius = 500f;
 
         private Ship target;
@@ -64,11 +63,6 @@ namespace AI.Pilots
 
         private int tickCounter;
         private BrainDecision? cachedDecision;
-
-        private System.Random rng;
-        private int jukeSign = 1;
-        private int recomputes;
-        private int jukeEveryRecomputes = 1;
 
         private int threatSeenTick = -1;
         private ITrackingMissile evadedMissile;
@@ -113,13 +107,13 @@ namespace AI.Pilots
 
         public void ClearSteer() => steerPoint = null;
 
-        public void Configure(Ship target, OpponentArchetype archetype, in OpponentDraw shape, int jukeSeed,
+        public void Configure(Ship target, OpponentArchetype archetype, in OpponentDraw shape, int roamSeed,
             Vector2 arenaCenter, float borderRadius)
         {
             this.target = target;
             this.archetype = archetype;
             this.shape = shape;
-            this.jukeSeed = jukeSeed;
+            this.roamSeed = roamSeed;
             this.arenaCenter = arenaCenter;
             this.borderRadius = borderRadius;
             borderAnchored = true;
@@ -146,11 +140,6 @@ namespace AI.Pilots
         {
             tickCounter = 0;
             cachedDecision = null;
-            rng = new System.Random(jukeSeed);
-            jukeSign = 1;
-            recomputes = 0;
-            jukeEveryRecomputes = Mathf.Max(1, Mathf.RoundToInt(
-                shape.jukePeriod / (RecomputeIntervalTicks * Time.fixedDeltaTime)));
             threatSeenTick = -1;
             evadedMissile = null;
             roaming = false;
@@ -206,8 +195,9 @@ namespace AI.Pilots
         private BrainDecision Leave(IShipStatus status, Vector2 from)
         {
             var self = status.Kinematics;
-            var flee = ArchetypeLaws.FleeVelocity(self.pos, from, NextJuke(), shape.speedFraction * status.Dynamics.maxSpeed);
-            return new BrainDecision(NavObjective.Planar(flee),
+            var away = self.pos - from;
+            var dir = away.sqrMagnitude > 1e-8f ? away.normalized : self.Forward;
+            return new BrainDecision(NavObjective.Planar(dir * status.Dynamics.maxSpeed),
                 jump: Vector2.Distance(self.pos, from) > tactics.jumpsBeyond);
         }
 
@@ -241,8 +231,8 @@ namespace AI.Pilots
             roamLane = radial.x * vel.y - radial.y * vel.x >= 0f ? 1 : -1;
             roamAngle = Mathf.Atan2(radial.y, radial.x) * Mathf.Rad2Deg;
             roamDegrees = 0f;
-            // Pilots authored with the same jukeSeed must still pick their own waypoints.
-            roamRng = new System.Random(unchecked(jukeSeed * 397) ^ GetInstanceID());
+            // Pilots authored with the same roamSeed must still pick their own waypoints.
+            roamRng = new System.Random(unchecked(roamSeed * 397) ^ GetInstanceID());
             return PickRoamWaypoint(lost);
         }
 
@@ -326,13 +316,6 @@ namespace AI.Pilots
             center = new float2(arenaCenter.x, arenaCenter.y),
             radius = borderRadius,
         };
-
-        private int NextJuke()
-        {
-            if (recomputes++ % jukeEveryRecomputes == 0)
-                jukeSign = rng.Next(2) == 0 ? -1 : 1;
-            return jukeSign;
-        }
 
         // Reflex overrides preserve the intended position and squad costs.
         private BrainDecision Reflexes(IShipStatus status, in BrainDecision job)

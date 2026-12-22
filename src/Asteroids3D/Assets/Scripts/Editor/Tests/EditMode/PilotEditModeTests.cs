@@ -22,13 +22,12 @@ namespace Tests.EditMode
     [Category("AI")]
     public class PilotEditModeTests
     {
-        private const int JukeSeed = 7;
+        private const int RoamSeed = 7;
         private const float BorderRadius = 500f;
 
         private static OpponentDraw Shape() => new()
         {
             speedFraction = 0.8f,
-            jukePeriod = 1f,
             desiredRange = 12f,
         };
 
@@ -95,7 +94,7 @@ namespace Tests.EditMode
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
             var shape = Shape();
-            brain.Configure(target, archetype, in shape, JukeSeed, Vector2.zero, BorderRadius);
+            brain.Configure(target, archetype, in shape, RoamSeed, Vector2.zero, BorderRadius);
             return brain;
         }
 

@@ -84,7 +84,7 @@ namespace Tests.PlayMode.Tactics
             var pilot = flight.GetComponent<Pilot>();
             pilot.ReplaceTemper(temper);
             var shape = new OpponentDraw { speedFraction = 0.85f, desiredRange = 10f };
-            pilot.Configure(hero, OpponentArchetype.Aggressor, in shape, jukeSeed: 0, Vector2.zero, BorderRadius);
+            pilot.Configure(hero, OpponentArchetype.Aggressor, in shape, roamSeed: 0, Vector2.zero, BorderRadius);
 
             if (flown) Object.DestroyImmediate(flown);
             flown = Object.Instantiate(flight.Navigator.mpcSettings);
