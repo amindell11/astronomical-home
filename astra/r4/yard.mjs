@@ -4,6 +4,7 @@ import {before,transfer} from '../r2/pulse.mjs';
 import {crosses} from '../r3/hinge.mjs';
 import {trimSample} from '../sight.mjs';
 import {light} from './rays.mjs';
+import {apply} from './trawl.mjs';
 
 export const defaults={brain:'shade',N:5,density:.47,aimLoose:1.8,gun:.35,kick:60,hold:2,gap:2,add:2,ring:55,
   x:15,y:9,rock:5,deck:6,hatches:10,deckY:0,slab:0,heat:1.4,tow:true,coat:0,
@@ -57,9 +58,10 @@ export function init(w,c){
   h.gun.dmg*=c.gun;
   if(!c.lethal){h.d={...h.d,hull:1e6};h.hull=1e6;}
   if(c.tow){
-    const p=passive(w,'lifeboat',c.heroX,c.podY,c.podR??1,c.podM??215,c.boatHull??150);
+    const p=passive(w,'lifeboat',c.podX??c.heroX,c.podY,c.podR??1,c.podM??215,c.boatHull??150);
     p.ward=true;w.boat=p;
-    w.cable=tether(w,h,p,{len:4.1,min:4.1,reel:0,snap:1e6,seconds:1e6,stiffness:4600,damping:1470,maxForce:15500});
+    if(c.trawl){w.trawl={};p.loose=true;}
+    else w.cable=tether(w,h,p,{len:4.1,min:4.1,reel:0,snap:1e6,seconds:1e6,stiffness:4600,damping:1470,maxForce:15500});
   }
   if(c.slab){
     w.slab=passive(w,'ballast',c.slabX??-7,c.slabY??11,c.slab,c.slabMass??800,1e5);
@@ -92,7 +94,11 @@ export function prepare(w,c,act){
   const crew=live(w);
   act(w,crew);
   if(c.mute)for(const s of crew)s.cmd.fire=false;
-  if(c.release&&w.boat&&w.hero.surge>0&&w.tethers.includes(w.cable)){
+  if(c.trawl){
+    apply(w,c);
+    for(const s of crew)if(s.stallUntil>w.t){s.cmd.thrust=0;s.cmd.strafe=0;}
+  }
+  if(!c.trawl&&c.release&&w.boat&&w.hero.surge>0&&w.tethers.includes(w.cable)){
     w.tethers=w.tethers.filter(r=>r!==w.cable);
     w.events.push({t:w.t,e:'snap',id:w.boat.id,by:w.hero.id});
   }
@@ -118,7 +124,7 @@ export function finish(w,pre,c){
     transfer(w,pre,{...c,inert:true});
     w.cargo=hub;
   }else transfer(w,pre,c);
-  if(w.boat&&!w.boat.loose&&!w.tethers.includes(w.cable)){
+  if(!c.trawl&&w.boat&&!w.boat.loose&&!w.tethers.includes(w.cable)){
     w.boat.loose=true;w.lostCable=w.t;
   }
   for(let i=pre.events;i<w.events.length;i++){

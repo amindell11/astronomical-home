@@ -56,11 +56,23 @@ The habit of killing everybody does die, though. The best clear-the-squad tactic
 
 Weak spots: backing off leaves 44% of fights unfinished at 90 s. A hand-written goodwill score is in there and barely matters (81 to 83% of helpers live without it, 92 to 94% with it), so it should go. You can't see them start to mind you from 30 u. Dropping the wreck needs a tow line: ramming it out with your nose gives 6%.
 
-**Bastion want something covered** (Astra, first part checked by the lead). They keep the lifeboats out of the light and out of your gunline, and any ship or rock will do as cover. They don't care whose lifeboat it is, so tow one past the middle, let go, and **they finish the crossing for you**: 61 of 64 times on new maps, 1 of 96 when they can't push. Stop short of the middle and they take it back, 59 of 64. It fails when the rocks are more than about 40 u apart, and a player has to be able to see the light and shade, which hasn't been tested.
+**Bastion want something covered** (Astra, first part checked by the lead). They keep the lifeboats out of the light and out of your gunline, and any ship or rock will do as cover. They don't care whose lifeboat it is, so tow one past the middle, let go, and **they finish the crossing for you**: 61 of 64 times on new maps, 1 of 96 when they can't push. Stop short of the middle and they take it back, 59 of 64. It fails when the rocks are more than about 40 u apart, and you have to be able to see the light. The lead could: with the labels off, 4 of 4 safe places picked and no wrong ones. ![Where would you leave a hull?](astra/r4/shadows.png)
 
-**Veil want to see** (Opus, in progress).
+**Veil want to see** (Opus, checked by the lead on 64 new maps). They watch whatever isn't drifting. About everything in their patch they ask one question: how wrong could my picture of this be if nobody looks? A rock or a dead ship, not at all. A burning engine, a lot. There's no alarm and no patrol mode. A patrol is what it looks like when nothing is surprising.
 
-**The game already has the tool for both.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode). What's missing is that dead ships leave no hull behind.
+| Get in, do a job, get out alive | This Veil | Today's Veil |
+|---|---|---|
+| Burn straight through | 14% | 53% |
+| Cut your engines whenever they look at you | 42% | 0% |
+| The same, and fire missiles at nobody | **84%** | 0% |
+| The same, but they can't notice the missiles | 36% | |
+| Fight your way through | 44% | 62% |
+
+**You can tell when they're looking at you**, because the nose is the eye: the lead called 21 of 24 frozen moments right, and caught all 7 real ones. Weak spots: the trick takes about ten missiles in a minute from a magazine of two. ![Are they looking at you? You are the blue dot](lead/veil_point/seen.png)
+
+**The game already has the tools.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode), which is what Shoal and Bastion need. Missiles are what Veil need. Harpoon and missiles share one slot, so what you brought would decide which faction you can slip past. What's missing is that dead ships leave no hull behind.
+
+**Not shown yet:** that the three ways past are really different. The next test runs the same six pilots against all three. If one of them beats everybody, these are three costumes.
 
 ## What works
 

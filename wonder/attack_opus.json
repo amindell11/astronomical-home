@@ -1,0 +1,69 @@
+{
+ "who": "opus",
+ "seeds": "610801-610808",
+ "result": {
+  "doubt-gaze-ahead:circle": {
+   "clears": 8,
+   "dies": 0,
+   "t": 11.5,
+   "dmg": 23,
+   "kills": 4
+  },
+  "doubt-gaze-ahead:rush": {
+   "clears": 7,
+   "dies": 1,
+   "t": 12.2,
+   "dmg": 113,
+   "kills": 3.88
+  },
+  "doubt-gaze-ahead:kite": {
+   "clears": 7,
+   "dies": 1,
+   "t": 10.7,
+   "dmg": 58,
+   "kills": 3.63
+  },
+  "doubt-live-round:circle": {
+   "clears": 8,
+   "dies": 0,
+   "t": 14,
+   "dmg": 63,
+   "kills": 4
+  },
+  "doubt-live-round:rush": {
+   "clears": 7,
+   "dies": 1,
+   "t": 10.8,
+   "dmg": 109,
+   "kills": 3.88
+  },
+  "doubt-live-round:kite": {
+   "clears": 8,
+   "dies": 0,
+   "t": 11,
+   "dmg": 31,
+   "kills": 4
+  },
+  "today:circle": {
+   "clears": 8,
+   "dies": 0,
+   "t": 11,
+   "dmg": 38,
+   "kills": 4
+  },
+  "today:rush": {
+   "clears": 8,
+   "dies": 0,
+   "t": 9.9,
+   "dmg": 96,
+   "kills": 4
+  },
+  "today:kite": {
+   "clears": 8,
+   "dies": 0,
+   "t": 12.1,
+   "dmg": 29,
+   "kills": 4
+  }
+ }
+}

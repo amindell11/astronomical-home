@@ -1,0 +1,34 @@
+{
+  "block": "R5-bonus_trophy_peace",
+  "seeds": [
+    49601,
+    49632
+  ],
+  "n": 32,
+  "results": {
+    "quiet_pass": {
+      "n": 32,
+      "hitPct": 3.1,
+      "alivePct": 100,
+      "boltedTrophyPct": 100,
+      "bankedTrophyPct": 100,
+      "meanDmg": 0.6
+    },
+    "leave_on_warn": {
+      "n": 32,
+      "hitPct": 0,
+      "alivePct": 100,
+      "boltedTrophyPct": 100,
+      "bankedTrophyPct": 96.9,
+      "meanDmg": 0
+    },
+    "quiet_intrude": {
+      "n": 32,
+      "hitPct": 100,
+      "alivePct": 3.1,
+      "boltedTrophyPct": 93.8,
+      "bankedTrophyPct": 18.8,
+      "meanDmg": 154.1
+    }
+  }
+}

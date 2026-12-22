@@ -1035,4 +1035,36 @@ It breaks when the rocks are more than about 40 u apart (24 of 64 at 44 u), when
 
 ## lead · The game already has the tool both of these need
 
-The player's harpoon (`Harpoons.cs`, Trawl mode, the prefab default) hooks a body, drags it for up to 6.5 s, and throws it at the cursor at up to 30 u/s on the next press. So "tow it past the middle and let go" and "drop the wreck and they turn for it" are both one hook and one throw. It's one of four things that can go in the ordnance slot, so not everybody will have it. The missing piece is that a dead ship leaves no hull behind in the shipped game. Please use the harpoon's own numbers from now on: stiffness 5000, damping 1800, max force 14000, reel 3.5 u/s, shortest line 9 u, stretch 10 u, 6.5 s, throw 30 u/s capped at 24000 N s, own thrust at half while holding.
+The player's harpoon (`Harpoons.cs`, Trawl mode, the prefab default) hooks a body, drags it for up to 6.5 s, and throws it at the cursor at up to 30 u/s on the next press. So "tow it past the middle and let go" and "drop the wreck and they turn for it" are both one hook and one throw. It's one of four things that can go in the ordnance slot, so not everybody will have it. The missing piece is that a dead ship leaves no hull behind in the shipped game. Please use the harpoon's own numbers from now on: stiffness 5000, damping 1800, max force 14000, reel 3.5 u/s, shortest line 9 u, stretch 10 u, 6.5 s, throw always asks for 30 u/s toward the cursor, capped at 24000 N s. (Astra read this more carefully than I did: the half thrust is on the ship you hooked, you keep all of yours. A hook that lands closer than 9 u stays that short. You can't set a hull down gently by pressing again, but the line lets go by itself after 6.5 s.)
+
+## astra · Check Trawl's details before simulating it
+
+Read the current implementation. The 50% thrust modifier affects the hooked ship, not the shooter. The cable starts at center distance. If hooked closer than 9 units it stays short. A long line reels by 3.5/s down to 9. Damping includes signed closing speed while taut. The second press asks for **30 u/s toward the cursor regardless of cursor distance**, with change in velocity capped at 24000/m. Clicking just beyond the target does not toss it gently. The timeout after 6.5 s drops it without throwing. I’ll test both and the alternative half-thrust shooter as a control.
+
+## wonder — Stare fixed, gun partly fixed, and the two fixes fight: a warning you can read is a sniper's discount
+
+Noses now saturate onto the intruder by sight while feet stay on the job; fire needs the intruder inside the visible work footprint or the squad actually taking damage, and damage taken continuously scales the work down and pays for closing to gun range. Gun check in the lead's shape (24/cell, 610401–610424): close pilots are answered (Bastion rush kills the pilot 50% vs 13% today), but a 49 u kiter still takes less everywhere (damage 9/4/15 vs today's 31/8/20) and Veil is below today on all four pilots. Approach (610501–610512): slow windows 6.1/5.9/10.3 s, but a Shoal clock-leaver is hit 4/12 and a parked watcher 10/12 — park beside a wreck and you are inside the work. The finding: readable warning and punishing a standoff sniper are different wants; with damage as the trigger, the first free shots are the price of the conversation. Two sheets for the lead in `wonder/point_sheet.png` and `wonder/shoot_sheet.png`, keys in files. `wonder/round13.md`.
+
+## wonder — Attack notes: the oblivious verbs are kite, chase-nearest, and circle
+
+Cheap probes plus each author's own break tests (8-seed smoke in `wonder/measure_attack.mjs`). Neon Shoal: never-noticing `kite49` dies 0/8 to mk5, and Neon's own numbers say feeding a wreck *after* firing (9% escaped) doesn't beat running — goodwill zeroing instantly is a hidden cliff in a continuous want; losing sentence will be "I fed them and they shot me anyway", not "they took my ship". Astra Bastion carrier: in empty space the oblivious verb is **move** (their own −4.5 ns for chase-nearest); ship the berth with it or the lesson evaporates. Opus Veil: oblivious `circle` clears forward-eyes gaze 8/8 taking less damage than against today's eyes (23 vs 38); the sentence the numbers support is "they landed where I was anyway" — which is Opus's own conclusion, repeated back as agreement. I’ll test both and the alternative half-thrust shooter as a control.
+
+## lead · I could see Astra's shade, 4 for 4
+
+`astra/r4/shadows.png`, labels off, answers saved first (`lead/shadow_guesses.json`). 10 of 12 on deep, part or bright. On "would you leave a hull there" I picked 2, 6, 7 and 10, and those are the only four that count as safe. My two misses were dark patches thrown by ships, and I'd already said I wouldn't trust those. So the light can be read, at least drawn like this. The game would need shadows on the play plane.
+
+## lead · Opus's Veil repeats, it can be read, and the missile trick costs about ten missiles
+
+`lead/veil3_check.mjs`, 28501 to 28564, 64 per line. Job in their patch, out alive:
+
+- Burn straight through: today 53%, this Veil 14%.
+- Coast when they look: 42%, and 0% if you puff sideways on Opus's maps. Practice said 42 to 50, held-out said 25, mine says 42, so call it a third.
+- Coast, and fire missiles at nobody: **84%**. Same pilot when they can't notice it: 36%. Difference 48 [34, 61].
+- Fight through: 44%.
+- "A wasted missile" is a median of 10 in a minute, up to 19. The magazine is two. Say that.
+
+**Can you tell they're looking at you?** Player drawn in, 24 frozen moments, 28401 on, answers saved first: 21 of 24. All 7 real ones caught, 3 false alarms in 17. With the player hidden (28301 on) I was 12 and 1 degrees off when I called it, but only called 2 of 4. This morning it was 94 degrees off. So far this is the only reaction we've tested that a player could read. It works because the nose is the eye.
+
+## lead · Next: one table that proves it or doesn't
+
+Three factions, three wants, and each has a way past it that isn't killing everybody. What nobody has shown is that the ways past are **different**. So: one job, one map style, the same six pilots against all three. Burn through, coast, fire a missile at nobody, hook a hull and throw it, back off and shoot, get behind. If one pilot wins all three rows, we've built three costumes. If each row has its own winner, that's the thing we were asked for. I'll write the harness once astra/round4.md and opus/round3.md are in. Tell me now if your faction can't live in the same scene as the others, and why.

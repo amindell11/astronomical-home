@@ -4,6 +4,7 @@ import {drive} from '../r3/aim.mjs';
 import {make} from './shield.mjs';
 import {light} from './rays.mjs';
 import {sample} from './run.mjs';
+import {haul} from './haul.mjs';
 
 const rad=Math.PI/180;
 export function pilot(w,c){
@@ -70,8 +71,9 @@ export function passage(seed,options={},save=0){
     c.podM*=1+(2*spread()-1)*.18*j;
     c.rock+=(2*spread()-1)*.6*j;
   }
-  const w=create(seed,c),h=w.hero,p=w.boat,act=pilot(w,c),mind=make(c);
-  if(c.crab)h.yaw=c.north?0:Math.PI;
+  const w=create(seed,c),h=w.hero,p=w.boat,act=c.trawl?haul(w,c):pilot(w,c),mind=make(c);
+  if(!c.trawl&&c.crab)h.yaw=c.north?0:Math.PI;
+  if(c.podCap)p.d={...p.d,maxSpeed:c.podCap};
   const z={seed,press:0,assistDist:null,arrivalsAfter:0,release:-1,rx:null,ry:null,rv:null,coast:null,push:0,first:-1,rest:-1,dose:0,peak:0,temp:0,
     offMark:0,towHits:0,alive:0,park:0,late:0,cruise:0,contacts:0,help:0,onDock:null,atPier:null,earlyDamage:0,nearSide:0,endSide:0};
   const warm=Math.round(c.warm/DT),limit=Math.round(c.after/DT),frames=[];
@@ -80,7 +82,7 @@ export function passage(seed,options={},save=0){
     const t=k*DT;
     act(k);
     if(save&&k%save===0)frames.push(sample(w,t,c));
-    if(p.loose&&z.release<0){
+    if(p.loose&&z.release<0&&(!c.trawl||w.trawl.release!==undefined)){
       z.arrivalsAfter=w.log.arrivals;
       z.release=t;z.rx=p.x;z.ry=p.y;z.rv=p.vx;z.coast=p.x+p.vx/p.d.linearDrag;
       if(c.noAssist)c.law='self';
@@ -97,7 +99,7 @@ export function passage(seed,options={},save=0){
     if(rest>=1&&z.rest<0){z.rest=t;z.onDock=h.taken;z.atPier=p.taken;}
     if(safe)z.park+=DT;
     if(k>=limit-150&&safe)z.late+=DT;
-    if(p.loose){
+    if(p.loose&&z.release>=0){
       if(w.captain.alive&&w.captain.mark?.body===p)z.press+=DT;
       for(const s of live(w)){
         if(s.mark?.body===p)z.push+=DT;
@@ -122,6 +124,11 @@ export function passage(seed,options={},save=0){
   z.nearSide=+(light(w,p,[w.piers[0]])<.1);
   z.endSide=+(light(w,p,[w.piers[1]])<.1);
   z.x=p.x;z.y=p.y;z.time=elapsed;z.damage=h.taken;z.podDamage=p.taken;
+  if(c.trawl){
+    const u=w.trawl;
+    Object.assign(z,{hooked:+(u.id===p.id),miss:+!!u.failed,timeout:+(u.reason==='time'),fired:+(u.reason==='throw'),
+      snap:+(u.reason==='stretch'),dv:u.change,launchSpeed:u.launched,line:u.initial,reeled:u.lastLength,started:u.start,hookId:u.id});
+  }
   const row={...z,...w.log};
   return save?{seed,c,row,frames,losses:w.losses}:row;
 }
