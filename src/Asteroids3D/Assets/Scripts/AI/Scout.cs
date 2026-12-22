@@ -152,7 +152,8 @@ namespace AI
             squadMates[squadMateCount++] = new SquadMatePlan(
                 states,
                 new float2(kin.pos.x, kin.pos.y),
-                new float2(kin.vel.x, kin.vel.y));
+                new float2(kin.vel.x, kin.vel.y),
+                ally.Id);
         }
 
         public SquadPlanScan SquadPlanScan => new(squadMates, squadMateCount);

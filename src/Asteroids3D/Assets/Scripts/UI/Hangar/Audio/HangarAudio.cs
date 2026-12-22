@@ -35,9 +35,14 @@ namespace UI.Hangar.Audio
                     "HangarAudio needs its ambience, holo ambience, holo swap, launch button, launch denied, step button and comm message events.");
         }
 
-        public void Open()
+        public void Open(bool igniteProjector = true)
         {
             StartLoop(ref ambience, ambienceEvent);
+            if (igniteProjector) IgniteProjector();
+        }
+
+        public void IgniteProjector()
+        {
             RuntimeManager.PlayOneShot(holoSwapEvent);
             StartLoop(ref holoAmbience, holoAmbienceEvent);
         }
