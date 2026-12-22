@@ -437,7 +437,7 @@ The good shot loses 44 points [27, 60] and the quiet player gains 40 [27, 54]. T
 
 **Unless it's a brick in Bastion's wall.** When Shoal take a wreck that's plugging the wall, most of the Bastion crew leave the deck and go after it. When they take one from 25 u away, the crew hardly moves. From the Bastion tracks alone, the lead sorted 12 of 12. In the first ten seconds the middle of the deck is covered for 2 to 4 s, not 9. Nobody wrote that. They're going to fetch it: every push they plan would put it back over the deck. You can pull the brick yourself with the harpoon, and it's a real shortcut through the middle, but **you never need it**. On a job where you have to shoot the deck, with late hands, pulling the brick gets 47 of 64 out and just flying round the end of the wall gets 50, for less damage. With the game's bump rules it's 55 and 56, so still no reason to do it. What a wall needs is rocks at its ends. ![In six of these somebody took a brick out of the wall](astra/r5/watch.png)
 
-**The game already has the tools.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode), which is what Shoal and Bastion need. Missiles are what Veil need. Harpoon and missiles share one slot, so what you brought would decide which faction you can slip past. What's missing is that dead ships leave no hull behind.
+**The game already has the tools.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode), which is what Shoal and Bastion need. Missiles are what Veil need. Harpoon and missiles share one slot, so what you brought would decide which faction you can slip past. What's missing is a loose hull to use them on (see *What it would take in the game*).
 
 Whether the three ways past are really different: yes for Bastion and Veil, weakly for Shoal, and not if you sit at mid range and kill everybody. See the headline at the top.
 
@@ -531,7 +531,7 @@ Wonder attacks all three. Earlier sketches are in `wonder/faction-sheets.md`.
 
 Read from the code on 2026-12-22. Nothing has been built or tried in Unity.
 
-- **Shoal already carry the player's towing harpoon.** `ShoalHarpoonTrawl` is on their boss and three entries of their roster (`Shoal.asset`, `ShoalElite.asset`). Today they only use it on ships.
+- **Shoal already carry the player's towing harpoon.** `ShoalHarpoonTrawl` is on their elite and on three of the ordinary minions, in the Rush Pack and Wolf Pack waves (`ShoalElite.asset`, `Shoal.asset`). Today they only use it on ships.
 - **There's nothing loose to tow.** The five solid wrecks in the Shoal sector (`Shoal Wreck Field.prefab`) are fixed in place, and the 30 new painted pieces have no colliders. A loose wreck would be a new kind of object.
 - **The harpoon nearly works on one.** It hooks anything solid on the ship or rock layer. But it treats everything on the rock layer as a rock, which slings you past it unless you hold Boulder Sling (`Harpoons.cs`, `HookTarget.cs`). A wreck needs to count as something you can tow.
 - **The behaviour is the real work.** Somebody has to want the hull: fetch it, bring it home, and mind when you take it. None of that exists in the game's AI.

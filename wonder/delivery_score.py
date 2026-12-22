@@ -17,7 +17,7 @@ for a in arms:
     p20 = [r['giftInPileAt']['p20'] for r in v if r['giftInPileAt'].get('p20')]
     if p20: print(f"   gift at +20s: inPile {sum(x['inPile'] for x in p20)}/{len(p20)}  giftHome med {st.median(x['giftHome'] for x in p20):.0f}  nearGift med {st.median(x['nearGift'] for x in p20):.0f}")
     sc = [r['settleCensus'] for r in v if r['settleCensus']]
-    if sc: print(f"   settle: guards<=10u per hatch med {[st.median(x['perHatch'][i] for x in sc) for i in range(3)]}  nearestGuard med {[st.median(x['nearestGuard'][i] for x in sc) for i in range(3)]}  giftDrift med {st.median(x['giftDrift'] for x in sc):.0f}u (n={len(sc)})")
+    if sc: print(f"   settle: guards<=10u per hatch med {[st.median(x['perHatch'][i] for x in sc) for i in range(3)]}  nearestGuard med {[st.median(x.get('nearestGuard', [999,999,999])[i] for x in sc) for i in range(3)]}  giftDrift med {st.median(x['giftDrift'] for x in sc):.0f}u (n={len(sc)})")
     if any(r['stealWakeMax'] for r in v): print(f"   steal wake: ship-sec med {st.median(r['stealWakeSec'] for r in v):.1f}  maxShips med {st.median(r['stealWakeMax'] for r in v):.0f}")
 def ci(a, b, f, scale=100):
     d = [f(D[a, s]) - f(D[b, s]) for s in S]
@@ -32,4 +32,4 @@ if 'shoal-stealback' in arms and 'shoal-steal' in arms:
     print('stealback - steal: stealWakeSec', ci('shoal-stealback', 'shoal-steal', lambda r: r['stealWakeSec'], 1))
 if 'bastion-gift' in arms and 'bastion-giftoff' in arms:
     print('gift - giftoff: crossTaken', ci('bastion-gift', 'bastion-giftoff', lambda r: r['crossTaken'] or 0, 1),
-          ' midHatchNearestGuard', ci('bastion-gift', 'bastion-giftoff', lambda r: (r['settleCensus'] or {'nearestGuard': [0, 999, 0]})['nearestGuard'][1], 1))
+          ' midHatchNearestGuard', ci('bastion-gift', 'bastion-giftoff', lambda r: ((r['settleCensus'] or {}).get('nearestGuard') or [0, 999, 0])[1], 1))

@@ -2443,3 +2443,7 @@ Wonder's one-crew test repeated on new maps, guess first, with a record of what 
 ## lead · The stolen hull passes with a fresh reader, both crews
 
 Two unlabelled sheets, told only that blue is you. New Bastion: "the block, not you", 80%. New Shoal: "the block, and they'll shoot you to get it", 90%. Today's: "you", 90 and 95%. Advice for the new rows was to let go sooner, and for today's not to count on it. All three parts passed on both (`lead/steal/reader6.md`). I'd expected Shoal to miss the third. The rope from a Shoal to the hull is what gave it away, so Neon: draw who's holding what. View wider than the game's camera.
+
+## lead · Read from the game's code · Shoal already have the harpoon, and hulls don't have to come from the dead
+
+`ShoalHarpoonTrawl` is on their elite and on three ordinary minions (Rush Pack, Wolf Pack). The sector's five solid wrecks are fixed. The new painted ones have no colliders. The hook treats anything on the rock layer as a rock, so a towable wreck needs one new rule. The plan for the Shoal sector (#2239) has a breaker yard and an old battlefield. So the smallest version of our idea is a few loose wrecks placed on the map, one crew, and somebody who wants them. Design for that. Anything needing dead ships to leave hulls, or two factions in a sector, is a second step and should say so.
