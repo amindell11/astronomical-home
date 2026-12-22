@@ -1,0 +1,13 @@
+64 maps 523001 to 523064
+deaf  cold     you alive    0%   Shoal dead 0.19 of 3   Veil dead 0.52   you hit by Veil   32, by Shoal  120
+deaf  round    you alive    2%   Shoal dead 0.92 of 3   Veil dead 0.03   you hit by Veil    7, by Shoal  128
+deaf  through  you alive    2%   Shoal dead 0.91 of 3   Veil dead 0.48   you hit by Veil   35, by Shoal   99
+none  cold     you alive    0%   Shoal dead 0.14 of 3   Veil dead 0.00   you hit by Veil    0, by Shoal  148
+none  round    you alive    2%   Shoal dead 0.91 of 3   Veil dead 0.00   you hit by Veil    0, by Shoal  132
+none  through  you alive    0%   Shoal dead 0.67 of 3   Veil dead 0.00   you hit by Veil    0, by Shoal  126
+veil  cold     you alive   27%   Shoal dead 1.47 of 3   Veil dead 0.67   you hit by Veil   26, by Shoal  116
+veil  round    you alive    2%   Shoal dead 1.00 of 3   Veil dead 0.05   you hit by Veil    5, by Shoal  129
+veil  through  you alive    2%   Shoal dead 0.98 of 3   Veil dead 0.50   you hit by Veil   27, by Shoal  107
+through  Shoal dead, veil minus deaf +0.08 [-0.12, +0.28]   alive, veil minus none +0.02 [+0.00, +0.05]   alive, veil minus deaf +0.00 [-0.05, +0.05]
+cold     Shoal dead, veil minus deaf +1.28 [+1.02, +1.55]   alive, veil minus none +0.27 [+0.16, +0.38]   alive, veil minus deaf +0.27 [+0.16, +0.38]
+round    Shoal dead, veil minus deaf +0.08 [-0.03, +0.20]   alive, veil minus none +0.00 [+0.00, +0.00]   alive, veil minus deaf +0.00 [+0.00, +0.00]

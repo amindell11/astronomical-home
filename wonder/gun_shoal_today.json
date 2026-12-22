@@ -1,0 +1,35 @@
+{
+ "faction": "shoal",
+ "arm": "today",
+ "seeds": "610401-610424",
+ "result": {
+  "kite49": {
+   "clears": 24,
+   "dies": 0,
+   "t": 19.9,
+   "dmg": 31,
+   "kills": 4
+  },
+  "flank_behind": {
+   "clears": 24,
+   "dies": 0,
+   "t": 11.1,
+   "dmg": 69,
+   "kills": 4
+  },
+  "rush": {
+   "clears": 14,
+   "dies": 10,
+   "t": 10.5,
+   "dmg": 138,
+   "kills": 3.58
+  },
+  "circle": {
+   "clears": 15,
+   "dies": 9,
+   "t": 12.6,
+   "dmg": 141,
+   "kills": 2.96
+  }
+ }
+}

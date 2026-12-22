@@ -25,6 +25,7 @@ function circularMeanYaw(team) {
 }
 
 const rows = [];
+let traceWarn = null;
 for (const seed of SEEDS) {
   const w = createWorld({ seed, density: 0.35, aimLoose: 1.8, heals: true, team: { faction: 'shoal', minions: 3, rivals: 1 } });
   const b = shoal('shoal');
@@ -32,6 +33,7 @@ for (const seed of SEEDS) {
   let evIdx = 0, foeShotDmg = 0;
   let snapAt30 = null, snapPreShot = null, firstHitT = null;
   const hist = [];
+  const rec = seed === 49502 ? [] : null;
 
   while (w.t < 35 && w.hero.alive) {
     p.act(w, w.hero);
@@ -53,7 +55,7 @@ for (const seed of SEEDS) {
       const cy = team.reduce((a, s) => a + s.y, 0) / team.length;
       const groupErrReal = Math.abs(wrap(headingOf(w.hero.x - cx, w.hero.y - cy) - meanYaw)) * RAD2DEG;
       const groupErrDecoy = Math.abs(wrap(headingOf(decoy.x - cx, decoy.y - cy) - meanYaw)) * RAD2DEG;
-      const rec = {
+      const recRow = {
         t: +w.t.toFixed(2),
         dPile: +dP.toFixed(1),
         meanErrReal: +meanNoseErrDeg(team, w.hero).toFixed(1),
@@ -62,8 +64,18 @@ for (const seed of SEEDS) {
         groupErrDecoy: +groupErrDecoy.toFixed(1),
         host: st.hostility,
       };
-      hist.push(rec);
-      if (!snapAt30 && dP <= 30.5) snapAt30 = rec;
+      hist.push(recRow);
+      if (!snapAt30 && dP <= 30.5) snapAt30 = recRow;
+      if (rec) {
+        rec.push({
+          t: +w.t.toFixed(2), dPile: +dP.toFixed(1), host: st.hostility,
+          hero: { x: +w.hero.x.toFixed(1), y: +w.hero.y.toFixed(1), yaw: +w.hero.yaw.toFixed(2), alive: true },
+          ships: team.map(s => ({ id: s.id, x: +s.x.toFixed(1), y: +s.y.toFixed(1), yaw: +s.yaw.toFixed(2), nw: 0 })),
+          hulls: st.hulls.filter(c => c.alive).map(c => ({ id: c.id, x: +c.x.toFixed(1), y: +c.y.toFixed(1), sorted: c.sorted, armed: c.armed })),
+          tethers: w.tethers.map(r => ({ ax: +r.a.x.toFixed(1), ay: +r.a.y.toFixed(1), bx: +r.b.x.toFixed(1), by: +r.b.y.toFixed(1), side: r.a.side })),
+          shots: [], pile: P,
+        });
+      }
     }
     if (foeShotDmg > 1) {
       firstHitT = +w.t.toFixed(2);
@@ -71,6 +83,7 @@ for (const seed of SEEDS) {
       break;
     }
   }
+  if (rec) traceWarn = { seed, firstHitT, pile: b.stats().pile, frames: rec };
   rows.push({ seed, firstHitT, snapAt30, snapPreShot });
 }
 
@@ -97,3 +110,4 @@ const summary = {
 };
 console.log(JSON.stringify(summary, null, 2));
 writeFileSync('neon/r5_nose_readability.json', JSON.stringify({ summary, rows }, null, 2));
+if (traceWarn) writeFileSync('neon/trace_r5_nose_warn.json', JSON.stringify(traceWarn));

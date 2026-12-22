@@ -1,0 +1,94 @@
+{
+  "name": "hard",
+  "base": 426321,
+  "count": 80,
+  "plan": {
+    "base": {},
+    "places": {
+      "vary": 1
+    },
+    "time": {
+      "jitter": 0.2
+    },
+    "wide": {
+      "jitter": 0.35
+    },
+    "rough": {
+      "vary": 1,
+      "jitter": 0.2
+    },
+    "roughAlone": {
+      "vary": 1,
+      "jitter": 0.2,
+      "noAssist": true
+    },
+    "lag": {
+      "delay": 0.55,
+      "error": 10
+    },
+    "early": {
+      "burn": 0.7
+    },
+    "late": {
+      "burn": 1.3
+    },
+    "waves": {
+      "hold": 5,
+      "gap": 14
+    },
+    "fire": {
+      "flare": 16
+    },
+    "small": {
+      "N": 3
+    },
+    "carry": {
+      "bot": "crab",
+      "crab": true
+    },
+    "carryHard": {
+      "bot": "crab",
+      "crab": true,
+      "vary": 1,
+      "jitter": 0.2,
+      "delay": 0.55,
+      "error": 10
+    },
+    "carryWaves": {
+      "bot": "crab",
+      "crab": true,
+      "hold": 5,
+      "gap": 14
+    },
+    "wrong": {
+      "bot": "crab",
+      "crab": true,
+      "north": true
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 30,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "pass",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": false,
+    "lethal": true,
+    "burn": 1,
+    "edge": 0
+  }
+}

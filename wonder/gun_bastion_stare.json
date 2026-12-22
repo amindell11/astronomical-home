@@ -1,0 +1,35 @@
+{
+ "faction": "bastion",
+ "arm": "stare",
+ "seeds": "610401-610424",
+ "result": {
+  "kite49": {
+   "clears": 24,
+   "dies": 0,
+   "t": 20,
+   "dmg": 4,
+   "kills": 4
+  },
+  "flank_behind": {
+   "clears": 22,
+   "dies": 2,
+   "t": 11.5,
+   "dmg": 85,
+   "kills": 3.83
+  },
+  "rush": {
+   "clears": 12,
+   "dies": 12,
+   "t": 9.9,
+   "dmg": 147,
+   "kills": 3.08
+  },
+  "circle": {
+   "clears": 17,
+   "dies": 7,
+   "t": 12.7,
+   "dmg": 139,
+   "kills": 2.96
+  }
+ }
+}

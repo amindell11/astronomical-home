@@ -1,0 +1,35 @@
+{
+ "faction": "veil",
+ "arm": "stare",
+ "seeds": "610401-610424",
+ "result": {
+  "kite49": {
+   "clears": 24,
+   "dies": 0,
+   "t": 10.3,
+   "dmg": 15,
+   "kills": 4
+  },
+  "flank_behind": {
+   "clears": 24,
+   "dies": 0,
+   "t": 7.5,
+   "dmg": 29,
+   "kills": 4
+  },
+  "rush": {
+   "clears": 24,
+   "dies": 0,
+   "t": 8.5,
+   "dmg": 49,
+   "kills": 4
+  },
+  "circle": {
+   "clears": 24,
+   "dies": 0,
+   "t": 11.2,
+   "dmg": 70,
+   "kills": 4
+  }
+ }
+}

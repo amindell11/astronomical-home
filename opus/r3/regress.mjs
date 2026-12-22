@@ -1,0 +1,2 @@
+import { readFileSync } from 'node:fs'; import { run } from './e21_job.mjs';
+const R = readFileSync('e21_held_521001.jsonl', 'utf8').trim().split('\n').map(JSON.parse).filter(r => r.seed === 521001 && r.pilot === 'lure'); for (const r of R) { const q = run(521001, r.world === 'today' ? 'today' : 'veil', 'lure', { deaf: r.world === 'veil-flare' ? ['flare'] : [], onYou: r.world === 'veil-you' }); console.log(r.world, JSON.stringify(q) === JSON.stringify(r) ? 'same' : 'DIFFERENT'); }

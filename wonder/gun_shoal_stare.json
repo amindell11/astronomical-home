@@ -1,0 +1,35 @@
+{
+ "faction": "shoal",
+ "arm": "stare",
+ "seeds": "610401-610424",
+ "result": {
+  "kite49": {
+   "clears": 24,
+   "dies": 0,
+   "t": 18.1,
+   "dmg": 9,
+   "kills": 4
+  },
+  "flank_behind": {
+   "clears": 24,
+   "dies": 0,
+   "t": 10.6,
+   "dmg": 70,
+   "kills": 4
+  },
+  "rush": {
+   "clears": 12,
+   "dies": 12,
+   "t": 9.1,
+   "dmg": 154,
+   "kills": 3.42
+  },
+  "circle": {
+   "clears": 16,
+   "dies": 8,
+   "t": 11.2,
+   "dmg": 135,
+   "kills": 2.92
+  }
+ }
+}

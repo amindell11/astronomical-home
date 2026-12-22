@@ -1,0 +1,45 @@
+{
+  "name": "cover",
+  "base": 425551,
+  "count": 24,
+  "plan": {
+    "wreck": {},
+    "none": {
+      "remove": true
+    },
+    "shot": {
+      "kickWreck": 1800
+    },
+    "earlier": {
+      "intact": true
+    },
+    "few": {
+      "N": 3
+    },
+    "boulder": {
+      "slab": 2.6,
+      "slabX": -5,
+      "slabY": 9
+    },
+    "off": {
+      "brain": "off",
+      "remove": true
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 16,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "study": "hole",
+    "tow": false
+  }
+}

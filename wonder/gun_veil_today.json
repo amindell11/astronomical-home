@@ -1,0 +1,35 @@
+{
+ "faction": "veil",
+ "arm": "today",
+ "seeds": "610401-610424",
+ "result": {
+  "kite49": {
+   "clears": 24,
+   "dies": 0,
+   "t": 10.1,
+   "dmg": 20,
+   "kills": 4
+  },
+  "flank_behind": {
+   "clears": 24,
+   "dies": 0,
+   "t": 10.3,
+   "dmg": 44,
+   "kills": 4
+  },
+  "rush": {
+   "clears": 22,
+   "dies": 2,
+   "t": 10.6,
+   "dmg": 71,
+   "kills": 3.96
+  },
+  "circle": {
+   "clears": 23,
+   "dies": 1,
+   "t": 12,
+   "dmg": 83,
+   "kills": 3.96
+  }
+ }
+}

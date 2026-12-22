@@ -1,0 +1,74 @@
+[
+  {
+    "seed": 425701,
+    "level": 0.7994050541077145,
+    "shade": false,
+    "class": 2
+  },
+  {
+    "seed": 425702,
+    "level": 0.04732937144416638,
+    "shade": true,
+    "class": 0
+  },
+  {
+    "seed": 425703,
+    "level": 1,
+    "shade": false,
+    "class": 2
+  },
+  {
+    "seed": 425704,
+    "level": 0.3809617397874254,
+    "shade": false,
+    "class": 1
+  },
+  {
+    "seed": 425705,
+    "level": 0.26359544389879075,
+    "shade": false,
+    "class": 1
+  },
+  {
+    "seed": 425706,
+    "level": 0.02461441019977506,
+    "shade": true,
+    "class": 0
+  },
+  {
+    "seed": 425707,
+    "level": 0.07812699656335709,
+    "shade": true,
+    "class": 0
+  },
+  {
+    "seed": 425708,
+    "level": 1,
+    "shade": false,
+    "class": 2
+  },
+  {
+    "seed": 425709,
+    "level": 0.1734075423217033,
+    "shade": false,
+    "class": 1
+  },
+  {
+    "seed": 425710,
+    "level": 0.041579770992706044,
+    "shade": true,
+    "class": 0
+  },
+  {
+    "seed": 425711,
+    "level": 0.9436874424647752,
+    "shade": false,
+    "class": 2
+  },
+  {
+    "seed": 425712,
+    "level": 0.3642438939147632,
+    "shade": false,
+    "class": 1
+  }
+]

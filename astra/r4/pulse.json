@@ -1,0 +1,61 @@
+{
+  "name": "pulse",
+  "base": 425481,
+  "count": 20,
+  "plan": {
+    "short": {
+      "burn": 1.2
+    },
+    "base": {
+      "burn": 1.5
+    },
+    "long": {
+      "burn": 1.8
+    },
+    "go": {
+      "burn": 2.1
+    },
+    "brake": {
+      "burn": 1.5,
+      "let": 6
+    },
+    "same": {
+      "burn": 1.5,
+      "noAssist": true
+    },
+    "pulse": {
+      "burn": 1.5,
+      "bot": "pulse"
+    },
+    "front": {
+      "burn": 1,
+      "crab": false
+    },
+    "direct": {
+      "bot": "straight",
+      "crab": false
+    },
+    "side": {
+      "bot": "crab"
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 24,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "study": "pass",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": true
+  }
+}

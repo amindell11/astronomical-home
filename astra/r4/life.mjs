@@ -38,6 +38,7 @@ function bot(w,c,z){
       const now=t>=0&&t<c.show;
       let head=headingOf(h.x,h.y),fire=false;
       let x=c.heroX,y=c.heroY;
+      let steer=null;
       if(c.walk){
         x=now?c.heroX*.4:c.heroX;y=now?-15:c.heroY;
       }
@@ -51,11 +52,18 @@ function bot(w,c,z){
             const q=lead(h,s,h.gun.speed);
             head=headingOf(q.x-h.x,q.y-h.y);
             fire=dist(h,s)<56&&Math.abs(wrap(head-h.yaw))<.25;
+            if(c.fly){
+              const d=dist(h,s)||1,nx=(s.x-h.x)/d,ny=(s.y-h.y)/d;
+              const want=c.fly==='kite'?49:c.fly==='circle'?15:8;
+              const advance=clamp(1.4*(d-want),-17,19),side=c.fly==='circle'?13:0;
+              steer={x:nx*advance+ny*side,y:ny*advance-nx*side};
+            }
           }
         }
       }
       const f=Math.min(1.2,(c.pace??14)/(Math.hypot(x-h.x,y-h.y)||1));
-      drive(h,(x-h.x)*f,(y-h.y)*f);
+      if(steer)drive(h,steer.x,steer.y);
+      else drive(h,(x-h.x)*f,(y-h.y)*f);
       const key=v=>c.keys===false?v:Math.round(v);
       orders.push({due:k+lag,head:head+c.error*rad*R.gauss(),fire,thrust:key(h.cmd.thrust),strafe:key(h.cmd.strafe)});
     }
@@ -87,7 +95,9 @@ export function life(seed,options={},save=0){
   h.yaw=headingOf(h.x,h.y);
   const z={seed,shotBefore:0,incoming:0,shotAfter:0,hits:0,firstShot:-1,firstHit:-1,
     atDown:0,shelter:0,rescued:0,moves:0,capTime:-1,capLight:0,capLate:0,lateCount:0,capAway:0,
-    actInjury:0,meanAngle:0,dead:0};
+    actInjury:0,meanAngle:0,dead:0,dark:0,liveRescue:0,capLost:0,
+    pressure:0,gunLoss:0,afterLoss:0,radCount:0,firstTurn:null,firstWarning:null,
+    trueShots:0,damageIn:0,killsIn:0,surviving:0,baseArrival:0};
   const frames=[],warm=Math.round(c.warm/DT),limit=Math.round(c.after/DT);
   for(let k=-warm;k<limit&&h.alive;k++){
     const t=k*DT;
@@ -115,7 +125,22 @@ export function life(seed,options={},save=0){
       z.moves=dist(q,{x:q.fallenX,y:q.fallenY});
       if(l<.05&&Math.hypot(q.vx,q.vy)<2)z.capAway+=DT;
     }
+    if(k===0){z.onEntry=h.taken;z.baseArrival=w.log.arrivals;}
+    if(k>=0&&t<c.show){
+      z.damageIn=h.taken-z.onEntry;z.killsIn=w.log.kills;
+      if(w.captain.ward&&w.captain.alive)z.actInjury+=DT;
+    }
     if(k%5)continue;
+    if(t>=0&&t<c.show){
+      const C=live(w),V=project(w,h);
+      if(z.firstTurn===null&&V.crew>=.5)z.firstTurn=t;
+      const pointing=mean(C.map(s=>+(Math.abs(wrap(s.yaw-headingOf(h.x-s.x,h.y-s.y)))<30*rad)));
+      if(z.firstWarning===null&&pointing>=.5)z.firstWarning=t;
+      z.pressure+=V.crew;
+      z.gunLoss+=1-V.crew-V.solid;
+      z.dark+=mean(w.hatches.map(p=>1-light(w,{...p,d:{radius:.42}},blockers(w))));
+      z.radCount++;
+    }
     if(t>=-3&&t<0)tally(before,w);
     if(t>=c.show-6&&t<c.show)tally(during,w);
     if(t>=c.after-4)tally(after,w);
@@ -123,6 +148,11 @@ export function life(seed,options={},save=0){
   if(z.lateCount>0){z.capLate/=z.lateCount;z.capLight/=z.lateCount;}
   z.rescued=+(z.lateCount>100&&z.capLate<.05&&w.captain.alive);
   z.damage=h.taken;z.time=w.t-c.warm;z.dead=+!h.alive;
+  z.surviving=live(w).length;
+  z.crewBlock=z.pressure/(z.radCount||1);z.shade=z.dark/(z.radCount||1);
+  z.capLost=+(w.captain.ward&&!w.captain.alive);
+  z.liveRescue=+!!(w.captain.ward&&w.captain.alive&&light(w,w.captain,w.piers)<.1);
+  z.trueShots=w.metrics.blue.shots;
   clean(z,'prior',before);clean(z,'during',during);clean(z,'post',after);
   const row={...z,...w.log};
   return save?{seed,c,row,frames,losses:w.losses}:row;

@@ -39,6 +39,29 @@ The swap also depends on how you shoot. It held up with very bad aim (+8 to +9 s
 
 The habit of killing everybody does die, though. The best clear-the-squad tactic won 244 of 384 shared-prize fights with one squad, and 3 of 384 when squads kept landing.
 
+## Whole factions, built from one want
+
+**Shoal want hulls** (Neon, checked by the lead on 48 new maps). They sort wrecks into a pile before you show up. They'll haul off your dead and theirs, bolt dead mates on as armour, and leave when they've got enough. If they kill you, they strip your ship.
+
+![Drop the wreck and they go home with it. Keep it and they swarm you.](neon/thumbnail_r5_feed_and_run.png)
+
+| What you do | Result | Today's Shoal |
+|---|---|---|
+| Fly past at 38 u, don't shoot | never hit 98% | hit every time |
+| Steal a wreck and keep it | 17% live | |
+| Steal a wreck, then drop it | 69% live | |
+| Back off to 49 u and shoot | kills them all 23% | 100% |
+| The same, with your last wreck on the field | kills them all 2% | |
+| Get behind them | kills them all 96% | 98% |
+
+Weak spots: backing off leaves 44% of fights unfinished at 90 s. A hand-written goodwill score is in there and barely matters (81 to 83% of helpers live without it, 92 to 94% with it), so it should go. You can't see them start to mind you from 30 u. Dropping the wreck needs a tow line: ramming it out with your nose gives 6%.
+
+**Bastion want something covered** (Astra, first part checked by the lead). They keep the lifeboats out of the light and out of your gunline, and any ship or rock will do as cover. They don't care whose lifeboat it is, so tow one past the middle, let go, and **they finish the crossing for you**: 61 of 64 times on new maps, 1 of 96 when they can't push. Stop short of the middle and they take it back, 59 of 64. It fails when the rocks are more than about 40 u apart, and a player has to be able to see the light and shade, which hasn't been tested.
+
+**Veil want to see** (Opus, in progress).
+
+**The game already has the tool for both.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode). What's missing is that dead ships leave no hull behind.
+
 ## What works
 
 Each result was compared with the same AI minus the one thing that is meant to cause it.

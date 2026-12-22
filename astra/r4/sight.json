@@ -1,0 +1,64 @@
+{
+  "name": "sight",
+  "base": 426501,
+  "count": 64,
+  "plan": {
+    "threat": {},
+    "other": {
+      "gazeAway": true
+    },
+    "east": {
+      "mirror": true
+    },
+    "off": {
+      "brain": "off"
+    },
+    "swing": {
+      "exit": true,
+      "walk": true
+    },
+    "silent": {
+      "drop": 4,
+      "gazeAway": true
+    },
+    "gun": {
+      "drop": 4
+    },
+    "underFire": {
+      "drop": 4,
+      "fire": "closest"
+    },
+    "noPush": {
+      "drop": 4,
+      "gazeAway": true,
+      "law": "self"
+    },
+    "attack": {
+      "fire": "captain",
+      "show": 18
+    },
+    "offSilent": {
+      "drop": 4,
+      "gazeAway": true,
+      "brain": "off"
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 30,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "life"
+  }
+}

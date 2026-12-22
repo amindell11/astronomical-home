@@ -1,0 +1,26 @@
+today         armed     n  64  out alive   58%  dead   42%  unfinished   0%  stops 2.6  hit for  153  rock   9  time   26 s  engines on  96%  nobody within 60 u   5%  kills 2.6
+today         cold      n  64  out alive    0%  dead  100%  unfinished   0%  stops 0.4  hit for  175  rock   1  time   25 s  engines on  17%  nobody within 60 u   5%  kills 0.0
+today         loud      n  64  out alive   39%  dead   61%  unfinished   0%  stops 2.6  hit for  141  rock   8  time   21 s  engines on  95%  nobody within 60 u   6%  kills 0.4
+today         lure      n  64  out alive    0%  dead  100%  unfinished   0%  stops 0.3  hit for  169  rock   2  time   25 s  engines on  16%  nobody within 60 u   5%  kills 0.0
+today         twitch    n  64  out alive    0%  dead  100%  unfinished   0%  stops 0.2  hit for  166  rock   1  time   24 s  engines on  29%  nobody within 60 u   5%  kills 0.0
+veil          armed     n  64  out alive   48%  dead   52%  unfinished   0%  stops 2.2  hit for  154  rock   6  time   25 s  engines on  96%  nobody within 60 u  12%  kills 1.8
+veil          cold      n  64  out alive   25%  dead   66%  unfinished   9%  stops 1.5  hit for  184  rock   2  time   55 s  engines on  20%  nobody within 60 u   4%  kills 0.0
+veil          loud      n  64  out alive    6%  dead   94%  unfinished   0%  stops 1.8  hit for  156  rock   6  time   17 s  engines on  95%  nobody within 60 u   7%  kills 0.4
+veil          loudlure  n  64  out alive   30%  dead   70%  unfinished   0%  stops 2.1  hit for  148  rock   9  time   20 s  engines on  95%  nobody within 60 u   7%  kills 0.5
+veil          lure      n  64  out alive   89%  dead   11%  unfinished   0%  stops 2.8  hit for  117  rock   5  time   57 s  engines on  30%  nobody within 60 u  11%  kills 0.1
+veil          misread   n  64  out alive    0%  dead  100%  unfinished   0%  stops 0.7  hit for  164  rock   1  time   16 s  engines on  63%  nobody within 60 u   9%  kills 0.1
+veil          twitch    n  64  out alive    0%  dead  100%  unfinished   0%  stops 0.2  hit for  160  rock   1  time   18 s  engines on  33%  nobody within 60 u   8%  kills 0.0
+veil-flare    lure      n  64  out alive   23%  dead   64%  unfinished  12%  stops 1.5  hit for  191  rock   2  time   59 s  engines on  20%  nobody within 60 u   4%  kills 0.0
+veil-you      lure      n  64  out alive   77%  dead   22%  unfinished   2%  stops 2.6  hit for  134  rock   5  time   58 s  engines on  30%  nobody within 60 u  10%  kills 0.1
+64 maps 521001 to 521064
+1a cold over twitch, veil            +25 points [+16, +36]
+1b the same, minus today             +25 points [+16, +36]
+2  cold over misread, veil           +25 points [+14, +36]
+3  lure noticed over not noticed     +66 points [+53, +78]
+   lure over cold, veil              +64 points [+52, +75]
+   loud with lure over loud, veil    +23 points [+9, +38]
+4a loud over lure, today             +39 points [+28, +52]
+4b lure over loud, veil              +83 points [+73, +92]
+4c lure over armed, veil             +41 points [+25, +55]
+4d armed over lure, today            +58 points [+45, +69]
+5  lands at worst over lands on you  +12 points [+2, +23]

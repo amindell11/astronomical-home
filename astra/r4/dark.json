@@ -1,0 +1,73 @@
+{
+  "name": "dark",
+  "base": 425511,
+  "count": 24,
+  "plan": {
+    "one": {
+      "burn": 1.8
+    },
+    "waive": {
+      "burn": 1.8,
+      "noAssist": true
+    },
+    "nose": {
+      "crab": false,
+      "burn": 1
+    },
+    "coast": {
+      "crab": false,
+      "burn": 1,
+      "noAssist": true
+    },
+    "edge": {
+      "crab": false,
+      "burn": 1,
+      "edge": 0
+    },
+    "wobble": {
+      "crab": false,
+      "burn": 1,
+      "jitter": 0.2,
+      "late": 1
+    },
+    "back": {
+      "burn": 1.2
+    },
+    "park": {
+      "bot": "crab"
+    },
+    "tow": {
+      "bot": "straight",
+      "crab": false
+    },
+    "face": {
+      "bot": "nose",
+      "crab": false
+    },
+    "without": {
+      "bot": "crab",
+      "brain": "off"
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 30,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "study": "pass",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": true,
+    "lethal": true,
+    "flare": 8
+  }
+}

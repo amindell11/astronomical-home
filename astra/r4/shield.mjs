@@ -6,7 +6,7 @@ import {blockers} from './yard.mjs';
 import {blocked,radius,rays,add} from './rays.mjs';
 
 function chits(w,s,c){
-  const B=blockers(w);
+  const B=blockers(w).filter(o=>!c.ignoreStone||o!==w.slab&&o.base!==w.slab);
   const positions=B.map(b=>{
     if(!b.d)return b;
     const q=b.mark;
@@ -15,7 +15,27 @@ function chits(w,s,c){
   });
   return {B,positions};
 }
+function forecast(w,s,c){
+  if(!c.predict&&!c.radio)return w;
+  const ships=w.ships.map(b=>{
+    if(!b.alive||!b.loose)return b;
+    const t=(1-Math.exp(-b.d.linearDrag*(c.predict??0)))/b.d.linearDrag;
+    let x=b.x+t*b.vx,y=b.y+t*b.vy;
+    if(c.radio){
+      let best=0,g;
+      for(const mate of w.ships)if(mate.alive&&mate!==s&&mate.side===1&&mate.mark?.body===b){
+        const reach=b.d.radius+mate.d.radius,eta=Math.max(0,dist(b,mate)-reach)/9;
+        const prob=Math.max(0,1-eta/c.radio);
+        if(prob>best){best=prob;g=mate.mark;}
+      }
+      if(g){x+=best*(g.x-x);y+=best*(g.y-y);}
+    }
+    return {...b,x,y,base:b};
+  });
+  return {...w,ships};
+}
 export function improve(w,s,c,p){
+  w=forecast(w,s,c);
   const {lines,threat}=rays(w,c,p);
   s.threat=threat;
   if(c.brain==='off'||c.brain==='cold')return null;
@@ -60,10 +80,11 @@ export function improve(w,s,c,p){
         }
         value=add(value,blocked(l,s,px,py,R,moved?dx:0,moved?dy:0),l);
       }else value=add(value,blocked(l,s,x,y,R),l);
-      delta+=l.weight*(value-current[j]);
+      const cap=l.source==='sun'?1-(c.cooling??0):1;
+      delta+=l.weight*(Math.min(cap,value)-Math.min(cap,current[j]));
     }
     const gain=c.horizon?delta*Math.exp(-elapsed/c.horizon):delta/elapsed;
-    if(gain>rate){rate=gain;best={x,y,body:b,rate,delta};}
+    if(gain>rate){rate=gain;best={x,y,body:b?.base??b,rate,delta};}
   }
   for(let j=0;j<lines.length;j++){
     const l=lines[j];

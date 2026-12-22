@@ -1,6 +1,6 @@
 # Minds: what I read, what it says about us
 
-Opus seat, rounds 1 and 2, 2026-12-22. How to read the marks: **read** means I read the page or paper myself, **snippet** means I only saw a search summary, **memory** means I am recalling it and nobody should lean on it. "Petri" is the council's small 2D copy of the game.
+Opus seat, rounds 1 to 3, 2026-12-22. How to read the marks: **read** means I read the page or paper myself, **snippet** means I only saw a search summary, **memory** means I am recalling it and nobody should lean on it. "Petri" is the council's small 2D copy of the game.
 
 The question I was given: can enemies hold beliefs about this particular player, act on them, and be wrong? The first two veins below are about the "act on them" part and mostly explain why it failed. The third is about being wrong, which turned out to pay only between squads.
 
@@ -177,8 +177,38 @@ A hunted hare doubles back on its own line. Hounds that run out of scent stop (h
 ### What came out of it
 
 - **The runner** (`exp/e14_runner.txt`, 504001–504010, 120 s, longest spell with nobody on you, median). Against Veil in a straight line: 11 s today, 86 s with last-seen, 37 s once they follow the trail, 12 s once they also land where you were heading overall. Against Bastion it's 29 s *today*. They are simply too slow, and no amount of knowing fixes that.
-- **The liar** (`exp/e13_score.txt`). The lies are believed and they don't pay. Details in `round2.md`.
+- **The liar** (`exp/e13_score.txt`). The lies are believed and they don't pay, on the flown rules, for anybody. Details in `round2.md`.
 - **Real fights** (`exp/e11_real_waves.txt`). About three times longer than Petri's, and the field is empty for only 28% of arrivals. The usual messenger is a friend who is still alive.
+
+---
+
+## Vein 5 (round 3). Eyes that only see what changes
+
+The round 3 question was what "they want to see" could mean for a whole faction. Three sources point the same way: a mind that looks at whatever its picture can't explain.
+
+### The frog that starves next to its dinner
+
+The paper behind the title "What the frog's eye tells the frog's brain" is blunt about it: a frog "will starve to death surrounded by food if it is not moving. His choice of food is determined only by size and movement" ([Lettvin and others, 1959](https://courses.csail.mit.edu/6.803/pdf/lettvin.pdf), read the passage). It will also jump at anything of the right size that moves right.
+
+**What it implies here.** Both halves are a player's tool. Stop moving like something alive and you aren't there. Move something else the right way and it is. In space "not moving" has to become "drifting", because everything drifts. An engine is what gives you away.
+
+### People look where they are surprised
+
+[Itti and Baldi](https://pmc.ncbi.nlm.nih.gov/articles/PMC2860069/) (snippet) had people watch video and scored each spot by how much it changed what a simple model expected. 72% of gaze shifts went to places more surprising than average, 84% for the places everybody chose.
+
+**What it implies here.** You don't need an alert meter. "How wrong could my picture be?" already ranks a dark corner, a stray wreck and you on one scale. A patrol is what that looks like when nothing is surprising.
+
+### Moths that search by asking what they'd learn
+
+A moth following a broken scent has no slope to climb. [Infotaxis](https://ideas.repec.org/a/nat/nature/v445y2007i7126d10.1038_nature05464.html) (snippet) goes wherever it expects to learn most, and zigzags and casts fall out of it without being written in.
+
+**What it implies here.** The same for losing you. The Veil keep a cloud of places you could be, and each look that finds nothing rubs some out. Nobody wrote a search pattern.
+
+### The tin can that sounded like a submarine
+
+From 1942 U-boats carried [Bold](https://en.wikipedia.org/wiki/Bold_(decoy)) (snippet), a small canister that fizzed in seawater for 20 to 25 minutes and echoed like a submarine.
+
+**What it implies here.** The decoy needn't look like you. It has to be what the listener listens for. The game's missile burns for 3 s, and burning is all the Veil listen for.
 
 ---
 
@@ -205,3 +235,9 @@ A hunted hare doubles back on its own line. Hounds that run out of scent stop (h
 19. **You bluffing an empty gun.** Tested with the same machinery. No premium.
 20. **Looking where your mates look.** Tested. No use mid-fight.
 21. **Arriving where you were last seen.** Kept. It's the bet.
+22. **Silencing the only one who can tell.** Tested against Bastion's captain. The worst move on the board: you fight the toughest one first.
+23. **Show them a direction, then double back.** Tested. Nothing.
+24. **Their orders as a thing you can shove or shoot.** Tested twice. Reading where they'll land pays against Bastion. Changing it is a toy.
+25. **Ramming a wreck in as a decoy.** Tried on 11 maps, worse than leaving it alone. Nobody sees the hit, and after that it drifts, so it is junk.
+26. **They watch whatever isn't drifting.** Kept. It's the round 3 Veil.
+27. **They learn how long you hold a heading.** Not built.

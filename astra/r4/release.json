@@ -1,0 +1,63 @@
+{
+  "name": "release",
+  "base": 425581,
+  "count": 20,
+  "plan": {
+    "same": {},
+    "cool": {
+      "cooling": 0.1
+    },
+    "early": {
+      "cooling": 0.1,
+      "predict": 1
+    },
+    "later": {
+      "cooling": 0.1,
+      "predict": 3
+    },
+    "solo": {
+      "cooling": 0.1,
+      "radio": 4
+    },
+    "share": {
+      "cooling": 0.1,
+      "radio": 2,
+      "predict": 2
+    },
+    "soon": {
+      "predict": 3
+    },
+    "cold": {
+      "cooling": 0.1,
+      "noAssist": true
+    },
+    "quiet": {
+      "cooling": 0.1,
+      "radio": 1,
+      "predict": 1.5
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 30,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "study": "pass",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": false,
+    "lethal": true,
+    "flare": 8,
+    "burn": 1,
+    "edge": 0
+  }
+}

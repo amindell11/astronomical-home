@@ -1,0 +1,553 @@
+{
+  "summary": {
+    "seeds": [
+      49501,
+      49524
+    ],
+    "n": 24,
+    "at30u": {
+      "meanNoseErrRealDeg": 76.9,
+      "meanNoseErrDecoyDeg": 88.3,
+      "groupHeadingErrRealDeg": 85.1,
+      "groupHeadingErrDecoyDeg": 90.9
+    },
+    "preShot_0p3s": {
+      "meanDPile": 18.5,
+      "meanNoseErrRealDeg": 49.6,
+      "meanNoseErrDecoyDeg": 81.7,
+      "groupHeadingErrRealDeg": 60.1,
+      "groupHeadingErrDecoyDeg": 92.4
+    },
+    "medFirstHitS": 7
+  },
+  "rows": [
+    {
+      "seed": 49501,
+      "firstHitT": 6.38,
+      "snapAt30": {
+        "t": 4.1,
+        "dPile": 30.3,
+        "meanErrReal": 118.7,
+        "meanErrDecoy": 89,
+        "groupErrReal": 124.6,
+        "groupErrDecoy": 91.9,
+        "host": 0.153
+      },
+      "snapPreShot": {
+        "t": 6.1,
+        "dPile": 15.8,
+        "meanErrReal": 28.2,
+        "meanErrDecoy": 83.1,
+        "groupErrReal": 6.1,
+        "groupErrDecoy": 81.3,
+        "host": 0.766
+      }
+    },
+    {
+      "seed": 49502,
+      "firstHitT": 4.82,
+      "snapAt30": {
+        "t": 3.8,
+        "dPile": 30,
+        "meanErrReal": 93.4,
+        "meanErrDecoy": 106.2,
+        "groupErrReal": 111.3,
+        "groupErrDecoy": 100.4,
+        "host": 0.158
+      },
+      "snapPreShot": {
+        "t": 4.6,
+        "dPile": 24.2,
+        "meanErrReal": 90.7,
+        "meanErrDecoy": 101.8,
+        "groupErrReal": 120.7,
+        "groupErrDecoy": 108.3,
+        "host": 0.3
+      }
+    },
+    {
+      "seed": 49503,
+      "firstHitT": 5.22,
+      "snapAt30": {
+        "t": 4.3,
+        "dPile": 30.1,
+        "meanErrReal": 65.1,
+        "meanErrDecoy": 106,
+        "groupErrReal": 109,
+        "groupErrDecoy": 130.2,
+        "host": 0.155
+      },
+      "snapPreShot": {
+        "t": 5,
+        "dPile": 25.1,
+        "meanErrReal": 80.9,
+        "meanErrDecoy": 86.2,
+        "groupErrReal": 109.3,
+        "groupErrDecoy": 0,
+        "host": 0.273
+      }
+    },
+    {
+      "seed": 49504,
+      "firstHitT": 6.08,
+      "snapAt30": {
+        "t": 3.8,
+        "dPile": 30.3,
+        "meanErrReal": 110.5,
+        "meanErrDecoy": 78.4,
+        "groupErrReal": 173.4,
+        "groupErrDecoy": 105.4,
+        "host": 0.152
+      },
+      "snapPreShot": {
+        "t": 5.8,
+        "dPile": 19.3,
+        "meanErrReal": 37,
+        "meanErrDecoy": 33.9,
+        "groupErrReal": 7.5,
+        "groupErrDecoy": 32.6,
+        "host": 0.521
+      }
+    },
+    {
+      "seed": 49505,
+      "firstHitT": 6.04,
+      "snapAt30": {
+        "t": 5,
+        "dPile": 29.9,
+        "meanErrReal": 49.9,
+        "meanErrDecoy": 77.4,
+        "groupErrReal": 30.5,
+        "groupErrDecoy": 78.1,
+        "host": 0.159
+      },
+      "snapPreShot": {
+        "t": 5.8,
+        "dPile": 24.1,
+        "meanErrReal": 40.5,
+        "meanErrDecoy": 98.3,
+        "groupErrReal": 7.4,
+        "groupErrDecoy": 109.3,
+        "host": 0.304
+      }
+    },
+    {
+      "seed": 49506,
+      "firstHitT": 6.04,
+      "snapAt30": {
+        "t": 4.3,
+        "dPile": 29.9,
+        "meanErrReal": 112.9,
+        "meanErrDecoy": 79.7,
+        "groupErrReal": 74.6,
+        "groupErrDecoy": 34.2,
+        "host": 0.16
+      },
+      "snapPreShot": {
+        "t": 5.8,
+        "dPile": 19,
+        "meanErrReal": 57.1,
+        "meanErrDecoy": 91.9,
+        "groupErrReal": 2.4,
+        "groupErrDecoy": 99.2,
+        "host": 0.536
+      }
+    },
+    {
+      "seed": 49507,
+      "firstHitT": 6.38,
+      "snapAt30": {
+        "t": 4,
+        "dPile": 30.3,
+        "meanErrReal": 91.5,
+        "meanErrDecoy": 117.7,
+        "groupErrReal": 66.3,
+        "groupErrDecoy": 113.9,
+        "host": 0.153
+      },
+      "snapPreShot": {
+        "t": 6.1,
+        "dPile": 18.5,
+        "meanErrReal": 51,
+        "meanErrDecoy": 85.8,
+        "groupErrReal": 43.6,
+        "groupErrDecoy": 158.3,
+        "host": 0.568
+      }
+    },
+    {
+      "seed": 49508,
+      "firstHitT": 7.18,
+      "snapAt30": {
+        "t": 5.2,
+        "dPile": 30.2,
+        "meanErrReal": 74.4,
+        "meanErrDecoy": 98.4,
+        "groupErrReal": 74.1,
+        "groupErrDecoy": 116.6,
+        "host": 0.155
+      },
+      "snapPreShot": {
+        "t": 6.9,
+        "dPile": 17.9,
+        "meanErrReal": 65.1,
+        "meanErrDecoy": 90.9,
+        "groupErrReal": 73.8,
+        "groupErrDecoy": 136,
+        "host": 0.609
+      }
+    },
+    {
+      "seed": 49509,
+      "firstHitT": 5.9,
+      "snapAt30": {
+        "t": 3.4,
+        "dPile": 30,
+        "meanErrReal": 93,
+        "meanErrDecoy": 105.8,
+        "groupErrReal": 35.6,
+        "groupErrDecoy": 169.8,
+        "host": 0.159
+      },
+      "snapPreShot": {
+        "t": 5.7,
+        "dPile": 14.3,
+        "meanErrReal": 13.4,
+        "meanErrDecoy": 59.1,
+        "groupErrReal": 17.9,
+        "groupErrDecoy": 176.6,
+        "host": 0.901
+      }
+    },
+    {
+      "seed": 49510,
+      "firstHitT": 6.66,
+      "snapAt30": {
+        "t": 4,
+        "dPile": 29.9,
+        "meanErrReal": 65.3,
+        "meanErrDecoy": 57,
+        "groupErrReal": 164.1,
+        "groupErrDecoy": 7.5,
+        "host": 0.16
+      },
+      "snapPreShot": {
+        "t": 6.4,
+        "dPile": 12.5,
+        "meanErrReal": 14,
+        "meanErrDecoy": 58.6,
+        "groupErrReal": 18,
+        "groupErrDecoy": 85.7,
+        "host": 0.95
+      }
+    },
+    {
+      "seed": 49511,
+      "firstHitT": 4.98,
+      "snapAt30": {
+        "t": 3.7,
+        "dPile": 29.9,
+        "meanErrReal": 57.3,
+        "meanErrDecoy": 91,
+        "groupErrReal": 92.1,
+        "groupErrDecoy": 105.7,
+        "host": 0.159
+      },
+      "snapPreShot": {
+        "t": 4.7,
+        "dPile": 22.7,
+        "meanErrReal": 69.3,
+        "meanErrDecoy": 86.9,
+        "groupErrReal": 131.9,
+        "groupErrDecoy": 107.1,
+        "host": 0.356
+      }
+    },
+    {
+      "seed": 49512,
+      "firstHitT": 6.36,
+      "snapAt30": {
+        "t": 4.8,
+        "dPile": 30.2,
+        "meanErrReal": 49.9,
+        "meanErrDecoy": 88.8,
+        "groupErrReal": 101.4,
+        "groupErrDecoy": 123.2,
+        "host": 0.155
+      },
+      "snapPreShot": {
+        "t": 6.1,
+        "dPile": 20.7,
+        "meanErrReal": 62.5,
+        "meanErrDecoy": 97.8,
+        "groupErrReal": 3.2,
+        "groupErrDecoy": 103.4,
+        "host": 0.442
+      }
+    },
+    {
+      "seed": 49513,
+      "firstHitT": 5.68,
+      "snapAt30": {
+        "t": 4,
+        "dPile": 30,
+        "meanErrReal": 107.2,
+        "meanErrDecoy": 60.6,
+        "groupErrReal": 90.1,
+        "groupErrDecoy": 15.9,
+        "host": 0.159
+      },
+      "snapPreShot": {
+        "t": 5.4,
+        "dPile": 20.6,
+        "meanErrReal": 68.5,
+        "meanErrDecoy": 56.7,
+        "groupErrReal": 123.1,
+        "groupErrDecoy": 29.5,
+        "host": 0.448
+      }
+    },
+    {
+      "seed": 49514,
+      "firstHitT": 7.04,
+      "snapAt30": {
+        "t": 4.7,
+        "dPile": 30.3,
+        "meanErrReal": 55.7,
+        "meanErrDecoy": 80,
+        "groupErrReal": 95.9,
+        "groupErrDecoy": 56.6,
+        "host": 0.152
+      },
+      "snapPreShot": {
+        "t": 6.8,
+        "dPile": 15.1,
+        "meanErrReal": 32.3,
+        "meanErrDecoy": 138.7,
+        "groupErrReal": 27.3,
+        "groupErrDecoy": 160.2,
+        "host": 0.828
+      }
+    },
+    {
+      "seed": 49515,
+      "firstHitT": 29.56,
+      "snapAt30": {
+        "t": 3.6,
+        "dPile": 30.2,
+        "meanErrReal": 74.5,
+        "meanErrDecoy": 90.7,
+        "groupErrReal": 62.5,
+        "groupErrDecoy": 79.3,
+        "host": 0.154
+      },
+      "snapPreShot": {
+        "t": 29.3,
+        "dPile": 0,
+        "meanErrReal": 78.9,
+        "meanErrDecoy": 78.9,
+        "groupErrReal": 0.1,
+        "groupErrDecoy": 0.1,
+        "host": 0.316
+      }
+    },
+    {
+      "seed": 49516,
+      "firstHitT": 5.58,
+      "snapAt30": {
+        "t": 3.2,
+        "dPile": 30.1,
+        "meanErrReal": 83.2,
+        "meanErrDecoy": 74,
+        "groupErrReal": 93,
+        "groupErrDecoy": 65.8,
+        "host": 0.157
+      },
+      "snapPreShot": {
+        "t": 5.3,
+        "dPile": 14.8,
+        "meanErrReal": 73.3,
+        "meanErrDecoy": 109.3,
+        "groupErrReal": 75.3,
+        "groupErrDecoy": 101.5,
+        "host": 0.851
+      }
+    },
+    {
+      "seed": 49517,
+      "firstHitT": 5.72,
+      "snapAt30": {
+        "t": 3.5,
+        "dPile": 30.1,
+        "meanErrReal": 108.1,
+        "meanErrDecoy": 80.8,
+        "groupErrReal": 113,
+        "groupErrDecoy": 54,
+        "host": 0.156
+      },
+      "snapPreShot": {
+        "t": 5.5,
+        "dPile": 19.7,
+        "meanErrReal": 26.8,
+        "meanErrDecoy": 103.4,
+        "groupErrReal": 46,
+        "groupErrDecoy": 159.4,
+        "host": 0.496
+      }
+    },
+    {
+      "seed": 49518,
+      "firstHitT": 6.74,
+      "snapAt30": {
+        "t": 4.3,
+        "dPile": 30.2,
+        "meanErrReal": 67.6,
+        "meanErrDecoy": 84.6,
+        "groupErrReal": 102.9,
+        "groupErrDecoy": 73.6,
+        "host": 0.155
+      },
+      "snapPreShot": {
+        "t": 6.5,
+        "dPile": 14.2,
+        "meanErrReal": 47.1,
+        "meanErrDecoy": 38.5,
+        "groupErrReal": 148.4,
+        "groupErrDecoy": 18.2,
+        "host": 0.915
+      }
+    },
+    {
+      "seed": 49519,
+      "firstHitT": 5.78,
+      "snapAt30": {
+        "t": 3.9,
+        "dPile": 29.9,
+        "meanErrReal": 55.3,
+        "meanErrDecoy": 80.7,
+        "groupErrReal": 42.4,
+        "groupErrDecoy": 74,
+        "host": 0.16
+      },
+      "snapPreShot": {
+        "t": 5.5,
+        "dPile": 18.3,
+        "meanErrReal": 25.5,
+        "meanErrDecoy": 96.2,
+        "groupErrReal": 99.9,
+        "groupErrDecoy": 176.3,
+        "host": 0.581
+      }
+    },
+    {
+      "seed": 49520,
+      "firstHitT": 5.52,
+      "snapAt30": {
+        "t": 4.6,
+        "dPile": 30.4,
+        "meanErrReal": 71.8,
+        "meanErrDecoy": 85.7,
+        "groupErrReal": 129.1,
+        "groupErrDecoy": 89.5,
+        "host": 0.151
+      },
+      "snapPreShot": {
+        "t": 5.3,
+        "dPile": 25.4,
+        "meanErrReal": 53.8,
+        "meanErrDecoy": 82.7,
+        "groupErrReal": 144.8,
+        "groupErrDecoy": 18.7,
+        "host": 0.265
+      }
+    },
+    {
+      "seed": 49521,
+      "firstHitT": 6.08,
+      "snapAt30": {
+        "t": 3.9,
+        "dPile": 30,
+        "meanErrReal": 60.7,
+        "meanErrDecoy": 100.7,
+        "groupErrReal": 10.7,
+        "groupErrDecoy": 161.5,
+        "host": 0.159
+      },
+      "snapPreShot": {
+        "t": 5.8,
+        "dPile": 17.4,
+        "meanErrReal": 33.4,
+        "meanErrDecoy": 95.5,
+        "groupErrReal": 25.3,
+        "groupErrDecoy": 130.5,
+        "host": 0.644
+      }
+    },
+    {
+      "seed": 49522,
+      "firstHitT": 6.54,
+      "snapAt30": {
+        "t": 4.7,
+        "dPile": 30,
+        "meanErrReal": 73.5,
+        "meanErrDecoy": 110,
+        "groupErrReal": 1.3,
+        "groupErrDecoy": 158.7,
+        "host": 0.157
+      },
+      "snapPreShot": {
+        "t": 6.3,
+        "dPile": 18.4,
+        "meanErrReal": 37.6,
+        "meanErrDecoy": 46.1,
+        "groupErrReal": 32,
+        "groupErrDecoy": 41.7,
+        "host": 0.572
+      }
+    },
+    {
+      "seed": 49523,
+      "firstHitT": 5.1,
+      "snapAt30": {
+        "t": 4,
+        "dPile": 29.8,
+        "meanErrReal": 34.5,
+        "meanErrDecoy": 90.5,
+        "groupErrReal": 24.1,
+        "groupErrDecoy": 90.2,
+        "host": 0.162
+      },
+      "snapPreShot": {
+        "t": 4.9,
+        "dPile": 23.3,
+        "meanErrReal": 49.4,
+        "meanErrDecoy": 65.2,
+        "groupErrReal": 52.5,
+        "groupErrDecoy": 65.2,
+        "host": 0.334
+      }
+    },
+    {
+      "seed": 49524,
+      "firstHitT": 5.74,
+      "snapAt30": {
+        "t": 4.3,
+        "dPile": 30.3,
+        "meanErrReal": 70.8,
+        "meanErrDecoy": 84.4,
+        "groupErrReal": 120.8,
+        "groupErrDecoy": 86.7,
+        "host": 0.154
+      },
+      "snapPreShot": {
+        "t": 5.5,
+        "dPile": 22,
+        "meanErrReal": 54.1,
+        "meanErrDecoy": 74.2,
+        "groupErrReal": 124.8,
+        "groupErrDecoy": 117.9,
+        "host": 0.383
+      }
+    }
+  ]
+}

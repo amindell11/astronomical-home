@@ -1,0 +1,477 @@
+{
+  "block": "R5-3_wholelife",
+  "seeds": [
+    49001,
+    49048
+  ],
+  "n": 48,
+  "preNotice": {
+    "shoal": {
+      "n": 48,
+      "meanClosedU": 51.1,
+      "meanSortedOf3": 2.98
+    },
+    "wonder_ordinary": {
+      "n": 48,
+      "meanClosedU": 49.1,
+      "meanSortedOf3": 1.96
+    }
+  },
+  "combat": {
+    "shoal": {
+      "kite49": {
+        "n": 32,
+        "clearedPct": 25,
+        "diedPct": 0,
+        "bankExitPct": 40.6,
+        "unfinPct": 34.4,
+        "pctFar60": 3.5,
+        "meanWelds": 1.38,
+        "meanBanked": 0.69,
+        "meanDmg": 11.9,
+        "meanT": 57.9
+      },
+      "kite38": {
+        "n": 32,
+        "clearedPct": 53.1,
+        "diedPct": 0,
+        "bankExitPct": 31.3,
+        "unfinPct": 15.6,
+        "pctFar60": 2.9,
+        "meanWelds": 1.13,
+        "meanBanked": 0.44,
+        "meanDmg": 40.8,
+        "meanT": 41.4
+      },
+      "circle": {
+        "n": 32,
+        "clearedPct": 50,
+        "diedPct": 31.3,
+        "bankExitPct": 12.5,
+        "unfinPct": 6.3,
+        "pctFar60": 5,
+        "meanWelds": 0.34,
+        "meanBanked": 0.13,
+        "meanDmg": 138.4,
+        "meanT": 24.5
+      },
+      "orbit14lag": {
+        "n": 32,
+        "clearedPct": 59.4,
+        "diedPct": 25,
+        "bankExitPct": 12.5,
+        "unfinPct": 3.1,
+        "pctFar60": 2.3,
+        "meanWelds": 0.44,
+        "meanBanked": 0.13,
+        "meanDmg": 110.9,
+        "meanT": 23.8
+      },
+      "rush": {
+        "n": 32,
+        "clearedPct": 34.4,
+        "diedPct": 59.4,
+        "bankExitPct": 6.3,
+        "unfinPct": 0,
+        "pctFar60": 0,
+        "meanWelds": 0.22,
+        "meanBanked": 0.06,
+        "meanDmg": 145.3,
+        "meanT": 9.6
+      },
+      "deny_tow": {
+        "n": 32,
+        "clearedPct": 68.8,
+        "diedPct": 31.3,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0,
+        "meanWelds": 0.03,
+        "meanBanked": 0,
+        "meanDmg": 127.1,
+        "meanT": 13.9
+      },
+      "flank_behind": {
+        "n": 32,
+        "clearedPct": 90.6,
+        "diedPct": 3.1,
+        "bankExitPct": 6.3,
+        "unfinPct": 0,
+        "pctFar60": 2.6,
+        "meanWelds": 0.28,
+        "meanBanked": 0.06,
+        "meanDmg": 59.5,
+        "meanT": 18
+      }
+    },
+    "shoal_trophy": {
+      "kite49": {
+        "n": 32,
+        "clearedPct": 0,
+        "diedPct": 28.1,
+        "bankExitPct": 50,
+        "unfinPct": 21.9,
+        "pctFar60": 3.2,
+        "meanWelds": 2.09,
+        "meanBanked": 1.22,
+        "meanDmg": 78.3,
+        "meanT": 49.5
+      },
+      "kite38": {
+        "n": 32,
+        "clearedPct": 6.3,
+        "diedPct": 25,
+        "bankExitPct": 56.3,
+        "unfinPct": 12.5,
+        "pctFar60": 2.5,
+        "meanWelds": 1.91,
+        "meanBanked": 0.94,
+        "meanDmg": 99.3,
+        "meanT": 41.6
+      },
+      "circle": {
+        "n": 32,
+        "clearedPct": 25,
+        "diedPct": 46.9,
+        "bankExitPct": 21.9,
+        "unfinPct": 6.3,
+        "pctFar60": 3.3,
+        "meanWelds": 1.03,
+        "meanBanked": 0.31,
+        "meanDmg": 153.7,
+        "meanT": 26.1
+      },
+      "orbit14lag": {
+        "n": 32,
+        "clearedPct": 46.9,
+        "diedPct": 28.1,
+        "bankExitPct": 18.8,
+        "unfinPct": 6.3,
+        "pctFar60": 2.1,
+        "meanWelds": 0.84,
+        "meanBanked": 0.22,
+        "meanDmg": 125.9,
+        "meanT": 26.8
+      },
+      "rush": {
+        "n": 32,
+        "clearedPct": 56.3,
+        "diedPct": 43.8,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 2.2,
+        "meanWelds": 0.31,
+        "meanBanked": 0,
+        "meanDmg": 139.9,
+        "meanT": 13.5
+      },
+      "deny_tow": {
+        "n": 32,
+        "clearedPct": 37.5,
+        "diedPct": 53.1,
+        "bankExitPct": 9.4,
+        "unfinPct": 0,
+        "pctFar60": 2.5,
+        "meanWelds": 0.66,
+        "meanBanked": 0.09,
+        "meanDmg": 148.6,
+        "meanT": 19.1
+      },
+      "flank_behind": {
+        "n": 32,
+        "clearedPct": 78.1,
+        "diedPct": 3.1,
+        "bankExitPct": 18.8,
+        "unfinPct": 0,
+        "pctFar60": 1.1,
+        "meanWelds": 0.63,
+        "meanBanked": 0.19,
+        "meanDmg": 49.4,
+        "meanT": 17.9
+      }
+    },
+    "shoal_nodock": {
+      "kite49": {
+        "n": 32,
+        "clearedPct": 56.3,
+        "diedPct": 0,
+        "bankExitPct": 0,
+        "unfinPct": 43.8,
+        "pctFar60": 4.1,
+        "meanWelds": 1.56,
+        "meanBanked": 0,
+        "meanDmg": 12.5,
+        "meanT": 66
+      },
+      "kite38": {
+        "n": 32,
+        "clearedPct": 65.6,
+        "diedPct": 0,
+        "bankExitPct": 0,
+        "unfinPct": 34.4,
+        "pctFar60": 3,
+        "meanWelds": 1.34,
+        "meanBanked": 0,
+        "meanDmg": 56.9,
+        "meanT": 54.9
+      },
+      "circle": {
+        "n": 32,
+        "clearedPct": 50,
+        "diedPct": 43.8,
+        "bankExitPct": 0,
+        "unfinPct": 6.3,
+        "pctFar60": 4.8,
+        "meanWelds": 0.38,
+        "meanBanked": 0,
+        "meanDmg": 154.3,
+        "meanT": 26
+      },
+      "deny_tow": {
+        "n": 32,
+        "clearedPct": 68.8,
+        "diedPct": 31.3,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0,
+        "meanWelds": 0.03,
+        "meanBanked": 0,
+        "meanDmg": 127.1,
+        "meanT": 13.9
+      }
+    },
+    "r4_weld": {
+      "kite49": {
+        "n": 32,
+        "clearedPct": 75,
+        "diedPct": 0,
+        "bankExitPct": 0,
+        "unfinPct": 25,
+        "pctFar60": 3.5,
+        "meanWelds": 1.19,
+        "meanBanked": 0,
+        "meanDmg": 25.6,
+        "meanT": 49.7
+      },
+      "kite38": {
+        "n": 32,
+        "clearedPct": 84.4,
+        "diedPct": 0,
+        "bankExitPct": 0,
+        "unfinPct": 15.6,
+        "pctFar60": 3.5,
+        "meanWelds": 1.16,
+        "meanBanked": 0,
+        "meanDmg": 64.3,
+        "meanT": 43.2
+      },
+      "circle": {
+        "n": 32,
+        "clearedPct": 37.5,
+        "diedPct": 56.3,
+        "bankExitPct": 0,
+        "unfinPct": 6.3,
+        "pctFar60": 1.5,
+        "meanWelds": 0.5,
+        "meanBanked": 0,
+        "meanDmg": 174,
+        "meanT": 25.9
+      },
+      "orbit14lag": {
+        "n": 32,
+        "clearedPct": 50,
+        "diedPct": 46.9,
+        "bankExitPct": 0,
+        "unfinPct": 3.1,
+        "pctFar60": 1.6,
+        "meanWelds": 0.41,
+        "meanBanked": 0,
+        "meanDmg": 158.4,
+        "meanT": 23
+      },
+      "rush": {
+        "n": 32,
+        "clearedPct": 43.8,
+        "diedPct": 56.3,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 1.4,
+        "meanWelds": 0.31,
+        "meanBanked": 0,
+        "meanDmg": 147.7,
+        "meanT": 12.1
+      },
+      "deny_tow": {
+        "n": 32,
+        "clearedPct": 71.9,
+        "diedPct": 28.1,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 1.6,
+        "meanWelds": 0.03,
+        "meanBanked": 0,
+        "meanDmg": 117.3,
+        "meanT": 13.3
+      },
+      "flank_behind": {
+        "n": 32,
+        "clearedPct": 93.8,
+        "diedPct": 6.3,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 4.6,
+        "meanWelds": 0.5,
+        "meanBanked": 0,
+        "meanDmg": 63.5,
+        "meanT": 17.4
+      }
+    },
+    "r4_weld_home": {
+      "kite49": {
+        "n": 32,
+        "clearedPct": 43.8,
+        "diedPct": 0,
+        "bankExitPct": 46.9,
+        "unfinPct": 9.4,
+        "pctFar60": 2.7,
+        "meanWelds": 0.94,
+        "meanBanked": 0.53,
+        "meanDmg": 26.2,
+        "meanT": 35.7
+      },
+      "kite38": {
+        "n": 32,
+        "clearedPct": 56.3,
+        "diedPct": 0,
+        "bankExitPct": 37.5,
+        "unfinPct": 6.3,
+        "pctFar60": 3.8,
+        "meanWelds": 0.97,
+        "meanBanked": 0.41,
+        "meanDmg": 60.3,
+        "meanT": 33.4
+      },
+      "circle": {
+        "n": 32,
+        "clearedPct": 31.3,
+        "diedPct": 40.6,
+        "bankExitPct": 25,
+        "unfinPct": 3.1,
+        "pctFar60": 1.6,
+        "meanWelds": 0.5,
+        "meanBanked": 0.25,
+        "meanDmg": 145.1,
+        "meanT": 19.8
+      },
+      "deny_tow": {
+        "n": 32,
+        "clearedPct": 71.9,
+        "diedPct": 25,
+        "bankExitPct": 3.1,
+        "unfinPct": 0,
+        "pctFar60": 1.7,
+        "meanWelds": 0.03,
+        "meanBanked": 0.03,
+        "meanDmg": 117.1,
+        "meanT": 13.3
+      }
+    },
+    "today": {
+      "kite49": {
+        "n": 32,
+        "clearedPct": 100,
+        "diedPct": 0,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0.3,
+        "meanWelds": 0,
+        "meanBanked": 0,
+        "meanDmg": 26.1,
+        "meanT": 18.9
+      },
+      "kite38": {
+        "n": 32,
+        "clearedPct": 100,
+        "diedPct": 0,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0.7,
+        "meanWelds": 0,
+        "meanBanked": 0,
+        "meanDmg": 43.2,
+        "meanT": 18.8
+      },
+      "circle": {
+        "n": 32,
+        "clearedPct": 75,
+        "diedPct": 25,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0,
+        "meanWelds": 0,
+        "meanBanked": 0,
+        "meanDmg": 137.6,
+        "meanT": 13.9
+      },
+      "orbit14lag": {
+        "n": 32,
+        "clearedPct": 62.5,
+        "diedPct": 37.5,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0,
+        "meanWelds": 0,
+        "meanBanked": 0,
+        "meanDmg": 141.9,
+        "meanT": 11.8
+      },
+      "rush": {
+        "n": 32,
+        "clearedPct": 59.4,
+        "diedPct": 40.6,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0,
+        "meanWelds": 0,
+        "meanBanked": 0,
+        "meanDmg": 148.5,
+        "meanT": 10.3
+      },
+      "deny_tow": {
+        "n": 32,
+        "clearedPct": 62.5,
+        "diedPct": 37.5,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0,
+        "meanWelds": 0,
+        "meanBanked": 0,
+        "meanDmg": 122,
+        "meanT": 12.5
+      },
+      "flank_behind": {
+        "n": 32,
+        "clearedPct": 93.8,
+        "diedPct": 6.3,
+        "bankExitPct": 0,
+        "unfinPct": 0,
+        "pctFar60": 0.4,
+        "meanWelds": 0,
+        "meanBanked": 0,
+        "meanDmg": 71.1,
+        "meanT": 10.3
+      }
+    }
+  },
+  "postDeath": {
+    "nEligible": 28,
+    "roped10Pct": 92.9,
+    "bolted10Pct": 78.6,
+    "banked10Pct": 39.3,
+    "bolted15Pct": 78.6,
+    "banked15Pct": 42.9,
+    "medRopeS": 0.62,
+    "medBoltS": 3.53,
+    "medBankS": 6
+  }
+}

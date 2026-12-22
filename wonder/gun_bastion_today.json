@@ -1,0 +1,35 @@
+{
+ "faction": "bastion",
+ "arm": "today",
+ "seeds": "610401-610424",
+ "result": {
+  "kite49": {
+   "clears": 24,
+   "dies": 0,
+   "t": 18.7,
+   "dmg": 8,
+   "kills": 4
+  },
+  "flank_behind": {
+   "clears": 24,
+   "dies": 0,
+   "t": 11.7,
+   "dmg": 76,
+   "kills": 4
+  },
+  "rush": {
+   "clears": 21,
+   "dies": 3,
+   "t": 11.9,
+   "dmg": 125,
+   "kills": 3.83
+  },
+  "circle": {
+   "clears": 11,
+   "dies": 13,
+   "t": 13.4,
+   "dmg": 153,
+   "kills": 2.42
+  }
+ }
+}

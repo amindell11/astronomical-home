@@ -40,6 +40,7 @@ def draw_frame(ax, fr, cx, cy, half, show_hero=True, show_shots=True):
     ax.set_xticks([]); ax.set_yticks([])
     for sp in ax.spines.values():
         sp.set_edgecolor('#263042'); sp.set_linewidth(0.8)
+    gscale = max(1.0, half / 44.0)
 
     # Pile ring
     P = fr.get('pile')
@@ -51,35 +52,35 @@ def draw_frame(ax, fr, cx, cy, half, show_hero=True, show_shots=True):
     # Tethers
     for r in fr.get('tethers', []):
         col = HERO_COL if r.get('side', 1) == 0 else ROPE_COL
-        ax.plot([r['ax'], r['bx']], [r['ay'], r['by']], color=col, linewidth=1.1, alpha=0.9, zorder=3)
+        ax.plot([r['ax'], r['bx']], [r['ay'], r['by']], color=col, linewidth=1.2, alpha=0.92, zorder=3)
 
     # Loose hulls
     for h in fr.get('hulls', []):
         is_tr = h.get('isTrophy', False)
         col = HERO_COL if is_tr else ('#8e78b8' if h.get('armed') else (SORTED_COL if h.get('sorted') else WRECK_COL))
         edge = '#ffffff' if is_tr else (PILE_COL if h.get('sorted') else '#1d2432')
-        draw_ship(ax, h['x'], h['y'], 0.4, col, scale=1.9 if is_tr else 1.5, edge=edge, lw=1.0 if is_tr else 0.7, is_hero=is_tr)
+        draw_ship(ax, h['x'], h['y'], 0.4, col, scale=(1.9 if is_tr else 1.5) * gscale, edge=edge, lw=1.0 if is_tr else 0.7, is_hero=is_tr)
 
     # Shoal ships (+ welded attachments)
     WELD_SLOTS = [(0, 2.05), (-1.95, 0.75), (1.95, 0.75)]
     for s in fr.get('ships', []):
-        draw_ship(ax, s['x'], s['y'], s['yaw'], SHOAL_COL, scale=1.8, edge='#ffffff' if s.get('nw', 0) > 0 else '#141824', lw=0.8)
+        draw_ship(ax, s['x'], s['y'], s['yaw'], SHOAL_COL, scale=1.8 * gscale, edge='#ffffff' if s.get('nw', 0) > 0 else '#141824', lw=0.8)
         nw = s.get('nw', 0)
         has_tr = s.get('hasTrophy', False)
         fx, fy = -math.sin(s['yaw']), math.cos(s['yaw'])
         rx, ry = math.cos(s['yaw']), math.sin(s['yaw'])
         for i in range(min(nw, 3)):
             lx, ly = WELD_SLOTS[i]
-            wx = s['x'] + rx * lx + fx * ly
-            wy = s['y'] + ry * lx + fy * ly
+            wx = s['x'] + rx * lx * gscale + fx * ly * gscale
+            wy = s['y'] + ry * lx * gscale + fy * ly * gscale
             tr_here = has_tr and (i == nw - 1)
             ax.plot([s['x'], wx], [s['y'], wy], color=PILE_COL, lw=1.2, zorder=4)
-            draw_ship(ax, wx, wy, s['yaw'], HERO_COL if tr_here else '#7c6a9c', scale=1.6 if tr_here else 1.35, edge=PILE_COL, lw=0.9, is_hero=tr_here)
+            draw_ship(ax, wx, wy, s['yaw'], HERO_COL if tr_here else '#7c6a9c', scale=(1.6 if tr_here else 1.35) * gscale, edge=PILE_COL, lw=0.9, is_hero=tr_here)
 
     # Hero
     if show_hero and 'hero' in fr and fr['hero'].get('alive', True):
         he = fr['hero']
-        draw_ship(ax, he['x'], he['y'], he['yaw'], HERO_COL, scale=2.0, edge='#ffffff', lw=0.9, is_hero=True)
+        draw_ship(ax, he['x'], he['y'], he['yaw'], HERO_COL, scale=2.0 * gscale, edge='#ffffff', lw=0.9, is_hero=True)
     elif 'heroDie' in fr:
         hd = fr['heroDie']
         ax.scatter([hd['x']], [hd['y']], s=26, marker='x', color='#ff6b6b', linewidths=1.1, alpha=0.65, zorder=2)
@@ -102,7 +103,7 @@ def make_wholelife():
 
     # 4 unlabelled 200x200 px panels:
     # (1) Pre-notice sorting mid-tow, (2) Pre-notice pile sorted, (3) Post-death roping/bolting cyan ship, (4) Post-death hauling cyan ship to pile
-    i1 = min(len(f_pre) - 1, max(1, int(len(f_pre) * 0.25)))
+    i1 = min(len(f_pre) - 1, max(1, int(len(f_pre) * 0.08)))
     i2 = len(f_pre) - 1
     j1 = next((i for i, f in enumerate(f_post) if any(s.get('hasTrophy') for s in f['ships'])), len(f_post) // 2)
     j0 = max(0, j1 - 6)
@@ -137,24 +138,33 @@ def make_pair_strip(trace_file, k1, k2, out_name, times=(4, 14, 28, 42)):
     fig, axes = plt.subplots(2, 4, figsize=(8.0, 4.0), dpi=100, facecolor=BG)
     plt.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.01, wspace=0.03, hspace=0.04)
 
+    # Shared camera across both paired rows so the spatial contrast is 1:1 comparable
+    xs, ys = [], []
+    t_max = max(times) + 1.0
+    for key in [k1, k2]:
+        tr = data.get(key)
+        if not tr or not tr.get('frames'): continue
+        P = tr['pile']
+        xs.append(P['x']); ys.append(P['y'])
+        for f in tr['frames']:
+            if f['t'] <= t_max:
+                xs.append(f['hero']['x']); ys.append(f['hero']['y'])
+                for s in f['ships']:
+                    xs.append(s['x']); ys.append(s['y'])
+    cx, cy = 0.5 * (min(xs) + max(xs)), 0.5 * (min(ys) + max(ys))
+    half = min(85, max(40, 0.54 * max(max(xs) - min(xs), max(ys) - min(ys)) + 10))
+
     for row, key in enumerate([k1, k2]):
         tr = data.get(key)
         if not tr or not tr.get('frames'): continue
         frs = tr['frames']
-        P = tr['pile']
-        # Fit bounding center around pile and hero path
-        xs = [P['x']] + [f['hero']['x'] for f in frs]
-        ys = [P['y']] + [f['hero']['y'] for f in frs]
-        cx, cy = 0.5 * (min(xs) + max(xs)), 0.5 * (min(ys) + max(ys))
-        half = max(40, 0.55 * max(max(xs) - min(xs), max(ys) - min(ys)) + 12)
         for col, tgt_t in enumerate(times):
             fr = min(frs, key=lambda f: abs(f['t'] - tgt_t))
             draw_frame(axes[row, col], fr, cx, cy, half, show_hero=True)
-            # Ghost trail of hero up to tgt_t
             tx = [f['hero']['x'] for f in frs if f['t'] <= fr['t']]
             ty = [f['hero']['y'] for f in frs if f['t'] <= fr['t']]
             if len(tx) > 1:
-                axes[row, col].plot(tx, ty, color=HERO_COL, lw=0.8, alpha=0.35, zorder=2)
+                axes[row, col].plot(tx, ty, color=HERO_COL, lw=0.9, alpha=0.40, zorder=2)
 
     out = os.path.join(DIR, out_name)
     fig.savefig(out, dpi=100, facecolor=BG)
@@ -176,7 +186,7 @@ def make_summary_chart():
                          'xtick.color': '#cbd5e1', 'ytick.color': '#cbd5e1', 'text.color': '#f1f5f9'})
     fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.2), dpi=130, facecolor='#0f141d')
     plt.subplots_adjust(left=0.07, right=0.97, top=0.92, bottom=0.09, wspace=0.24, hspace=0.34)
-    fig.suptitle('Shoal — One Want ("Hulls"), A Whole Life (Held-Out Seeds 47001–49048)', fontsize=12.5, fontweight='bold', color='#f8fafc')
+    fig.suptitle('Shoal: one want (hulls), a whole life (held-out seeds 47001 to 49048)', fontsize=12.2, fontweight='bold', color='#f8fafc')
 
     # Panel A: Endless 180s organic 3-hull boss emergence (greed vs no-dock vs R4 vs today)
     ax = axes[0, 0]
@@ -184,61 +194,60 @@ def make_summary_chart():
     pls = ['kite49', 'kite38', 'circle', 'human_pace']
     x = np.arange(len(pls)); w = 0.21
     for idx, (arm, lbl, col) in enumerate([
-        ('shoal', 'Shoal R5 (Greed)', '#ffb454'),
-        ('shoal_nodock', 'No Haul-Out Ctrl', '#c9a3ff'),
-        ('r4_weld', 'R4 Weld Ctrl', '#58d5ff'),
+        ('shoal', 'Shoal (greed)', '#ffb454'),
+        ('shoal_nodock', 'No haul-out', '#c9a3ff'),
+        ('r4_weld', 'Round 4 weld', '#58d5ff'),
         ('today', 'Today Shoal', '#64748b'),
     ]):
         vals = [(b1[arm].get(p, {}).get('boss3_180Pct') or 0) for p in pls]
         ax.bar(x + (idx - 1.5) * w, vals, w, label=lbl, color=col, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(['kite49', 'kite38', 'circle', 'human'], fontsize=8)
-    ax.set_ylabel('3-Hull Boss Formed by 180 s (%)'); ax.set_ylim(0, 82)
-    ax.set_title('A. Endless Fights (47001–24): Greed Preserves Organic Bosses', fontsize=9.5, fontweight='bold')
+    ax.set_ylabel('3-hull boss by 180 s (%)'); ax.set_ylim(0, 82)
+    ax.set_title('A. Endless fights (47001 to 47024): greed preserves bosses', fontsize=9.2, fontweight='bold')
     ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper right')
 
-    # Panel B: Non-Wipe Verbs & Break Tests (48001..48048) — Mean Damage Taken (35-45s)
+    # Panel B: Non-Wipe Verbs & Break Tests (48001..48032)
     ax = axes[0, 1]
     ax.set_facecolor('#141b26')
     pols = ['quiet_pass', 'leave_on_warn', 'quiet_intrude', 'trade_help', 'shove_help', 'steal_wreck', 'betray_trade']
-    lbls = ['Quiet\nPass', 'Leave on\nWarn', 'Intrude\n(Break)', 'Trade\nTow', 'Shove\n(WASD)', 'Steal\n(Break)', 'Betray\n(Break)']
+    lbls = ['Quiet\npass', 'Leave on\nwarn', 'Intrude\n(break)', 'Trade\ntow', 'Shove\n(WASD)', 'Steal\n(break)', 'Betray\n(break)']
     x = np.arange(len(pols)); w = 0.26
     for idx, (arm, lbl, col) in enumerate([
-        ('shoal', 'Shoal R5', '#7ee787'),
-        ('r4_weld', 'R4 Weld', '#58d5ff'),
+        ('shoal', 'Shoal (unified)', '#7ee787'),
+        ('r4_weld', 'Round 4 weld', '#58d5ff'),
         ('today', 'Today Shoal', '#ff7b72'),
     ]):
         vals = [b2[arm][p]['meanDmg'] for p in pols]
         ax.bar(x + (idx - 1) * w, vals, w, label=lbl, color=col, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(lbls, fontsize=7.2)
-    ax.set_ylabel('Mean Damage Taken'); ax.set_title('B. Non-Wipe Passage & Trade vs Break Tests (48001–32)', fontsize=9.5, fontweight='bold')
+    ax.set_ylabel('Mean weapon damage taken'); ax.set_title('B. Non-wipe passage and trade vs break tests (48001 to 48032)', fontsize=9.2, fontweight='bold')
     ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper left')
 
-    # Panel C: Throwing / Dropping a Wreck & Running vs Controls (48001..48048)
+    # Panel C: Dropping a Wreck & Running vs Firing First (48001..48032)
     ax = axes[1, 0]
     ax.set_facecolor('#141b26')
     pols_c = ['drop_loot_and_run', 'steal_wreck', 'feed_and_run', 'just_run']
-    lbls_c = ['Drop Wreck\n& Run', 'Keep Wreck\n(Break)', 'Shoot Then\nFeed (Break)', 'Shoot &\nJust Run']
+    lbls_c = ['Drop wreck\nand run', 'Keep wreck\n(break)', 'Shoot then\nfeed (break)', 'Shoot and\njust run']
     x = np.arange(len(pols_c)); w = 0.26
     for idx, (arm, lbl, col) in enumerate([
-        ('shoal', 'Shoal R5', '#ffb454'),
-        ('r4_weld', 'R4 Weld', '#58d5ff'),
+        ('shoal', 'Shoal (unified)', '#ffb454'),
+        ('r4_weld', 'Round 4 weld', '#58d5ff'),
         ('today', 'Today Shoal', '#ff7b72'),
     ]):
         vals = [b2[arm][p]['esc65Pct'] for p in pols_c]
         ax.bar(x + (idx - 1) * w, vals, w, label=lbl, color=col, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(lbls_c, fontsize=7.6)
-    ax.set_ylabel('Clean Escape >65 u (%)'); ax.set_ylim(0, 112)
-    ax.set_title('C. Letting Them Have the Wreck vs Firing First (48001–32)', fontsize=9.5, fontweight='bold')
+    ax.set_ylabel('Clean escape >65 u (%)'); ax.set_ylim(0, 112)
+    ax.set_title('C. Letting them have the wreck vs firing first (48001 to 48032)', fontsize=9.2, fontweight='bold')
     ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper right')
 
-    # Panel D: Whole-Life Loop (49001..49048): Pre-notice sorting, 1v4 kite49 standoff & Post-death capture
+    # Panel D: Whole-Life Loop (49001..49048)
     ax = axes[1, 1]
     ax.set_facecolor('#141b26')
     pd = b3['postDeath']
     c49_r5 = b3['combat']['shoal']['kite49']
     c49_tr = b3['combat']['shoal_trophy']['kite49']
-    c49_r4 = b3['combat']['r4_weld']['kite49']
-    cats = ['Pre-Notice\nSorted %', 'Post-Death\nRoped 10s', 'Post-Death\nBolted 10s', 'Post-Death\nBanked 15s', '1v4 kite49\nBank Exit', 'Trophy kite49\nHero Died']
+    cats = ['Pre-notice\nsorted %', 'Post-death\nroped 10s', 'Post-death\nbolted 10s', 'Post-death\nbanked 15s', '1v4 kite49\nbank exit', 'Trophy kite49\nhero died']
     vals = [
         100 * b3['preNotice']['shoal']['meanSortedOf3'] / 3.0,
         pd['roped10Pct'],
@@ -253,7 +262,7 @@ def make_summary_chart():
         ax.text(bar.get_x() + bar.get_width() / 2, v + 2.2, f'{v:.0f}%', ha='center', va='bottom', fontsize=8, fontweight='bold', color='#f8fafc')
     ax.set_xticks(np.arange(len(cats))); ax.set_xticklabels(cats, fontsize=7.2)
     ax.set_ylabel('Rate (%)'); ax.set_ylim(0, 115)
-    ax.set_title('D. Whole-Life Milestones (49001–48 / 49001–32)', fontsize=9.5, fontweight='bold')
+    ax.set_title('D. Whole-life milestones (49001 to 49048)', fontsize=9.2, fontweight='bold')
     ax.grid(axis='y', color='#243044', lw=0.6)
 
     out = os.path.join(DIR, 'fig7_r5_summary.png')
@@ -261,8 +270,40 @@ def make_summary_chart():
     plt.close(fig)
     print('Saved', out)
 
+def make_nose_warn():
+    path = os.path.join(DIR, 'trace_r5_nose_warn.json')
+    if not os.path.exists(path):
+        return
+    tr = json.load(open(path))
+    frs = tr.get('frames', [])
+    if len(frs) < 4:
+        return
+    P = tr['pile']
+    # 4 frames: (1) early sorting far off, (2) 30 u approach, (3) 0.5 s before first shot, (4) same frame with player hidden!
+    f0 = frs[min(len(frs) - 1, 6)]
+    f30 = min(frs, key=lambda f: abs(f['dPile'] - 30.0))
+    fpre = frs[max(0, len(frs) - 3)]
+    xs = [P['x'], f0['hero']['x'], fpre['hero']['x']]
+    ys = [P['y'], f0['hero']['y'], fpre['hero']['y']]
+    cx, cy = 0.5 * (min(xs) + max(xs)), 0.5 * (min(ys) + max(ys))
+    half = max(36, 0.55 * max(max(xs) - min(xs), max(ys) - min(ys)) + 12)
+
+    fig, axes = plt.subplots(1, 4, figsize=(8.0, 2.0), dpi=100, facecolor=BG)
+    plt.subplots_adjust(left=0.01, right=0.99, top=0.98, bottom=0.02, wspace=0.04)
+    draw_frame(axes[0], f0, cx, cy, half, show_hero=True, show_shots=False)
+    draw_frame(axes[1], f30, cx, cy, half, show_hero=True, show_shots=False)
+    draw_frame(axes[2], fpre, cx, cy, half, show_hero=True, show_shots=False)
+    # 4th panel: player hidden right before first shot (the blind nose-pointing test!)
+    draw_frame(axes[3], fpre, P['x'], P['y'], 32, show_hero=False, show_shots=False)
+    out = os.path.join(DIR, 'thumbnail_r5_nose_warn.png')
+    fig.savefig(out, dpi=100, facecolor=BG)
+    plt.close(fig)
+    print('Saved', out)
+
 if __name__ == '__main__':
     make_wholelife()
-    make_pair_strip('trace_r5_feed_vs_run.json', 'drop_loot_and_run', 'steal_wreck', 'thumbnail_r5_feed_and_run.png', (4, 12, 24, 42))
+    make_pair_strip('trace_r5_feed_vs_run.json', 'drop_loot_and_run', 'steal_wreck', 'thumbnail_r5_feed_and_run.png', (4, 10, 18, 28))
     make_pair_strip('trace_r5_trade_vs_steal.json', 'trade_help', 'steal_wreck', 'thumbnail_r5_trade_vs_steal.png', (3, 10, 18, 30))
+    make_pair_strip('trace_r5_lure_vs_empty.json', 'lure_with_wreck', 'lure_empty', 'thumbnail_r5_lure_vs_empty.png', (4, 14, 28, 42))
+    make_nose_warn()
     make_summary_chart()

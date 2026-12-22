@@ -1,0 +1,53 @@
+{
+  "name": "pilotStone",
+  "base": 425611,
+  "count": 18,
+  "plan": {
+    "right": {},
+    "left": {
+      "side": -1
+    },
+    "noPower": {
+      "inertRock": true
+    },
+    "still": {
+      "fixed": true
+    },
+    "stillL": {
+      "fixed": true,
+      "side": -1
+    },
+    "blind": {
+      "ignoreStone": true
+    },
+    "captain": {
+      "drop": 5
+    },
+    "captL": {
+      "drop": 5,
+      "side": -1
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 16,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "ballast",
+    "slab": 2.75,
+    "slabX": 0,
+    "slabY": 13,
+    "salvo": 2.6
+  }
+}

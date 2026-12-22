@@ -9,6 +9,9 @@ const rad=Math.PI/180;
 export function pilot(w,c){
   const h=w.hero,b=w.boat,R=rng(w.seed*4477+17);
   const lag=Math.round(c.delay/DT),period=Math.round(c.input/DT),orders=[];
+  const scatter=rng(w.seed*733+781);
+  const duration=(c.burn??1)+(2*scatter()-1)*(c.jitter??0);
+  const when=(c.let??4)+(2*scatter()-1)*(c.late??0);
   let current={head:h.yaw,thrust:0,strafe:0,fire:false},queued=false;
   function order(k){
     const t=k*DT,m=c.bot;
@@ -17,7 +20,7 @@ export function pilot(w,c){
     const release=m==='drop'||m==='throw'||m==='coast';
     const tx=free?55:release?(c.at??7):c.x+(c.stop??0);
     let vx=clamp((tx-h.x)*(c.gain??1.1),-14,c.pace??18),vy=clamp((c.heroY-h.y)*1.1,-12,12);
-    if(c.crab||m==='crab')aim=Math.PI;
+    if(c.crab||m==='crab')aim=c.north?0:Math.PI;
     if(m==='nose')aim=headingOf(-h.x,-h.y);
     if(m==='shoot'||m==='clear'){
       const q=live(w).filter(o=>seeing(w,h,o)).sort((a,b)=>dist(a,h)-dist(b,h))[0];
@@ -29,15 +32,15 @@ export function pilot(w,c){
       if(m==='clear'&&t<(c.shootFor??15))vx=vy=0;
     }
     if(!queued&&release){
-      const ready=m==='coast'?t>=(c.let??4):m==='drop'?(Math.abs(h.x-tx)<2&&Math.hypot(b.vx,b.vy)<(c.releaseSpeed??3)):b.x>=(c.releaseX??0);
+      const ready=m==='coast'?(c.edge===undefined?t>=when:b.x>=c.edge):m==='drop'?(Math.abs(h.x-tx)<2&&Math.hypot(b.vx,b.vy)<(c.releaseSpeed??3)):b.x>=(c.releaseX??0);
       if(ready||t>=(c.forced??9)){boost=true;queued=true;}
     }
     if(free){aim=-Math.PI/2;fire=false;}
     drive(h,vx,vy);
     if((m==='coast'||m==='pulse')&&!free){
-      const burn=t<(c.burn??1)-1e-6;
+      const burn=t<duration-1e-6;
       h.cmd.thrust=burn&&!c.crab?1:0;
-      h.cmd.strafe=burn&&c.crab?-1:0;
+      h.cmd.strafe=burn&&c.crab?(c.north?1:-1):0;
     }
     const key=v=>c.keys===false?v:Math.round(v);
     orders.push({at:k+lag,head:aim+c.error*rad*R.gauss(),thrust:key(h.cmd.thrust),strafe:key(h.cmd.strafe),fire,boost});
@@ -50,7 +53,7 @@ export function pilot(w,c){
       current=orders.shift();
       if(current.boost){
         const n=nose(h);
-        if(c.crab)dash(w,h,-n.y,n.x);
+        if(c.crab)dash(w,h,c.north?n.y:-n.y,c.north?-n.x:n.x);
         else dash(w,h,n.x,n.y);
       }
     }
@@ -60,10 +63,17 @@ export function pilot(w,c){
 }
 export function passage(seed,options={},save=0){
   const c={...defaults,release:true,podR:1.2,after:26,...options};
+  if(c.vary){
+    const spread=rng(seed*6571+127),j=c.vary;
+    c.heroX+=(2*spread()-1)*j;
+    const y=(2*spread()-1)*2*j;c.heroY+=y;c.podY+=y;
+    c.podM*=1+(2*spread()-1)*.18*j;
+    c.rock+=(2*spread()-1)*.6*j;
+  }
   const w=create(seed,c),h=w.hero,p=w.boat,act=pilot(w,c),mind=make(c);
-  if(c.crab||c.bot==='crab')h.yaw=Math.PI;
-  const z={seed,release:-1,rx:null,ry:null,rv:null,coast:null,push:0,first:-1,rest:-1,dose:0,peak:0,temp:0,
-    offMark:0,towHits:0,alive:0,park:0,late:0,cruise:0,contacts:0,help:0,limp:0,corpse:0,earlyDamage:0,pre:0};
+  if(c.crab)h.yaw=c.north?0:Math.PI;
+  const z={seed,press:0,assistDist:null,arrivalsAfter:0,release:-1,rx:null,ry:null,rv:null,coast:null,push:0,first:-1,rest:-1,dose:0,peak:0,temp:0,
+    offMark:0,towHits:0,alive:0,park:0,late:0,cruise:0,contacts:0,help:0,onDock:null,atPier:null,earlyDamage:0,nearSide:0,endSide:0};
   const warm=Math.round(c.warm/DT),limit=Math.round(c.after/DT),frames=[];
   let elapsed=0,rest=0;
   for(let k=-warm;k<limit&&h.alive&&p.alive;k++){
@@ -71,6 +81,7 @@ export function passage(seed,options={},save=0){
     act(k);
     if(save&&k%save===0)frames.push(sample(w,t,c));
     if(p.loose&&z.release<0){
+      z.arrivalsAfter=w.log.arrivals;
       z.release=t;z.rx=p.x;z.ry=p.y;z.rv=p.vx;z.coast=p.x+p.vx/p.d.linearDrag;
       if(c.noAssist)c.law='self';
     }
@@ -83,10 +94,11 @@ export function passage(seed,options={},save=0){
     const speed=Math.hypot(p.vx,p.vy);
     if(safe&&z.first<0){z.first=t;z.earlyDamage=h.taken;}
     rest=safe&&speed<3?rest+DT:0;
-    if(rest>=1&&z.rest<0)z.rest=t;
+    if(rest>=1&&z.rest<0){z.rest=t;z.onDock=h.taken;z.atPier=p.taken;}
     if(safe)z.park+=DT;
     if(k>=limit-150&&safe)z.late+=DT;
     if(p.loose){
+      if(w.captain.alive&&w.captain.mark?.body===p)z.press+=DT;
       for(const s of live(w)){
         if(s.mark?.body===p)z.push+=DT;
         if(dist(p,s)<p.d.radius+s.d.radius+.04)z.contacts+=DT;
@@ -102,9 +114,13 @@ export function passage(seed,options={},save=0){
     elapsed=t+DT;
     if(c.early&&z.rest>=0)break;
   }
+  z.arrivalsAfter=w.log.arrivals-z.arrivalsAfter;
+  if(z.release>=0)z.assistDist=p.x-z.coast;
   z.alive=+(p.alive&&h.alive);z.died=+!h.alive;z.lost=+!p.alive;
   z.finish=+(z.rest>=0);z.cold=+(z.rest>=0&&z.peak<(c.limit??.4));
   z.stay=+(z.alive&&z.late>2.8);z.in=+(z.first>=0);
+  z.nearSide=+(light(w,p,[w.piers[0]])<.1);
+  z.endSide=+(light(w,p,[w.piers[1]])<.1);
   z.x=p.x;z.y=p.y;z.time=elapsed;z.damage=h.taken;z.podDamage=p.taken;
   const row={...z,...w.log};
   return save?{seed,c,row,frames,losses:w.losses}:row;

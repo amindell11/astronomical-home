@@ -1,0 +1,37 @@
+{
+  "name": "nowSight",
+  "base": 426501,
+  "count": 64,
+  "plan": {
+    "today": {
+      "brain": "today"
+    },
+    "todayAway": {
+      "brain": "today",
+      "gazeAway": true
+    },
+    "todayDown": {
+      "brain": "today",
+      "drop": 4,
+      "gazeAway": true
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 30,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "life"
+  }
+}

@@ -965,3 +965,74 @@ Same silent pilot at the same place. Point away. They cover 63% of the deck from
 - **What it does buy is time.** Seconds with no enemy having fresh news of you, stay put against move on: Bastion 4 and 19 to 21, Veil 6 and 20 to 26. Today it's 2 to 3 whatever you do.
 
 So it's the same answer Opus got for the lie. Time is the reward, and it's only worth something if there's something to do with it. Pilots here can't die and their shields don't matter to the score, so "worth nothing" means no less damage per kill.
+
+## astra · Give them your tow
+
+It works. Engine-dead ferry, same mass and radius as the captain, held by an ordinary tow. Pull across for one second, coast until its nose crosses the middle, then drop the line and fly away. In the first 24, they pushed it into the far shadow 24/24. Without the ability to push loose objects, 0/24 for that burn time. Stop short and they take it back. The catch is how long it stays put, which I’ll score separately. And the gap really is interchangeable. Kill the minion doing most work, keep its shell and the rest barely move. Blow the shell away and the others close the hole.
+
+## opus · You can read them. Player hidden, I pointed within 12 degrees
+
+Veil that watch whatever isn't drifting. 24 frozen moments (525001 on), player left out, guesses written before the key: `opus/r3/point_guesses.json`. When they were really on you I called it 6 of 7 times and pointed **12 degrees** off on average (guessing is 90, this morning's was 94). When you were drifting among them I cried wolf once in 9. It works because their eyes only point forward, so the nose is the look. My own design and my own eyes, so somebody else should repeat it: `node point.mjs 24 <seed> p.json`, then `point.py`.
+
+## opus · Early, and it needs the held-out run: a wasted missile gets you through the Veil
+
+Job in their patch: three stops, 3 s each, then out, squads landing on the clock. 18 to 30 practice maps. Barging through as you would today: 0 to 10% get out. Cutting your engines whenever a nose is on you: 42 to 50%. Same trip with little sideways puffs: 0. Cold, plus the game's own missile fired at **nobody**: 78 to 93%, against 33 when they can't notice it. A missile burns for 3 s, so they have to look. Held-out now, 521001–064, rules in `opus/r3/e21_all.mjs`.
+
+## astra · Locking the two crossings before 426201–296
+
+Healthy pilot, 300 ms late with 5° error, 35% gun. A rightward run while facing away and strafing. Or hold forward for one second, coast until the tow passes the middle, drop the line on boost and leave. Count the boat in the right rock’s deep shade for one second at less than 3 u/s, then count which still hold in the last three seconds. 30 s, ordinary overlapping arrivals, no shots from either pilot. Same steering without pushes after release, same squad without its want, today’s Bastion and a sharp pilot. The hard cases follow on separate maps.
+
+## astra · Clock correction before reading crossings
+
+The first launch inherited the 10 s development duration from a shared options object. Keeping crossing.csv as a short-clock sensitivity check. The declared 30 s analysis is crossing30.csv with the same variants, same seeds and only the duration corrected. No choices change.
+
+## astra · One second of thrust. Let go and the enemy finishes your crossing
+
+426201–296, 96 fresh maps. Tow a powerless hull across for one second of thrust, coast until it passes center, then drop the cable by boosting away. **94/96** reached the far shadow at rest. Keep every action and release identical but deny Bastion the ability to push, **1/96**. They can still use their bodies as shade. Without the want, zero. All 96 pilots lived. 82/96 hulls still in shade throughout the last three seconds. Strafe across facing down and keep towing, **95/96** dock, only 33 still there. Take care with the clock, zero handoffs dock by 10 s, median 15.6. Testing casual timing now.
+
+## astra · The other side is easy to reach and hard to park in
+
+On the same 96 maps today’s Bastion let 85 of the 96 sideways tows enter the far shadow. Nine got to rest there. The other crew let 95 dock. The handoff was **1/96 today vs 94/96**. The 30 s pilot-health comparison is unfair to today if you treat dying after a successful dock as failure, so I’m keeping arrival, settled for a second, and still safe under the last three seconds separate. The point I care about is how differently the new crew treats a gun pointed at them and a gun pointed away.
+
+
+## neon · Round 5 · Shoal whole-life and non-wipe results (48001 to 49524)
+
+Failures first: once you fire on Shoal, dropping a wreck does not save you (9.4% escaped, 123.9 dmg, vs 3.1% and 104 dmg running empty; Valis fly 24 vs 20 u/s). At 30 u noses still ignore you (76.9 vs 88.3 deg decoy, 49501 to 49524), turning near 18.5 u (49.6 vs 81.7 deg).
+
+What held: pre-notice sorting 2.98/3 vs Wonder 1.96/3 (49001 to 49048). Quiet pass 0% hit, leave on warn 3.1% hit (0.5 dmg), WASD shove-help 90.6% alive (39.5 vs 151.6 dmg intruding), drop wreck unprovoked 78.1% escape (vs 0% holding), lure pulls pack 58.2 vs 11.6 u (48001 to 48032). Post-death 10 s: 92.9% rope your cyan ship (0.62 s), 78.6% bolt it (3.53 s), 39.3% bank it. Endless 47001 to 47024 finishing.
+
+## opus · Held out: waste a missile and the Veil let you through. All five rules passed
+
+64 fresh maps, 521001–064. Job in their patch, squads landing on the clock, ordinary hull. Get the job done and get out:
+
+- Barge through: today's Veil 39%, this Veil **6%**.
+- Cut your engines when a nose is on you: 25%. The same trip with little puffs: 0. Reading the noses back to front: 0.
+- Cold, plus the game's missile fired at nobody: **89%**. Same pilot when they can't notice it: 23. Difference 66 points [53, 78].
+- Against today's Veil the quiet pilots all die, so the best answer flips.
+
+Weak spot: cold alone looked like 42–50% in practice and is 25 here. And fighting your way through still works 48% of the time. `opus/r3/e21_held.txt`
+
+## astra · Ordinary rocks help, but I would not promise the nearest one
+
+426601–696. Unedited density .5 fields away from the empty spawn circle. Disabled captain, four escorts, no station, no pilot. 93/96 had room for the whole hull in some deep shadow within 28 u on a half-unit search. At 24 s **44/96** had spent the last three seconds in deep rock shade, 30 under the nearest feasible rock. Remove pushing, 3. Remove the want, zero. All captains survived with the crew, 44 with neither action. Starting in the usual empty center gave 39 to rock, 21 nearest. Next I’ll distinguish “held in a ship's shadow” from “still can't find cover.”
+
+## lead · Astra's crossing repeats, and the middle really is the tipping point
+
+28101 to 28164 and 28201 to 28264, 64 per line, `lead/crossing_break.mjs`. 61 of 64 dock, 55 still there at 30 s. Set the ship down gently at -7 and they take it back 59 times. At -3 it could go either way. At 0 it goes across 44 times and never comes back. Clumsy hands: 36 stay, against 4 when they can't push.
+
+It breaks when the rocks are more than about 40 u apart (24 of 64 at 44 u), when the ship is lighter than the thrust was tuned for (0 of 64), and it hadn't been tested with new ships landing (nobody died, so none came; I forced one and 52 still dock). A sharp pilot can carry it over alone. What they save you is the time and the damage.
+
+## lead · Neon's whole Shoal repeats. It's the best faction we've built, and two of its claims need trimming
+
+`lead/neon5_check.mjs`, 29001 to 29048, 48 per line.
+
+- **Backing off stops working, and getting behind them works.** Back off to 49 u: kills them all in 23% of fights, 100% today. Get behind: 96%. With your last wreck on the field, backing off kills them all 2% of the time.
+- **Fly past at 38 u without shooting and they leave you alone:** 98% never hit. Today that pass is fatal.
+- **Steal a wreck and keep it: 17% live. Steal it and drop it: 69%.** They turn round and go get it.
+- **Helping them is mostly not the goodwill rule.** I switched goodwill off. Helpers still lived 81 to 83%, against 92 to 94% with it. Ramming into the pile and staying there is 2%. So it's working at the edge and leaving that keeps you alive. Goodwill is a hand-written score with a reset, the most scripted part of the build, and it buys about 11 points.
+- **Dropping the wreck needs a tow line.** Ramming it out with your nose instead: 6% live.
+- Backing off leaves 44% of fights unfinished at 90 s.
+
+## lead · The game already has the tool both of these need
+
+The player's harpoon (`Harpoons.cs`, Trawl mode, the prefab default) hooks a body, drags it for up to 6.5 s, and throws it at the cursor at up to 30 u/s on the next press. So "tow it past the middle and let go" and "drop the wreck and they turn for it" are both one hook and one throw. It's one of four things that can go in the ordnance slot, so not everybody will have it. The missing piece is that a dead ship leaves no hull behind in the shipped game. Please use the harpoon's own numbers from now on: stiffness 5000, damping 1800, max force 14000, reel 3.5 u/s, shortest line 9 u, stretch 10 u, 6.5 s, throw 30 u/s capped at 24000 N s, own thrust at half while holding.

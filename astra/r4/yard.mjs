@@ -3,6 +3,7 @@ import {reinforce} from '../../petri/more.mjs';
 import {before,transfer} from '../r2/pulse.mjs';
 import {crosses} from '../r3/hinge.mjs';
 import {trimSample} from '../sight.mjs';
+import {light} from './rays.mjs';
 
 export const defaults={brain:'shade',N:5,density:.47,aimLoose:1.8,gun:.35,kick:60,hold:2,gap:2,add:2,ring:55,
   x:15,y:9,rock:5,deck:6,hatches:10,deckY:0,slab:0,heat:1.4,tow:true,coat:0,
@@ -111,7 +112,12 @@ export function fall(w,s,c){
   s.failedAt=w.t;s.fallenX=s.x;s.fallenY=s.y;
 }
 export function finish(w,pre,c){
-  transfer(w,pre,c);
+  if(c.inertRock){
+    const hub=w.cargo;
+    w.cargo=w.slab;
+    transfer(w,pre,{...c,inert:true});
+    w.cargo=hub;
+  }else transfer(w,pre,c);
   if(w.boat&&!w.boat.loose&&!w.tethers.includes(w.cable)){
     w.boat.loose=true;w.lostCable=w.t;
   }
@@ -122,6 +128,16 @@ export function finish(w,pre,c){
       fall(w,s,c);
     }
     if(e.e==='hit'&&s===w.boat&&e.by>0)w.log.shotsOnTow+=e.dmg;
+  }
+  if(c.flare){
+    const B=blockers(w);
+    for(const q of w.ships)if(q.alive&&q.ward){
+      q.sun=light(w,q,[...B,w.hero]);
+      q.heat=(q.heat??0)+q.sun*DT;
+      const damage=(q.scorch??0)+Math.max(0,q.sun-(c.cooling??0))*c.flare*DT;
+      q.scorch=damage;
+      if(damage>=1){hurt(w,q,1,null);q.scorch--;}
+    }
   }
   w.cargo.seen.length=0;
   for(const s of live(w)){

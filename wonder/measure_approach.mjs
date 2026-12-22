@@ -54,6 +54,7 @@ function quietBot(kind, C, ang, brain, faction) {
     name: kind, start,
     act(w, h) {
       if (kind === 'leaver' && !leaving && theyMind(w, brain, faction)) leaving = true;
+      if (kind === 'clock' && !leaving && w.t >= 15) leaving = true;
       let want = { x: 0, y: 0 }, station = null;
       if (kind === 'passby') want = { x: dir.x * 15, y: dir.y * 15 };
       else if (kind === 'park') station = start;

@@ -84,7 +84,8 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
     const hurt = clamp(0.7 * Math.max(0, ...mates.map(o => clamp(1 - o.sinceHit / 3, 0, 1))) + 0.8 * (state.teamHP0 ? clamp(1 - mates.reduce((a, o) => a + Math.max(0, o.hull) + o.shield, 0) / state.teamHP0, 0, 1) : 0), 0, 1);
     const mw = clamp(Math.max(clamp((62 - Math.hypot(p.x - s.x, p.y - s.y)) / 17, 0, 1) * clamp(1 - (p.age ?? 0) / 1.5, 0, 1), clamp(hurt * 1.6, 0, 1)), 0, 1) * discount(w, p);
     const wx = C.x - s.x, wy = C.y - s.y, wm = Math.hypot(wx, wy) || 1;
-    const hx = p.x - s.x, hy = p.y - s.y, hm = Math.hypot(hx, hy) || 1;
+    const Lp = lead(s, p, s.gun.speed);
+    const hx = Lp.x - s.x, hy = Lp.y - s.y, hm = Math.hypot(hx, hy) || 1;
     const bx = (1 - mw) * wx / wm + mw * hx / hm, by = (1 - mw) * wy / wm + mw * hy / hm;
     const bm = Math.hypot(bx, by) || 1;
     return { x: s.x + bx / bm * 30, y: s.y + by / bm * 30 };
@@ -95,9 +96,9 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
       if (!state.init) return null;
       const teamLostE = state.teamHP0 ? clamp(1 - team.reduce((a, o) => a + Math.max(0, o.hull) + o.shield, 0) / state.teamHP0, 0, 1) : 0;
       const surv = clamp(0.7 * Math.max(...team.map(o => clamp(1 - o.sinceHit / 3, 0, 1))) + 0.8 * teamLostE, 0, 1);
-      const pressW = 2 + 14 * surv;
-      const press = (q, t, ex, ey) => mind ? pressW * Math.min(((Math.hypot(q.x - ex, q.y - ey) - s.gun.range * 0.55) / 20) ** 2, 4) : 0;
-      const workScale = mind ? 1 - 0.75 * surv : 1;
+      const pressW = 22 * surv ** 1.5;
+      const press = (q, t, ex, ey) => mind ? pressW * Math.min(((Math.hypot(q.x - ex, q.y - ey) - Math.min(s.gun.range * 0.55, 18)) / 20) ** 2, 4) : 0;
+      const workScale = mind ? 1 - 0.85 * surv : 1;
       if (arg === 'shoal-day') {
         const P = state.pile;
         const live = state.wrecks.filter(v => v.alive && dist(v, P) > 7);
@@ -165,7 +166,7 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
           let J = -7 * pay + 2 * ((r - 26) / 9) ** 2;
           if (mind && S.rock) {
             const Roc = S.rock, hx = Roc.x - ex, hy = Roc.y - ey, hm = Math.hypot(hx, hy) || 1;
-            const mw = mindW(Math.hypot(ex - S.x, ey - S.y));
+            const mw = mindW(Math.hypot(ex - S.x, ey - S.y)) * (1 - surv);
             const bx = Roc.x + hx / hm * (Roc.r + 4), by = Roc.y + hy / hm * (Roc.r + 4);
             const px = -hy / hm, py = hx / hm;
             let sum = 0;
@@ -211,8 +212,8 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
           const D = Math.hypot(p.x - s.x, p.y - s.y);
           let gFoot = 0;
           if (arg === 'shoal-day') {
-            const R = Math.max(14, ...state.wrecks.map(v => dist(v, state.pile))) + 8;
-            gFoot = clamp((R + 6 - Math.hypot(p.x - state.pile.x, p.y - state.pile.y)) / 12, 0, 1);
+            gFoot = clamp((14 - Math.hypot(p.x - state.pile.x, p.y - state.pile.y)) / 8, 0, 1);
+            for (const v of state.wrecks) gFoot = Math.max(gFoot, clamp((8 - Math.hypot(p.x - v.x, p.y - v.y)) / 8, 0, 1));
           } else if (arg === 'bastion-day') {
             const C = { x: (state.A.x + state.B.x) / 2, y: (state.A.y + state.B.y) / 2 };
             const hx = p.x - C.x, hy = p.y - C.y, hm = Math.hypot(hx, hy) || 1;
