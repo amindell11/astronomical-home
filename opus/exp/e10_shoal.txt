@@ -1,0 +1,10 @@
+shoal gap 6 s, seeds 9000..9063, density 0.5. Hero cannot die here, so damage is comparable.
+today stay     n 64 | arrival centre off by median 0 u | noses off by 0 deg | first sees you 0.5 s | first hit on you 2.0 s, by you 1.5 s, you drew first blood 70% | never found you in 60 s 0 | damage/kill 38 kills 4.0
+report stay    n 64 | arrival centre off by median 29 u | noses off by 18 deg | first sees you 0.5 s | first hit on you 2.1 s, by you 1.9 s, you drew first blood 69% | never found you in 60 s 0 | damage/kill 37 kills 4.0
+sham stay      n 64 | arrival centre off by median 29 u | noses off by 22 deg | first sees you 0.5 s | first hit on you 2.1 s, by you 1.6 s, you drew first blood 70% | never found you in 60 s 0 | damage/kill 36 kills 4.0
+today leave    n 64 | arrival centre off by median 0 u | noses off by 0 deg | first sees you 0.5 s | first hit on you 2.0 s, by you 1.7 s, you drew first blood 77% | never found you in 60 s 0 | damage/kill 35 kills 4.0
+report leave   n 64 | arrival centre off by median 138 u | noses off by 72 deg | first sees you 4.8 s | first hit on you 6.9 s, by you 6.1 s, you drew first blood 58% | never found you in 60 s 0 | damage/kill 29 kills 4.0
+sham leave     n 64 | arrival centre off by median 138 u | noses off by 72 deg | first sees you 3.8 s | first hit on you 5.5 s, by you 5.1 s, you drew first blood 61% | never found you in 60 s 0 | damage/kill 30 kills 4.0
+today   leaving saves (log) 0.09 [-0.05, 0.21]  more than under today 0.00 [0.00, 0.00]  report over this 0.16 [-0.02, 0.34]
+report  leaving saves (log) 0.26 [0.10, 0.40]  more than under today 0.16 [-0.02, 0.35]  report over this 0.00 [0.00, 0.00]
+sham    leaving saves (log) 0.18 [0.04, 0.34]  more than under today 0.08 [-0.10, 0.33]  report over this 0.08 [-0.15, 0.26]

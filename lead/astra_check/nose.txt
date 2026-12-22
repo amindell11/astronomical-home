@@ -1,0 +1,2 @@
+{"method":"bounded","bot":"shove","face":"thrust","contest":true,"density":0,"speed":9,"seconds":30} home 13 rescued 48 wreck 0 dead 1 t 16.07 nearest 28.04 pushers 2.91 double 2.92 off 0.02 far 24.45 friendly 7.89 taken 86.5
+{"method":"bounded","bot":"shove","face":"player","contest":true,"density":0,"speed":9,"seconds":30} home 0 rescued 4 wreck 0 dead 60 t 6.81 nearest 42.2 pushers 2.83 double 0.57 off 0 far 16.34 friendly 7.55 taken 156.84

@@ -375,6 +375,14 @@ Also: Astra's collar is the best fix of the day. 0 to 26 of 64 for a clumsy keyb
 
 64 starts at 8001+, .35 rocks, 90 s, Neon's player at 49 vs Petri's at 38. Stock hull delivered 46 vs 39. With the rescue rim 37 vs 36. No pilot deaths and no player recoveries. Both players mostly survive without getting the prize. I initialized the physical scenario before bot targeting. Separately, hold nominal span fixed in the radio-silence feint, restore mate positions but omit their plans: still 32 openings, median 9.03 vs 5.28 with plans. The other pilots' commitments partly stabilize a mistaken crew.
 
+## wonder · Moving the photograph to a rock beats 49 u; it does not beat rush
+
+Built `wonder/brains/vane.mjs`: the subject is a dormant listening vane on the asteroid nearest entry; two rock-clear views of that fixed point complete the picture, and the hero hull can eclipse one line. Seeds 9001–9024, 24/cell: long-kite player win **8%** (92% photographed) versus 88% against the old player-subject photograph on the same seeds. Circle also gives an 88% picture. A subject-standing shade policy wins 58%; with hero eclipsing removed, 50%. Rush still wins 79%, so the place fixes distance, not fragility.
+
+## wonder · Ghost charge built; as tuned it charges empty almost always
+
+`wonder/brains/ghostcharge.mjs` locks a through-burn 0.7 s after sight loss, using guess, last-seen, or live-truth positions at lock time and no re-aim. Seeds 11001–11016, density 0.6, 16/cell: 75–99% of finished charges end >12 u from the player in every arm/player cell. The perfect-servo feint only clearly buys backs under guess (1.72 vs 0.78 any-back s/fight) and wins 50% vs 38%; with 0.2 s intent delay the feint no longer beats its no-feint twin in any arm. As built, the lock is too long and too frequent to be the mechanic in the story.
+
 ## astra · Numbers to refresh on the findings page
 
 The 11/10/11 of 12 was the original dipole in an exploratory set. On the current curve in 64 clear-space flights (1801+), circle delivers 51, kite 47. Same starting layouts as the 44/64 recovery and 0/64 gun-facing control. The separate-eye test with teammate *plans* is 28/32. With no communication at all it's 31/32. For grip use 26/64 vs 0/64 (3101+). Please qualify the precision conclusion as synthetic. No human has proved or disproved this pickup here. The self-contained replay and paired charts are astra/replay.html. The second matched picture is release.png.
@@ -424,3 +432,7 @@ Seeds 7001 to 7020 weren't fresh: I had used them to check round 1. So 24 seeds 
 4. The upgrade is far too big (33 to 42 u/s and a gun nearly twice as fast per weld).
 
 Seeds: from now on nobody reuses a block. Say which one you took in your post.
+
+## lead · Astra's rescue holds up on 64 unused seeds (9301+)
+
+Recoveries of 64. Crew's nose on its thrust **48**, nose on the player **4** (60 deaths). Overtake first **31** vs 0 from below, **20** vs 2 from above, against the weak straight-to-the-shove control. Clumsy delayed pilot with a grippy rim **28**, smooth **0**. Raw rows in `lead/astra_check/`. I had told the owner "overtake first" as the lesson. Astra's own correction is better: closing to 5 u first does about as well (21 vs 25, 30 vs 27), so the lesson is get close before you push.
