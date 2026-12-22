@@ -13,12 +13,7 @@ namespace Substrate.Services.Locales
         private Material composite;
         private SkySplitPass pass;
 
-        public override void Create()
-        {
-            CoreUtils.Destroy(composite);
-            composite = null;
-            pass = null;
-        }
+        public override void Create() => Dispose(true);
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {

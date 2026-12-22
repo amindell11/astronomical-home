@@ -20,26 +20,20 @@ namespace Asteroids.Visual
         private MaterialPropertyBlock thrownBlock;
         private TrailRenderer hotTrail;
         private Material trailMaterial;
-        private Shader trailShader;
 
         private void Awake()
         {
             asteroid = GetComponent<AsteroidController>();
             damage = GetComponent<AsteroidDamage>();
             cachedRenderer = GetComponent<Renderer>();
-            pooledExplosion = explosionPrefab ? explosionPrefab.GetComponent<PooledVFX>() : null;
+            pooledExplosion = explosionPrefab.GetComponent<PooledVFX>();
             thrownBlock = new MaterialPropertyBlock();
             thrownBlock.SetColor(BaseColorId, thrownTint);
-            hotTrail = GetComponentInChildren<TrailRenderer>(true);
-            if (!hotTrail)
-            {
-                var trail = new GameObject("Shrapnel Trail");
-                trail.transform.SetParent(transform, false);
-                hotTrail = trail.AddComponent<TrailRenderer>();
-            }
+            var trail = new GameObject("Shrapnel Trail");
+            trail.transform.SetParent(transform, false);
+            hotTrail = trail.AddComponent<TrailRenderer>();
             hotTrail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             hotTrail.receiveShadows = false;
-            trailShader = Shader.Find("Sprites/Default");
             hotTrail.time = 0.28f;
             hotTrail.minVertexDistance = 0.12f;
             hotTrail.startWidth = 0.38f;
@@ -51,16 +45,14 @@ namespace Asteroids.Visual
 
         private void OnEnable()
         {
-            if (!asteroid) return;
             asteroid.OnDestroyed += HandleDestroyed;
             asteroid.OnInitialized += Cool;
             damage.Thrown += Heat;
-            if (cachedRenderer) cachedRenderer.enabled = true;
+            cachedRenderer.enabled = true;
         }
 
         private void OnDisable()
         {
-            if (!asteroid) return;
             asteroid.OnDestroyed -= HandleDestroyed;
             asteroid.OnInitialized -= Cool;
             damage.Thrown -= Heat;
@@ -69,10 +61,10 @@ namespace Asteroids.Visual
 
         private void Heat()
         {
-            if (cachedRenderer) cachedRenderer.SetPropertyBlock(thrownBlock);
+            cachedRenderer.SetPropertyBlock(thrownBlock);
             if (!trailMaterial)
             {
-                trailMaterial = new Material(trailShader) { color = new Color(2f, 1.45f, 1f, 1f) };
+                trailMaterial = new Material(Shader.Find("Sprites/Default")) { color = new Color(2f, 1.45f, 1f, 1f) };
                 hotTrail.sharedMaterial = trailMaterial;
             }
             hotTrail.enabled = true;
@@ -81,7 +73,7 @@ namespace Asteroids.Visual
 
         private void Cool()
         {
-            if (cachedRenderer) cachedRenderer.SetPropertyBlock(null);
+            cachedRenderer.SetPropertyBlock(null);
             hotTrail.emitting = false;
             hotTrail.Clear();
             hotTrail.enabled = false;
@@ -96,15 +88,8 @@ namespace Asteroids.Visual
 
         private void HandleDestroyed(Vector3 position)
         {
-            if (cachedRenderer) cachedRenderer.enabled = false;
-            if (!explosionPrefab) return;
-            if (pooledExplosion)
-            {
-                SimplePool<PooledVFX>.Get(pooledExplosion, position, Quaternion.identity);
-                return;
-            }
-
-            Instantiate(explosionPrefab, position, Quaternion.identity);
+            cachedRenderer.enabled = false;
+            SimplePool<PooledVFX>.Get(pooledExplosion, position, Quaternion.identity);
         }
     }
 }

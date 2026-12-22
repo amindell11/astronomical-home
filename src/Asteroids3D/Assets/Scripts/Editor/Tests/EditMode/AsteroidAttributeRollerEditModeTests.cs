@@ -35,12 +35,11 @@ namespace Tests.EditMode
         [Test]
         public void RollForMass_PreservesMassAndKinematics()
         {
-            var roller = new RandomAsteroidAttributeRoller(settings);
             var velocity = new Vector3(1f, 2f, 3f);
             var spin = new Vector3(-4f, 5f, -6f);
             var rng = new DeterministicRandom(1);
 
-            var attrs = roller.RollForMass(7.5f, velocity, spin, ref rng);
+            var attrs = AsteroidAttributes.RollForMass(settings, 7.5f, velocity, spin, ref rng);
 
             Assert.AreEqual(7.5f, attrs.Mass);
             Assert.AreEqual(velocity, attrs.Velocity);

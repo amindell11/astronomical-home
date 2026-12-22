@@ -49,12 +49,9 @@ namespace Substrate.Sectors.Elements
                 var ship = ctx.Units.SpawnShip(
                     template, flight, team,
                     GamePlane.PlanePointToWorld(center + offset), GamePlane.Rotation, ctx.Field);
-                if (ship) spawned.Add(ship);
-            }
-
-            // Producer-owned respawn: each product is wired here (additive — default policy is a no-op).
-            foreach (var ship in spawned)
+                spawned.Add(ship);
                 Respawn.Wire(ship, respawn, ctx.Units);
+            }
         }
 
         protected override void OnDrawGizmos()

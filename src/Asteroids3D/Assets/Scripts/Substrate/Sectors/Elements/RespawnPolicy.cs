@@ -4,13 +4,8 @@ using UnityEngine;
 namespace Substrate.Sectors.Elements
 {
     /// <summary>
-    /// Producer-owned respawn rule, authored beside the spawn/adopt that creates a ship. Carried by
-    /// <see cref="RingSpawner"/> (revives its products) and <see cref="AdoptedShip"/> (revives an
-    /// adopted ship). <see cref="Respawn.Wire"/> turns it into an <c>OnDeath → WaitAndRespawnShip</c>
-    /// subscription. Revive at a random point within <see cref="radius"/> of the resolved anchor,
-    /// after <see cref="delay"/> seconds. The anchor is producer-relative: the producer's position
-    /// snapshotted at spawn time plus <see cref="point"/> as an offset — so a default (zero) point
-    /// revives the ship exactly where it started.
+    /// Respawn rule authored beside the spawn or adopt that creates a ship: it revives at a random point within
+    /// <see cref="radius"/> of its spawn position plus <see cref="point"/>. <see cref="Respawn.Wire"/> applies it.
     /// </summary>
     [Serializable]
     public struct RespawnPolicy
@@ -35,7 +30,6 @@ namespace Substrate.Sectors.Elements
         [Tooltip("Delay in seconds before the ship revives after death.")]
         public float delay;
 
-        /// <summary>True if this policy actually revives (origin is not None).</summary>
         public bool Enabled => origin != Origin.None;
     }
 }
