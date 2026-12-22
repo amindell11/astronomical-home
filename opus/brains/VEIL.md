@@ -17,3 +17,5 @@ That's all it needs. It gives orders only to the ships you hand it.
 - **A pilot on the real rack:** `few(inner, { goal, i }, { total })` in `opus/r3/few.mjs`. Two missiles, one back every 10 s.
 
 `node opus/r3/standalone.mjs` runs it with nothing from me but the brain.
+
+**Round 5.** The Veil to use is `veil5.mjs` with `{ last: true, calm: 12, mates: true }`. Add `learn: true` and they remember which side trouble came in from (`round5.md`). They only file something once it's gone for good, 25 s unseen or dead, so one visit plays exactly as before.

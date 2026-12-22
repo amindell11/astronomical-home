@@ -329,6 +329,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
     if (w.tick === lastTick) return;
     lastTick = w.tick;
     for (const s of team) if (s.welds) for (const wld of s.welds) if (wld.flash > 0) wld.flash = Math.max(0, wld.flash - DT);
+    if (w.hero.welds) for (const wld of w.hero.welds) if (wld.flash > 0) wld.flash = Math.max(0, wld.flash - DT);
     for (const c of hulls) { c.pullX = 0; c.pullY = 0; if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - DT); }
 
     const towedBy = new Map(), tetherByHull = new Map();
@@ -708,30 +709,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
       initWorldState(w, team); handlePlayerTrawl(w); syncShipsAndHostility(w, team);
       resolvePhysicalShields(w, team); tickHullsAndWelds(w, team);
       const activeHulls = wantHulls ? hulls.filter(c => c.alive && (c.armed || !c.sorted)) : [];
-        if (w.hero.alive && w.hero.welds?.length) {
-        for (const wld of w.hero.welds) tickBoltedGun(w, w.hero, wld, null);
-        // Check Shoal counter-rip tethers pulling the hull off the hero's nose!
-        for (let i = w.tethers.length - 1; i >= 0; i--) {
-          const r = w.tethers[i];
-          if (!r.pullingHeroHull) continue;
-          if (!r.a.alive || !w.hero.welds?.length) { w.tethers.splice(i, 1); continue; }
-          if (r.pull > 5500) r.ripCharge = (r.ripCharge ?? 0) + DT;
-          if ((r.ripCharge ?? 0) >= 0.85) {
-            const sh = r.a;
-            w.tethers.splice(i, 1);
-            if (ripBossPlate(w, w.hero, hulls, sh)) {
-              shoalHeroRips++;
-              const freed = hulls[hulls.length - 1];
-              if (freed) {
-                const nt = tether(w, sh, freed, { len: Math.max(6.5, dist(sh, freed)), reel: 1.0, min: 5.5, snap: 14, seconds: 35 });
-                getMind(sh).hCd = 2.0;
-                w.events.push({ t: w.t, e: 'shoal_rip_hero_hull', by: sh.id, hullId: freed.id });
-              }
-            }
-          }
-        }
-      }
-    const sortedNow = hulls.filter(c => !c.armed && c.sorted).length;
+      const sortedNow = hulls.filter(c => !c.armed && c.sorted).length;
       const activeTeam = team.filter(s => s.alive), heroAlive = w.hero.alive;
       if (!activeTeam.length && bankedShips > 0 && heroAlive && !w.verdict) w.verdict = 'They left with their salvage';
 

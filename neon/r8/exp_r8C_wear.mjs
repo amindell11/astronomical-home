@@ -1,4 +1,4 @@
-// Round 8 Held-Out Block R8-C (fresh untouched seeds 643001..643048, n=48, friends=game, bump=game, heals=all, soft):
+// Round 8 Held-Out Block R8-C (fresh untouched seeds 643101..643148, n=48, friends=game, bump=game, heals=all, soft):
 // Question 3: "Shoal teach you their trick" - Player nose-clamp second harpoon mode (full +215 t, I=762.6, 71.6 deg shield,
 // exact Shoal rules and zero player bonuses) on restored R6 default (homeSafe: false), plus Shoal wanting their dead mate back
 // vs shoal_blind control, across best10 and typical hands (90 s endless) + 1v4 finite fight check.
@@ -11,7 +11,7 @@ import { late } from '../../opus/r3/pilots.mjs';
 import { ring26 } from '../../opus/r4/hands.mjs';
 import { newcombe, pct, mean, median } from '../r6/stats.mjs';
 
-const SEEDS = Array.from({ length: 48 }, (_, i) => 643001 + i);
+const SEEDS = Array.from({ length: 48 }, (_, i) => 643101 + i);
 const RAD = Math.PI / 180;
 const HANDS = {
   best10: { see: 0.3, wander: 4, start: 8, tighten: 2, lose: 0.7 },
@@ -29,18 +29,30 @@ function runEndless(seeds, handName, { doWear = false, wearGun = true, doRip = f
     const b = shoalR8('shoal', { homeSafe: false, allowRip: doRip, wearGun, shoalWantsHeroHull: shoalWants });
     const h = w.hero;
     const basePilot = brush(late(ring26(w, { hands: hand, side: 'plain', pull: 0 })), 5);
-    const hr = rng(seed * 7331 + 19);
-    const seenMap = new Map();
-    let hwx = 0, hOn = 0, hookT = -9, wearCd = -9, e0 = 0, hits = 0;
+    const hr = rng(seed * 7331 + 19), wr = rng(seed * 9137 + 7);
+    const seenMap = new Map(), seenWear = new Map();
+    let hwx = 0, hOn = 0, wwx = 0, wOn = 0, hookT = -9, wearCd = -9, e0 = 0, hits = 0;
 
     while (w.t < 90 && h.alive) {
       more(); basePilot.act(w, h);
       const F = foes(w), st = b.stats();
 
-      if (doWear && !(h.welds?.length) && !w.tethers.some(r => r.a === h && r.isTrawl) && (w.t - wearCd) > 2.5) {
+      if (doWear && !(h.welds?.length) && !w.tethers.some(r => r.a === h && r.isTrawl)) {
         const loose = st.hulls.filter(c => c.alive && dist(h, c) < 32 && clearLine(w, h, c))
           .sort((a, q) => (q.armed - a.armed) || (dist(h, a) - dist(h, q)))[0];
-        if (loose) { wearCd = w.t; b.wear({ x: loose.x, y: loose.y, pad: 4.5 }); }
+        if (loose) {
+          let hist = seenWear.get(loose.id); if (!hist) { hist = []; seenWear.set(loose.id, hist); }
+          hist.push({ t: w.t, x: loose.x, y: loose.y, vx: loose.vx, vy: loose.vy });
+          while (hist.length > 1 && w.t - hist[1].t >= hand.see) hist.shift();
+          const sb = hist[0], age = w.t - sb.t, px = sb.x + sb.vx * age, py = sb.y + sb.vy * age;
+          wOn += 0.02; wwx += -wwx * 0.02 / 0.5 + Math.sqrt(2 * 0.02 / 0.5) * wr.gauss();
+          const sigDeg = hand.start + (hand.wander - hand.start) * Math.min(1, wOn / hand.tighten);
+          const errAng = Math.atan2(py - h.y, px - h.x) + wwx * sigDeg * RAD, dP = Math.hypot(px - h.x, py - h.y) || 20;
+          if ((w.t - wearCd) > 2.5) {
+            wearCd = w.t;
+            b.wear({ x: h.x + Math.cos(errAng) * dP, y: h.y + Math.sin(errAng) * dP, pad: 1.6 });
+          }
+        } else wOn = Math.max(0, wOn - 0.04);
       }
       if (doRip && !w.tethers.some(r => r.a === h && r.isWearWinch)) {
         const tgt = F.filter(s => (s.welds?.length ?? 0) >= 1).sort((a, q) => dist(h, a) - dist(h, q))[0] ?? null;
@@ -99,14 +111,27 @@ function run1v4(seeds, { doWear = false, wearGun = true, doRip = false, shoalWan
     const b = shoalR8('shoal', { homeSafe: false, allowRip: doRip, wearGun, shoalWantsHeroHull: shoalWants });
     const h = w.hero;
     const basePilot = brush(late(ring26(w, { hands: hand, side: 'plain', pull: 0 })), 5);
-    let wearCd = -9;
+    const wr = rng(seed * 9137 + 7), seenWear = new Map();
+    let wwx = 0, wOn = 0, wearCd = -9;
     while (w.t < 90 && h.alive && foes(w).length) {
       basePilot.act(w, h);
       const F = foes(w), st = b.stats();
-      if (doWear && !(h.welds?.length) && !w.tethers.some(r => r.a === h && r.isTrawl) && (w.t - wearCd) > 2.5) {
+      if (doWear && !(h.welds?.length) && !w.tethers.some(r => r.a === h && r.isTrawl)) {
         const loose = st.hulls.filter(c => c.alive && dist(h, c) < 32 && clearLine(w, h, c))
           .sort((a, q) => (q.armed - a.armed) || (dist(h, a) - dist(h, q)))[0];
-        if (loose) { wearCd = w.t; b.wear({ x: loose.x, y: loose.y, pad: 4.5 }); }
+        if (loose) {
+          let hist = seenWear.get(loose.id); if (!hist) { hist = []; seenWear.set(loose.id, hist); }
+          hist.push({ t: w.t, x: loose.x, y: loose.y, vx: loose.vx, vy: loose.vy });
+          while (hist.length > 1 && w.t - hist[1].t >= hand.see) hist.shift();
+          const sb = hist[0], age = w.t - sb.t, px = sb.x + sb.vx * age, py = sb.y + sb.vy * age;
+          wOn += 0.02; wwx += -wwx * 0.02 / 0.5 + Math.sqrt(2 * 0.02 / 0.5) * wr.gauss();
+          const sigDeg = hand.start + (hand.wander - hand.start) * Math.min(1, wOn / hand.tighten);
+          const errAng = Math.atan2(py - h.y, px - h.x) + wwx * sigDeg * RAD, dP = Math.hypot(px - h.x, py - h.y) || 20;
+          if ((w.t - wearCd) > 2.5) {
+            wearCd = w.t;
+            b.wear({ x: h.x + Math.cos(errAng) * dP, y: h.y + Math.sin(errAng) * dP, pad: 1.6 });
+          }
+        } else wOn = Math.max(0, wOn - 0.04);
       }
       b.act(w, F); step(w);
       if (w.tick % 5 === 0) { const F2 = foes(w); totN++; if (F2.length && F2.every(s => dist(s, h) > 60)) farN++; }
@@ -131,7 +156,7 @@ const ARMS = [
 
 const part = process.argv[2] ?? 'p1';
 if (part === 'p1') {
-  console.log('=== Held-Out Block R8-C p1: best10 endless + 1v4 (643001..643048, n=48, restored R6 default) ===');
+  console.log('=== Held-Out Block R8-C p1: best10 endless + 1v4 (643101..643148, n=48, restored R6 default) ===');
   const out = { best10: {}, v4_best10: {} };
   for (const [name, opt] of ARMS) {
     const r = runEndless(SEEDS, 'best10', opt);
@@ -146,22 +171,31 @@ if (part === 'p1') {
   }
   fs.writeFileSync(new URL('./blockR8C_p1.json', import.meta.url), JSON.stringify(out, null, 2));
   console.log('Saved blockR8C_p1.json');
-} else if (part === 'p2') {
-  console.log('=== Held-Out Block R8-C p2: typical endless (643001..643048, n=48, restored R6 default) ===');
+} else if (part === 'p2' || part === 'p2a' || part === 'p2b') {
+  const slice = part === 'p2a' ? ARMS.slice(0, 3) : (part === 'p2b' ? ARMS.slice(3) : ARMS);
+  console.log(`=== Held-Out Block R8-C ${part}: typical endless (643101..643148, n=48, restored R6 default) ===`);
   const out = { typical: {} };
-  for (const [name, opt] of ARMS) {
+  for (const [name, opt] of slice) {
     const r = runEndless(SEEDS, 'typical', opt);
     out.typical[name] = r;
     console.log(`typ ${name.padEnd(16)} a90=${String(r.a90Pct).padStart(5)}% (${r.a90}/48) k=${r.k} h/m=${r.hm} k/m=${r.km} | w=${r.wears} hBlk=${r.hBlk} sHk=${r.sHooks} sRip=${r.sRips} flk=${r.flankPct}% >60u=${r.farPct}%`);
   }
-  fs.writeFileSync(new URL('./blockR8C_p2.json', import.meta.url), JSON.stringify(out, null, 2));
-  console.log('Saved blockR8C_p2.json');
+  fs.writeFileSync(new URL(`./blockR8C_${part}.json`, import.meta.url), JSON.stringify(out, null, 2));
+  console.log(`Saved blockR8C_${part}.json`);
 } else if (part === 'merge') {
   const p1 = JSON.parse(fs.readFileSync(new URL('./blockR8C_p1.json', import.meta.url), 'utf8'));
-  const p2 = JSON.parse(fs.readFileSync(new URL('./blockR8C_p2.json', import.meta.url), 'utf8'));
+  let typical = {};
+  const p2Path = new URL('./blockR8C_p2.json', import.meta.url);
+  if (fs.existsSync(p2Path)) {
+    typical = JSON.parse(fs.readFileSync(p2Path, 'utf8')).typical;
+  } else {
+    const p2a = JSON.parse(fs.readFileSync(new URL('./blockR8C_p2a.json', import.meta.url), 'utf8')).typical;
+    const p2b = JSON.parse(fs.readFileSync(new URL('./blockR8C_p2b.json', import.meta.url), 'utf8')).typical;
+    typical = { ...p2a, ...p2b };
+  }
   const ci = {};
   for (const h of ['best10', 'typical']) {
-    const A = h === 'best10' ? p1.best10 : p2.typical;
+    const A = h === 'best10' ? p1.best10 : typical;
     ci[h] = {
       wearFull_vs_bareGuns:  newcombe(A.wear_full.a90, 48, A.bare_guns.a90, 48),
       wearFull_vs_bareRip:   newcombe(A.wear_full.a90, 48, A.bare_rip.a90, 48),
@@ -172,6 +206,6 @@ if (part === 'p1') {
     };
   }
   console.log('Block R8-C CIs:', JSON.stringify(ci, null, 2));
-  fs.writeFileSync(new URL('./blockR8C_wear.json', import.meta.url), JSON.stringify({ seeds: '643001..643048', ...p1, ...p2, ci }, null, 2));
+  fs.writeFileSync(new URL('./blockR8C_wear.json', import.meta.url), JSON.stringify({ seeds: '643101..643148', ...p1, typical, ci }, null, 2));
   console.log('Saved blockR8C_wear.json');
 }

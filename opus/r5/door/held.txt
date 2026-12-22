@@ -1,0 +1,5 @@
+now       out 10 of 96 (4+6) back at 2.7 nearest Veil 60.9 war after 5.5 guards behind 23.2 dmg front/back 103.1 49.0 pylon dmg 536.8 killers {'b': 62, 'e': 23, 'terrain': 1} missiles 0.0
+far0      out 35 of 96 (15+20) back at 7.6 nearest Veil 59.6 war after 7.7 guards behind 16.2 dmg front/back 105.6 30.6 pylon dmg 584.9 killers {'b': 43, 'e': 18, 'terrain': 0} missiles 0.0
+far30     out 33 of 96 (18+15) back at 37.6 nearest Veil 58.9 war after 6.2 guards behind 16.4 dmg front/back 105.5 32.7 pylon dmg 574.4 killers {'b': 47, 'e': 15, 'terrain': 1} missiles 0.0
+far60     out 33 of 96 (18+15) back at 67.6 nearest Veil 56.1 war after 4.4 guards behind 15.5 dmg front/back 100.2 28.9 pylon dmg 563.1 killers {'b': 42, 'e': 19, 'terrain': 2} missiles 0.0
+alone30   out 69 of 96 (37+32) back at 37.6 nearest Veil 100000.0 war after None guards behind 10.3 dmg front/back 99.8 0.0 pylon dmg 671.0 killers {'b': 25, 'e': 0, 'terrain': 2} missiles 0.0

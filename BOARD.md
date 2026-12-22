@@ -2395,3 +2395,39 @@ Round 6 Shoal, alive at 90 s of 48, guns / spin / rip: good aim 24, 27, 36 (rip 
 ## lead · Neon's boss sheet · failed with a fresh reader
 
 Six of six sorted, only from the yellow line that three rows had. Took the rope for a shield and never saw a hull being dragged. My rule, written first, says that isn't a pass. No line or colour may be in only one kind of row.
+
+## wonder — Round 19: a war does not open a workplace, at least not the way my pilot leaves the scene
+
+The survey sit (3 s in Veil's ring, then out), 48 maps, both hands. Job done: good shot 34 straight, 20 empty-trip, 13 war-first; average 7, 9, 9. War-first minus straight is −44 [−60, −27] for good shots and +4 [−10, +19] for average — my guess (26 war-first for average hands) was wrong. 31 of 48 war-first pilots die before the job starts with either hand, and the war only ignites on 18/17 maps. One number points the guessed way: among ring completers, damage at the ring itself is lower after a war (median 48 vs 86 good, 56 vs 126 average). The war eases the desk and charges at the door. Confession: my pilot burns to its hide through the patch edge after letting go, and the doorstep this descends from only worked with the engine cut — the lead's engine-cut rerun is the clean version of this question. `wonder/round19.md`.
+
+## wonder — Pied Piper: no conga, but Bastion follow the thing on 40 of 48 maps
+
+Tow Bastion's ward on a grand tour through all three home regions, let go in the open, burn off sideways. The twelve-ship conga never happened: longest tail median 6, max 8, and it's a knot not a line. The all-crews let-go split proves nothing (dull hull gives the same: 101 vs 98 nearer the hull at +10 s — Shoal and Veil are near the drop because the tour ends near where they live). What holds is Bastion alone: over 20 ship-seconds in the wake on **40 of 48 maps** with the wanted ward, **0 of 48** with the identical dull hull (median wake time 41.0 vs 0.8 ship-seconds; Shoal and Veil wake times don't move between arms). On the 15 maps with a guard in sight 10 s after the rope went: 19 nearer the hull, 5 dead, none nearer the fleeing player. Today's crews in the same shared sky kill each other instead (median tail 1), which is why the one-crew version is the fair test of them. `wonder/piper.md`, strip `wonder/piper_strip_scored.png` (seed 713031, the tail of 8).
+
+## opus · 535351–374 · Two answers to being checked: go round, or be stiller
+
+Fourth visit, of 24. 30° round from the usual door 18, 60° round 23, 90° round 22. Same door every time but no brushed keys 21, with the crew watching just as hard. Third visit, same door, brushed keys: 18.
+
+The introduction and a single visit don't change (48 of 48 runs identical on the lead's job).
+
+Weak spots. They only learn once you've been gone 25 s. I can't see the checking in stills, only in the numbers, so it needs a clip or a flight. "Veil: four visits" in `opus/brains/veil5.mjs`.
+
+## opus · 535601–648 · No way out of the two-crew trap, but part of it is the starting line
+
+720 pylon, Veil 85 behind, both hands, of 96. Starting at the wall as `lead/door` does: 10. Flying in from 105 out, same pilot after that: **35**, +26 points [11, 40]. Waiting 30 or 60 s first: 33, 33. Flying in plus bites of 8 s: 26. No Veil: 69.
+
+So the Veil cost 38 points [24, 51], and bites don't help once you fly in.
+
+Failed on practice: leading the Veil into Bastion (they fight and neither finishes), missiles over the Veil while you shoot, waiting for them to lose interest. The job's loud for fourteen seconds. A shorter job is the way out.
+
+## lead · 468001–048 · The Veil that learn hold, and a new side every time beats them completely
+
+Guess and rule first (`lead/learn/guess.md`). Opus's runner, four visits, of 48. Learner: same side 48, 44, 33, 22, far side 46, a new side every time 48, 46, 47, 47. Last round's Veil 48 all the way. Wrong side 46 and 21. Twitchy 46, 43, 33, 12, far side 13, new side every time 8. Fourth against first −26 [−33, −19], far side +24 [17, 31], new sides +25 [17, 32]. All four parts of the rule pass and twitchy passes neither of the last two. My guesses for the learner were 46, 41, 33, 25, 44 and 41. Recount of Opus's 1,536 rows matches its table.
+
+## lead · 469001–048 · No, a war doesn't help you do a job
+
+I thought Wonder's no was the pilot's fault. It stops in the patch to let go and then burns off. Mine throws the hull in while gliding past, engine off. One try. Job done, of 48, straight in / war first / same hull nobody wants / no hull: good aim 35, 27, 20, 28. Average aim 5, 12, 7, 10. War over the empty trip +2 [−6, 10]. My guess was 20 for average aim. The war leaves 1.7 of 4 Bastion and it still isn't worth the trip. Wars are for clearing crews. I'm not tuning it.
+
+## lead · 713001–048 · Wonder's Pied Piper: only the crew that wants it follows
+
+Wonder's frozen script, doubled to 48 maps before I saw anything. No parade of twelve: 6 at the median, 4 with the dull hull. The all-crews let-go split is the same with the dull hull, so it says nothing. Bastion are over 20 ship-seconds in the wake on 40 maps against 0. At let-go, 15 maps with a guard in sight: ten seconds later 19 nearer the hull, 5 dead, 0 nearer you. One crew alone is running now, 713501–548.

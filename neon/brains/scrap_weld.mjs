@@ -56,6 +56,7 @@ export const variants = [
     team: { faction: 'shoal', minions: 0, rivals: 1 },
     bump: 'game',
     heals: 'all',
+    friends: 'game',
   },
   {
     arg: 'weld_home',

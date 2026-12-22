@@ -9,7 +9,14 @@ from matplotlib.patches import Circle, Polygon
 D = json.load(open('neon/r8/wear_strip_frames.json'))
 fr = D['fr']
 tw, th, tr = D['tWear'], D['tShoalHook'], D['tShoalRip']
-T = [max(0.2, tw - 0.6), tw + 0.2, min(th - 0.2, tw + 1.2), th + 0.35, tr + 0.25, tr + 1.6]
+pull_cands = [
+    (max((math.hypot(x2 - x1, y2 - y1) for x1, y1, x2, y2, k in g['ropes'] if k == 2), default=0.0), g['t'])
+    for g in fr if tw <= g['t'] <= tr
+]
+t_pull = max(pull_cands)[1] if pull_cands and max(pull_cands)[0] > 1.0 else th + 0.35
+blk_cands = [g['t'] for g in fr if tw + 0.3 <= g['t'] <= t_pull - 1.0 and any(fl == 1 for _, _, fl in g['hero'][4])]
+t_blk = blk_cands[0] if blk_cands else min(t_pull - 0.5, tw + 1.2)
+T = [max(0.2, tw - 0.6), tw + 0.2, t_blk, t_pull, tr + 0.25, tr + 1.6]
 BG = '#0b0e14'
 
 HERO_PTS = [(0.0, 1.7), (1.3, -1.0), (0.4, -0.6), (-0.4, -0.6), (-1.3, -1.0)]

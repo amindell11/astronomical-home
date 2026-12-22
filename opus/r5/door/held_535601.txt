@@ -1,0 +1,5 @@
+now          out 1 of 32 (0+1) {"b":22,"e":8,"terrain":1,"lived":1} | noticed at - s, first fight 7.8 s | going in at - s: Bastion -, Veil - alive, pylon -, you've lost 158 by the end | done 16.1 s
+far0         out 11 of 32 (4+7) {"lived":11,"b":16,"e":5} | noticed at - s, first fight 15.4 s | going in at - s: Bastion -, Veil - alive, pylon -, you've lost 144 by the end | done 22.5 s
+far30        out 7 of 32 (5+2) {"b":19,"lived":7,"e":5,"terrain":1} | noticed at - s, first fight 42.9 s | going in at - s: Bastion -, Veil - alive, pylon -, you've lost 159.5 by the end | done 53 s
+far60        out 12 of 32 (7+5) {"b":13,"e":6,"lived":12,"terrain":1} | noticed at - s, first fight 65.1 s | going in at - s: Bastion -, Veil - alive, pylon -, you've lost 129.4 by the end | done 83.8 s
+alone30      out 22 of 32 (12+10) {"b":10,"lived":22} | noticed at - s, first fight - s | going in at - s: Bastion -, Veil - alive, pylon -, you've lost 111.3 by the end | done 53.4 s

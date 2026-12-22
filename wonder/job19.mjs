@@ -12,7 +12,7 @@ const HANDS = (process.env.HANDS ?? 'best10,typical').split(',');
 const T = +(process.env.T ?? 300), TAG = process.env.TAG ?? 'x';
 fs.mkdirSync('job19', { recursive: true });
 const out = `job19/${TAG}_${base}.jsonl`; fs.writeFileSync(out, '');
-const VEILEDGE = { x: 22, y: 38 }, HIDE = { x: -95, y: 25 };
+const VEILEDGE = { x: 22, y: 38 }, HIDE = { x: -95, y: 25 }, HOME = { bastion: { x: 71.5, y: -49.5 }, shoal: { x: -71.5, y: -49.5 }, veil: { x: 0, y: 77 } };
 
 for (let i = 0; i < n; i++) for (const hands of HANDS) for (const arm of ARMS) {
   const seed = base + i;
@@ -30,7 +30,8 @@ for (let i = 0; i < n; i++) for (const hands of HANDS) for (const arm of ARMS) {
   let si = 0, stT = 0, cargoDone = false, droppedAt = null, lastBV = null;
   if (stages[0]?.t === 'rings') { /* stamped in-loop on first tick */ }
   const pair = { bv: 0, vb: 0 }; let e0 = 0, hits = 0, ringsAt = null, takenAtRings = null;
-  const ringTaken = {}; let prevTakenMark = null, doneT = null, passPt = null, passSide = 1;
+  const ringTaken = {}; let prevTakenMark = null, doneT = null, passPt = null, passSide = 1, atRings = null;
+  const census = () => { const o = {}; for (const c of S.crews) { const A = c.team.filter(s => s.alive); o[c.name + 'Alive'] = A.length; o[c.name + 'Away'] = A.length ? Math.round(A.reduce((n, s) => n + dist(s, HOME[c.name]), 0) / A.length) : null; } return o; };
   const doneRings = () => S.rings.filter(r => r.got >= 3).length;
   const veilDone = () => (S.rings.find(r => r.n === 'veil')?.got ?? 0) >= 3;
   const goalPt = () => {
@@ -62,7 +63,7 @@ for (let i = 0; i < n; i++) for (const hands of HANDS) for (const arm of ARMS) {
 
   while (w.t < T && h.alive && doneT == null) {
     const st = stages[si];
-    if (st?.t === 'rings' && ringsAt == null) { ringsAt = +w.t.toFixed(1); takenAtRings = Math.round(h.taken ?? 0); prevTakenMark = takenAtRings; }
+    if (st?.t === 'rings' && ringsAt == null) { ringsAt = +w.t.toFixed(1); takenAtRings = Math.round(h.taken ?? 0); prevTakenMark = takenAtRings; atRings = census(); }
     gunned();
     if (!st || st.t === 'hide') h.cmd = { thrust: 0, strafe: 0, yaw: h.cmd.yaw, fire: false };
     if (st && st.t !== 'rings' && st.t !== 'out') h.cmd.fire = false; // the tow is flown unarmed, as in round 18; the gun is for the job itself
@@ -96,7 +97,7 @@ for (let i = 0; i < n; i++) for (const hands of HANDS) for (const arm of ARMS) {
     }
   }
   const lost = {}; for (const c of S.crews) lost[c.name] = c.team.filter(s => !s.alive).length;
-  const rec = { seed, hands, arm, ok: doneT != null, doneT, alive: h.alive, rings: doneRings(), ringGot: Object.fromEntries(S.rings.map(r => [r.n, +r.got.toFixed(1)])), taken: Math.round(h.taken ?? 0), takenAtRings, ringTaken, hits, warBV: pair.bv > 0 && pair.vb > 0, pairBV: pair, droppedAt, ringsAt, lost, t: +w.t.toFixed(1) };
+  const rec = { seed, hands, arm, ok: doneT != null, doneT, alive: h.alive, rings: doneRings(), ringGot: Object.fromEntries(S.rings.map(r => [r.n, +r.got.toFixed(1)])), taken: Math.round(h.taken ?? 0), takenAtRings, ringTaken, hits, warBV: pair.bv > 0 && pair.vb > 0, pairBV: pair, droppedAt, ringsAt, atRings, lost, t: +w.t.toFixed(1) };
   fs.appendFileSync(out, JSON.stringify(rec) + '\n');
   console.log(JSON.stringify(rec));
 }

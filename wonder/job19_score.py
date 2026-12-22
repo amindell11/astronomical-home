@@ -24,6 +24,12 @@ for hd in hands_list:
     for a, b in [('warfirst', 'job'), ('warfirst', 'tripwait'), ('job', 'tripwait')]:
         if a in arms and b in arms:
             print(f"  {a} - {b}: ok {ci(a,b,lambda r: r['ok'])}  alive {ci(a,b,lambda r: r['alive'])}")
+    for a in arms:
+        v = [D[hd,a,s] for s in S if D[hd,a,s].get('atRings')]
+        if v:
+            ba = [r['atRings']['bastionAlive'] for r in v]; bw = [r['atRings']['bastionAway'] for r in v if r['atRings']['bastionAway'] is not None]
+            va = [r['atRings']['veilAlive'] for r in v]; vw = [r['atRings']['veilAway'] for r in v if r['atRings']['veilAway'] is not None]
+            print(f"  {a} at rings-start: Bastion alive median {st.median(ba):.0f}/4, away-from-home median {(st.median(bw) if bw else float('nan')):.0f}u | Veil alive {st.median(va):.0f}/4, away {(st.median(vw) if vw else float('nan')):.0f}u  (n={len(v)} reached rings)")
     wf = [D[hd,'warfirst',s] for s in S] if 'warfirst' in arms else []
     if wf:
         print(f"  warfirst: died before rings {sum(r['ringsAt'] is None and not r['alive'] for r in wf)}/{len(S)}, war started {sum(r['warBV'] for r in wf)}, ok given war {sum(r['ok'] and r['warBV'] for r in wf)}/{max(1,sum(r['warBV'] for r in wf))}")

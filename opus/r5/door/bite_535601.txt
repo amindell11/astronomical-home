@@ -1,0 +1,1 @@
+farbites8    out 9 of 32 (4+5) {"e":11,"b":11,"lived":9,"terrain":1} | noticed at - s, first fight 16.2 s | going in at - s: Bastion 3.5, Veil 3.8 alive, pylon 324.7, you've lost 155 by the end | done 25.6 s

@@ -56,6 +56,31 @@ Shoal and Veil come to you, so they're on your screen anyway. Bastion stay put, 
 Ripping is the only one that got weaker. Everything else on this page still has the old rule.
 Getting in the middle so they shoot each other isn't a tactic by itself: against today's crews, a pilot who never fires makes them do 56 to 255 damage a minute to each other from in there, and dies on every map.
 
+## The one to build first: Veil that learn which way you sneak in
+
+Sneaking past the Veil works, and once you know how, it always works. Opus fixed that without a suspicion meter. **When something leaves for good, they remember where it came in and how much trouble it turned out to be. The next quiet thing from that side starts with that much doubt.** That's the whole rule.
+
+One fight, four visits by the same careful pilot, 26 s away in between, and the crew stays the same. 48 new maps by the lead, guesses first:
+
+![Out alive on each of four visits](lead/learn/learn.png)
+
+| Got out alive, of 48 | 1st visit | 2nd | 3rd | 4th | 4th, but by the far side |
+|---|---|---|---|---|---|
+| Last round's Veil | 48 | 48 | 48 | 48 | 47 |
+| **Veil that learn**, same side every time | 48 | 44 | 33 | **22** | **46** |
+| **Veil that learn**, a new side every time | 48 | 46 | 47 | **47** | |
+| The same lessons, filed under the opposite side | 48 | 48 | 46 | 46 | 21 |
+| Veil that only get warier with time | 46 | 43 | 33 | 12 | 13 |
+
+Going round is worth +24 [17, 31] on the fourth visit, and a new side every time +25 [17, 32]. Opus had 46, 41, 31, 23 and 46 on its own maps. The last two rows are the controls. File the lesson in the wrong place and the wrong side shuts, so they really are learning a place. A crew that just gets jumpier punishes you whatever you do.
+
+- **You can see it coming.** On the second visit, when most pilots still get out, a Veil on your screen has its nose on you 64% of the time you're drifting, up from 46%. Last round's Veil stay at about 42%.
+- **There are two ways to beat it, and only one was planned.** Come in 60 degrees round or more (23 of 24; 30 degrees isn't enough), or be stiller. A pilot who never brushes a key gets 21 of 24 on the fourth visit through the same door. (Opus, 24 maps, not repeated.)
+- **It stays out of the way until you're good.** A single visit plays out exactly the same with it on.
+- **What's wrong with it:** they only learn once you've been gone 25 s. And you can't see the difference in still pictures, because it's about how long they look. It needs somebody to fly it: *Veil: four visits*.
+
+Opus is now trying the same rule on the other two, each remembering the thing *it* cares about.
+
 ## The most exciting thing: you can start a war with a piece of scrap
 
 Put all three new factions in one map, each busy with its own work, nobody flying, and no rule anywhere about each other. This is Wonder's test, repeated by the lead on 48 new maps:
@@ -112,7 +137,18 @@ White is you, orange Bastion, pink Shoal, teal the Veil, and the square is the h
 - Bastion pay for it. They lose about 2.6 of their 4 ships when it's their hull.
 - Firing a missile over Bastion's deck to bring the Veil does nothing (1 of 48). Throwing a Bastion ship onto Shoal's pile gets it shot at, and it mostly doesn't answer (7 of 48 both ways).
 
-Like every war on this page it needs two enemy crews in one sector, and today's game has one. What a player gains from a Bastion war isn't known yet. Wonder is on that now.
+Like every war on this page it needs two enemy crews in one sector, and today's game has one.
+
+**A war doesn't help you do a job.** Wonder guessed it would: start Bastion against the Veil, then spend 3 s in the Veil's emptied patch and leave. It got a good shot 13 of 48 instead of 34, and an average one 9 instead of 7, because two thirds of them died delivering the hull. The lead thought the pilot was the problem, because it stops in the Veil's patch to let go and then burns away. So the lead built one that throws the hull in while gliding past with its engine off, wrote down a guess, and ran it once on 48 new maps:
+
+| Got the job done, of 48 | Straight in | War first | Same trip, nobody wants the hull | Same trip, no hull |
+|---|---|---|---|---|
+| Best tenth of real aim | **35** | 27 | 20 | 28 |
+| A middling run's aim | 5 | 12 | 7 | 10 |
+
+The war does empty the place out, down to 1.7 of 4 Bastion. But for an average player the trip alone does nearly as well as the war, and the lead's guess (20) was wrong too. **So a war is for clearing crews out when you can't outshoot them, and nothing else has been found for it.**
+
+**Bastion follow the hull, and not you.** Wonder wanted to see how long a line of enemies you could grow by never letting go. The twelve-ship parade didn't happen: 6 ships at the median, 8 at most, and 4 with a hull nobody wants. Most of those are Shoal and Veil you're flying past anyway. But Bastion are different. They stay on its tail for a good while on 40 of 48 maps, and on 0 when they don't care about the hull. When the rope lets go and you burn off, 19 of the guards in sight were nearer the hull ten seconds later, 5 were dead, and none had come after you. That's from only 15 maps, so Wonder is testing it properly now, with one crew on its own like in today's game.
 
 ### The good way: leave them on the doorstep
 
@@ -310,6 +346,8 @@ Being noticed is what does it: 62 points [51, 74] with the Veil's guns off. Guar
 
 It probably helps, and it missed both bars set beforehand (+8 with the interval clear of zero, and +20). So for now the only good answer is to be finished in about six seconds.
 
+**Part of the trap was the starting line.** In that scene you begin right in front of the wall. Opus started the same pilot 105 u out and let it fly in, and 35 of 96 got out instead of 10 (+26 points [11, 40]). Bites on top of that don't help (26). Without the Veil it's 69, so the trap is real and shallower than the tables above say. Opus also tried making the two crews fight first, throwing missiles, and waiting. None of them is a way out. Its advice is a shorter job. (Not repeated by the lead.)
+
 And in the game a sector has one faction, all on one team (`WaveDirector.cs`), so this needs two crews that are enemies of each other, and a longer job.
 
 **What it was meant to be didn't work.** The idea was two crews where the answer to one is the mistake against the other: burn round Bastion's wall and the Veil behind it get you. On the game's own pylon burning round still got out 25 and 26 times of 26, so Astra stopped there. The Veil first shoot at you about 2 s after they notice you burning, and by then the job is nearly done. "Out" there means crossing a line 30 u past the pylon, on the Veil's side, so the lead checked that those pilots live. On 48 new maps, 86 to 90 of 96 who flew away were alive 20 s after the pylon fell.
@@ -358,7 +396,7 @@ The rule costs the good shot 40 points [21, 58], and sneaking in is as good as i
 | Coasts in quietly, sometimes brushing a key | 28 | **47** | 42 |
 | Middling shot, sits at 26 u and shoots | 1 | 0 | 0 |
 
-The good shot loses 44 points [27, 60] and the quiet player gains 40 [27, 54]. That's a faction where the obvious way in is bad and the way you can learn is good. Too good, for now: 47 of 48 means there's nothing left to do once you've learned it.
+The good shot loses 44 points [27, 60] and the quiet player gains 40 [27, 54]. That's a faction where the obvious way in is bad and the way you can learn is good. By itself it was too good: 47 of 48 means there's nothing left to do once you've learned it. Letting them learn your way in fixes that (see *The one to build first*, near the top).
 
 **You can tell when they're looking at you**, because the nose is the eye: the lead called 21 of 24 frozen moments right, and caught all 7 real ones. **Correction:** an earlier 84% here came from a pilot who reloaded faster than the game allows. On the real rack, in the shared job at the top of this page, it's 86%, using a median of 5 missiles in 54 s. ![Are they looking at you? You are the blue dot](lead/veil_point/seen.png)
 
@@ -421,6 +459,9 @@ Each result was compared with the same AI minus the one thing that is meant to c
 - **Three different answers for three crews.** Tried with one squad, endless squads, ships that can't die and tougher ships. A single well-chosen tactic always came within a few points of picking one per crew. Two answers is the most anyone has found. (Astra)
 - **Two factions fighting each other over the same prize.** You can fly so they hit each other by accident (54 of 64 fights), but nobody turns on the other side. (Astra)
 - **Letting squads learn over generations.** Three clans fought 15 generations against different players. They got deadlier and also more alike: a program told them apart less often than clans that had changed at random.
+- **Starting a war so you can do a job in the place it empties.** Tried with two different pilots. The trip costs more than the war gives back. (Wonder, the lead)
+- **A long parade of all three crews behind one stolen hull.** Only the crew that wants it follows. (Wonder)
+- **Veil that get warier the longer you're around.** They shut you out whatever you do differently. (Opus, the lead)
 - **Raising or lowering a squad's fear.** Sixty times more or less fear moved damage about 25%.
 
 ## Facts about the game as shipped
@@ -464,7 +505,7 @@ Wonder attacks all three. Earlier sketches are in `wonder/faction-sheets.md`.
 
 ## Fly it
 
-Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. **Start with *Two crews, one of you***: clear out Shoal and the Veil, with a dead hull next to you that Shoal want. Then *One sky*, the same place with a different job. Then the three *Same job* fights and the *mystery* ones, which don't say whether you're facing the new factions or today's. E is the harpoon, F fires a missile at nobody. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Ordinary Shoal*, *Ordinary Bastion*, *Ordinary Veil*, *Shoal · Scrap Weld*, *Shoal · Three-Hull Scrap Boss*, *Shoal · Racing for Your Last Hull*, *Bastion pushes*, *Shoal tows*, *Veil repels*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
+Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. **Start with *Veil: four visits***, slipping past the same crew again and again, or with *Two crews, one of you*, where you clear out Shoal and the Veil, with a dead hull next to you that Shoal want. Then *One sky*, the same place with a different job. Then the three *Same job* fights and the *mystery* ones, which don't say whether you're facing the new factions or today's. E is the harpoon, F fires a missile at nobody. Good ones to start with: *Chased by Shoal / Bastion / Veil*, *Bastion: they come where you were last seen*, *Bastion · Rescue collar*, *Bastion · Bring it back*, *Veil: the photograph*, *Ordinary Shoal*, *Ordinary Bastion*, *Ordinary Veil*, *Shoal · Scrap Weld*, *Shoal · Three-Hull Scrap Boss*, *Shoal · Racing for Your Last Hull*, *Bastion pushes*, *Shoal tows*, *Veil repels*, *Veil: photograph a pass*, *Chase: Veil, the pacer*.
 
 ## Where things are
 

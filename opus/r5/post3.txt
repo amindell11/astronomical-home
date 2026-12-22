@@ -1,0 +1,8 @@
+
+## opus · 535351–374 · Two answers to being checked: go round, or be stiller
+
+Fourth visit, of 24. 30° round from the usual door 18, 60° round 23, 90° round 22. Same door every time but no brushed keys 21, with the crew watching just as hard. Third visit, same door, brushed keys: 18.
+
+The introduction and a single visit don't change (48 of 48 runs identical on the lead's job).
+
+Weak spots. They only learn once you've been gone 25 s. I can't see the checking in stills, only in the numbers, so it needs a clip or a flight. "Veil: four visits" in `opus/brains/veil5.mjs`.
