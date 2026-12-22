@@ -1,7 +1,6 @@
 using System;
 using AI;
 using AI.Context;
-using AI.Jobs;
 using AI.Tactics;
 using Combat.Targeting;
 using Movement;
@@ -13,14 +12,13 @@ using AI.Strategy;
 
 namespace AI.Pilots
 {
-    /// <summary>Scripted opponent decisions, recomputed at 5 Hz. The matrix lane flies a pinned target;
+    /// <summary>Opponent decisions, recomputed at 5 Hz. The matrix lane flies a pinned target;
     /// an authored pilot follows its temper and can track the target from its context.
     /// On losing a target, it searches or roams around the last live position until recall.
-    /// With the squad ring enabled, <see cref="FightOutlook"/> and <see cref="StanceRules"/> govern the fight.
-    /// <see cref="SquadMod"/> scales the engagement ring and its costs; withdrawal and jump-out use repulsion.
-    /// Without the ring, <see cref="TacticRules"/> and <see cref="WoundedRules"/> choose the flight law.
-    /// Missile evasion and border steering wrap both paths, except that jump-out may cross the border.
-    /// An owner's route (<see cref="SteerTo"/>) overrides every job.</summary>
+    /// A temper flies <see cref="FightOutlook"/> and <see cref="StanceRules"/>; the squad ring
+    /// scales the engagement and withdrawal. An untempered pilot holds the weapon's range on the
+    /// line of sight. Missile evasion and border steering wrap both, except that jump-out may
+    /// cross the border. An owner's route (<see cref="SteerTo"/>) overrides every decision.</summary>
     public sealed class Pilot : Brain
     {
         private const int RecomputeIntervalTicks = 10;
@@ -36,7 +34,7 @@ namespace AI.Pilots
         [Tooltip("Track the context's enemy, resetting the pilot whenever it changes; off flies the Configure-pinned target.")]
         [SerializeField] private bool liveTargeting;
 
-        [Tooltip("This pilot's temper: its home tactic and how it roams. With a squad ring, selects stances instead of the authored tactics. Empty flies the archetype alone.")]
+        [Tooltip("This pilot's temper: outlook weights, stance thresholds, and how it roams. Empty flies the untempered hold-range law.")]
         [SerializeField] private Temper tactics;
 
         [Tooltip("Lean away from and fire the keystone clear of missiles tracking this ship. Off flies the archetype law alone. The Dummy never evades.")]
@@ -48,7 +46,6 @@ namespace AI.Pilots
         {
             speedFraction = 0.85f,
             jukePeriod = 1.2f,
-            orbitDirection = 1,
             desiredRange = 10f,
         };
         private int jukeSeed = 1;
@@ -74,29 +71,14 @@ namespace AI.Pilots
         private ITrackingMissile evadedMissile;
         private int escapeSide;
 
-        private int tacticTick;
-        private int flankSign;
-        private bool wounded;
-        private bool leaderLost;
-        private int? respondingTick;
-        private int? mineDropTick;
-        // Outlives every reset, so the next hiding still alternates the run's play.
-        private readonly MineRun mineRun = new();
-        // Outlives a live-target change: a ship that finds a new target keeps its spent retreats.
-        private int retreatsTaken;
-
         // Outlives ResetState: the live-target change that resets the brain is when roaming begins.
         private Vector2? wreck;
-        private Navigator navigator;
-
-        private bool UsesSquadDmpc => navigator && navigator.mpcSettings.wSquadRing > 0f;
 
         private StanceMemory stanceMemory;
         private bool stanceInitialized;
 
         internal FightOutlook LastOutlook { get; private set; }
         internal StanceMemory StanceState => stanceMemory;
-        internal bool UsesOutlookTactics => UsesSquadDmpc && tactics;
 
         private bool roaming;
         private bool sawHiding;
@@ -108,12 +90,6 @@ namespace AI.Pilots
         internal Vector2 RoamCenter { get; private set; }
         internal Vector2 RoamWaypoint { get; private set; }
         internal bool RoamCircling { get; private set; }
-
-        internal bool Wounded => wounded;
-        internal float? RespondingSeconds => respondingTick.HasValue
-            ? (tickCounter - respondingTick.Value) * Time.fixedDeltaTime
-            : null;
-        internal int RetreatsTaken => retreatsTaken;
 
         internal Temper AuthoredTemper => tactics;
 
@@ -160,19 +136,11 @@ namespace AI.Pilots
             stanceInitialized = false;
             LastOutlook = default;
             ResetFlight();
-            wounded = false;
-            respondingTick = null;
-            retreatsTaken = 0;
-            leaderLost = false;
             SetStance(TacticalStance.Engage);
         }
 
         private void ResetFlight()
         {
-            // A wound that never ends outlives a new target; its responding clock re-bases onto the reset tick count.
-            var keepsWound = wounded && tactics && WoundedRules.NeverEnds(tactics);
-            respondingTick = keepsWound && respondingTick.HasValue ? respondingTick - tickCounter : null;
-            wounded = keepsWound;
             tickCounter = 0;
             cachedDecision = null;
             rng = new System.Random(jukeSeed);
@@ -184,8 +152,6 @@ namespace AI.Pilots
             evadedMissile = null;
             roaming = false;
             sawHiding = false;
-            CurrentTactic = null;
-            mineDropTick = null;
             if (!stanceInitialized) return;
             if (stanceMemory.stance is not (TacticalStance.JumpOut or TacticalStance.LastStand))
             {
@@ -200,9 +166,6 @@ namespace AI.Pilots
             if (steerPoint.HasValue)
                 return new BrainDecision(NavObjective.Planar(
                     ArchetypeRoam.SeekVelocity(ctx.Self.Kinematics.pos, steerPoint.Value, steerSpeed)));
-
-            if (ctx.LeaderState == LeaderState.Lost)
-                leaderLost = true;
 
             if (!borderAnchored)
             {
@@ -220,8 +183,7 @@ namespace AI.Pilots
             if (liveTargeting && !IsGone(target)) wreck = target.Kinematics.pos;
 
             // A jump-out must survive losing its target.
-            if (IsGone(target) && (UsesSquadDmpc ? CurrentStance == TacticalStance.JumpOut : LeavesWithoutLeader())
-                && wreck.HasValue)
+            if (IsGone(target) && CurrentStance == TacticalStance.JumpOut && wreck.HasValue)
                 return Leave(ctx.Self, wreck.Value);
 
             // Null hands a concealed target to the last-seen search until the search gives up.
@@ -238,13 +200,9 @@ namespace AI.Pilots
             return cachedDecision;
         }
 
-        private bool LeavesWithoutLeader() => leaderLost && tactics
-            && (tactics.regroupsWithoutLeader || tactics.wounded == WoundedResponse.JumpOut);
-
         private BrainDecision Leave(IShipStatus status, Vector2 from)
         {
             var self = status.Kinematics;
-            CurrentTactic = Tactic.BreakOff;
             var flee = ArchetypeLaws.FleeVelocity(self.pos, from, NextJuke(), shape.speedFraction * status.Dynamics.maxSpeed);
             return new BrainDecision(NavObjective.Planar(flee),
                 jump: Vector2.Distance(self.pos, from) > tactics.jumpsBeyond);
@@ -312,81 +270,20 @@ namespace AI.Pilots
 
             var self = ctx.Self.Kinematics;
             var maxSpeed = ctx.Self.Dynamics.maxSpeed;
-            if (tactics) return FlyTactic(ctx, in self, maxSpeed);
+            if (tactics) return FlySquadStance(ctx, in self);
 
-            return Reflexes(ctx.Self, AttackRun.Fly(target.Id, self, target.Kinematics,
-                ctx.HoldRange ?? shape.desiredRange, 0f, shape.speedFraction * maxSpeed), keepBorder: true);
-        }
-
-        private BrainDecision FlyTactic(AIContext ctx, in Kinematics self, float maxSpeed)
-        {
-            if (UsesSquadDmpc) return FlySquadStance(ctx, in self);
-
-            if (leaderLost && tactics.regroupsWithoutLeader)
-            {
-                CurrentTactic = Tactic.BreakOff;
-                return Reflexes(ctx.Self, BreakOff.Fly(target.Id, self, target.Kinematics, NextJuke(),
-                    shape.speedFraction * maxSpeed, leaves: true, tactics.jumpsBeyond), keepBorder: false);
-            }
-
-            var situation = Situation.Read(ctx, tactics);
-            var speed = tactics.chasesFlatOut && !situation.inMyRange ? maxSpeed : shape.speedFraction * maxSpeed;
-            var laneClear = situation.alliesInLane == 0;
-
-            var respondingSeconds = RespondingSeconds ?? 0f;
-            wounded = leaderLost || WoundedRules.Next(wounded, respondingSeconds, in situation, tactics, retreatsTaken);
-            if (!wounded)
-                respondingTick = null;
-
-            var held = CurrentTactic.HasValue ? (tickCounter - tacticTick) * Time.fixedDeltaTime : float.PositiveInfinity;
-            if (!situation.mineLive) mineDropTick = null;
-            else mineDropTick ??= tickCounter;
-            var sinceDrop = mineDropTick.HasValue
-                ? (tickCounter - mineDropTick.Value) * Time.fixedDeltaTime
-                : float.PositiveInfinity;
-            var tactic = TacticRules.Next(CurrentTactic ?? tactics.home, held, in situation, tactics, wounded, sinceDrop);
-            // An ambush holds for its strike, so its clock starts when the ship shows.
-            if (tactic != CurrentTactic || (tactic == Tactic.Ambush && situation.selfConcealed))
-                tacticTick = tickCounter;
-            CurrentTactic = tactic;
-
-            if (wounded && respondingTick == null && WoundedRules.InEffect(tactics, tactic))
-            {
-                respondingTick = tickCounter;
-                retreatsTaken++;
-            }
-
-            var them = target.Kinematics;
-            if (situation.openSide != Vector2.zero)
-                flankSign = Vector2.Dot(Vector2.Perpendicular(them.pos - self.pos), situation.openSide) >= 0f ? 1 : -1;
             var gunRange = ctx.HoldRange ?? shape.desiredRange;
-            var flankSide = flankSign != 0 ? flankSign : (shape.orbitDirection >= 0 ? 1 : -1);
-            var id = target.Id;
-            var flown = tactic switch
-            {
-                Tactic.AttackRun => AttackRun.Fly(id, self, them, gunRange, tactics.attackRunMargin, speed),
-                Tactic.Flank => Flank.Fly(id, self, them, gunRange, flankSide, shape.speedFraction, maxSpeed,
-                    laneClear),
-                Tactic.StandOff => StandOff.Fly(id, self, them, situation.targetRange, tactics.standOffMargin, speed,
-                    situation.inTargetsCone, laneClear),
-                Tactic.BreakOff => BreakOff.Fly(id, self, them, NextJuke(), speed,
-                    leaves: wounded && tactics.wounded == WoundedResponse.JumpOut, tactics.jumpsBeyond),
-                Tactic.FallBack => FallBack.Fly(id, self, them, situation.myRange, tactics.fallBackMargin,
-                    gunRange + tactics.attackRunMargin, speed, laneClear),
-                Tactic.Charge => Charge.Fly(id, self, them, tactics.chargeRange, speed),
-                Tactic.Ambush => Ambush.Fly(id, self, them, tactics.ambushAhead, gunRange, speed,
-                    situation.selfConcealed, situation.kitReady),
-                Tactic.MineRun => mineRun.Fly(id, self, them, in situation, tactics, speed, flankSide),
-                _ => throw new ArgumentOutOfRangeException(nameof(tactic), tactic, null),
-            };
-            // A ship that jumps out flees past the border.
-            return Reflexes(ctx.Self, flown,
-                keepBorder: tactic != Tactic.BreakOff || tactics.wounded != WoundedResponse.JumpOut);
+            var nav = NavObjective.Anchored(target.Id)
+                .Planar(ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, gunRange,
+                    shape.speedFraction * maxSpeed))
+                .Facing(0f, 1f);
+            return Reflexes(ctx.Self, new BrainDecision(nav, engagePrimary: true, engageSecondary: true),
+                keepBorder: true);
         }
 
         private BrainDecision FlySquadStance(AIContext ctx, in Kinematics self)
         {
-            var situation = Situation.Read(ctx, tactics);
+            var situation = Situation.Read(ctx);
             var outlook = FightOutlook.Evaluate(in situation, tactics);
             LastOutlook = outlook;
             var dt = 0f;
@@ -401,11 +298,6 @@ namespace AI.Pilots
             stanceMemory = StanceRules.Next(in stanceMemory, in outlook, tactics, dt);
             var stance = stanceMemory.stance;
             var breaksOff = stance is TacticalStance.Withdraw or TacticalStance.JumpOut;
-            var runsMine = situation.laysMines && !situation.targetStalled && (situation.mineReady || situation.mineLive);
-            CurrentTactic = breaksOff ? Tactic.BreakOff
-                : stance == TacticalStance.LastStand ? Tactic.Charge
-                : runsMine ? Tactic.MineRun
-                : Tactic.AttackRun;
             SetStance(stance);
 
             var nav = NavObjective.Anchored(target.Id).Squad(stance switch
@@ -494,12 +386,14 @@ namespace AI.Pilots
         // Awake, not OnValidate: the base pilot prefab has no temper, so variants inherit none.
         private void Awake()
         {
-            navigator = GetComponent<Navigator>();
             if (!liveTargeting) return;
             if (!tactics)
                 throw new InvalidOperationException($"{name}: a live-targeting pilot must name its temper");
             if (!searchSettings)
                 throw new InvalidOperationException($"{name}: a live-targeting pilot must name its search settings");
+            var navigator = GetComponent<Navigator>();
+            if (!navigator || !navigator.mpcSettings || navigator.mpcSettings.wSquadRing <= 0f)
+                throw new InvalidOperationException($"{name}: a live-targeting pilot needs planner settings with a squad ring");
         }
     }
 }

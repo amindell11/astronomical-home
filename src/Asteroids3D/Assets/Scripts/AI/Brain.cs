@@ -10,12 +10,9 @@ namespace AI
 {
     /// <summary>The swappable decision unit: maps the per-tick world model to a <see cref="BrainDecision"/>.
     /// The hosting <see cref="AIFlight"/> routes each lane to its own consumer.
-    /// A tactics pilot publishes stance changes; other brains stay on Engage.</summary>
+    /// A tempered pilot publishes stance changes; other brains stay on Engage.</summary>
     public abstract class Brain : MonoBehaviour
     {
-        /// <summary>Null for a brain that picks no tactic.</summary>
-        public Tactic? CurrentTactic { get; protected set; }
-
         public TacticalStance CurrentStance { get; private set; } = TacticalStance.Engage;
 
         public event Action<TacticalStance, TacticalStance> StanceChanged;

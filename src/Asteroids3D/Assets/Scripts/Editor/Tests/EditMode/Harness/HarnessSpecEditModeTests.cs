@@ -19,7 +19,7 @@ namespace Tests.EditMode.Harness
         private static readonly string[] MatrixSelectors =
         {
             "RL_HARNESS_MATRIX", "RL_HARNESS_MATRIX_REFERENCE", "RL_HARNESS_MATRIX_ROSTER", "RL_HARNESS_MATRIX_KITS",
-            "RL_HARNESS_MATRIX_ENEMIES", "RL_HARNESS_MATRIX_REFERENCE_BREAKOFF",
+            "RL_HARNESS_MATRIX_ENEMIES",
         };
 
         private HarnessSpec Parse(params string[] keyValuePairs) => Parse(true, keyValuePairs);
@@ -45,8 +45,7 @@ namespace Tests.EditMode.Harness
         }.Concat(keyValuePairs).ToArray());
 
         private static string Label(HarnessSpec spec) => MatrixLane.Block(spec.matrixReference,
-            spec.matrixRoster[0], spec.matrixKitsOff, spec.matrixEnemies, spec.matrixReferenceBreakOffSet,
-            spec.matrixReferenceBreakOff);
+            spec.matrixRoster[0], spec.matrixKitsOff, spec.matrixEnemies);
 
         private static Dictionary<string, string> ToEnv(string[] keyValuePairs)
         {
@@ -83,9 +82,9 @@ namespace Tests.EditMode.Harness
             }, sides.matrixRoster.Select(side => side.Label));
 
             var options = Roster("RL_HARNESS_SEEDS", "3001", "RL_HARNESS_MATRIX_KITS", "off",
-                "RL_HARNESS_MATRIX_ENEMIES", "3", "RL_HARNESS_MATRIX_REFERENCE_BREAKOFF", "0");
+                "RL_HARNESS_MATRIX_ENEMIES", "3");
             Assert.AreEqual("matrix-kitsoff-custom", options.tag);
-            Assert.AreEqual(Label(plain) + "_kitsoff_x3_bo0", Label(options));
+            Assert.AreEqual(Label(plain) + "_kitsoff_x3", Label(options));
         }
 
         [Test]
@@ -158,7 +157,6 @@ namespace Tests.EditMode.Harness
                          new[] { "RL_HARNESS_MATRIX_REFERENCE", "Crimson:KiterPilot:Lasers" },
                          new[] { "RL_HARNESS_MATRIX_ROSTER", "Crimson:KiterPilot:Lasers" },
                          new[] { "RL_HARNESS_MATRIX_ENEMIES", "2" },
-                         new[] { "RL_HARNESS_MATRIX_REFERENCE_BREAKOFF", "50" },
                          new[] { "RL_HARNESS_MATRIX", "Lasers", "RL_HARNESS_MATRIX_KITS", "off" },
                          new[] { "RL_HARNESS_MATRIX", "Lasers", "RL_HARNESS_MATRIX_ENEMIES", "3" },
                      })
@@ -189,9 +187,6 @@ namespace Tests.EditMode.Harness
         [TestCase("RL_HARNESS_MATRIX_ENEMIES", "0")]
         [TestCase("RL_HARNESS_MATRIX_ENEMIES", "4")]
         [TestCase("RL_HARNESS_MATRIX_ENEMIES", "2.5")]
-        [TestCase("RL_HARNESS_MATRIX_REFERENCE_BREAKOFF", "-0.1")]
-        [TestCase("RL_HARNESS_MATRIX_REFERENCE_BREAKOFF", "101")]
-        [TestCase("RL_HARNESS_MATRIX_REFERENCE_BREAKOFF", "NaN")]
         public void GarbageRosterValue_ThrowsAtTheBoundary(string name, string value) =>
             Assert.Throws<ArgumentException>(() => Roster(name, value));
 

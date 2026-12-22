@@ -11,7 +11,7 @@ namespace Game.Preview.Targets
         public override IReadOnlyList<PreviewEntry> Entries { get; } = new[] { PreviewEntry.CrowdedFight };
 
         public override IEnumerable<ScriptableObject> Profiles(GameHost game) =>
-            new[] { "Aggressor", "Orbiter", "Kiter", "Lurker", "Elite", "Escort" }
+            new[] { "Aggressor", "Orbiter", "Kiter", "Lurker", "Elite" }
                 .Select(kind => AiSettings<Temper>($"Tactics/{kind}Temper"));
     }
 }
