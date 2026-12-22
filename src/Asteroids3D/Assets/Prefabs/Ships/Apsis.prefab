@@ -543,14 +543,24 @@ PrefabInstance:
         type: 3}
       propertyPath: engine
       value: 
-      objectReference: {fileID: 11400000, guid: 181a834995a6454bbb47dc7480fb44c5,
+      objectReference: {fileID: 11400000, guid: 2c38fba74f1945848b707cd01bf63f2b,
         type: 2}
     - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: keystone
       value: 
-      objectReference: {fileID: 5512903418735166201, guid: 2f670f74921442afa35a8d12f18317cf,
+      objectReference: {fileID: 7764159111244118988, guid: f3e5b2e60f1e25549b36381786f273d4,
         type: 3}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarDescription
+      value: Circles like nothing else. Side thrust beats the main engine.
+      objectReference: {fileID: 0}
+    - target: {fileID: 7184882482910536223, guid: 6c5c44eda9b86054ba44bc3f0f758310,
+        type: 3}
+      propertyPath: hangarKeystoneDescription
+      value: Swallow enemy fire and small rocks, then press again to throw them.
+      objectReference: {fileID: 0}
     - target: {fileID: 7604545048589130545, guid: 6c5c44eda9b86054ba44bc3f0f758310,
         type: 3}
       propertyPath: m_Mass

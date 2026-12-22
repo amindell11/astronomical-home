@@ -88,6 +88,7 @@ namespace Combat.Projectiles
         protected override bool DirectHitBypassesShield => true;
 
         public float SplashDamage => splashDamage;
+        public override float FullDamage => (Damage + splashDamage) * DamageScale;
 
         /// <summary>Range and lifetime for a missile built in code, with no prefab to author them.</summary>
         public void Configure(float maxDistance, float maxLifetime)

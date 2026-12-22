@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1045755203429170020
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8673340261897537658}
+  - component: {fileID: 6543299973967612622}
+  - component: {fileID: 1786543483515958382}
+  - component: {fileID: 532482650579884030}
+  - component: {fileID: 345282982879778680}
+  m_Layer: 0
+  m_Name: Apsis_Repulsor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8673340261897537658
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1045755203429170020}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6543299973967612622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1045755203429170020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9655733d489d63948903dea075abf0ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  cooldown: 9
+  firstEngageHold: 0
+  icon: {fileID: 21300000, guid: 9f5919c47706b7f438d1531e6e55719d, type: 3}
+  window: 1.2
+  radius: 13
+  force: 60000
+  maxOutwardSpeed: 18
+--- !u!114 &1786543483515958382
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1045755203429170020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46f18e88eeca4b609d49135ae0f732bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  keystone: {fileID: 6543299973967612622}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  release: 0.198
+  releaseCurve: 0.8
+--- !u!114 &532482650579884030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1045755203429170020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c7f085adf5b454fa9b759c4bec16ba7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  keystone: {fileID: 6543299973967612622}
+  activationEvent:
+    Guid:
+      Data1: 1072396484
+      Data2: 1258055003
+      Data3: -310434416
+      Data4: 1108904726
+    Path: event:/Ships/Keystones/Dash
+  holdEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+--- !u!114 &345282982879778680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1045755203429170020}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 041ddcea7d215e947964d773e8c39bc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  horizon: {fileID: 0}
+  repulsor: {fileID: 6543299973967612622}
+  ringMaterial: {fileID: 10306, guid: 0000000000000000f000000000000000, type: 0}
+  aqua: {r: 0.3, g: 0.95, b: 0.9, a: 0.9}
+  width: 0.12
+  dashLength: 0.45
+  pulseSeconds: 0.4
+  depth: -0.15

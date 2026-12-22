@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2390367300237026259
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8252427530607517060}
+  - component: {fileID: 7764159111244118988}
+  - component: {fileID: 795315313033872392}
+  - component: {fileID: 2942642128974498977}
+  - component: {fileID: 2984170651572786692}
+  m_Layer: 0
+  m_Name: Apsis_EventHorizon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8252427530607517060
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2390367300237026259}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7764159111244118988
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2390367300237026259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a3e9e8bb641e534384e0c516129830d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  cooldown: 10
+  firstEngageHold: 0
+  icon: {fileID: 21300000, guid: 9f5919c47706b7f438d1531e6e55719d, type: 3}
+  window: 2
+  catchRadius: 7
+  capacity: 16
+  maxRockMass: 6000
+  rockCapacity: 4
+  orbitRadius: 4.5
+  orbitRate: 200
+  orbitSpring: 36
+  orbitDamper: 10
+  orbitMaxAccel: 60
+  rockThrowSpeed: 28
+  thrownShot: {fileID: 5408995189547049293, guid: d4f6577bb30c48945a17243a523023ff,
+    type: 3}
+  thrownTint: {r: 0.35, g: 0.95, b: 0.9, a: 1}
+  thrownDamageScale: 1
+  dudDamage: 24
+--- !u!114 &795315313033872392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2390367300237026259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46f18e88eeca4b609d49135ae0f732bf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  keystone: {fileID: 7764159111244118988}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  release: 0.198
+  releaseCurve: 0.8
+--- !u!114 &2942642128974498977
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2390367300237026259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c7f085adf5b454fa9b759c4bec16ba7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  keystone: {fileID: 7764159111244118988}
+  activationEvent:
+    Guid:
+      Data1: 1072396484
+      Data2: 1258055003
+      Data3: -310434416
+      Data4: 1108904726
+    Path: event:/Ships/Keystones/Dash
+  holdEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+--- !u!114 &2984170651572786692
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2390367300237026259}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 041ddcea7d215e947964d773e8c39bc7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  horizon: {fileID: 7764159111244118988}
+  repulsor: {fileID: 0}
+  ringMaterial: {fileID: 10306, guid: 0000000000000000f000000000000000, type: 0}
+  aqua: {r: 0.3, g: 0.95, b: 0.9, a: 0.9}
+  width: 0.12
+  dashLength: 0.45
+  pulseSeconds: 0.4
+  depth: -0.15

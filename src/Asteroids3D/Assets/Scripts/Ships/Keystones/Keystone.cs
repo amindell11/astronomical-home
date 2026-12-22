@@ -131,6 +131,9 @@ namespace Ships.Keystones
         /// <summary>Whether the pilot thrusts or strafes this step.</summary>
         protected bool Thrusting { get; private set; }
 
+        /// <summary>The pilot's plane point this step; null means straight ahead.</summary>
+        protected Vector2? Target { get; private set; }
+
         public void Initialize(in KeystoneHost host) => Host = host;
 
         /// <param name="target">Where the pilot points the ability, as a plane point; null means straight ahead.</param>
@@ -140,6 +143,7 @@ namespace Ships.Keystones
             float baseMaxSpeed = float.PositiveInfinity, Vector2? target = null, float turn = 0f, bool thrusting = false)
         {
             clock += dt;
+            Target = target;
             Turn = turn;
             Thrusting = thrusting;
             activated = Ready && input != 0f;

@@ -21,6 +21,7 @@ namespace Combat.Projectiles
         public IShooter Shooter { get; private set; }
         protected abstract DamageKind Kind { get; }
         public float Damage => damage;
+        public virtual float FullDamage => damage * DamageScale;
         public virtual float MaxDistance => maxDistance;
         public float DistanceTraveled => Vector3.Distance(startPosition, transform.position);
 
