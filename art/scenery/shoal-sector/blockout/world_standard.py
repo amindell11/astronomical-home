@@ -115,7 +115,6 @@ def west():
         slab("Shared food locker",-2.64,-1.64,.83,.37,2.35,2.69,.08,.034,mat=PATCH)
         for a,b in [(low_a[1],low_b[0]),(high_a[1],high_b[0])]:
             short_truss("Gallery transfer beam",a-Z*.17,b-Z*.17,.34,.17,3)
-        # The upper gallery crosses the old service cut; its end shoes sit on the terrace.
         for p in [*low_a,*low_b,*high_a,*high_b]:
             slab("Gallery bearing shoe",p.x,p.y,.31,.47,p.z-.245,p.z-.12,.065,.028,mat=IRON)
         pipe_run("Shared habitation water main",[(-4.75,1.26,2.57),(-3.84,1.48,2.60),(-.99,1.48,2.60),
@@ -192,7 +191,6 @@ def bell(x,y,z,r,l):
 
 
 def scrap():
-    # The bearer lattice is visible through both sides of the pocket.
     aft=[(-3.49,-.66),(-3.07,-1.22),(-2.40,-1.28),(-1.86,-.87),(-1.86,.72),(-2.40,1.30),(-3.15,1.12),(-3.49,.59)]
     plate("Drive yoke",aft,-.41,.54,.060)
     for y in [-.55,.55]:bell(-3.22,y,-.02,.325 if y>0 else .36,.78 if y<0 else .68)
@@ -235,7 +233,6 @@ def scrap():
     for x in [.02,1.0]:
         pipe_run("Bundle tie",[(x,-.64,-.12),(x,-.58,.31),(x,-.48,.35),
                                (x,.38,.35),(x,.47,.28),(x,.49,-.12)],.050,IRON)
-    # The stow shoe is outboard of the loading rectangle.
     machinery("Derrick slew bearing",1.34,1.00,-.105,.36,.75)
     bridge("Derrick heel", (1.34,1.00,.77),(-.06,1.30,.91),.44,.24)
     bridge("Folded lifting jib",(-.06,1.30,.91),(-1.53,.92,.62),.31,.19)
@@ -245,7 +242,6 @@ def scrap():
 
 
 def drive_drum(x,y,z,r,h,returning=False):
-    # Axial sections of the casting create a closed web, a wear band and a separate bearing cap.
     wheel("Closed return drum" if returning else "Closed drive sprocket",x,y,z,r,h,
           [(0,.84),(.08,.94),(.14,.99),(.25,.99),(.28,.94),(.69,.94),(.72,1),(.87,1),
            (.96,.96),(.96,.84),(.86,.805),(.86,.38),(.96,.34)],HULL,48)
@@ -269,7 +265,6 @@ def forged_link(a,b,tilt,mat):
     straight=(b-a).length*.5+bar-rad
     center=(a+b)*.5
     ring=[]
-    # Two forged bows and two long bearing faces form one complete, interlocked link.
     for sign in [1,-1]:
         for i in range(13):
             t=-pi/2+i*pi/12+(0 if sign==1 else pi)

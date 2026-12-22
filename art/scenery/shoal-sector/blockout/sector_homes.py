@@ -2,7 +2,6 @@ from sector_work import *
 
 
 def hall():
-    # One continuous cargo sole with surviving wings of the weather deck.
     stations=[(-14.35,2.9),(-12,4.7),(-8,5.2),(7.8,5.15),(12.8,4.42),(15.6,3.36)]
     for s in [-1,1]:
         rings=[]
@@ -166,7 +165,6 @@ def grow():
 
 
 def play():
-    # A cargo collar with its original tensioners and a square sling inside.
     arc("Freight collar",0,0,-.27,3.86,3.53,.46,mat=IRON,n=64)
     for j in range(8):
         arc("Replaceable wear segment",0,0,.13,3.97,3.57,.15,j*45+1,j*45+43,PATCH if j==4 else HULL,n=9)

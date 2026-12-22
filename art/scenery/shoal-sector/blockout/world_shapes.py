@@ -57,7 +57,6 @@ def wheel(name,x,y,z,r,depth,profile,mat,n=40):
 
 
 def machinery(name,x,y,z,r,depth):
-    # The well in the top casting is open; a recessed cover closes the shaft.
     wheel(name,x,y,z,r,depth,[(0,.86),(.09,1),(.84,1),(1,.93),(1,.68),(.75,.60),(.60,.60)],HULL)
     wheel("Recessed service cover",x,y,z+depth*.54,r*.51,depth*.19,[(0,1),(.72,1),(1,.89)],PATCH,32)
 
@@ -76,7 +75,6 @@ def knee(name,x,y,z,w,h,depth):
 
 
 def tank_bay(x,y,z,l,w,r):
-    # An exposed bank shares one frame and one thick manifold across the ends.
     slab("Bay bed",x,y,l+.35,w,z,z+.29,.39,.075,mat=IRON)
     for j in [-1,0,1]:
         yy=y+j*(r*2+.12)
@@ -173,7 +171,6 @@ def housing(name,length,width,height,windows,door=True,*,grow_glass=False, form=
         recess(3,length*pos,length*span,t0,t1,min(.05,width*.052),"Roof glass",bars)
     else:
         recess(3,-length*.14,min(length*.46,1.74),.075,.075+skylight_width/roof_span,.062,"Roof glass",[.51])
-    # The eyebrow shields the strip; a thin sill catches light below the recessed panes.
     x0=max(left+.052,cx-l/2);x1=min(right-.052,cx+l/2)
     brow_y=-b+.96*(roof_front+b)
     brow_z=head+.92*(height-.065-head)

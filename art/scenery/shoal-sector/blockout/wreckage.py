@@ -191,7 +191,6 @@ def hulk():
 
 
 def cheek_fragment():
-    # Camber across a severed hull cheek, with a joggle where the surviving plates overlap.
     def point(u,v):
         x=-1.23+2.35*u+.18*v
         y=-.57+v*(1.15+.21*sin(3.7*u))+.17*sin(3.1*u)

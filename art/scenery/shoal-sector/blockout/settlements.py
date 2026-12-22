@@ -54,7 +54,6 @@ def turbine_home():
 
 
 def lantern_rock():
-    # A horseshoe of basalt surrounds open space; only bridges and balconies span the cleft.
     def section(t):
         a=radians(t)
         inner=7.6+1.32*sin(a*3+.55)+.84*cos(a*5)
@@ -115,7 +114,6 @@ def lantern_rock():
 
 
 def meeting_hall():
-    # The surviving shell curves up from two separate hold floors to broken sheer strakes.
     frames=[(-12.2,4.3),(-9.5,5.5),(-6.4,5.8),(-3.4,5.9),(-.25,5.8),(2.8,5.55),
             (5.8,5.3),(8.8,4.9),(11.65,4.45),(14.2,3.75)]
     def rib(x,w,s,f):

@@ -98,7 +98,6 @@ def sky_image(tmp,locale):
     path=VISUALS/'Locales/Flat/Generated'/(slug+'-final.exr')
     img=bpy.data.images.load(str(path));img.scale(768,768)
     raw=np.empty(768*768*4,dtype='f');img.pixels.foreach_get(raw)
-    # Use the locale painting as a subdued backdrop for inspection.
     gain=(.22,.055,.078) if locale=='CoralSunset' else (.27,.81,1.06)
     linear=np.maximum(0,raw.reshape(768,768,4)[::-1,:,:3]*gain)
     if locale=='CopperTurquoise':
@@ -124,7 +123,7 @@ def player_stencils(row,group,tmp):
     axis=Vector((0,1,0));verified=[]
     for i,part,text,u,v,size,*directions in records:
         if text=='HALL':
-            # The frozen source records the old slanted paint; locate the square texture on the FBX.
+            # The saved source UVs do not locate the corrected stencil on the FBX.
             xyz=Vector((-10.505,60,-.015))
             hit,pt,_,face,_,_=scene.ray_cast(bpy.context.evaluated_depsgraph_get(),xyz,-axis)
             assert hit

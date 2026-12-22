@@ -84,7 +84,6 @@ def banner(c,tag,base,shadow,light,ink):
     def pt(q):return tuple((np.asarray(q)-center)@np.array([a,b]).T*d+o)
     def path(im,points,col,width):
         ImageDraw.Draw(im).line([pt(q) for q in points],fill=col,width=max(1,int(d*width)),joint='curve')
-    # Pulled cloth beds down at its two mast clamps; shallow folds converge there.
     r=np.hypot(x+1.88,y+.67);r2=np.hypot(x+1.88,y-.66)
     folds=np.exp(-r*.97)*np.cos(np.arctan2(y+.67,x+1.88)*18+r*1.5)
     folds+=np.exp(-r2*1.2)*np.sin(np.arctan2(y-.66,x+1.88)*19-r2)
@@ -100,12 +99,10 @@ def banner(c,tag,base,shadow,light,ink):
             a0,a1=np.array(edge),np.array(end);delta=a1-a0;length=np.linalg.norm(delta)
             for t in np.arange(.04,length-.03,.092):
                 q=a0+delta*t/length;path(base,[q,q+delta*.041/length],(174,154,109),.019)
-        # A crew tally: two unequal berth outlines gathered around a single painted knot.
         mark=Image.new('L',(w,h))
         path(mark,[(-.86,.30),(-.62,.55),(.03,.51),(.44,.22),(.87,.26),(1.08,.49),(1.53,.46)],232,.19)
         path(mark,[(-.82,-.33),(-.56,-.51),(-.03,-.49),(.39,-.25),(.84,-.30),(1.12,-.50),(1.52,-.43)],218,.15)
         ImageDraw.Draw(mark).polygon([pt(q) for q in ((.19,-.02),(.43,.15),(.72,-.02),(.43,-.18))],fill=231)
-        # Broken brush fibres and a rubbed fold interrupt the paint within the same silhouette.
         abrasion=np.exp(-((x-.83)/.48)**2-((y-.17)/.43)**2)
         dry=(.5+.5*np.sin(y*96+x*9))**6
         opacity=np.asarray(mark)/255*(.84+.08*np.cos(x*8+y*3)-.34*abrasion*dry)
@@ -114,7 +111,6 @@ def banner(c,tag,base,shadow,light,ink):
             thread=np.exp(-((x-xp-.31*y)/.016)**2-((y+.37)/.34)**2)
             opacity*=1-.64*thread
         blend(base,opacity,(194,176,130))
-        # Continuous hem with one line of running stitch just inboard.
         for edge_y in (-1.15,.78):
             path(ink,[(-1.72,edge_y),(1.86,edge_y)],67,.018)
             for xp in np.arange(-1.67,1.82,.138):
@@ -126,7 +122,6 @@ def banner(c,tag,base,shadow,light,ink):
             a0,a1=np.array(A),np.array(B);delta=a1-a0;length=np.linalg.norm(delta)
             for t in np.arange(.045,length-.07,.118):
                 q=a0+delta*t/length;path(base,[q,q+delta*.053/length],(157,139,101),.022)
-        # One pulled section exposes the backing under the lower hem.
         rip=[(.78,-1.32),(1.48,-1.32),(1.43,-1.235),(1.32,-1.25),(1.18,-1.18),
              (1.08,-1.24),(.95,-1.215),(.82,-1.27)]
         ImageDraw.Draw(base).polygon([pt(q) for q in rip],fill=(66,59,48))
@@ -173,7 +168,6 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
         blend(base,soot,(44,39,35))
         shadow.paste(Image.fromarray(np.maximum(np.asarray(shadow),np.uint8(90*soot))))
     if tag in ('Salvaged beam flange','Salvaged beam web','Flush container lid','Welded collision doubler'):
-        # Torn ends expose layers of primer and bright sheared metal.
         wave=.52+.22*np.sin(v*15+seed%11)+.16*np.cos(v*27+rank)
         end=np.minimum(u,1-u)
         broken=np.clip((.10+.10*wave-end)*l*d/c['ss']+.5,0,1)
@@ -202,7 +196,6 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
                 draw.ellipse((cx-rr,cy-rr,cx+rr,cy+rr),fill=(55,47,39))
                 draw.line((cx-rr*.4,cy-rr*.7,cx+rr*.15,cy-rr*.7),fill=(153,134,100),width=max(1,int(.012*d)))
     if tag in ('Fender crosshead','Replaceable compression pad','Axial guide roller','Compression pad clamp'):
-        # Short raking strokes cluster on the contact side of the replaceable pad.
         rng=np.random.default_rng(seed+int(c['axis']))
         for k in range(14 if tag=='Replaceable compression pad' else 7):
             fx=rng.uniform(.08,.86);fy=rng.uniform(.20,.88);reach=rng.uniform(.065,.24)

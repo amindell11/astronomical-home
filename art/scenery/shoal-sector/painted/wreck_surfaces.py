@@ -33,7 +33,6 @@ def shell_faces(ob,world):
         span=np.maximum(np.ptp(world,axis=0),.001);fraction=((a+b)*.5-world.min(0))/span
         fx,fy,fz=fraction
         if tag in ('Peeled pressure skin','Shredded upper armour'):
-            # Both ragged outer mouths follow the berth's centreline.
             severity=max(np.clip((x-3.5)/3.8,0,1),np.clip((abs(y)-4.8)/2.7,0,1)*(.38 if tag.startswith('Peeled') else .96))
         elif tag in ('Retained stern armour','Folded engine-room shoulder','Ruptured hull strake'):
             severity=max(np.clip((fx-.43)/.45,0,1),.70*fz**2)

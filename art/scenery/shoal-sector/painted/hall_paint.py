@@ -51,7 +51,6 @@ def paint(c,tag,seed,base,sh,light,ink):
         glaze([(cx-2.59,-3.75),(cx-.71,-3.75),(cx-.71,-1.55),(cx-2.59,-1.55)],(119,102,75),85)
         glaze([(cx-2.59,1.52),(cx+.46,1.52),(cx+.46,3.75),(cx-2.59,3.75)],(76,83,70),80)
         scuffs(cx-.31,-2.7,.08,.77,13)
-        # The aisle follows the galley side, skirts the court and returns to the benches.
         footpath([(13.6,-1.42),(11,-.22),(8.06,-.18),(7.34,-2.68),(-.54,-2.68),(-3.74,-1.94),(-8.65,-1.82)],.69,89)
         footpath([(-7.89,1.85),(-3.7,2.07),(-.56,2.60),(6.66,2.60),(8.18,1.32)],.48,49)
         for y in (-1.54,1.51):seam((cx-2.57,y),(cx+2.57,y))
@@ -76,7 +75,6 @@ def paint(c,tag,seed,base,sh,light,ink):
         center=(-10.36,-4.68,2.56,9.52)[rank%4]
         glaze([(center+.19,outer-.51),(center+2.65,outer-.51),(center+2.65,outer+.51),(center+.19,outer+.51)],
               (107,109,92) if rank%2 else (131,128,102),48)
-        # Chipped primer collects along the inboard flange. Only a short length is rubbed bare.
         y=outer-np.sign(outer)*.42
         rng=np.random.default_rng(388+rank);start=center+rng.uniform(-1.35,-.31)
         run=np.linspace(start,start+rng.uniform(.72,1.49),21)
@@ -110,7 +108,6 @@ def paint(c,tag,seed,base,sh,light,ink):
         path(m,[(lo+.17,low+.12),(hi-.17,low+.12),(hi-.17,high-.12),(lo+.17,high-.12),(lo+.17,low+.12)],226,.080)
         for x in (lo+1.12,hi-1.12):path(m,[(x,low+.12),(x,high-.12)],193,.065)
         path(m,[(2.80,0),(3.39,.45),(3.98,0),(3.39,-.45),(2.80,0)],212,.062)
-        # Interrupt the pigment with hard-edged scratches instead of modulating entire bars.
         rng=np.random.default_rng(204)
         for _ in range(92):
             x=rng.uniform(lo,hi);y=rng.choice([low+.12,high-.12])+rng.uniform(-.05,.05)

@@ -105,7 +105,6 @@ def produce(c,seed,base,shadow,light,ink,emit):
 
 def home_details(c,tag,seed,visible,mask,base,sh,light,ink,emit):
     if c['mat']=='Glass':
-        # A crew work lamp is a single reflector and lens.
         w,h=base.size
         if c['axis']==2 and c['positive']:
             yy,xx=np.ogrid[:h,:w];v=(yy-c['pad'])/max(1,h-2*c['pad'])
@@ -138,7 +137,6 @@ def home_details(c,tag,seed,visible,mask,base,sh,light,ink,emit):
         centre=(abs(cross)<.064)&(c['cord_axis']==1)
         service=(abs(abs(cross)-.68)<.064)&(abs(run)<.68)
         marked=(border|centre|service)&(abs(run)<limit+.041)
-        # The overlying transverse wire takes the same dab across each painted crossing.
         crossing=((np.abs(np.abs(run)-limit)<.032)&(np.abs(cross)<edge+.028))
         if c['cord_axis']==0:crossing |= (abs(run)<.032)&(abs(cross)<edge+.028)
         marked |= crossing
@@ -147,7 +145,6 @@ def home_details(c,tag,seed,visible,mask,base,sh,light,ink,emit):
         ink.paste(Image.fromarray(np.uint8(np.asarray(ink)*(1-.96*chalk))))
         sh.paste(Image.fromarray(np.uint8(np.asarray(sh)*(1-.86*chalk))))
     else:
-        # Two chalk drawings follow the width of the collar: a little skiff and an orbit.
         def path(points,colour,width):
             chart=(np.array(points)-[.16,-.074]-origin)@np.array([a,b]).T*d+o
             ImageDraw.Draw(base).line([tuple(q) for q in chart],fill=colour,width=max(2,int(d*width)),joint='curve')

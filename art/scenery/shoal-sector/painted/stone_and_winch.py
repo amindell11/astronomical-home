@@ -58,7 +58,6 @@ def dust_field(pads):
 
 
 def stone_tile(c,field):
-    # Project the mineral beds in object space and resolve folded faces by depth.
     w,h=c['w'],c['h'];ss=2;W,H=w*ss,h*ss;den=c['density']*ss
     bed=np.full((H,W,3),[54,55,55],dtype='uint8')
     layers=np.zeros((H,W,3),dtype='uint8')
@@ -90,7 +89,6 @@ def stone_tile(c,field):
         slate,olive=map(np.array,palettes.get(c['id'],((59.,61.,62.),(78.,73.,60.))))
         dark=np.array([38.,40.,42.]) if c['id']==1 else np.array([43.,44.,42.])
         pigment=(olive if warm else slate)*(1-hollow*.86)+dark*hollow*.86
-        # One broad light-to-dark sweep per plane, with subdued variation along the bed.
         fall=(xyz-center)@[-.64,.38,.41]/max(1,np.ptp(pts,axis=0).max())
         wash=10.0*fall+2.8*np.sin(.42*z-.28*x+.12*y)+1.6*n[2]
         rgb=pigment+wash[:,None];shadow=np.full(len(xx),hollow*34);light=np.zeros(len(xx));ink=np.zeros(len(xx))
@@ -107,7 +105,6 @@ def stone_tile(c,field):
             rgb+=rim[:,None]*[13,13,11];light=np.maximum(light,rim*24)
             if fold>.43 and length>.95:
                 ink=np.maximum(ink,85*strength*taper*np.exp(-(dist/.075)**2))
-        # Two dipping contacts crop out only on the broad southeast shoulder.
         se=(c['id']==1)*np.clip((x-2.8)/2.8,0,1)*np.clip((-y-2.4)/2.5,0,1)*np.clip(n[2]*1.4,0,1)
         strata=y+.66*(x-4)-.55*z+.23*np.sin(x*.62)
         for level in (-5.8,-2.6):
@@ -124,7 +121,6 @@ def stone_tile(c,field):
         dust=np.exp(-(d/.78)**2-(dz/2.3)**2)*np.clip(1+n[2],0,1)
         rgb+=dust[:,None]*[8,4,-2];shadow=np.maximum(shadow,59*dust*np.exp(-(d/.28)**2))
         if c['id'] in (8,10,11):
-            # Ore entrained at the working face settles along the low side of the bench.
             sx,sy,dx,dy,run={8:(-1.36,1.67,.83,-.56,8.2),10:(.26,.08,.86,-.51,3.6),
                              11:(2.85,.25,.92,-.39,3.9)}[c['id']]
             along=(x-sx)*dx+(y-sy)*dy;across=-(x-sx)*dy+(y-sy)*dx
@@ -134,7 +130,6 @@ def stone_tile(c,field):
             if c['id']==8:fresh=np.maximum(fresh,np.exp(-((np.hypot(x-sx,y-sy)-3.45)/1.78)**2))
             rgb+=np.asarray(fresh)[...,None]*(10+5*max(0,n[2]))*np.array([1,.99,.85])
             contact=trail*.62;rgb=rgb*(1-contact[:,None])+np.array([144,89,56])*contact[:,None]
-            # Ore-bearing bands emerge through the dust on the newly worked face.
             seam=z-.18*x+.24*y+.18*np.sin(x*.8)
             band=trail*np.exp(-((seam-(.35 if c['id']==10 else -.28))/.14)**2)
             rgb+=band[:,None]*[19,11,3]
@@ -175,7 +170,6 @@ def deck_stock(c,base,shadow,light,ink):
         line=np.maximum(line,np.uint8(np.maximum(175*joint,148*bolt)))
     cx,cy=c['drum']
     rad=np.hypot(x-cx,y-cy);angle=np.arctan2(y-cy,x-cx)
-    # The chain enters at the upper tangent in world space, near the lid's forward end.
     entry=np.exp(-((t-2.18)/.42)**2)*np.exp(-((u-.10)/2.00)**2)
     rub=entry*(.56+.44*np.cos((t-2.18)*19)**2)
     rgb=rgb*(1-.25*rub[:,:,None])+np.array([135,117,87])*.25*rub[:,:,None]

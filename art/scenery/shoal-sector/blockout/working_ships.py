@@ -49,7 +49,6 @@ def worklight(x,y,z):
 
 
 def scrap_hauler():
-    # Open well between two box girders. Both crane feet run on the well coamings.
     for s in [-1,1]:
         with at(0,s*.89,0):
             stations=[(-3.04,.17,.26),(-2.75,.20,.28),(2.96,.20,.28),(3.54,.15,.22)]
@@ -196,7 +195,6 @@ def family_freighter():
     with at(.53,.50,.17,90):
         cylinder("Side transfer tunnel",(0,0,0),(.32,0,0),.15,IRON,20)
         cylinder("Transfer collar",(.28,0,0),(.35,0,0),.18,PATCH,24)
-    # Bottles, regulator and the short transfer staging share the service side of the spine.
     for y in [-.56,-.72]:
         r=.106 if y<-.6 else .080
         pressure_shell("Reserve breathing gas",1.53,y,.18,1.16,r,PATCH if y<-.6 else IRON,16)
@@ -215,7 +213,6 @@ def family_freighter():
         ladder(.08,0,-.01,.34)
     panel("Navigation transceiver",2.59,-.34,.343,.29,.19,.084,IRON,.009)
     beam("Comms whip",(2.57,-.34,.385),(2.57,-.34,.71),.011,.012,PATCH)
-    # A donor cabin keeps its old end wall and mates through a new side trunk.
     with at(-.72,.82,.0):
         hull("Grafted mail-courier sleeping section",[(-.90,.23,.23),(-.74,.31,.29),(.48,.31,.29),(.86,.235,.23)],.27)
         panel("Insulated roof on donor cabin",-.11,.02,.561,.97,.41,.041,PATCH,.026)

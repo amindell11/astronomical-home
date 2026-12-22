@@ -7,7 +7,6 @@ from world_compare import ASSETS,load_asset,setup,expose
 ROOT=Path(__file__).resolve().parent
 OUT=ROOT/'renders/full-kit'
 CACHE=ROOT/'.full-kit-tiles'
-# Close views centre on the work, in source coordinates.
 CLOSE={1:(-12.62,1.37),2:(-7.12,0),3:(-.45,0),4:(-1.10,-.9),5:(.0,.2),6:(-.2,-.4),
        8:(-.55,1.46),9:(-1.42,.42),10:(-.15,-.15),11:(.47,.04),12:(.20,0),
        18:(-5.55,4.03),19:(-3.55,-1.05),20:(-4.68,-.15),24:(-.33,.04),25:(.38,0),26:(-2.0,0)}

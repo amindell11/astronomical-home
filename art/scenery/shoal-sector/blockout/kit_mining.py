@@ -14,7 +14,6 @@ def headframe():
         slab("Winder motor bonnet",2.59,0,.94,1.61,-.55,.56,.21,.062)
         louvres(2.62,0,.555,.66,.65,4)
         access(1.70,-.76,.22,.36)
-    # Two folded service covers leave a length of belt exposed between them.
     a=Vector((1.83,1.51,1.99));b=Vector((11.80,-5.43,.40));d=(b-a).normalized();side=Z.cross(d).normalized()
     for t,step in [(.17,.23),(.72,.15)]:
         c=a.lerp(b,t);q=a.lerp(b,t+step)

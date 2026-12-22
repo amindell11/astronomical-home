@@ -79,7 +79,6 @@ def banner():
 def cargo():
     for x,y,z,l,w,h in [(-.68,-.53,0,1.62,1.25,1.10),(.87,-.41,-.04,1.19,1.43,1.07),(-.56,.62,.01,1.72,.96,1.04),(.80,.67,-.04,1.24,.82,.85),(.12,.05,.74,1.78,1.13,.71)]:
         crate(x,y,z,l,w,h)
-    # Each rope crosses the crown, then turns under the load into the same sling.
     for s in [-1,1]:
         for k in range(-3,4):
             path=[]

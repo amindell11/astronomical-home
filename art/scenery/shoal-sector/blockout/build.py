@@ -1,16 +1,9 @@
 """Shoal generator shared by the archived studies and current full kit. See STYLE.md."""
-import json
-import math
 from pathlib import Path
-import hashlib
-import shutil
-import subprocess
 import sys
-import tempfile
 
 import bpy
-import bmesh
-from mathutils import Matrix, Vector, Quaternion
+from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
 SLOT = ROOT.parents[3]
@@ -39,12 +32,6 @@ ROSTER = [
 
 
 IDS=tuple(i for i in range(1,32) if i!=17)
-COMPARE=(1,2,3,4,5,14,21,22,29)
-ROUND_ONE='eef9b364130be1556a53b1dc6032068c717f0dec'
-
-
-def group(i):
-    return "homes" if i<=7 else "mining" if i<=12 else "ships" if i<=16 else "wrecks" if i<=25 else "filler"
 
 
 def vertices():
@@ -74,16 +61,6 @@ def shading(shade):
     shade.show_specular_highlight=False
 
 
-def build():
-    from full_kit import build_group,ORDER
-    for group_name in ORDER:build_group(group_name)
-
-
-def verify():
-    from full_kit import verify as verify_sources
-    verify_sources()
-
-
 def vanguard():
     bpy.ops.wm.open_mainfile(filepath=str(SLOT/'art/ships/vanguard/Vanguard.blend'))
     objs=[o for o in bpy.context.scene.objects if o.type=='MESH' and not o.hide_render]
@@ -100,47 +77,6 @@ def vanguard():
     for name,verts,faces in geometry:
         mat=g.LIGHT if 'Canopy' in name else g.IRON if 'ink' in name or 'armature' in name else g.HULL
         g.mesh(name,[(v-(lo+hi)*.5)*(2/max(hi-lo)) for v in verts],faces,mat)
-
-
-def photograph(i, key, out):
-    scene=bpy.context.scene
-    camdata=bpy.data.cameras.new("Orthographic study camera")
-    cam=bpy.data.objects.new("Study camera",camdata)
-    scene.collection.objects.link(cam)
-    scene.camera=cam
-    camdata.type='ORTHO'
-    direction=Vector((0,0,1)) if key=="overhead" else Vector((.36,-.91,.92)).normalized()
-    rot=direction.to_track_quat('Z','Y') if key!='overhead' else Quaternion((1,0,0,0))
-    local=[rot.inverted() @ v for v in vertices()]
-    lo,hi=bounds(local)
-    center=rot @ ((lo+hi)*.5)
-    cam.location=center+direction*90
-    cam.rotation_euler=rot.to_euler()
-    width,height=hi.x-lo.x,hi.y-lo.y
-    pixels_per_unit=min(270,1230/max(width,height))
-    px=math.ceil(width*pixels_per_unit)+16
-    py=math.ceil(height*pixels_per_unit)+16
-    camdata.ortho_scale=max(px,py)/pixels_per_unit
-    camdata.clip_end=250
-    scene.render.engine='BLENDER_WORKBENCH'
-    shading(scene.display.shading)
-    scene.display.render_aa='8'
-    scene.view_settings.view_transform='Standard'
-    scene.render.film_transparent=True
-    scene.render.resolution_x=px
-    scene.render.resolution_y=py
-    scene.render.resolution_percentage=100
-    scene.render.image_settings.file_format='PNG'
-    scene.render.image_settings.color_mode='RGBA'
-    scene.render.filepath=str(out/f"{i:02d}-{key}.png")
-    bpy.ops.render.render(write_still=True)
-    bpy.data.objects.remove(cam,do_unlink=True)
-    return pixels_per_unit
-
-
-def render():
-    from full_kit_views import render_all
-    render_all()
 
 
 if __name__=='__main__':

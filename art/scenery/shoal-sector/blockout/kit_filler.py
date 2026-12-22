@@ -78,7 +78,6 @@ def banner():
         p=o.location
         beam("Tie into sign backing",p,(-1.77,p.y*.70,-.29),.19,.14,IRON)
     plate("Replacement lower edge",[(.43,-1.14),(1.94,-1.14),(2.49,-.77),(2.49,-.55),(.62,-.72)],-.205,-.12,.023,mat=HULL)
-    # The broad splice interrupts the later painted field.
     plate("Panel splice",[(-.75,-1.06),(-.54,-1.06),(.01,.99),(-.21,.99)],-.178,-.125,.018,mat=PATCH)
     x=2.46
     p=[(x,-.75,-.27),(x,.76,-.27),(2.86,.56,-.09),(2.86,-.61,-.09)]
@@ -98,7 +97,6 @@ def cargo():
     for sign in [-1,1]:
         for j in range(-5,6):
             c=j*.417
-            # Clip a diagonal strand to the load perimeter and turn its ends under the lower tier.
             ys=sorted([(-1.995-c)/(sign*.96),(1.995-c)/(sign*.96)])
             v0=max(-.57,ys[0]);v1=min(.57,ys[1])
             if v1-v0<.065:continue

@@ -52,7 +52,6 @@ def ferry():
 
 def berth():
     remove_parts(('Wheelhouse sill','Angled glazed bridge','Bridge mullion','Bridge roof','Bridge ventilator','Reclaimed drive bell','Jacket collar','Bell cooling loop'))
-    # The old pressure bottle is a sealed emergency launch. Its umbilical and split shell stay.
     with at(2.31,.13,-1.23,-3):
         hull("Escape launch dorsal spine",[(-1.74,.43,.16),(-1.36,.65,.21),(.76,.62,.21),(1.64,.32,.16)],.80)
         for x in [-.86,.37]:
@@ -82,7 +81,6 @@ def berth():
 
 
 def hulk():
-    # The keel, deck stringers and half frames survive at different lengths.
     for y in [-.48,.48]:girder("Box keel",(-12.34,y,-1.26),(12.46,y,-1.05),.28,.43)
     for x in [-11.6,-8.7,-5.9,-3.1,-.16,2.7,5.55,8.42,10.81]:
         beam("Keel diaphragm",(x,-.59,-1.22),(x,.59,-1.22),.21,.38,IRON)
@@ -134,7 +132,6 @@ def hulk():
 
 
 def door_fragment():
-    # An L-shaped jamb still carries the two hinge blocks and part of the sill.
     outline=[(-1.18,-.64),(.98,-.64),(1.23,-.48),(.97,-.39),(1.09,-.23),(-.62,-.21),(-.60,.54),(-.76,.72),(-.82,.54),(-1.16,.68)]
     p=[(x,y,.09*y+.05*x) for x,y in outline]
     solid("Fractured pressure jamb",p,[(x,y,z+.107) for x,y,z in p],HULL,False)

@@ -56,7 +56,6 @@ def mark(c,legacy=False):
     paint=tile.crop(crop).resize((ww,hh),Image.Resampling.LANCZOS)
     tex=np.pad(np.asarray(paint),((pad,pad),(pad,pad),(0,0)),mode='edge').astype('f')
     if rock:
-        # Compress all fissure and scratch values into a narrow cool range.
         tone=np.clip((tex.mean(axis=2)-57)*.11,-3,3)
         tex=np.array([43,46,55])+tone[:,:,None]
     tag=name.split('.')[0]
@@ -164,7 +163,6 @@ def mark(c,legacy=False):
             gr=np.asarray(base).mean(axis=2);arr=band+np.clip(gr-np.median(gr),-19,19)[:,:,None]*.56
             base=Image.fromarray(np.uint8(np.clip(arr,0,255)));d=ImageDraw.Draw(base)
         if name.startswith(('Closed drive sprocket','Closed return drum','Bearing housing')):
-            # Concentric seats and local interruptions follow the actual axis of the casting.
             for r,angles in ((.455,((12,88),(102,190),(214,354))),(.355,((5,47),(53,163),(180,338)))):
                 bbox=(*point(.5-r,.5-r),*point(.5+r,.5+r))
                 for a,b in angles:
@@ -182,7 +180,6 @@ def mark(c,legacy=False):
             for y in [.22,.26,.70,.74]:
                 px,py=point(across+.025,y);d.ellipse((px-ss,py-ss,px+ss,py+ss),fill=(62,52,41))
         if tag in ('Bent face offcut','Split gearbox lid','Door threshold','Guide access hood'):
-            # Rubbed paint on the loaded fold or the edge approached by boots.
             exposure=np.asarray(mask)-np.asarray(mask.filter(ImageFilter.MinFilter(7)))
             yy,xx=np.ogrid[:h,:w]
             where=(.55+.45*np.cos(yy*.047/ss+xx*.058/ss+seed%17))**4

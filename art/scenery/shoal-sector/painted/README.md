@@ -40,7 +40,7 @@ Use Light-Driven Hull Paint off, saturation 1, specular 0 and Destruction Soot 0
 
 ## Build and review
 
-Run Blender 5.1 from this folder. Python on PATH supplies NumPy, SciPy, Pillow and the Windows Consolas font. Use the group keys `homestead`, `homes`, `mining`, `smallcraft` and `wrecks`.
+Run Blender 5.1 from this folder. Python on PATH needs NumPy, SciPy and Pillow. The scripts use the Windows Consolas and Segoe UI fonts. Use the group keys `homestead`, `homes`, `mining`, `smallcraft` and `wrecks`.
 
 ```text
 blender -b --factory-startup --python-exit-code 1 -P homestead_paint.py -- --group wrecks
@@ -49,9 +49,9 @@ blender -b --factory-startup --python-exit-code 1 -P paint_views.py -- --group w
 
 A full group build reads its grey sources, packs a shared atlas, writes the painted sources and maps, then exports and reimports each FBX. Checks cover world size, player-facing axes, triangle count, UV triangle coordinates and material assignment. Group selection and asset names live in [paint_groups.py](paint_groups.py).
 
-Use `--maps-only` with the group when its fresh packing matches its saved UVs. For surgical edits on an existing layout, Homestead supports `--stone-and-winch`, Homes supports `--homes-finishes` and `--hall-correction`, and Small Craft supports `--craft-repairs`. The last command preserves the existing lamp UVs, clears the redundant housing emission, and repaints the cloth and crates. A full build may repack charts after a geometry edit. Use the checked-in grey sources for the raised worklight heads and cleaned ledges.
+Use `--maps-only` with the group to check fresh packing against the saved UVs before writing maps. Pair it with `--stone-and-winch` to run that check for the Homestead retouch. For surgical edits on an existing layout, Homestead supports `--stone-and-winch`, Homes supports `--homes-finishes` and `--hall-correction`, and Small Craft supports `--craft-repairs`. The last command preserves the existing lamp UVs, clears the redundant housing emission, and repaints the cloth and crates. A full build may repack charts after a geometry edit. Use the checked-in grey sources for the raised worklight heads and cleaned ledges.
 
-If earlier grey layouts are generated again, inspect sockets, spoil, buried lips and both skins at cutters and fittings. Use `mining_benches.py` in Blender background mode for the three mining rocks, or append `-- --small-craft` or `-- --wrecks` for those groups. It trims covered portions only, validates the result before replacing the source and updates the manifest. Its planning step uses Shapely 2.1 or later in system Python. [Habitat bench audit and exact clip recipe](renders/homes/terrace-audit.md)
+If earlier grey layouts are generated again, inspect sockets, spoil, buried lips and both skins at cutters and fittings. Run `blender -b --factory-startup --python-exit-code 1 -P mining_benches.py` for the three mining rocks. Append `-- --small-craft` or `-- --wrecks` for those groups. It trims covered portions only, validates the result before replacing the source and updates the manifest. Its planning step uses Shapely 2.1 or later in system Python. [Habitat bench audit and cleanup record](renders/homes/terrace-audit.md)
 
 ## Inspection sheets
 

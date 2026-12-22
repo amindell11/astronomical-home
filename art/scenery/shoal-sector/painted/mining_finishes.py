@@ -164,7 +164,6 @@ def mining_details(c,tag,seed,base,shadow,light,ink):
             gloss=np.exp(-((v-.39)/.07)**2)
             blend(base,np.broadcast_to(gloss*.37,(h,w)),(165,154,126))
     if tag in ('Battered winding leg','Headframe backstay','Feed mast chord','Stepped conveyor access hood') and l>1.5 and b>.07:
-        # A short riveted splice at the loaded end, with primer exposed at the lap.
         start=(.16,.69,.25,.57)[(rank+seed)%4]*l
         length=min(l*.22,.63)
         plate=[at(start,b*.08),at(start+length,b*.08),at(start+length,b*.67),at(start+length*.80,b*.91),at(start,b*.91)]
@@ -192,7 +191,6 @@ def mining_details(c,tag,seed,base,shadow,light,ink):
         blend(base,np.broadcast_to(.64*np.exp(-((v-.22)/.10)**2),(h,w)),STEEL)
     if c['id']==12 and tag in ('Pressure bottle','Forged bottle band','Automatic drawhead','Hinged clamping jaw'):
         if tag=='Pressure bottle':
-            # Mouth residue collects at one end, with different maintenance histories along the string.
             end=.10 if rank in (0,2,3) else .88
             stain=.77*np.exp(-((u-end)/(.11+.016*(rank%3)))**2)*(.84+.13*np.sin(v*6+rank))
             blend(base,stain,ORE)
@@ -201,7 +199,6 @@ def mining_details(c,tag,seed,base,shadow,light,ink):
                 blend(base,np.broadcast_to(crown,(h,w)),(165,153,119))
                 lower=.33*np.exp(-((v-.91)/.14)**2)
                 blend(base,np.broadcast_to(lower,(h,w)),(62,59,49))
-                # Powder fans out from the bung at one end of the reused shell.
                 across=(v-(.30+.10*(rank%3)))
                 axial=np.abs(u-end)
                 spill=np.exp(-(axial/.24)**2-(across/(.061+.32*axial))**2)
@@ -227,7 +224,6 @@ def mining_details(c,tag,seed,base,shadow,light,ink):
             if tag=='Hinged clamping jaw' and rank%5==0:
                 brush.rectangle([at(l*.70,0),at(l*.88,b)],fill=MUSTARD)
     if top and tag in ('Drum pocket bearer flange','End yoke','Automatic drawhead','Core rack curb','Drifter clamp','Core rack floor','Rack bed sleeper'):
-        # Loose oxide collects against the stop and in the bottom of the empty carrier pocket.
         scatter=.6*np.exp(-((u-.82)/.22)**2-((v-.69)/.32)**2)
         blend(base,scatter,(157,97,58))
     if top and tag in ('Cut shaft lip','Stepped head inspection plate','Grizzly wear cap'):

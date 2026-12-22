@@ -211,7 +211,6 @@ def collect(row):
                 extra['stone']=[rock[f.index] for f in faces]
                 extra['pads']=deck_edges(scene,row)
             if row['id']==18 and axis==2 and positive:
-                # In-plane coordinates relative to the removable gearbox cover.
                 lid=scene.objects['Split gearbox lid']
                 lid_points=np.array([tuple(lid.matrix_world@v.co)[:2] for v in lid.data.vertices])
                 direction=np.linalg.eigh(np.cov(lid_points.T))[1][:,-1]

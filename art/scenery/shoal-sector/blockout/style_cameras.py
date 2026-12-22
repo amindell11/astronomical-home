@@ -157,7 +157,6 @@ def render(comparison_only=False):
                 instance(work/f'{key}.blend',right*(sx*11.4)+up*(sy*11.4)-Z*.37)
                 labels.append((.5+sx,.055 if j<3 else .545,name))
             vpos=right*(.375*11.4)-up*(.211*11.4)
-            # The reference is placed below the grid and turned across the narrow footer.
             instance(work/'vanguard.blend',vpos,90)
             labels.append((.708,.94,'Vanguard  /  2 u'))
             key='modules-'+angle

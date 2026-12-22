@@ -106,7 +106,6 @@ def weather_edges(c,seed,mask,visible,base,shadow,light,ink):
 def stencil(c,visible,base,records=None):
     if not c['letter']:return
     w,h=base.size;density=c['density']
-    # Choose a fully exposed rectangle with enough room for the ink and an outer margin.
     ss=c['ss'];is_ferry=c['letter']=='C2'
     household=c['letter'] in ('A3','C5')
     mining=8<=c['id']<=12
@@ -167,7 +166,6 @@ def service_wear(c,seed,mask,visible,distance,base,shadow,light):
     hull=np.asarray(mask)>0
     contact=hull & ~visible
     if not (rim or footing or hot or torn or band or min(c['span'])>.22):return
-    # Locate the start of the wear at a projected fitting edge or exposed plate lip.
     use_seat=c['visible'] and contact.any() and (footing or hot or rim or torn)
     if use_seat:
         nearest=ndimage.distance_transform_edt(~contact)
@@ -195,12 +193,10 @@ def service_wear(c,seed,mask,visible,distance,base,shadow,light):
     primer=np.clip((depth-edge)*density/c['ss']+.48,0,1)*seat
     stain=np.exp(-edge/(.09 if hot else .055))*seat
     if band or torn:
-        # The crown rubs to bare steel. Oxide remains in the folded or clamped side.
         rubbed=np.exp(-np.abs(edge-.025)*29)*seat*(.4+.6*wave)
     else:rubbed=np.exp(-np.abs(edge-depth*.72)*70)*seat*wave*.45
     arr=np.asarray(base.crop(box)).astype('f')
     arr*=1-stain[:,:,None]*(.23 if hot else .12)
-    # The brush follows the tangent at the loaded lip. Gaps expose the original coat.
     edge_field=nearest if use_seat else distance
     dx=edge_field[cy,min(w-1,cx+2)]-edge_field[cy,max(0,cx-2)]
     dy=edge_field[min(h-1,cy+2),cx]-edge_field[max(0,cy-2),cx]
@@ -230,7 +226,6 @@ def service_wear(c,seed,mask,visible,distance,base,shadow,light):
     arr=arr*(1-primer[:,:,None])+np.array([131,75,48])*primer[:,:,None]
     arr=arr*(1-rubbed[:,:,None]*.61)+np.array([151,132,101])*rubbed[:,:,None]*.61
     if tag.startswith(('pressed baling band','bent face offcut','crushed hull plate')):
-        # Stress burnishes one shoulder of a band; torn endgrain breaks through the primer.
         if tag.startswith('pressed baling band'):
             shoulder=np.exp(-((edge-.032)/.019)**2)*(.68+.32*np.cos(along*7))
             amount=.85*shoulder*seat

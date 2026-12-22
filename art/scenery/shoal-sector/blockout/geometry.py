@@ -203,7 +203,6 @@ def truss(name,start,end,width,depth,cells):
 
 
 def basalt(name, outline, top, depth):
-    # Fractures carry through the shoulders, with a broken crown over the central bench.
     cx=sum(x for x,y in outline)/len(outline)
     cy=sum(y for x,y in outline)/len(outline)
     rings=[]

@@ -105,7 +105,6 @@ class Site:
         center=Vector((sum(x for x,y in outline)/len(outline),sum(y for x,y in outline)/len(outline)))
         rays=[(Vector((x,y))-center).normalized() for x,y in perimeter]
         sections=[(bottom,0)]
-        # A quarry bench broadens in broken lifts. Its top edge follows three fracture planes.
         for h,flare in [(.41,.075),(.52,.27),(1.10,.32),(1.22,.61),(1.97,.67),(2.14,.96),(3.26,1.05),(3.47,1.37)]:
             if bottom+h<top-.09:sections.append((bottom+h,flare))
         sections.append((top,sections[-1][1]+.08))
@@ -147,11 +146,9 @@ class Site:
         self.cut(name,outline,z-.092,roof)
         with self.space():
             floor=[(x,y,z-.018) for x,y in outline]
-            # The toe tapers back under the floor into the uncut wall.
             middle=[(x+rng.uniform(-.10,.1),y+.13+rng.uniform(-.07,.07),z-.40-rng.random()*.18) for x,y in outline]
             bottom=[(x*.96,y+.53,z-1.55-rng.random()*.54) for x,y in outline]
             loft(name+" cut floor",[bottom,middle,floor],ROCK)
-            # The split drill line survives in pieces on the shoulder of the bench.
             for frac in [.14,.68]:
                 cx=x0+(x1-x0)*frac
                 cy=y1-.18
@@ -224,7 +221,6 @@ def dress_face(site,x0,x1,back,z0,seed):
 
 
 def drilled_lip(x,y,z,length,rng):
-    # Each socket has an open mouth and a recessed bottom in the same mesh.
     count=max(3,round(length/.23))
     n=8
     for j in range(count):

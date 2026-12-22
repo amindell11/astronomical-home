@@ -26,7 +26,6 @@ def berth():
     retain(('Ram cylinder','Launch piston','Ram collar','Berth cradle rib','Curved shell stringer','Peeled pressure skin',
             'Shredded upper armour','Clamshell hinge','Single lifeboat','Lifeboat umbilical','Cradle inner deck edge',
             'Launch skid','Release piston'))
-    # Missing sheets expose the pressure ribs on different bays of the two halves.
     for sign,xx in [(-1,2.0),(1,5.1)]:
         candidates=sorted([o for o in objects('Peeled pressure skin') if sign*o.location.y>0],key=lambda o:abs(o.location.x-xx)+abs(o.location.z+.3)*.40)
         for o in candidates[:2]:bpy.data.objects.remove(o,do_unlink=True)
@@ -56,7 +55,6 @@ def rib_hulk():
     retain(('Box keel','Keel diaphragm','Rolled rib flange','Transverse frame web','Buckled deck shelf',
             'Ruptured hull strake','Deck transverse','Deck plate remnant','Underdeck hanger',
             'Pressure bulkhead wing','Bulkhead hat section','Header over torn door'))
-    # A surviving machinery bay anchors the aft end; the forward end trails open frames.
     for yy in [-1.90,1.84]:
         p=[(-10.67,yy-.66,-.62),(-5.93,yy-.64,-.46),(-5.23,yy-.14,-.29),(-6.34,yy+.62,-.29),(-10.39,yy+.58,-.58)]
         solid("Surviving deck wing",p,[(x,y,z+.15) for x,y,z in p],HULL,False)

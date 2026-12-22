@@ -147,7 +147,6 @@ def west_district():
             pressure_shell("Yard service water",0,0,.24,.98,.18,HULL,16)
             for k in [-.32,.32]:panel("Water tank saddle",k,0,.068,.12,.35,.15,IRON)
             line("Tank draw-off",[(.44,0,.22),(.54,0,.22),(.54,-.23,.10),(.30,-.23,-.06)],.020,PATCH)
-        # Doors on the second bench share a gallery above the yard.
         footway((-3.24,2.70,middle+.12),(3.84,2.70,middle+.12))
         for xx,key,style in [(-2.86,'cut-fuselage',0),(-1.66,'crew-container',2),(-.57,'long-hab',2),(1.10,'long-hab',3),(2.60,'crew-container',1)]:
             levels=[(key,style,0)]
@@ -160,7 +159,6 @@ def west_district():
             zz=(middle if xx<0 else high)+.12
             gallery(xx,2.17,2.70,zz)
         for xx in [-2.86,1.1]:gallery(xx,2.55,2.85,high+.12)
-        # A short switchback reaches the two doors recessed under a retained roof.
         stairs((3.71,3.13,middle+.12),(3.71,5.87,high+.12))
         gallery(3.71,2.70,3.13,middle+.12)
         footway((-3.62,5.89,high+.12),(3.82,5.89,high+.12))
@@ -235,7 +233,6 @@ def plant_dock():
         for x in [-2.34,-.91]:
             line("Radiator feeder",[(x-.55,4.14,z+1.18),(x-.65,4.14,z+1.18),(x-.65,4.60,z+1.00)],.031,IRON)
         line("Wharf shore service",[(2.84,4.60,z+1),(3.61,4.6,z+1),(3.61,2.38,z+.94),(3.61,2.15,z+.27),(3.61,-.82,z+.27),(2.05,-.82,z+.27),(2.05,-2.52,z+.27)],.045,PATCH)
-        # The lock is cantilevered into the east approach. The travelling hoist straddles the freight apron.
         for x in [1.94,2.66]:
             beam("Freight dock longeron",(x,.78,z-.09),(x,-3.51,z-.09),.15,.22,IRON)
             beam("Dock knee",(x,.58,z-1.08),(x,-2.71,z-.12),.103,.134,HULL)

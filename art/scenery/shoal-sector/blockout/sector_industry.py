@@ -40,7 +40,6 @@ def headframe():
 
 
 def sorter():
-    # The intake drops onto a two-deck screen. The split discharge keeps the fractions apart.
     for y in [-1.35,1.35]:girder("Main process stringer",(-6.98,y,-.35),(5.53,y,-.35),.23,.44)
     for x in [-6.71,-5.0,-3.32,-1.61,.20,2.07,3.94,5.31]:
         girder("Process cross frame",(x,-1.41,-.43),(x,1.41,-.43),.15,.31)
@@ -126,7 +125,6 @@ def drill_b():
 
 
 def drums():
-    # Two unequal carriers couple at a drawhead; the empty pocket exposes its four clamps.
     for lo,hi in [(-8.52,-.31),(.32,8.56)]:
         for s in [-1,1]:
             girder("Carrier side sill",(lo,s*1.32,-.16),(hi,s*1.32,-.16),.18,.31)

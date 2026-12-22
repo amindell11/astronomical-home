@@ -1,6 +1,6 @@
 # Shoal full-kit review
 
-All 30 pieces appear beside the two references on the [game-height sheet](game-height.png). The [west district close view](close/01-lantern-rock.png) shows the roof glazing and skylights.
+All 30 pieces appear beside the two references on the [game-height sheet](game-height.png). The [west district close view](close/01-lantern-rock.png) shows the roof glazing and skylights. The table records the round-seven blockouts. See the [source manifest](../../manifest.json) for current dimensions and triangle counts.
 
 | ID | Piece | Length (u) | Triangles | Review |
 |---:|---|---:|---:|---|

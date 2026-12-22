@@ -30,7 +30,6 @@ def colour(c,tag,mat,tex):
     if role:
         coat=SHELL[i]
         if i==19 and tag=='Peeled pressure skin':
-            # The inward-facing low panels surround an open mechanical well.
             coef=np.clip((abs(c['center'][1])-3)/3,0,1)
             coat=np.array([84,79,62])*(1-coef)+np.array([112,122,102])*coef
         if i==20 and tag=='Folded engine-room shoulder':coat=(135,119,88)
@@ -90,7 +89,6 @@ def fracture(c,seed,mask,base,shadow,light,ink):
     shadow.paste(Image.fromarray(np.maximum(np.asarray(shadow),np.uint8(rust*89))))
     ink.paste(Image.fromarray(np.maximum(np.asarray(ink),np.uint8(inkedge*150))))
 
-    # Angular islands of peeled coating expose a dark undercut along one side.
     hull=np.asarray(mask);brush=ImageDraw.Draw(base);line=ImageDraw.Draw(ink);glint=ImageDraw.Draw(light)
     for pair,severity in edges:
         A,B=np.array(pair);delta=B-A;length=np.linalg.norm(delta)
@@ -158,7 +156,6 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
             joint((.5,.04),(.5,.96),False)
         fracture(c,seed,mask,base,shadow,light,ink)
         if i==19 and top and tag=='Peeled pressure skin':
-            # The walk follows actual latch stations on the inner deck edge.
             route=np.array(c['dock_route']);dist=np.full((h,w),np.inf,dtype='f');along=np.zeros_like(dist);offset=0
             for A,B in zip(route,route[1:]):
                 D=B-A;L=np.linalg.norm(D)
@@ -197,7 +194,6 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
                 pigment(base,seat*.88,(103,65,43))
         elif tag=='Transverse frame web':pigment(base,np.broadcast_to((v>.76)*.48,(h,w)),(117,77,51))
     if top and ('flange' in tag or 'chord' in tag or tag in ('Rolled rib flange','Curved shell stringer','Deck transverse','Deck edge compression chord')):
-        # A rolled flange has a dark seam at the web and a rubbed crown at its exposed shoulder.
         hollow=np.broadcast_to(.48*np.exp(-((v-.17)/.095)**2),(h,w))
         pigment(base,hollow,(75,53,42));pigment(base,np.broadcast_to(.51*np.exp(-((v-.70)/.11)**2),(h,w)),(158,136,104))
         if l>1.45:
@@ -219,7 +215,6 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
         dirt=np.exp(-((u-.91)/.17)**2)*(.47+.38*np.cos(v*4)**2)
         pigment(base,dirt*.70,(97,66,46))
         if i==25 and rank==1:
-            # Heat travels back from the failed gallery end, fading before the far saddle.
             phase=u-.58-.048*np.sin(v*11)-.022*np.sin(19*v+3)
             phase+=.017*np.sin(v*43+u*3.5)+.009*np.cos(v*76+rank)
             char=np.clip(phase*6.4+.37,0,1)
@@ -229,7 +224,6 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
             ash=np.exp(-((phase+.073)/.043)**2)*(.48+.22*np.sin(v*9))
             pigment(base,ash,(140,124,95))
             if top:
-                # Brittle paint lifts at the boundary of the heat-affected area.
                 rng=np.random.default_rng(seed)
                 for k in range(21):
                     v0=rng.uniform(.12,.89);u0=.58+.048*np.sin(v0*11)+rng.uniform(-.064,.047)
@@ -256,7 +250,6 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
         pigment(base,np.broadcast_to(np.exp(-((u-.87)/.13)**2)*.50,(h,w)),(66,48,39))
         pigment(base,np.broadcast_to(np.exp(-((u-.97)/.035)**2)*.74,(h,w)),(166,150,119))
         if tag=='Fractured pipe with exposed wall' and c['axis']==0 and c['positive']:
-            # The return wall inside the open tube remains charred behind its sheared mouth.
             radius=np.hypot(u-.5,v-.5)
             pigment(base,np.clip((.41-radius)*18,0,1)*.90,(46,44,38))
             pigment(base,np.exp(-((radius-.45)/.032)**2)*.81,(161,146,114))

@@ -19,7 +19,7 @@ The four geometry edits were re-exported. Maximum measured export/reimport verte
 
 A pixel comparison against the starting PNGs found zero changes outside the selected UV rectangles (10,289,417 protected atlas locations). All basalt, domestic window, tank and household stencils retained their original texture pixels. The emission PNG matched byte-for-byte.
 
-The household stencils A3, R4 and C5 were checked from +Y on reimported FBXs. The final HALL stencil is square to its forward deck; its current clearance and orientation check is recorded with the mining set. [Household markings](stencils.png) · [Current Meeting Hall and player-side proof](../mining/stencils.png)
+The household stencils A3, R4 and C5 were checked from +Y on reimported FBXs. The final HALL stencil is square to its forward deck; its current clearance and orientation check is recorded with the mining set. [Household markings](stencils.png) · [Meeting Hall stencil](../mining/stencils.png) · [Clearance and orientation checks](../mining/verification.md#markings-and-hall-correction)
 
 ## Frozen files
 
