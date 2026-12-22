@@ -1,4 +1,3 @@
-using System.Linq;
 using NUnit.Framework;
 using Substrate;
 using Substrate.Sectors;
@@ -34,8 +33,8 @@ namespace Tests.EditMode.Sectors.Scenery
             {
                 var radians = degree * Mathf.Deg2Rad;
                 var direction = GamePlane.PlaneDirToWorld(new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)));
-                var hits = Physics.RaycastAll(origin, direction, 50f, mask, QueryTriggerInteraction.Ignore);
-                Assert.That(hits.Any(hit => hit.collider.transform.IsChildOf(ring)),
+                Assert.That(Physics.Raycast(origin, direction, out var hit, 50f, mask, QueryTriggerInteraction.Ignore)
+                    && hit.collider.transform.IsChildOf(ring),
                     $"A flight-plane ray at {degree} degrees from the stronghold misses the shield ring within 50 units.");
             }
         }
