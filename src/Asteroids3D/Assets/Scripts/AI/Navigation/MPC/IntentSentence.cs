@@ -43,8 +43,11 @@ namespace AI.Navigation.MPC
         public float exposeScale;
         public float coverScale;
         public float coverBonus;
+        public byte holdsCourse;
 
         internal readonly float EffectiveRingScale => active != 0 && ringScale > 0f ? ringScale : 1f;
+
+        public static SquadMod Cut => new() { active = 1, holdsCourse = 1 };
 
         public static SquadMod Press => new()
         {

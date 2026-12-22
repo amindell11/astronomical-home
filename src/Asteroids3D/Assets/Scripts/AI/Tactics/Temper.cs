@@ -75,6 +75,20 @@ namespace AI.Tactics
         [Tooltip("Position authority, in the navigator's weight units, when withdrawing or jumping out. Higher pushes harder away from the target. The sentence stores it negative. At least 0.5.")]
         [Min(0.5f)] public float escapeAuthority = 5f;
 
+        [Header("Circle Cut")]
+        [Tooltip("When on, a squad pilot can cut across the path of a target that keeps circling. Off disables the manoeuvre for this pilot.")]
+        public bool cutsCircles = true;
+        [Tooltip("Degrees the target must sweep in one direction before a pilot can cut. From 0 degrees upward. Raise it to let the target circle longer before the pilot reacts.")]
+        [Min(0f)] public float cutAfterDegrees = 220f;
+        [Tooltip("Seconds the pilot crawls along the chosen heading before dashing. From 0 seconds upward. Raise it to give the target more time to read the wind-up.")]
+        [Min(0f)] public float cutWindup = 0.6f;
+        [Tooltip("Units beyond the chosen point the pilot tries to dash before recovering. From 0 units upward. Raise it to carry the dash farther past the point.")]
+        [Min(0f)] public float cutOvershoot = 8f;
+        [Tooltip("Seconds the pilot coasts with guns cold after the dash. From 0 seconds upward. Raise it to give the target more time to punish a miss.")]
+        [Min(0f)] public float cutRecover = 1.5f;
+        [Tooltip("Seconds from the start of a cut before this pilot or a squadmate in sight can start another. From 0 seconds upward. Raise it to space out cuts.")]
+        [Min(0f)] public float cutCooldown = 9f;
+
         [Header("Ambush")]
         [Tooltip("Each time its keystone is ready it fires it, flies hidden with guns cold to a point ahead of the target's nose, and fires once it shows. With an ion mine mounted and ready, it spends that hiding on a mine run instead. Off, a mine carrier flies the same pass in the open, then away from its mine.")]
         public bool ambushes;

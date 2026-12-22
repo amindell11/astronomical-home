@@ -283,8 +283,8 @@ namespace AI
 
             if (objective.hasPlanarVelocity) SetVelocityReference(objective.planarVelocity);
             sentence = objective.sentence;
-            // The builder can only arm instance slots through an anchor, so the anchor is live whenever one is.
-            if (sentence.AnyArmed) SetEnemyState(resolvedAnchor);
+            // A held course keeps the anchor for gunnery only.
+            if (sentence.AnyArmed && !objective.HoldsCourse) SetEnemyState(resolvedAnchor);
         }
 
         // Leaves projectileSpeed alone: it is our own ballistics, not an order.

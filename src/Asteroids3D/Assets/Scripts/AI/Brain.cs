@@ -5,6 +5,7 @@ using AI.Tactics;
 using UnityEngine;
 using AI.Strategy;
 using Ships.Registry;
+using Ships.Command;
 
 namespace AI
 {
@@ -17,6 +18,7 @@ namespace AI
         public Tactic? CurrentTactic { get; protected set; }
 
         public TacticalStance CurrentStance { get; private set; } = TacticalStance.Engage;
+        public virtual Posture? CommittedPosture => null;
 
         public event Action<TacticalStance, TacticalStance> StanceChanged;
 
@@ -56,7 +58,8 @@ namespace AI
                 search.End();
                 return decided;
             }
-            return search.GaveUp ? decided : search.Fly(ctx.Self.Kinematics, ctx.Self.Dynamics.maxSpeed);
+            return search.GaveUp || decided is { nav: { HoldsCourse: true } }
+                ? decided : search.Fly(ctx.Self.Kinematics, ctx.Self.Dynamics.maxSpeed);
         }
 
         private void TrackSearch(AIContext ctx)

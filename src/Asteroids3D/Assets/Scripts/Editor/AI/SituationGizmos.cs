@@ -74,6 +74,7 @@ namespace AI
                     : Label(temper ? temper.name : null, tactic, temper, wounded,
                         temper ? archetype.RespondingSeconds : null,
                         temper ? archetype.RetreatsTaken : 0);
+                if (outlookPilot && archetype.CuttingCircle) text += "\ncutting";
                 Text(me + Vector2.up * (MarkRadius + 1f), text, breaking || wounded ? WoundedLabel : TacticLabel, LabelFontSize);
             }
             if (situation.openSide == Vector2.zero) return;

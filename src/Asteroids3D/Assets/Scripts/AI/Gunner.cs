@@ -68,14 +68,14 @@ namespace AI
         }
 
         /// <summary>Pushes each slot's raw trigger every step; pressed marks only the step held rises.</summary>
-        public void Fire(bool engagePrimary, bool engageSecondary)
+        public void Fire(bool engagePrimary, bool engageSecondary, bool cutOff = false)
         {
             var slots = weapons.Slots;
             for (var i = 0; i < slots.Count; i++)
             {
                 var slot = slots[i];
                 var engage = slot == WeaponSlot.Primary ? engagePrimary : engageSecondary;
-                Trigger(slot, engage && HasTarget, AimPointFor(slot), null);
+                Trigger(slot, engage && HasTarget, AimPointFor(slot), null, cutOff);
             }
         }
 
@@ -91,7 +91,7 @@ namespace AI
             }
         }
 
-        private void Trigger(WeaponSlot slot, bool engage, Vector3 aim, Transform aimedBody)
+        private void Trigger(WeaponSlot slot, bool engage, Vector3 aim, Transform aimedBody, bool cutOff = false)
         {
             var sight = weapons.Sight(slot);
             var mount = weapons.Mount(slot);
@@ -102,7 +102,7 @@ namespace AI
             var held = engage && sight != null
                 && (rearDrop || LaneClear(sight.FirePoint, aim, mount, ref laneBlockedFor))
                 && (aimedBody ? sight.Evaluate(aim, aimedBody) : sight.Evaluate(aim));
-            var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, targetPoint = aim };
+            var cmd = new WeaponCommand { held = held, pressed = held && !prevHeld, cutOff = cutOff, targetPoint = aim };
             prevHeld = held;
             actuator.Fire(slot, cmd);
         }
