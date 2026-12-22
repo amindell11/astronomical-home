@@ -3,39 +3,13 @@ using UnityEngine;
 
 namespace AI.Tactics
 {
-    /// <summary>An authored pilot's policy. Squad-ring pilots use its outlook weights and stance
-    /// thresholds; other pilots use its tactic and wounded-response settings.</summary>
+    /// <summary>An authored pilot's policy: outlook weights, stance thresholds, roam, and the
+    /// wave flags the director reads.</summary>
     [CreateAssetMenu(fileName = "Temper", menuName = "AI/Temper")]
     public class Temper : ScriptableObject
     {
-        [Header("Situation")]
-        [Tooltip("Full width, in degrees, of the cone off the target's nose. A ship inside it and inside the " +
-                 "target's primary gun range is exposed, and a side of the target inside it is never open.")]
-        [Range(0f, 360f)] public float exposureCone = 60f;
-        [Tooltip("Width, in units, of a ship's firing lane to its target. An ally whose centre sits inside it, " +
-                 "between the ship and the target, is in the lane.")]
-        [Min(0f)] public float laneWidth = 4f;
-
-        [Header("Tactics")]
-        [Tooltip("The tactic the ship flies when no rule overrides it.")]
-        public Tactic home = Tactic.AttackRun;
-        [Tooltip("Units beyond its gun hold range at which the ship flies its attack run (0 = at the hold range).")]
-        [Min(0f)] public float attackRunMargin;
-        [Tooltip("With the target beyond its primary gun range, flies at full speed instead of its cruising fraction.")]
-        public bool chasesFlatOut;
         [Tooltip("With a dead target, circle the wreck for a few laps before wandering. Off, a dead target wanders from the start. A lost target is circled either way.")]
         public bool circlesWreck = true;
-        [Tooltip("Seconds since the ship was last hit within which a gauge under its breaking point makes it hurt.")]
-        [Min(0f)] public float hitWithin = 2f;
-        [Tooltip("Shield %, below which a ship in the target's guns flanks or stands off instead of pressing. " +
-                 "At 0 it always presses; at 100 it never flies into the guns, even with a full shield.")]
-        [Range(0f, 100f)] public float nerveShield = 50f;
-        [Tooltip("Units outside the target's primary gun range at which a ship standing off waits.")]
-        [Min(0f)] public float standOffMargin = 5f;
-        [Tooltip("Seconds a ship holds its tactic or stance before a normal transition. Longer makes decisions more persistent; a rout or critical hull can interrupt a stance hold. Range 0 or more.")]
-        [Min(0f)] public float minimumHold = 2f;
-        [Tooltip("With its leader dead, a pilot that is not flying the squad ring leaves the sector past 'jumps beyond', guns cold, instead of its wounded response. When this minion jumps out of the sector, WaveDirector holds it to rejoin the next rival's wave.")]
-        public bool regroupsWithoutLeader;
 
         [Header("Fight Outlook")]
         [Tooltip("What a bad outlook may become. None stays in the fight and may only press. Last stand closes and never leaves. Withdraw only falls back, guns cold, and can return. Withdraw then jump out falls back and, once routed or out of withdraws, leaves the sector.")]
@@ -56,6 +30,8 @@ namespace AI.Tactics
         [Range(0f, 100f)] public float criticalHullPct;
 
         [Header("Stance Transitions")]
+        [Tooltip("Seconds a ship holds its stance before a normal transition. Longer makes decisions more persistent; a rout or critical hull can interrupt a stance hold. Range 0 or more.")]
+        [Min(0f)] public float minimumHold = 2f;
         [Tooltip("Outlook score at or under which the ship wants to break, from -1 to +1. Raising it makes the ship break while the fight still looks even. Lowering it waits for a worse read. A rout sits at or under this.")]
         [Range(-1f, 1f)] public float breakBelow = -0.2f;
         [Tooltip("Outlook score at or under which a withdraw-then-jump-out ship skips the withdraw and leaves, or leaves from a withdraw already in progress. Deeper (lower) than break below. Raising it makes a mild break into a rout. Range -1 to +1.")]
@@ -78,57 +54,21 @@ namespace AI.Tactics
         [Min(1)] public int maxWithdraws = 2;
         [Tooltip("Position authority, in the navigator's weight units, when withdrawing or jumping out. Higher pushes harder away from the target. The sentence stores it negative. At least 0.5.")]
         [Min(0.5f)] public float escapeAuthority = 5f;
-
-        [Header("Ambush")]
-        [Tooltip("Each time its keystone is ready it fires it, flies hidden with guns cold to a point ahead of the target's nose, and fires once it shows. With an ion mine mounted and ready, it spends that hiding on a mine run instead. Off, a mine carrier flies the same pass in the open, then away from its mine.")]
-        public bool ambushes;
-        [Tooltip("Units ahead of the target's nose the ship flies to while hidden.")]
-        [Min(0f)] public float ambushAhead = 15f;
-        [Tooltip("Seconds the ambush holds after the ship shows: its strike, guns hot.")]
-        [Min(0f)] public float ambushHold = 4f;
-
-        [Header("Mines")]
-        [Tooltip("Units: drops the mine once the target is this close behind it.")]
-        [Min(0f)] public float dropBehind = 6f;
-        [Tooltip("Units past the target the ship aims for while hidden, so it passes over them.")]
-        [Min(0f)] public float passBeyond = 6f;
-        [Tooltip("Seconds the run holds after the drop, flying away so a chaser crosses the mine.")]
-        [Min(0f)] public float mineHold = 3f;
-
-        [Header("When hurt")]
-        [Tooltip("What a hurt ship does. Break off stops firing. Fall back keeps firing. Turn cautious stays out of the target's guns. Last stand closes to point-blank and presses, firing, until it dies. Jump out flies straight away and leaves the sector past a distance. Never ignores the wound.")]
-        public WoundedResponse wounded = WoundedResponse.BreakOff;
-        [Tooltip("Shield or hull, the gauge a ship reads to decide it is hurt.")]
-        public WoundGauge woundedBy = WoundGauge.Shield;
-        [Tooltip("Gauge %, below which a ship hit within the last 'hit within' seconds is hurt.")]
-        [Range(0f, 100f)] public float woundedBelow = 25f;
-        [Tooltip("What ends being hurt: the shield coming back, or a fixed number of seconds. A last stand or a jump out never ends.")]
-        public WoundedEnds woundedEnds = WoundedEnds.WhenShieldIsBack;
-        [Tooltip("Shield %, at or above which a ship is no longer hurt, when the shield coming back ends it.")]
-        [Range(0f, 100f)] public float shieldBack = 80f;
-        [Tooltip("Seconds a ship flies its response before it stops being hurt, when seconds end it.")]
-        [Min(0f)] public float woundedSeconds = 5f;
-        [Tooltip("After its retreats the ship is never hurt again. Off means no limit.")]
+        [Tooltip("On, a withdraw-only ship stops taking withdraws once it has taken 'retreats' of them; a later break then stays in the current stance. Off, withdraw-only has no withdraw count. Withdraw-then-jump-out uses max withdraws instead.")]
         public bool commits;
-        [Tooltip("Retreats a committing ship takes before it is never hurt again.")]
+        [Tooltip("Withdraws a committing withdraw-only ship may take before a later break stays put. 1 allows a single fall-back. Raising it allows more returns. At least 1.")]
         [Min(1)] public int retreats = 1;
-        [Tooltip("Units inside its own primary gun range at which a ship falling back holds.")]
-        [Min(0f)] public float fallBackMargin = 1f;
-        [Tooltip("Units from its target at which a ship making its last stand holds and fires.")]
-        [Min(0f)] public float chargeRange = 6f;
-        [Tooltip("Units from its target beyond which a ship that jumps out, or regroups, leaves the sector.")]
+        [Tooltip("Units from its target beyond which a ship in jump-out asks to leave the sector. Raising it makes the ship fly farther before the jump. At least 0.")]
         [Min(0f)] public float jumpsBeyond = 70f;
+
+        [Header("Waves")]
+        [Tooltip("On, a rival of this temper whose wave places it ahead of the player activates its keystone as it arrives, so a stealth rival starts hidden. A faction with no authored wave recipes also places its rival there. Off, the keystone waits for the fight, and a faction with no recipes sends its rival in on the front screen.")]
+        public bool ambushes;
+        [Tooltip("On, WaveDirector holds a minion of this temper that jumped out of the sector and sends it again with the next rival's wave. Off, a jumped minion stays gone.")]
+        public bool regroupsWithoutLeader;
 
         private void OnValidate()
         {
-            if (home == Tactic.BreakOff)
-                throw new InvalidOperationException($"{name}: a ship cannot make breaking off its home tactic");
-            if (home == Tactic.Charge)
-                throw new InvalidOperationException($"{name}: a ship cannot make its last stand its home tactic");
-            if (home == Tactic.Ambush)
-                throw new InvalidOperationException($"{name}: a ship cannot make ambushing its home tactic");
-            if (home == Tactic.MineRun)
-                throw new InvalidOperationException($"{name}: a ship cannot make its mine run its home tactic");
             if (pressShieldBack <= pressShieldBelow)
                 throw new InvalidOperationException(
                     $"{name}: press shield back must sit above press shield below, or a press starts and ends on the same shield");

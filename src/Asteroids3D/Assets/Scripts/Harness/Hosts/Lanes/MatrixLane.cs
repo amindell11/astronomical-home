@@ -13,7 +13,7 @@ using Harness.Probes;
 
 namespace Harness.Hosts.Lanes
 {
-    /// <summary>The matrix lane client. For each seed, one block per unordered weapon pair, or one block per roster ship against a fixed reference. A roster block fields 1, 2, or 3 copies of that ship, and can replace the reference pilot's break-off shield. Both sides are scripted. The matrix probe's sidecar is the instrument; this summary fingerprints the run.</summary>
+    /// <summary>The matrix lane client. For each seed, one block per unordered weapon pair, or one block per roster ship against a fixed reference. A roster block fields 1, 2, or 3 copies of that ship. Both sides are scripted. The matrix probe's sidecar is the instrument; this summary fingerprints the run.</summary>
     public static class MatrixLane
     {
         public const string SchemaId = "matrix-lane-v1";
@@ -68,12 +68,11 @@ namespace Harness.Hosts.Lanes
             $"{weaponA.name}-{weaponB.name}";
 
         public static string Block(MatrixSide reference, MatrixSide roster, bool kitsOff = false,
-            int enemies = 1, bool breakOffSet = false, float breakOff = 0f)
+            int enemies = 1)
         {
             var label = reference.Label + "_vs_" + roster.Label;
             if (kitsOff) label += "_kitsoff";
             if (enemies > 1) label += "_x" + enemies.ToString(CultureInfo.InvariantCulture);
-            if (breakOffSet) label += "_bo" + breakOff.ToString("0.########", CultureInfo.InvariantCulture);
             return label;
         }
 
@@ -128,10 +127,8 @@ namespace Harness.Hosts.Lanes
             {
                 var reference = spec.matrixReference;
                 foreach (var roster in spec.matrixRoster)
-                    matchups.Add((Block(reference, roster, spec.matrixKitsOff, spec.matrixEnemies,
-                            spec.matrixReferenceBreakOffSet, spec.matrixReferenceBreakOff),
-                        seedSpec => host.NewMatrixComposition(in seedSpec, reference, roster, spec.matrixEnemies,
-                            spec.matrixReferenceBreakOffSet, spec.matrixReferenceBreakOff)));
+                    matchups.Add((Block(reference, roster, spec.matrixKitsOff, spec.matrixEnemies),
+                        seedSpec => host.NewMatrixComposition(in seedSpec, reference, roster, spec.matrixEnemies)));
                 return matchups;
             }
 

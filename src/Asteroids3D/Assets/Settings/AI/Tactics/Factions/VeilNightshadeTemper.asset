@@ -12,17 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3777d449c154c4bb988d364d23c15cc, type: 3}
   m_Name: VeilNightshadeTemper
   m_EditorClassIdentifier: 
-  exposureCone: 60
-  laneWidth: 4
-  home: 2
-  attackRunMargin: 0
-  chasesFlatOut: 0
   circlesWreck: 0
-  hitWithin: 2
-  nerveShield: 50
-  standOffMargin: 5
-  minimumHold: 2
-  regroupsWithoutLeader: 0
   breakBehavior: 0
   outlookSelfWeight: 0.15
   outlookTargetWeight: 0.5
@@ -31,29 +21,20 @@ MonoBehaviour:
   outlookNerveBias: 0.3
   leaderShockDecaySeconds: 12
   criticalHullPct: 0
+  minimumHold: 2
   breakBelow: -0.25
   routBelow: -0.7
   reengageAbove: 0.1
   pressAbove: 0.65
   pressExitBelow: 0.35
+  pressShieldBelow: 5
+  pressShieldBack: 30
   withdrawMaxSeconds: 3.5
   withdrawBudgetSeconds: 6
   maxWithdraws: 2
   escapeAuthority: 5
-  ambushes: 1
-  ambushAhead: 15
-  ambushHold: 4
-  dropBehind: 6
-  passBeyond: 6
-  mineHold: 3
-  wounded: 0
-  woundedBy: 1
-  woundedBelow: 25
-  woundedEnds: 0
-  shieldBack: 85
-  woundedSeconds: 5
   commits: 0
   retreats: 1
-  fallBackMargin: 1
-  chargeRange: 6
   jumpsBeyond: 70
+  ambushes: 1
+  regroupsWithoutLeader: 0

@@ -44,7 +44,7 @@ namespace Combat.Weapons.Arsenal
         [SerializeField] private WeaponBehaviourMod deepStrike;
 
         [Header("AI Firing")]
-        [Tooltip("Distance an AI pilot carrying this weapon holds from its target.")]
+        [Tooltip("Units an AI pilot with no temper, such as the matrix lane's weapon-pair shooters, holds from its target with this weapon mounted as its aim weapon. Raising it fights from farther out; lowering it closes in. A pilot with a temper ignores it and flies its squad ring.")]
         [Stat, SerializeField, Min(0f)] private float holdRange = 30f;
         [Tooltip("Max distance at which an AI gunner charges. Leaving it mid-charge aborts the shot.")]
         [Stat, SerializeField, Min(0f)] private float fireDistance = 45f;

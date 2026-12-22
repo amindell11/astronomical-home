@@ -87,8 +87,8 @@ and asteroids spin without losing the drawn look.
 ## Under the hood
 
 - **Engine:** Unity 6, a single `GameCore` assembly.
-- **Enemy AI:** scripted pilots. Each pilot's temper sets its tactics
-  (attacking, orbiting, kiting, lurking), and its brain turns them into
+- **Enemy AI:** scripted pilots. Each pilot's temper sets when it
+  presses, withdraws or jumps out, and its brain turns that stance into
   flight, fire and boost commands.
 
 ## Repository layout

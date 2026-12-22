@@ -79,7 +79,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f0f9ac3a41558b64f9a98d4dd5dbddb2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  mpcSettings: {fileID: 11400000, guid: a3f18c2d94b6e7054a2c8f1d6b3e0972, type: 2}
+  mpcSettings: {fileID: 11400000, guid: 8845f25da927fbf4687452b63df498f7, type: 2}
   enableObstacleAvoidance: 1
   showCostBreakdown: 1
   costBreakdownMode: 0

@@ -309,7 +309,7 @@ namespace Tests.EditMode.Tactics
         private static Situation Fight(float hull = 1f, float shield = 1f, bool selfShield = false,
             float targetHull = 1f, float targetShield = 0f, bool targetShielded = false, int allies = 0,
             LeaderState leader = LeaderState.None, float sinceLost = float.PositiveInfinity) =>
-            new(shield, hull, 0f, hasTarget: true, selfHasShield: selfShield, targetHullPct: targetHull,
+            new(shield, hull, hasTarget: true, selfHasShield: selfShield, targetHullPct: targetHull,
                 targetShieldPct: targetShield, targetHasShield: targetShielded, nearbyAllies: allies,
                 leaderState: leader, secondsSinceLeaderLost: sinceLost);
 

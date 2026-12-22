@@ -27,7 +27,7 @@ namespace Combat.Weapons.Arsenal
     public class Grenades : WeaponBase<Grenade>, IChargeLaunchReadout
     {
         [Header("AI Firing")]
-        [Tooltip("Distance an AI pilot carrying this launcher holds from its target.")]
+        [Tooltip("Units an AI pilot with no temper, such as the matrix lane's weapon-pair shooters, holds from its target with this launcher mounted as its aim weapon. Raising it fights from farther out; lowering it closes in. A pilot with a temper ignores it and flies its squad ring.")]
         [Stat, SerializeField, Min(0f)] private float holdRange = 18f;
         [Tooltip("An AI gunner launches only at an aim point at least the blast radius plus this margin away.")]
         [Stat, SerializeField, Min(0f)] private float blastMargin = 4f;
