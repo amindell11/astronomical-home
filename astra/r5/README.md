@@ -58,7 +58,7 @@ The [scene](sector.mjs) uses the accepted [Bastion controller](../r4/shared.mjs)
 
 A side can see an opposing ship when one of its ships has range and a clear sightline. Petri originally has only one target per crew. I give each crew the closest visible opponent when it needs a new one. It retains that contact until death or loss of sight. Each ship aims from its own delayed samples. Re-selecting the nearest every scan is a control. The same health, thrust, armor and imperfect aim apply in all arms. The inactive player is outside the field and cannot interact with the crews. When present the pilot is another possible target. The controllers and target adapter have no instruction to fight over the wreck.
 
-For the no-interest control, neither planner receives a demand to cover or tow the hull. Since their other motivations can leave them passive, there is a second control with the ordinary enemy combat controllers and the same physical prop. In the quiet version the crews do not respond to one another as hostile shooters. The no-fire check retains perception and movement, suppressing only the trigger. The early free-cable sensitivity allows a Bastion pilot to plan a push while a Shoal rope is attached. The primary version uses the original attached-body interpretation. Physical impacts are always possible.
+For the no-interest control, neither planner receives a demand to cover or tow the hull. Since their other motivations can leave them passive, there is a second control with the ordinary enemy combat controllers and the same physical prop. In the quiet version the crews ignore one another as hostile shooters. The no-fire check retains perception and movement, suppressing only the trigger. The early free-cable sensitivity allows a Bastion pilot to plan a push while a Shoal rope is attached. The primary version uses the original attached-body interpretation. Physical impacts are always possible.
 
 A shade visit requires less than 10% light through the rock alone. A pile visit requires the center within the salvage radius less 0.8, following Shoal's test. A continuous second of either counts as a claim. A handover requires successive claims by different sides. Re-entering the same home counts as another visit. The loss counter excludes the prize and player. An unclaimed or destroyed hull has no claimant. The mean and median time-to-claim calculations always exclude runs that never earned a claim. A moving hull counts as still only if its entire path over the preceding ten seconds is shorter than its 3.2-unit diameter.
 
@@ -74,3 +74,84 @@ A shade visit requires less than 10% light through the rock alone. A pile visit 
 
 The fresh player enters after seven seconds in the lane of the wreck's observed position. The pilot is 25 units to the south and must pass 32 units beyond it, with a 15-unit tolerance to either side and 14 seconds on the clock. The lane stays fixed on arrival. Trigger when the hull comes within 15 units. The player has 300 ms of lag, 5° aim noise and rounded thrust keys. The Trawl uses the same code as the crossing. The second press is requested six tenths of a second after the hook input and aims at the opposite home. If the hook hits another hull that body is what gets thrown. All launches count. The sham requests the same aim without firing. The retrieval pilot must actually have hooked the prize and get both bodies through. In the additional hook-granted control both pilots start eleven units from the prize. No active player uses the laser in these trials.
 
+
+## The exposed stern
+
+[The sit runner](sit.mjs) uses the lead's single-stop job, with overlapping arrivals, 8 seconds inside radius 7 and up to 150 seconds to exit. Each pair shares a seed. The original table halves the laser to 12 damage. The 4° and 18° pilots have the full 24, 300 ms of aim history and an accidental 160 ms strafe every five seconds. The two angular settings describe the simulation. They are not measurements of player skill. Rates equal total hits or kills divided by total flight time, including unsuccessful flights.
+
+The ordinary pilot stays near 26 units against ships without welded armor. The flank pilot sees an empty weld record. The mirror sees the same record and the opposite heading, leaving the target's true body, health and gun intact. An independent pair requests the rear and front at 26 units. The [stern comparison](backs.mjs) gives each guard the same extra target on each other guard's rear rim. Its matched control uses the forward rim. The planner still sees the original three fixed hatches.
+
+A planned block is a mark inside a live ship radius of the segment between the gun and the target. Actual coverage uses the real guard's position. The [event replay](late.mjs) starts on an open rear gun line with a planned block and tracks that victim until the gun leaves alignment, rear aspect is lost, a rock intervenes, range is lost or the victim dies. It checks the original flight summary before writing any event. A late arrival is measured against the moving geometric line for one more second. A planned destination alone never counts as an arrival.
+
+Let q = 1/(1 + drag × dt) and u = (1 − qⁿ)/drag. With the same impulses as the ordinary 20 ms integrator, the coast prediction after n steps is x₀ + u v₀. Give the helper every possible acceleration direction and magnitude A = hypot(max(forward, reverse), maxStrafe)/mass. The sum of weighted acceleration impulses bounds displacement about that coast by A dt/(1 − q) × (n dt − u). Projection onto the speed cap cannot increase this bound. Test the resulting disc plus the helper's radius against the actual moving line. External collisions can violate that free-flight premise. This is an optimistic reach test, not an alternative controller.
+
+| Maps | Rows | Purpose |
+|---|---|---|
+| 437001–032 | [Close pair and hunter](follow.csv), [26-unit pair](equalRange.csv), [rim positions](shoulder.csv) | Accurate table aim, half gun |
+| 437001–032 | [4°](fullFour.csv), [18°](fullEighteen.csv) | Full gun and delayed hands |
+| 437001–016 | [Extra rim, full gun](rearRepeat.csv), [opportunities](promises.csv) | Matched subset |
+| 437001–032 | [Old half gun](calibrated.csv) | Superseded. Only the two complete 4° arms are described. Incomplete screening arms here and in [rearHands](rearHands.csv) are excluded. |
+
+## A wall with an actual hole
+
+The four defenders start at x near ±3.22 and ±6.45, y near 4. The deck spans x = −6 to +6 on y = 0, with ten equally spaced samples. The inert radius-1.6, mass-800 hull starts at (0, 4). It is a possible blocker. It is not itself a request for protection in this scene. A projected contact can earn credit only by reducing exposure at a hatch. The actor plans again every seven ticks. An occupied tow line prevents a deliberate push while the body remains collision solid. The trial rock at (−15, 9) leaves both ends open.
+
+The [opening test](wall.mjs) counts clearance for the entire pilot radius on the central segment from y = 0 through 9. A live replacement must overlap the centerline from above within 12 units. The ten-second window starts after the initial half-unit displacement. The empty hole starts its clock immediately. The outside comparison moves both the worksite and wreck 25 units south. The [blind sheet](watch.png) shows only Bastion motion. The [calls](../../lead/wall_guesses.json) preceded the key.
+
+The [causal replays](diagnose.mjs) first record the real wreck and Shoal ships, including which frames allow a push. Each ghost run shows the identical recorded samples to the guards. Ghosts exert neither contact forces nor shot damage on them. The guards retain their own flight limits and mutual collisions. Other than the live original, the runs isolate whether seeing these bodies suffices. Two guards farther than ten units from the nearest point of the deck for half a second count as leaving. A return requires three within eight units for a continuous second. Times among returners omit those never observed returning. The ten-second maximum number away and the continuous-departure criterion answer different questions.
+
+The threat audit replays the original 32 live maps and connects every fatal gun hit to an actual emitted projectile. Both the projectile segment and shooter must match. It recomputes every decision's sampled gun threat. Only one hostile is passed in as the current target, retained while alive and visible to some crew member. Other hostile ships can screen shots but their guns generate no extra rays. Target visibility, deck threat and gun permission are separate. In the original experiment Bastion are side 1. Another host using different numbers must take account of the three side-1 tests in [the original planner](../r4/shield.mjs).
+
+| Maps | Rows | Question |
+|---|---|---|
+| 434001–012, 434031–042 | [Plug](plug.csv), [run through](driveGap.csv) | Setup and steering practice |
+| 438001–048 | [Actual moving hole](opening.csv) | The first player version tried to touch a point while boosting. It did worse after a throw, 12/48 versus 25/48 in the direct comparison with both crews present. This is a different job from banking time. |
+| 438051–062 | [Quiet tracks](watch-key.json), [paired replay](rob.csv) | Alternate display and all twelve starts with the plug installed |
+| 438201–232 | [Quiet](shadowOnly.csv), [weapons](weapons.csv), [losses](causes.csv), [launch and impact](atDeath.csv) | Fresh matched motion, causal replays, fatal trajectories |
+| 438301–364 | [Stay and exit](heist.csv), [no push](planDenied.csv), [two bodies](twinPower.csv), [charge transit](costRaid.csv) | No pilot laser |
+| 438401–448 | [Forty seconds](return40.csv), [full player engines](free40.csv), [charge transit](cost40.csv) | Same deck and same pilots |
+| 434201–220, 434241–264, 434281–296 | [First routes](shotsPractice.csv), [second](routePractice.csv), [last](finalPractice.csv) | Select the three-hit pilots before scoring |
+| 438501–564 | [Non-tow controls](laser.csv), [full-engine throws](engines.csv), [charge transit](costGun.csv) | Actual shots with no ship damage |
+
+## Reproduce the player jobs
+
+The [no-fire pilot](raid.mjs) starts at (0, 18) facing the hatch. It requests a hook at zero, throws toward a point 24 units to the right of the wreck at 0.7 seconds and starts flying in at 1.1. The sham keeps the cursor motion and wait. The direct pilot advances immediately. The loose comparison places the wreck at (25, 4) and keeps the pilot fixed. This makes the hook harder. The second test keeps both bodies present and switches which one the pilot aims at. The guard treats both as valid cover. The no-push test leaves the object physical but removes it from the push candidates. Every entry counts, including hooked guards or missed throws.
+
+Orders update every 100 ms. Delayed orders take 300 ms to apply, with Gaussian 5° aim error and an alternating 160 ms strafe starting at zero then every five seconds. Both input profiles round thrust and strafe. The pilot needs eight cumulative seconds at a range below seven, then y ≤ −35 alive within 26 seconds. The raw accumulator can show 8.02 because it crosses the floating-point threshold on the next simulation tick. Banked time in the report stops at 8.00.
+
+The [laser job](breach.mjs) replaces the stay with three hits anywhere on the central disc of radius 1.2. It retains the same clock and exit. The real projectiles use the Vanguard muzzle, inherited motion, speed, range, heat and cooldown. Each shot stops on first contact with the hatch, a hull or a rock. Shots have zero ship damage. [Six checks](checkshots.mjs) cover range, a miss and blockers before and behind the hatch. All the pilot's hits are hatch hits. Trials include the time spent reaching the wall and leaving. A direct pilot seeks a stop five units beyond the hatch. The central reverse pilot starts facing away and requests the turn at y = 3 or five seconds. The wide reverse route aims around x = 14 and turns at y = 4 or five seconds. The forward bypass aims for x = 12. The targets used for steering are not constraints on the integrated path.
+
+The Trawl in the game slows the target's engines. The shooter keeps full thrust. The primary round-four [winch manifest](../r4/winch.json) already has this behavior. Its separate half arm is a sensitivity. During round five the practice routes and first laser and return batches inadvertently reduced shooter thrust. The original manifests now make that setting explicit. The selected pilots stayed frozen. For the final numbers, overlay [engines](engines.csv) on [laser](laser.csv) by variant and [free40](free40.csv) on [return40](return40.csv). All unaffected rows are retained. The original [heist](heist.csv) uses full player thrust. Discard [powerTow](powerTow.csv) and [twins](twins.csv) in favor of the full-engine comparisons above.
+
+## What counts as a repair
+
+The [40-second runner](fetch.mjs) keeps the same cold hull throughout. The central area is sampled at x = −1.04, 0, +1.04 with three light directions per point. Shade comes from that body alone. Less than 50% shade for 0.5 seconds establishes a loss. At least 50% for a second thereafter establishes a return. For a stable repair the hull must give that shade at less than one unit/s for the entire last three seconds. The extra physical check tests |x| < 1.6 and 0 < y < 9 at 40 seconds. A tighter check uses a 1.6-unit circle around (0, 4). The broader measure counts either the central patch or an individual deck sample covered throughout the final window. These tests differ because the patch and point samples use different rays. The measured full path over the final ten seconds identifies motion even when a hull ends near its starting point.
+
+The throw pilot uses the no-fire job until death, exit or the time limit. The fly-away pilot uses the same initial throw, then goes north at 1.4 seconds. Drift means an initial velocity (6, 0) or (6, 6) with no additional impulse. Quiet suppresses hostile sensing. Silent retains it and mutes triggers. Empty pilot fields are inapplicable. A no-push control still permits collision impulses.
+
+### Charging the trip
+
+Let C denote weighted blocked light and gunfire, using the original saturation and blur of each ray. A destination reached at time T normally earns exp(−T / 8) × (C(T) − C(0)). The [alternate planner](charged.mjs) also includes the integral of (C(t) − C(0)) exp(−t / 8) / 8 through the trip. Each segment is sampled at three midpoints. Each sample takes the exact discount mass of its interval. A move uses one straight segment. A shove approaches the forecast contact point then moves the pusher and the body together. Other planned poses stay fixed. This is an approximation of anticipated occupancy, not a simulation of steering around contacts. It does not prevent two helpers relying on the same future coverage. With zero intermediate samples [the audit](costcheck.mjs) reproduces six original records exactly. No released controller changed.
+
+## Checking the files
+
+Run from this directory with Node and Python with NumPy. The analysis scripts read the saved CSVs. The frame exporters check their selected trajectories against source rows. Use a fresh output name for a batch. Manifests record the seed start, count, per-arm options and any common options.
+
+```sh
+python -B held.py
+python -B scoreboard.py
+python -B gap.py
+python -B report.py
+node --import ../low.mjs checkshots.mjs
+node --import ../low.mjs costcheck.mjs
+node --import ../low.mjs routes.mjs
+python -B render.py
+```
+
+One paired laser replay from the scored block, with full shooter power and no changed world settings, can be made with the following command.
+
+```sh
+node --import ../low.mjs breach.mjs example 438501 1 '{"plug":{"move":"throw","stop":-5},"around":{"edge":12,"stop":-5,"k":1.45}}' '{"half":false}'
+```
+
+The [trial summary](report.py) checks pairings, both versions of the fatal-shot records and returns given correct hooks. All intervals resample entire matched seeds 10,000 times.

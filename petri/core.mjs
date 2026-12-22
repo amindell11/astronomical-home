@@ -69,8 +69,13 @@ export function makeShip(w, id, side, rank, cls, gun, x, y, yaw) {
   };
 }
 /** team: {faction, minions, rivals} or a list of [rank, shipClass, gun]. The hero is ships[0]. */
-export function createWorld({ seed = 1, density = 0.35, hero = 'Vanguard', heroGun = 'Lasers', team = { faction: 'shoal', minions: 4, rivals: 1 }, range = 45, aimLoose = 1.8, heals = true, hullsStopShots = false } = {}) {
-  const w = { aimLoose, heals, hullsStopShots, seed, density, t: 0, tick: 0, rand: rng(seed * 7919 + 13), cells: new Map(), ships: [], shots: [], events: [], tethers: [], shotId: 0 };
+// Rules that match the shipped game, off unless asked for, so old runs repeat exactly. Pass them in, or set PETRI_BUMP=game, PETRI_WRECKS=soft|rock, PETRI_HEALS=all.
+const ENV = globalThis.process?.env ?? {};
+/** The game's bump rule (CollisionDamageLaw): 3 damage for every unit of knock past 5. Rocks at 1.2 of closing speed; the hero never loses more than 40 to one rock. */
+const knock = (w, s, dv) => { const d = Math.max(0, dv - 5) * 3; return s === w.hero ? Math.min(40, d) : d; };
+export function createWorld({ seed = 1, density = 0.35, hero = 'Vanguard', heroGun = 'Lasers', team = { faction: 'shoal', minions: 4, rivals: 1 }, range = 45, aimLoose = 1.8, heals = true, hullsStopShots = false, bump = ENV.PETRI_BUMP, wrecks = ENV.PETRI_WRECKS ?? 'soft' } = {}) {
+  if (ENV.PETRI_HEALS) heals = ENV.PETRI_HEALS;
+  const w = { aimLoose, heals, hullsStopShots, bump, wrecks, seed, density, t: 0, tick: 0, rand: rng(seed * 7919 + 13), cells: new Map(), ships: [], shots: [], events: [], tethers: [], shotId: 0 };
   w.ships.push(makeShip(w, 0, 0, 'hero', hero, heroGun, 0, 0, 0));
   const list = Array.isArray(team) ? team : [
     ...Array(team.rivals ?? 1).fill(0).map(() => ['rival', ...FACTIONS[team.faction].rival]),
@@ -139,7 +144,7 @@ export function hurt(w, s, dmg, by) {
   s.shield -= a; s.hull -= dmg - a;
   w.events.push({ t: w.t, e: 'hit', id: s.id, by: by?.id ?? -1, dmg });
   if (s.hull <= 0) { s.alive = false; w.events.push({ t: w.t, e: 'kill', id: s.id, by: by?.id ?? -1, x: s.x, y: s.y });
-    if (w.heals && by === w.hero && s.side === 1) by.hull = Math.min(by.d.hull, by.hull + (s.rank === 'minion' ? 10 : 40)); }
+    if (w.heals && by === w.hero && (w.heals === 'all' ? s.side !== 2 : s.side === 1)) by.hull = Math.min(by.d.hull, by.hull + (s.rank === 'minion' ? 10 : 40)); }
 }
 function tickGun(w, s) {
   const g = s.gun;
@@ -224,7 +229,7 @@ export function step(w) {
       if (pen <= 0) continue;
       s.x += nx * pen; s.y += ny * pen;
       const vn = s.vx * nx + s.vy * ny;
-      if (vn < 0) { s.vx -= 1.4 * vn * nx; s.vy -= 1.4 * vn * ny; if (vn < -4) hurt(w, s, Math.min(30, 0.06 * vn * vn), null); }
+      if (vn < 0) { s.vx -= 1.4 * vn * nx; s.vy -= 1.4 * vn * ny; if (w.bump === 'game') hurt(w, s, knock(w, s, -1.2 * vn), null); else if (vn < -4) hurt(w, s, Math.min(30, 0.06 * vn * vn), null); }
     }
   }
   for (let i = 0; i < w.ships.length; i++) for (let j = i + 1; j < w.ships.length; j++) {
@@ -233,7 +238,8 @@ export function step(w) {
     const nx = dx / L, ny = dy / L, M = a.d.mass + b.d.mass, vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
     a.x -= nx * pen * b.d.mass / M; a.y -= ny * pen * b.d.mass / M; b.x += nx * pen * a.d.mass / M; b.y += ny * pen * a.d.mass / M;
     if (vn < 0) { const J = -1.3 * vn * a.d.mass * b.d.mass / M; a.vx -= J / a.d.mass * nx; a.vy -= J / a.d.mass * ny; b.vx += J / b.d.mass * nx; b.vy += J / b.d.mass * ny;
-      if (vn < -4) { const e = Math.min(30, 0.05 * vn * vn); hurt(w, a, e * 2 * b.d.mass / M, b); hurt(w, b, e * 2 * a.d.mass / M, a); } }
+      if (w.bump === 'game') { if (w.wrecks === 'rock' && (a.side === 2) !== (b.side === 2)) { hurt(w, a, knock(w, a, J / a.d.mass), b); hurt(w, b, knock(w, b, J / b.d.mass), a); } }
+      else if (vn < -4) { const e = Math.min(30, 0.05 * vn * vn); hurt(w, a, e * 2 * b.d.mass / M, b); hurt(w, b, e * 2 * a.d.mass / M, a); } }
   }
   for (const s of w.ships) if (s.alive) tickGun(w, s);
   const keep = [];

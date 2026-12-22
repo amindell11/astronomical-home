@@ -29,6 +29,10 @@ So Bastion and Veil really are different. Shoal's answer is only "be quick". **A
 
 **Simulated pilots shoot better than people.** The game's own run log has a middling run landing 12 laser hits a minute and the best tenth 23 (Opus; the log can't separate the owner's flights from test runs by agents). So every claim on this page about a pilot who shoots is being checked again with clumsier hands. First result, against Bastion on the 8 s job: the mid-range pilot gets out 30 times in 32 with perfect aim, 18 with 4 degrees of wander and 2 with 18 degrees. Even that last one kills 4.6 ships a minute, and a middling real run about 3.2. Claims about pilots who don't shoot aren't affected.
 
+**Hanging back is mostly a bot habit too.** Opus gave three pilots real people's aim, against today's three factions, 24 fights each. Staying at 49 u and shooting clears every fight with perfect aim. With a middling player's aim it clears 25% against Shoal, 0% against Bastion and 38% against Veil. So "nothing beats backing off", which steered a lot of this work, is true for good shots and isn't true for most people. (Not repeated by the lead yet.)
+
+**Correction, 2026-12-22: bumping was wrong in Petri.** In the game, ships that bump each other take no damage unless one is in a live Ram Dash, and hitting a rock costs about (1.2 x speed - 5) x 3. Petri charged for every bump and made rocks more than three times too gentle. Everything on this page where something gets rammed, or hit by a wreck, was measured under the wrong rule. The big ones are being run again, starting with the war below.
+
 ## The most exciting thing: you can start a war with a piece of scrap
 
 Put all three new factions in one map, each busy with its own work, nobody flying, and no rule anywhere about each other. This is Wonder's test, repeated by the lead on 48 new maps:
@@ -48,6 +52,8 @@ Shoal go to fetch a hull. That takes them through the Veil's patch. The Veil go 
 That picture is one of the clean ones. Starting a war is dangerous: the pilot lived through 23 of 48, against 33 for the same flight without the hull. Where you leave a hull decides whether there's a fight (43 of 48 between Shoal and Veil, 8 of 48 behind Shoal's own pile). It hardly decides who's in it, because the Veil come to nearly anything that's being towed.
 
 What's wrong with it so far:
+- **Part of the killing was furniture.** With nobody fighting, 60 of 192 Shoal still died in 90 s, 49 of them on a dead hull, mostly by flying into their own pile. In the wars it's a third of their deaths. The fights are being rerun with the game's bump rule and Shoal are being taught to steer round wrecks.
+- **You can see what Shoal want in it, and not what the Veil want.** Somebody who knows nothing about this project looked at an unlabelled war. Shoal: "collect the dead ships and keep them in one pile", 85% sure. Veil: "attack the pinks, or drive them off the pile", 45% sure. They gave 35% to the player having caused it. They also said nobody sensible would keep going in one at a time and dying on the same spot.
 - It's a firework. The fight lasts about 19 s, two thirds of the ships in it die, and then the map is usually quiet for good.
 - Each crew is only told about one enemy at a time, the nearest it can see. Astra is fixing that, and it might change the result.
 - It's about as good as fighting, and no better. The job was to clear out both crews with realistic aim, on 48 new maps:
@@ -133,7 +139,7 @@ One way it goes wrong: chase the guards about without shooting, and 20 of 24 lif
 
 On the game's real missile rack, 64 more maps (Opus): coast only 36%, one missile 41%, two 52%, everything the rack gives you 70%. The gain from one or two could be luck. The gain from the full rack isn't (31 points, [16, 47]). It holds with nine ships on the field. It needs steady hands: brush a key every 3 s while drifting and it drops from 66% to 28%. Full report: `opus/round3.md`.
 
-**They can explain themselves in ten seconds, with no text** (Opus). You drift in with your engine off. A dead hull coasts through the middle of them and they let it go. Then somebody else's ship flies through with its engine lit, no closer than the hull was, and they turn, shoot it down and follow it out. That comes off on 29 of 40 maps. It never does with today's Veil, who only care about you, or with a crew that looks at anything moving. The lead matched all six unlabelled strips to the right crew, but had already read a summary of the three crews, so it needs a fresh pair of eyes. It doesn't teach you to cut your own engine yet, because you never see them react to yours.
+**They can explain themselves in ten seconds, with no text** (Opus). You drift in with your engine off. A dead hull coasts through the middle of them and they let it go. Then somebody else's ship flies through with its engine lit, no closer than the hull was, and they turn, shoot it down and follow it out. That comes off on 29 of 40 maps. It never does with today's Veil, who only care about you, or with a crew that looks at anything moving. The lead matched all six unlabelled strips to the right crew, and so did somebody who knows nothing about the project, 88 to 95% sure of each kind. Asked what they'd do differently after watching it, they said: cut the engine, coast past, don't shoot. They were 70% sure it was about the engine. The rest was that it could be a grudge against the other ship, because nobody in the scene tries it on *you*. Opus is adding that.
 
 ![The same ten seconds with the new Veil and with today's](lead/opening_two.png)
 
@@ -178,6 +184,7 @@ Each result was compared with the same AI minus the one thing that is meant to c
 - **The ship that gets away brings friends to where it last saw you.** Staying put, moving, showing yourself in the wrong place, shooting the messenger and following it home were all worth 2 s or less. Following a ship that's leaving only pays if it leads somewhere. (Wonder, 12 maps each)
 - **Hiding so well you never do the job.** A pilot who kept rocks between himself and them took almost no damage and finished 0 of 72. (Wonder)
 - **Covering each other's backs.** Bastion tried more often and it changed nothing: 30 of 32 got out with it and without it. You're only lined up on somebody's back for about 0.4 s, and the ship that wants to help is typically 8 u away. Even flying perfectly it could get there in time in 19 of 96 cases. They can cover a place, and they can't cover a line that moves with your nose. (Astra)
+- **A neighbourhood that stays busy because nobody may shoot.** Three factions kept each other company for nearly ten minutes out of ten with almost nobody dead. It worked by telling the Veil never to be worried enough to fire. It has to simmer and still go up when you light it. As they are, the three factions give one busy minute in ten. One part is worth following: start a big wreck on Bastion's deck, drifting away, and they follow it out of their corner for most of ten minutes (2 maps of 3). (Wonder)
 - **Helping them with their job.** Towing wrecks to the Shoal pile gets you shot slightly less. Filling a gap in the Bastion line does nothing. (Wonder)
 - **Predicting the player better.** Even perfect knowledge of your future didn't make squads fly better, only aim better. They re-plan 8 times a second in Petri, so a wrong guess costs nothing. Learned habits, learned reflexes and timing your overheats were all no better than simple guesses. (Opus)
 - **Fooling them in the middle of a fight.** Under six different rules about who knows what, a player who hunted whoever wasn't looking did no better. If you can shoot a ship, it can see you. (Opus)
@@ -207,6 +214,8 @@ Each result was compared with the same AI minus the one thing that is meant to c
 - Friendly shots pass through friends: `ProjectileBase.cs`, `TryGetHitTarget`.
 - A real squad lasts 36 s at the median, about three times longer than in Petri. Players shoot down about 4 ships a minute, the simulated ones about 18. From 385 recorded runs, agent test runs included. (Opus)
 - Asteroids caused 28% of recorded damage to the player over 391 runs, more than any enemy class. All guns together were 58%. Agent test runs are probably in there.
+
+- Ships bumping ships do no damage: `Ship.OnCollisionEnter` only passes the hit to the keystone. Rocks do, 3 for every unit of knock past 5, and the player never loses more than 40 to one: `CollisionDamageLaw.cs`, `AsteroidFieldSettings.cs`.
 
 ## The council's rules
 

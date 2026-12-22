@@ -1,6 +1,6 @@
 """Scores E34 and E36 against the rules in last_held.mjs and last_again.mjs."""
 import json, random, sys
-R = random.Random(36); f = sys.argv[1] if len(sys.argv) > 1 else 'e36_held_533301.jsonl'; D = {(r['last'], r['probe'], r['seed']): r for r in map(json.loads, open(f))}; S = sorted({k[2] for k in D if all((l, p, k[2]) in D for l in ('false', 'true', 'wrong') for p in ('best10+', 'quiet5', 'quiet'))}); print(len(S), 'maps', S[0], 'to', S[-1])
+R = random.Random(36); import glob; D = {(r['last'], r['probe'], r['seed']): r for f in glob.glob('e36_held_*.jsonl') for r in map(json.loads, open(f))}; S = sorted({k[2] for k in D if all((l, p, k[2]) in D for l in ('false', 'true', 'wrong') for p in ('best10+', 'quiet5', 'quiet'))}); print(len(S), 'maps', S[0], 'to', S[-1])
 for p in ('best10+', 'quiet5', 'quiet'):
     for l in ('false', 'true', 'wrong'):
         A = [D[l, p, s] for s in S]; T = sum(r['t'] for r in A); N = max(1, sum(r['n'] for r in A)); m = lambda k: sum(r[k] * r['n'] for r in A) / N; c = sum(r['con'] for r in A) or 1

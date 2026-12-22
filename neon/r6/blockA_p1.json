@@ -1,0 +1,276 @@
+{
+  "seeds": "621001..621032",
+  "tag": "p1",
+  "results": [
+    {
+      "label": "R5 baseline (shoal.mjs)",
+      "lines": 977,
+      "kite49": {
+        "clrPct": 15.6,
+        "bankPct": 31.3,
+        "unfPct": 53.1,
+        "alivePct": 100,
+        "hitPct": 43.8,
+        "dmg": 11.52,
+        "sort": 2.34
+      },
+      "flank": {
+        "clrPct": 84.4,
+        "bankPct": 9.4,
+        "unfPct": 0,
+        "alivePct": 93.8,
+        "hitPct": 96.9,
+        "dmg": 58.22,
+        "sort": 1.22
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 6.3,
+        "dmg": 0.91,
+        "sort": 2.97
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 93.8,
+        "alivePct": 93.8,
+        "hitPct": 62.5,
+        "dmg": 26.31,
+        "sort": 2.84
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 21.9,
+        "alivePct": 21.9,
+        "hitPct": 100,
+        "dmg": 137.64,
+        "sort": 1.63
+      },
+      "trawlDrop": {
+        "alivePct": 68.8,
+        "escPct": 68.8,
+        "dmg": 125.82
+      }
+    },
+    {
+      "label": "Delete helpGoodwill (R5)",
+      "lines": 953,
+      "kite49": {
+        "clrPct": 15.6,
+        "bankPct": 31.3,
+        "unfPct": 53.1,
+        "alivePct": 100,
+        "hitPct": 43.8,
+        "dmg": 11.52,
+        "sort": 2.34
+      },
+      "flank": {
+        "clrPct": 84.4,
+        "bankPct": 9.4,
+        "unfPct": 0,
+        "alivePct": 93.8,
+        "hitPct": 96.9,
+        "dmg": 58.22,
+        "sort": 1.22
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 6.3,
+        "dmg": 0.91,
+        "sort": 2.97
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 81.3,
+        "alivePct": 81.3,
+        "hitPct": 65.6,
+        "dmg": 42.54,
+        "sort": 2.69
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 25,
+        "alivePct": 25,
+        "hitPct": 100,
+        "dmg": 139.92,
+        "sort": 1.72
+      },
+      "trawlDrop": {
+        "alivePct": 62.5,
+        "escPct": 62.5,
+        "dmg": 125.41
+      }
+    },
+    {
+      "label": "Lean R6 (shoal.mjs)",
+      "lines": 685,
+      "kite49": {
+        "clrPct": 0,
+        "bankPct": 100,
+        "unfPct": 0,
+        "alivePct": 100,
+        "hitPct": 6.3,
+        "dmg": 0.63,
+        "sort": 2.47
+      },
+      "flank": {
+        "clrPct": 46.9,
+        "bankPct": 53.1,
+        "unfPct": 0,
+        "alivePct": 100,
+        "hitPct": 78.1,
+        "dmg": 16.38,
+        "sort": 1.66
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 9.4,
+        "dmg": 0.96,
+        "sort": 2.88
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 75,
+        "alivePct": 75,
+        "hitPct": 81.3,
+        "dmg": 75.87,
+        "sort": 2.78
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 40.6,
+        "alivePct": 40.6,
+        "hitPct": 96.9,
+        "dmg": 130.66,
+        "sort": 1.84
+      },
+      "trawlDrop": {
+        "alivePct": 65.6,
+        "escPct": 59.4,
+        "dmg": 120.97
+      }
+    },
+    {
+      "label": "Delete theft",
+      "lines": 675,
+      "kite49": {
+        "clrPct": 0,
+        "bankPct": 100,
+        "unfPct": 0,
+        "alivePct": 100,
+        "hitPct": 6.3,
+        "dmg": 0.63,
+        "sort": 2.47
+      },
+      "flank": {
+        "clrPct": 46.9,
+        "bankPct": 53.1,
+        "unfPct": 0,
+        "alivePct": 100,
+        "hitPct": 78.1,
+        "dmg": 16.38,
+        "sort": 1.66
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 9.4,
+        "dmg": 0.96,
+        "sort": 2.88
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 75,
+        "alivePct": 75,
+        "hitPct": 81.3,
+        "dmg": 75.87,
+        "sort": 2.78
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 56.3,
+        "dmg": 14.01,
+        "sort": 1.97
+      },
+      "trawlDrop": {
+        "alivePct": 62.5,
+        "escPct": 59.4,
+        "dmg": 125.47
+      }
+    },
+    {
+      "label": "Delete screen/escort",
+      "lines": 679,
+      "kite49": {
+        "clrPct": 0,
+        "bankPct": 96.9,
+        "unfPct": 3.1,
+        "alivePct": 100,
+        "hitPct": 9.4,
+        "dmg": 0.94,
+        "sort": 2.44
+      },
+      "flank": {
+        "clrPct": 37.5,
+        "bankPct": 62.5,
+        "unfPct": 0,
+        "alivePct": 100,
+        "hitPct": 68.8,
+        "dmg": 16.16,
+        "sort": 1.69
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 9.4,
+        "dmg": 0.96,
+        "sort": 2.88
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 75,
+        "alivePct": 75,
+        "hitPct": 81.3,
+        "dmg": 75.87,
+        "sort": 2.78
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 40.6,
+        "alivePct": 40.6,
+        "hitPct": 96.9,
+        "dmg": 130.66,
+        "sort": 1.81
+      },
+      "trawlDrop": {
+        "alivePct": 65.6,
+        "escPct": 59.4,
+        "dmg": 120.97
+      }
+    }
+  ]
+}

@@ -26,6 +26,10 @@ The useful parts of `core.mjs`:
 
 Enemy aim wander is scaled by 1.8, because at 1.0 the circling autopilot lost almost every fight and the owner reports that circling wins most of theirs. At 1.8 it still loses more than it should to Bastion (see the table), so Petri is harsher than the game there. Real players also have missiles, mods and better judgement. Rocks do not drift or break. Stances, limping, cloak timing, Bastion's ram and enemy keystones are not modelled. `today` has no stances. Trust comparisons between brains here, not absolute win rates.
 
+## Bumps, and the switch that makes them match the game
+
+Until 2026-12-22 every bump between ships did damage here, and rocks were over three times too gentle. The game's rules are now in `core.mjs`, off by default so old runs repeat exactly. New work passes `bump: 'game', heals: 'all'` to `createWorld`. To rerun an old script without touching it, set `PETRI_BUMP=game PETRI_HEALS=all`. `wrecks: 'soft' | 'rock'` (`PETRI_WRECKS`) decides whether a dead hull hurts to hit. The game has no dead hulls yet, so that one is a choice.
+
 ## Baseline, 16 seeds each, 1 rival and 3 minions
 
 | player policy | vs shoal | vs bastion | vs veil |

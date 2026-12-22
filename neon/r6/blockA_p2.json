@@ -1,0 +1,222 @@
+{
+  "seeds": "621001..621032",
+  "tag": "p2",
+  "results": [
+    {
+      "label": "Delete eIdle",
+      "lines": 684,
+      "kite49": {
+        "clrPct": 0,
+        "bankPct": 100,
+        "unfPct": 0,
+        "alivePct": 100,
+        "hitPct": 6.3,
+        "dmg": 0.63,
+        "sort": 2.47
+      },
+      "flank": {
+        "clrPct": 46.9,
+        "bankPct": 53.1,
+        "unfPct": 0,
+        "alivePct": 100,
+        "hitPct": 78.1,
+        "dmg": 16.38,
+        "sort": 1.66
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 12.5,
+        "dmg": 1.38,
+        "sort": 2.88
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 59.4,
+        "alivePct": 59.4,
+        "hitPct": 84.4,
+        "dmg": 85.13,
+        "sort": 2.75
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 40.6,
+        "alivePct": 40.6,
+        "hitPct": 96.9,
+        "dmg": 130.66,
+        "sort": 1.81
+      },
+      "trawlDrop": {
+        "alivePct": 65.6,
+        "escPct": 3.1,
+        "dmg": 138.14
+      }
+    },
+    {
+      "label": "Delete dropTimer",
+      "lines": 681,
+      "kite49": {
+        "clrPct": 0,
+        "bankPct": 84.4,
+        "unfPct": 15.6,
+        "alivePct": 100,
+        "hitPct": 3.1,
+        "dmg": 0.13,
+        "sort": 2.16
+      },
+      "flank": {
+        "clrPct": 56.3,
+        "bankPct": 40.6,
+        "unfPct": 0,
+        "alivePct": 96.9,
+        "hitPct": 84.4,
+        "dmg": 27.81,
+        "sort": 1.13
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 6.3,
+        "dmg": 0.45,
+        "sort": 2.84
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 62.5,
+        "alivePct": 62.5,
+        "hitPct": 90.6,
+        "dmg": 89.48,
+        "sort": 2.56
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 3.1,
+        "unfPct": 46.9,
+        "alivePct": 50,
+        "hitPct": 100,
+        "dmg": 116.5,
+        "sort": 1.63
+      },
+      "trawlDrop": {
+        "alivePct": 65.6,
+        "escPct": 65.6,
+        "dmg": 120.07
+      }
+    },
+    {
+      "label": "Delete dual planner",
+      "lines": 669,
+      "kite49": {
+        "clrPct": 6.3,
+        "bankPct": 78.1,
+        "unfPct": 15.6,
+        "alivePct": 100,
+        "hitPct": 9.4,
+        "dmg": 1.38,
+        "sort": 2.25
+      },
+      "flank": {
+        "clrPct": 68.8,
+        "bankPct": 21.9,
+        "unfPct": 6.3,
+        "alivePct": 96.9,
+        "hitPct": 96.9,
+        "dmg": 57.19,
+        "sort": 1.41
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 9.4,
+        "dmg": 0.85,
+        "sort": 2.81
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 68.8,
+        "alivePct": 68.8,
+        "hitPct": 84.4,
+        "dmg": 72.81,
+        "sort": 2.84
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 3.1,
+        "unfPct": 50,
+        "alivePct": 53.1,
+        "hitPct": 96.9,
+        "dmg": 118.99,
+        "sort": 1.84
+      },
+      "trawlDrop": {
+        "alivePct": 65.6,
+        "escPct": 65.6,
+        "dmg": 118.65
+      }
+    },
+    {
+      "label": "Delete banking (noBank)",
+      "lines": 661,
+      "kite49": {
+        "clrPct": 62.5,
+        "bankPct": 0,
+        "unfPct": 37.5,
+        "alivePct": 100,
+        "hitPct": 37.5,
+        "dmg": 7.84,
+        "sort": 2.75
+      },
+      "flank": {
+        "clrPct": 100,
+        "bankPct": 0,
+        "unfPct": 0,
+        "alivePct": 100,
+        "hitPct": 75,
+        "dmg": 20.11,
+        "sort": 1.78
+      },
+      "quiet": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 100,
+        "alivePct": 100,
+        "hitPct": 9.4,
+        "dmg": 0.96,
+        "sort": 2.88
+      },
+      "shove": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 75,
+        "alivePct": 75,
+        "hitPct": 81.3,
+        "dmg": 75.87,
+        "sort": 2.78
+      },
+      "steal": {
+        "clrPct": 0,
+        "bankPct": 0,
+        "unfPct": 40.6,
+        "alivePct": 40.6,
+        "hitPct": 96.9,
+        "dmg": 130.66,
+        "sort": 1.81
+      },
+      "trawlDrop": {
+        "alivePct": 65.6,
+        "escPct": 59.4,
+        "dmg": 120.97
+      }
+    }
+  ]
+}

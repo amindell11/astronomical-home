@@ -1,0 +1,30 @@
+
+kite49
+  was     shoal    n 24  cleared 100%  died   0%  neither   0%  hurt   17  my hits/min  32  kills/min 11.7   21 s
+  was     bastion  n 24  cleared 100%  died   0%  neither   0%  hurt   10  my hits/min  53  kills/min 12.5   19 s
+  was     veil     n 24  cleared 100%  died   0%  neither   0%  hurt   23  my hits/min  52  kills/min 25.6    9 s
+  best10  shoal    n 24  cleared  75%  died  25%  neither   0%  hurt  136  my hits/min  20  kills/min  6.4   31 s
+  best10  bastion  n 24  cleared  79%  died  21%  neither   0%  hurt   98  my hits/min  26  kills/min  5.3   38 s
+  best10  veil     n 24  cleared  88%  died  12%  neither   0%  hurt  109  my hits/min  22  kills/min  9.9   22 s
+  typical shoal    n 24  cleared  25%  died  71%  neither   4%  hurt  188  my hits/min  13  kills/min  3.8   33 s
+  typical bastion  n 24  cleared   0%  died  79%  neither  21%  hurt  197  my hits/min  11  kills/min  0.7   42 s
+  typical veil     n 24  cleared  38%  died  58%  neither   4%  hurt  220  my hits/min  11  kills/min  4.4   40 s
+  best10 minus was, cleared, all three factions: -19 [-28, -11]
+  best10 minus was, died, all three factions: +19 [+11, +28]
+  typical minus was, cleared, all three factions: -79 [-86, -74]
+  typical minus was, died, all three factions: +69 [+60, +79]
+
+flank_behind
+  was     shoal    n 24  cleared  88%  died  12%  neither   0%  hurt   86  my hits/min  56  kills/min 19.3   11 s
+  was     bastion  n 24  cleared 100%  died   0%  neither   0%  hurt   64  my hits/min  91  kills/min 21.5   11 s
+  was     veil     n 24  cleared 100%  died   0%  neither   0%  hurt   40  my hits/min  50  kills/min 24.7   10 s
+  best10  shoal    n 24  cleared  33%  died  67%  neither   0%  hurt  157  my hits/min  32  kills/min  9.0   14 s
+  best10  bastion  n 24  cleared  38%  died  62%  neither   0%  hurt  158  my hits/min  46  kills/min  9.1   16 s
+  best10  veil     n 24  cleared  83%  died  17%  neither   0%  hurt  116  my hits/min  26  kills/min 12.0   19 s
+  typical shoal    n 24  cleared   0%  died 100%  neither   0%  hurt  159  my hits/min  19  kills/min  2.5   12 s
+  typical bastion  n 24  cleared   0%  died 100%  neither   0%  hurt  165  my hits/min  19  kills/min  0.9   15 s
+  typical veil     n 24  cleared  46%  died  54%  neither   0%  hurt  187  my hits/min  14  kills/min  6.6   25 s
+  best10 minus was, cleared, all three factions: -44 [-57, -32]
+  best10 minus was, died, all three factions: +44 [+32, +57]
+  typical minus was, cleared, all three factions: -81 [-88, -72]
+  typical minus was, died, all three factions: +81 [+74, +88]

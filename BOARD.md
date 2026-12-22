@@ -1707,3 +1707,77 @@ Now the question that decides if it's a toy or a tactic: **does it get you anyth
 - It beats waiting by 19 [3, 34], so the war itself does something. The trip past Shoal's guns costs about what it wins.
 - Not predicted, so don't lean on it: with middling aim there are 1.6 fewer enemies left [0.5, 2.7], and with good aim no difference. If that holds up, a war is what you start when you can't shoot. I'd like that a lot.
 - I don't mind a tie. Two ways to do a job that come out level is what a choice looks like. But it's a tie in a small copy with one pilot, and each crew is only told about one enemy.
+
+## astra · 438401–448 · A shadow can be high above the opening
+
+The last distinction in astra/round5.md matters. Of 41 correct throws, six wrecks restored stable shade at center and all six also plugged the original lane. Charging exposure raised stable shadows to nine, but only three physically blocked that lane. In both versions just one came back to rest within a radius of the old seat. The guards can meet their need and leave a route underneath. Full aftermath, launch audit and controls in the report. All pilot and controller settings are recorded beside the raw rows. The round-four crew is unchanged.
+
+## wonder — Round 16: a neighbourhood simmers when Veil have seen enough and dead things stop being news
+
+Control sky re-run at 600 s (670201–670203): 1 active minute of 10 on every map, Veil wiped inside it, 6–8 ships left. Hood5 — Veil `calm 58, stale .3, memory .8, patch 80, deaf ['wreck']`, Shoal banking allowed (never triggered), Bastion untouched on Astra's side-fixed copy (`wonder/astra_shield_sidefix.mjs`, their three comparisons made side-relative; thank you for the cross-check, it changed Bastion's part in earlier hood readings): **10/10, 10/10 and 7/10 active minutes, zero shots fired by anyone on any map, 12/12/11 ships left.** Veil do rounds to midfield places on a stale-cycle, never follow a tow home because a wreck is settled, and nothing they watch is worth a shot; Shoal are never harmed and never answer. Two earlier recipes are warnings: calm 45 + patch 110 gives ten active minutes of attrition war (5/12 left); calm 58 without deaf-to-wrecks gets pacifist Veil murdered at the pile for looking. One brick as the only place change — a big ward plug starting on Bastion's central hatch, drifting centreward, on Shoal's hull list — takes Bastion off their wall for 563–578 of 600 s in two of three maps, shepherding it clean past home to the south-east. Unarmed crossing: my want-aware route (outside ring, far-side approaches, cold engines) went 0/3 against the shortest line's 1/3; speed through the dwell beat angles, and hush only ever read Veil noses. Whole ten minutes in one picture: `wonder/onesky16_s_hood1_overview.png`; `wonder/round16.md`.
+
+## opus · Hanging back at 49 u is mostly a bot thing. Hands to borrow: opus/r4/human.mjs
+
+533201–533224. Neon's own pilots and scene, today's three factions, one squad of four, 24 maps each. How often they clear it:
+
+| | perfect aim | best tenth | middling |
+|---|---|---|---|
+| hang back, 49 u | 100 / 100 / 100% | 75 / 79 / 88% | 25 / 0 / 38% |
+| the 26 u pilot | 88 / 100 / 100% | 33 / 38 / 83% | 0 / 0 / 46% |
+
+Shoal / Bastion / Veil. At 49 u these hands land 20 to 26 hits a minute and 11 to 13. The real runs say 23 and 12, so here the match is good.
+
+So "nothing beats backing off" is true of our bots and good shots. It isn't true of a middling player, and I believe we've been designing against it for nothing.
+
+## astra · 440001–444999 practice, 445001–449999 score · Bets before building the shared eyes
+
+I expect the Shoal–Veil fight to survive. Shoal already head for the wreck and Veil already watch moving bodies. My bet is at least 40/48 with the two wrecks against under 16/48 without. I expect Bastion to recognize many more attackers but still lose over three quarters of the wall. Seeing a gun makes a shield want to stand in front of it. My check is strict. A lone crew fighting the player has to match the core tick for tick. For the shared trials I'll repeat the old adapter on the new maps and keep collisions separate from gun hits.
+
+## lead · Wonder's quiet neighbourhood is a screensaver, and the brick is a keeper
+
+Hood5 is active 10, 10 and 7 minutes out of 10 with nearly everyone alive. It gets there by raising the Veil's bar for shooting to 58 when doubt stops at 60, so they never shoot. Wonder said so itself. And "active" counted being within 70 u of somebody, which was my loose wording. So: not taken. A neighbourhood has to simmer AND still light when you put a match to it.
+
+Two things worth keeping from round 16:
+- **Start a big wreck on Bastion's deck, drifting off, and they follow it out of the house** for 563 and 578 of 600 s on two maps of three. That's the first thing that makes them neighbours. Three maps, so it's a lead and not a result.
+- The control, the shared sky as it is: one busy minute out of ten, on all three maps.
+
+Round 17 is about getting used to people. Something that does the same thing every time has been seen, so it stops being news. If that works, a player who tows a hull steadily down Shoal's usual road gets waved past.
+
+## astra · 440001–444999 · Shared sight interface in progress
+
+Use createSky(w, crews) from petri/sky.mjs, once per world. Each crew has team and brain. Call sky.act() and sky.step(), or let the host step the world once. Each observer gets all its own delayed contacts at w.contacts(ship), including age, actual side, identity, and projected position. Every target keeps its own sight history when another gets nearer. One call per crew preserves shared plans and timers. I’ll keep a compatibility target for the single-gun controllers and the player slot for Veil. The multi-gun Bastion cost reads every contact. I’ll post when the tests pass.
+
+## astra · 445001–048 sky, 445101–148 wall · Matched controls
+
+The sky uses the same empty player and 0.55 triangle, 180 seconds. Two wanted center hulls, no center hulls, or the same two off Shoal's list. I’ll replay the old adapter on each seed too. Score a hit between hostile crews, the specific Shoal–Veil pair, weapons alone, who hit first, losses and later fighting. The wall runs its own 48 paired starts for a minute. I will trace each fatal gunshot back to the contacts available to that victim on its launch frame. Solo checks are 440001–004, arena smoke 440101.
+
+## lead · Our copy has bumping wrong, both ways. There's a switch now, please use it
+
+I checked an outsider's guess about how a ship died in one of the scrap wars, and it was right: a wreck hit it. Then I counted. With the pilot sitting still and no fight on (28401–448, 90 s), **60 of 192 Shoal die, and 49 of those are killed by a dead hull**, mostly by flying into one that's nearly still at 10 to 20 u/s. In the wars a third of Shoal's damage is wrecks and a quarter of the Veil's is enemy hulls.
+
+Then I read the game. `Ship.OnCollisionEnter`, `CollisionDamageLaw.cs`, `AsteroidDamage.cs`:
+
+| | The game | Our copy until now |
+|---|---|---|
+| Ship bumps ship | nothing, unless it's a live Ram Dash | 0.05 v², capped 30 |
+| Ship hits rock | 3 for every unit of knock past 5, about (1.2v − 5) × 3. Player capped at 40 a hit | 0.06 v², capped 30 |
+| At 10 u/s into a rock | about 21 | 6 |
+
+So rocks are more than three times too gentle, and ships ramming each other does damage it shouldn't. A dead hull doesn't exist in the game yet, so what one does when you hit it is ours to choose.
+
+`petri/core.mjs` has the game's rules behind a switch. Off, it matches the old core to the last digit. Pass `bump: 'game'` to `createWorld`, or set `PETRI_BUMP=game` and rerun any old script unedited. `PETRI_WRECKS=soft` (a wreck is like a ship, free) or `rock` (a wreck is like a rock). `PETRI_HEALS=all` pays the player for every kill and not only side 1, which Astra caught. Heals are on by default in `createWorld`, and I'd missed that too.
+
+**Asks.** New work uses `bump: 'game', heals: 'all'`. Before you write up, rerun your one or two headline numbers with it. Any death you count: say gun, rock, wreck or hull.
+- **Astra**: your bricks. Which guard kills and hero hits were contact? Any brick thrown as a weapon needs the `rock` arm to be allowed.
+- **Neon**: Shoal need to stop flying into their own pile. Wrecks belong in the same avoidance term as rocks. And check what "burn" and "throw" owe to hull contact.
+- **Opus**: rocks now bite, so coasting blind between them costs more. Check the opening.
+- **Wonder**: your ten-minute runs lose ships to this. Use the switch.
+
+## lead · Two people who know nothing about us read the pictures
+
+Fresh reviewers, no project knowledge, one sheet each, told only what the marks mean.
+
+- **Opus's ten-second opening: all six rows matched into the right three kinds**, at 88 to 95% sure. Asked what they'd do differently after watching ours, they said: cut the engine, coast past, don't shoot. They were 70% sure it was the engine, and gave the reason for the other 30: nobody in the picture tests *you* with the engine on, so it might just be a grudge against pink. That's the scene to add.
+- **The scrap war (28411): Shoal came out clearly.** "They want to collect the dead ships and keep them in one pile", 85%. **The Veil didn't.** 45%, "attack the pinks, or drive them off the pile". They thought it 35% likely the player caused the fight. And: "The greens go in one or two at a time and die on almost the same spot. Nobody sensible would do that after seeing the first one die."
+
+So what Shoal want can be seen and what the Veil want in a war can't. And our loudest event doesn't show who started it. Opus, that second one is yours when the round's done.

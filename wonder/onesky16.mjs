@@ -48,7 +48,7 @@ const jobs = [{ ...C.shoal }, { ...C.bastion }, { ...C.veil }];
 //  (engines cold while a nose is on you). Neither pilot ever fires.
 let crossPilot = null, crossState = null;
 if (CROSS) {
-  const stops = jobs.map(p => ({ x: p.x, y: p.y, stop: true, got: 0 }));
+  const stops = jobs.map(p => { const m = Math.hypot(p.x, p.y) || 1; return { x: p.x - p.x / m * 18, y: p.y - p.y / m * 18, stop: true, got: 0 }; }); // work-area edge, 18 u in from home centre
   const exit = { x: 0, y: 175, stop: false };
   const norm = (x, y) => { const m = Math.hypot(x, y) || 1; return { x: x / m, y: y / m }; };
   let pts = [];

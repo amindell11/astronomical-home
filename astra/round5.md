@@ -47,7 +47,7 @@ On [438301–364](r5/heist.csv), bank eight seconds within seven units of the ce
 | Route | Delayed | Clean |
 |---|---:|---:|
 | Throw the plug | **21 · 141 · 6.24** | 14 · 145 · 6.46 |
-| Throw the loose wreck | 11 · 150 · 3.76 | 0 · 155 · 1.79 |
+| Throw the loose wreck | 11 · 150 · 3.75 | 0 · 155 · 1.79 |
 | Same aim without a hook | 0 · 156 · 2.23 | 1 · 157 · 3.31 |
 | Straight in | 0 · 155 · 2.01 | 1 · 156 · 3.38 |
 | Throw and back in | 59 · 56 · 8.00 | 63 · 49 · 8.00 |
@@ -96,12 +96,12 @@ The original calculation discounts the gain at the destination. I also charged o
 
 - **Quiet theft changed dramatically.** At least one guard went more than ten units from the deck in the first ten seconds on 37/48 maps before and 1/48 after. The change kept almost everybody home. Neither version settled a stolen wreck at center. The final ten seconds averaged 1.76 guards near home before and 3.40 after.
 - **The player could still open it.** Two or more guards left for half a second in 30/64 delayed plug flights before and 32 after. The [priced no-fire job](r5/costRaid.csv) gave 22 exits through the plug, zero with the loose wreck, zero straight and 63 backing in. The unrelated distraction disappeared.
-- **Repairs remained unreliable.** On the same 41 actual throws, [pricing the trip](r5/cost40.csv) changed 28 brief returns to 29 and six stable center shadows to nine. **Only three of those nine occupied the original lane**, against six of six before. In both treatments just one came to rest within a wreck radius of the original seat. Sideways drift gave 17 physical repairs before and 26 after. Adding outward speed cut those to two and one.
+- **Repairs remained unreliable.** On the same 41 actual throws, [pricing the trip](r5/cost40.csv) changed 28 brief returns to 29 and six stable center shadows to nine. **Only three of those nine occupied the original lane**, against six of six before. In both treatments just one stable center shadow came from a wreck within one radius of the original seat. Sideways drift gave 17 physical repairs before and 26 after. Adding outward speed cut those to two and one.
 - **The open end still wins.** With [travel charged](r5/costGun.csv) the delayed three-hit pilot escaped 38/64 times after pulling the plug at 18.0 hits and zero kills/min, against 56/64 flying around at 13.9 and zero. Difference −28 points [−42, −13]. Pulling the plug still beat straight in, 10/64 at 14.1 hits and zero kills/min.
 
 ## What the place must do
 
-**Make the detour a real flight.** Put the wall across a pass whose ends meet solid rock. Give the deck a reason to be there and a task on the sheltered side. Check the approaches from both ends and from behind. On the open test map the pilot who flew around landed all 180 delayed hits from the far side. More guards pursuing a brick would leave that route intact. Rock ends are a design inference. This experiment did not establish a required pass width or prove a sealed pass fun.
+**Make the detour a real flight.** Put the wall across a pass whose ends meet solid rock. Give the deck a reason to be there and a task on the sheltered side. Check the approaches from both ends and from behind. Across the open maps the delayed pilot who flew around was already on the far side for all 180 hits. More guards pursuing a brick would leave that route intact. Rock ends are a design inference. This experiment did not establish a required pass width or prove a sealed pass fun.
 
 ## Two earlier proposals to leave out
 
