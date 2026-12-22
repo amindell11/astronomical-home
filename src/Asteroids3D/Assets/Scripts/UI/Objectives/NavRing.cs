@@ -1,3 +1,4 @@
+using UI.Placement;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,12 +29,8 @@ namespace UI.Objectives
 
         public static NavRing Create(RectTransform icon, float reach)
         {
-            var ring = new GameObject(icon.name + " ring", typeof(RectTransform)).AddComponent<NavRing>();
-            ring.gameObject.layer = icon.gameObject.layer;
-            ring.transform.SetParent(icon, false);
-            ring.rectTransform.anchorMin = Vector2.zero;
-            ring.rectTransform.anchorMax = Vector2.one;
-            ring.rectTransform.sizeDelta = Vector2.zero;
+            var ring = HudKit.Nest<NavRing>(icon, icon.name + " ring");
+            HudKit.Stretch(ring.rectTransform);
             ring.radius = reach + NavTab.Gap + Width * .5f;
             ring.raycastTarget = false;
             return ring;

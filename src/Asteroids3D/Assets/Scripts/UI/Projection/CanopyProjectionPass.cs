@@ -195,13 +195,7 @@ namespace UI.Projection
             data.screen = new Vector4(screen.Apparent.x, screen.Apparent.y, screen.Frame.x, screen.Frame.y);
             data.time = Time.unscaledTime;
             data.enabled = source.EffectsEnabled;
-            data.appearanceAge = -1f;
-            data.transitionAge = source.TransitionAge;
-            data.hitAge = source.HitAge;
-            data.brownoutAge = source.BrownoutAge;
-            data.hitSize = source.HitSize;
-            data.glitchAge = source.GlitchAge;
-            data.glitchStrength = source.GlitchStrength;
+            data.frame = source.Frame;
         }
 
         private static void Draw(PassData data, RasterGraphContext context, int passIndex)
@@ -223,13 +217,13 @@ namespace UI.Projection
             properties.SetFloat("_Decay", data.decay);
             properties.SetFloat("_Clock", data.time);
             properties.SetFloat("_PersonalityEnabled", data.enabled ? 1f : 0f);
-            properties.SetFloat("_AppearAge", data.appearanceAge);
-            properties.SetFloat("_TransitionAge", data.transitionAge);
-            properties.SetFloat("_HitAge", data.hitAge);
-            properties.SetFloat("_BrownoutAge", data.brownoutAge);
-            properties.SetFloat("_HitSize", data.hitSize);
-            properties.SetFloat("_GlitchAge", data.glitchAge);
-            properties.SetFloat("_GlitchStrength", data.glitchStrength);
+            properties.SetFloat("_AppearAge", -1f);
+            properties.SetFloat("_TransitionAge", data.frame.TransitionAge);
+            properties.SetFloat("_HitAge", data.frame.HitAge);
+            properties.SetFloat("_BrownoutAge", data.frame.BrownoutAge);
+            properties.SetFloat("_HitSize", data.frame.HitSize);
+            properties.SetFloat("_GlitchAge", data.frame.GlitchAge);
+            properties.SetFloat("_GlitchStrength", data.frame.GlitchStrength);
             properties.SetVector("_Beam", new Vector4(data.settings.glow, data.settings.aberration,
                 data.settings.beamJitter, 0f));
             properties.SetVector("_Phosphor", new Vector4(data.settings.scanlines, data.settings.flicker,
@@ -263,13 +257,7 @@ namespace UI.Projection
             public float decay;
             public float time;
             public bool enabled;
-            public float appearanceAge;
-            public float transitionAge;
-            public float hitAge;
-            public float brownoutAge;
-            public float hitSize;
-            public float glitchAge;
-            public float glitchStrength;
+            public CanopyFrame frame;
         }
     }
 }

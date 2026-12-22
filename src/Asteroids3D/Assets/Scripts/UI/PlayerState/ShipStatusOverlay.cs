@@ -24,10 +24,8 @@ namespace UI.PlayerState
     /// </summary>
     public sealed class ShipStatusOverlay : MonoBehaviour
     {
-        private readonly Dictionary<Ship, ShipStatusIndicator> indicators = new();
-        private readonly Dictionary<Ship, WeaponBadge> badges = new();
-        private readonly Dictionary<Ship, (InstrumentAppear appearance, LockOnIndicator reticle)> reticles = new();
-        private readonly Dictionary<Ship, Action<Word, Vector3>> words = new();
+        internal readonly Dictionary<Ship, (ShipStatusIndicator Indicator, WeaponBadge Badge, InstrumentAppear Appearance,
+            LockOnIndicator Reticle, Action<Word, Vector3> Pop)> Marks = new();
         private SubscribedSet<Ship> ships;
         private Camera worldCamera;
         private Canvas canvas;
@@ -92,7 +90,7 @@ namespace UI.PlayerState
             var nearest = reach * reach;
             Ship player = null;
             Ship pointed = null;
-            foreach (var ship in indicators.Keys)
+            foreach (var ship in Marks.Keys)
             {
                 if (ship.CompareTag(TagNames.Player))
                 {
@@ -111,22 +109,22 @@ namespace UI.PlayerState
             var target = locked ? locked : pointed;
             if (player != threatened) BindThreatReticle(player);
             edgeArcs.Present(player);
-            foreach (var (ship, indicator) in indicators)
+            foreach (var (ship, mark) in Marks)
             {
-                indicator.Present(player, ship == target, profile);
-                badges[ship].Present(ship == target);
+                mark.Indicator.Present(player, ship == target, profile);
+                mark.Badge.Present(ship == target);
             }
         }
 
         private void BindThreatReticle(Ship player)
         {
-            if (threatened && reticles.ContainsKey(threatened)) BindReticle(threatened, threat: false);
+            if (threatened) BindReticle(threatened, threat: false);
             threatened = player;
             if (player) BindReticle(player, threat: true);
         }
 
         private void BindReticle(Ship ship, bool threat) =>
-            reticles[ship].reticle.Initialize(ship.Lock, Pose(ship), threat);
+            Marks[ship].Reticle.Initialize(ship.Lock, Pose(ship), threat);
 
         private static Transform Pose(Ship ship) => ship.VisualRig ? ship.VisualRig.transform : ship.transform;
 
@@ -140,42 +138,38 @@ namespace UI.PlayerState
 
         private void Add(Ship ship)
         {
-            indicators.Add(ship, ShipStatusIndicator.Create(canvas, worldCamera, ship, projection,
-                () => visibility.alpha > 0f));
-            badges.Add(ship, WeaponBadge.Create(canvas, worldCamera, ship, projection, () => visibility.alpha > 0f));
+            Func<bool> isVisible = () => visibility.alpha > 0f;
+            var indicator = ShipStatusIndicator.Create(canvas, worldCamera, ship, projection, isVisible);
+            var badge = WeaponBadge.Create(canvas, worldCamera, ship, projection, isVisible);
             LockOnIndicator reticle = null;
             var appearance = InstrumentAppear.Create(worldVisibility.transform, projection,
                 () => worldVisibility.alpha > 0f && reticle.Visible);
             appearance.transform.localScale = Pose(ship).lossyScale;
             reticle = Instantiate(reticlePrefab, appearance.transform);
-            reticles.Add(ship, (appearance, reticle));
-            BindReticle(ship, threat: false);
             Action<Word, Vector3> pop = (word, at) =>
             {
                 if (ship.CompareTag(TagNames.Player)) ShowWord(word, at);
             };
+            Marks.Add(ship, (indicator, badge, appearance, reticle, pop));
+            BindReticle(ship, threat: false);
             ship.Words.Raised += pop;
-            words.Add(ship, pop);
         }
 
         private void Remove(Ship ship)
         {
-            Destroy(indicators[ship].gameObject);
-            indicators.Remove(ship);
-            Destroy(badges[ship].gameObject);
-            badges.Remove(ship);
-            if (reticles.Remove(ship, out var reticle)) Destroy(reticle.appearance.gameObject);
+            Marks.Remove(ship, out var mark);
+            Destroy(mark.Indicator.gameObject);
+            Destroy(mark.Badge.gameObject);
+            Destroy(mark.Appearance.gameObject);
             if (ship == threatened) threatened = null;
-            ship.Words.Raised -= words[ship];
-            words.Remove(ship);
+            ship.Words.Raised -= mark.Pop;
         }
 
         private void OnDestroy()
         {
             controls.Dispose();
             if (worldVisibility) Destroy(worldVisibility.gameObject);
-            foreach (var (ship, pop) in words) ship.Words.Raised -= pop;
-            if (ships == null) return;
+            foreach (var (ship, mark) in Marks) ship.Words.Raised -= mark.Pop;
             ships.OnAdd -= Add;
             ships.OnRemove -= Remove;
         }

@@ -1,7 +1,5 @@
 #if UNITY_EDITOR
 using System.Collections;
-using System.Collections.Generic;
-using System.Reflection;
 using Combat.Weapons;
 using NUnit.Framework;
 using Ships;
@@ -170,12 +168,10 @@ namespace Tests.PlayMode.PlayerState
                 Projection(pickRadius: .1f, hitBarsSeconds: .3f), null, null);
             yield return Settle();
 
-            var badges = (Dictionary<Ship, WeaponBadge>)typeof(ShipStatusOverlay)
-                .GetField("badges", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(overlay);
-            Assert.IsTrue(badges.ContainsKey(player), "The player's ship gets a badge");
-            Assert.IsTrue(badges.ContainsKey(ship), "The enemy gets a badge");
-            Assert.AreEqual(0f, badges[player].Alpha, "The player's badge stays hidden");
-            Assert.Greater(badges[ship].Alpha, 0f, "The rival's badge shows");
+            Assert.IsTrue(overlay.Marks.ContainsKey(player), "The player's ship gets a badge");
+            Assert.IsTrue(overlay.Marks.ContainsKey(ship), "The enemy gets a badge");
+            Assert.AreEqual(0f, overlay.Marks[player].Badge.Alpha, "The player's badge stays hidden");
+            Assert.Greater(overlay.Marks[ship].Badge.Alpha, 0f, "The rival's badge shows");
         }
 
         private void Stage()
@@ -210,8 +206,8 @@ namespace Tests.PlayMode.PlayerState
         {
             var projection = Object.Instantiate(TestAssets.Load<GameObject>("Assets/Prefabs/Cameras/UI Cam.prefab"),
                 root.transform).GetComponent<CanopyProjection>();
-            projection.PersonalityEnabled = false;
             profile = Object.Instantiate(projection.Profile);
+            profile.personalityEnabled = false;
             profile.targetPickRadius = pickRadius;
             profile.hitBarsSeconds = hitBarsSeconds;
             profile.barsFadeInSeconds = 0f;

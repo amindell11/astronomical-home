@@ -1,4 +1,5 @@
 using System;
+using UI.Placement;
 using UnityEngine;
 
 namespace UI.Comms
@@ -36,21 +37,17 @@ namespace UI.Comms
 
         private static CommLine Build(Transform parent, Func<Transform, ICommView> createView)
         {
-            var go = new GameObject("Comm line", typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.sizeDelta = Vector2.zero;
+            var rect = HudKit.Nest(parent, "Comm line");
+            HudKit.Stretch(rect);
 
             // Own canvas and group: the recap hides and fades the HUD right after a death.
+            var go = rect.gameObject;
             go.AddComponent<Canvas>();
             var line = go.AddComponent<CommLine>();
             line.group = go.AddComponent<CanvasGroup>();
             line.group.ignoreParentGroups = true;
             line.group.alpha = 0f;
-            line.view = createView(go.transform);
+            line.view = createView(rect);
             return line;
         }
 

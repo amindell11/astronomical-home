@@ -160,8 +160,8 @@ namespace Tests.PlayMode.PlayerState
             host.SetActive(false);
             host.transform.SetParent(root.transform, false);
             var projection = host.AddComponent<CanopyProjection>();
-            projection.PersonalityEnabled = false;
             profile = ScriptableObject.CreateInstance<CanopyProjectionProfile>();
+            profile.personalityEnabled = false;
             typeof(CanopyProjection).GetField("profile", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(projection, profile);
             return projection;

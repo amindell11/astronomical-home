@@ -59,50 +59,32 @@ namespace UI.PlayerState.Alerts
             if (!projection) throw new ArgumentNullException(nameof(projection));
             if (isVisible == null) throw new ArgumentNullException(nameof(isVisible));
 
-            var go = new GameObject("HullCriticalAlert", typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.sizeDelta = Vector2.zero;
-            InstrumentAppear.Attach(go, projection, isVisible);
-            var alert = go.AddComponent<HullCriticalAlert>();
+            var root = HudKit.Nest(parent, "HullCriticalAlert");
+            HudKit.Stretch(root);
+            InstrumentAppear.Attach(root.gameObject, projection, isVisible);
+            var alert = root.gameObject.AddComponent<HullCriticalAlert>();
             alert.projection = projection;
             alert.isVisible = isVisible;
 
-            alert.edges = Layer(go.transform, "Edges");
+            alert.edges = Layer("Edges");
             AlertInk.Create(alert.edges.transform, "Edge ink", DrawEdges);
 
-            alert.band = Layer(go.transform, "Band");
+            alert.band = Layer("Band");
             alert.bandRect = (RectTransform)alert.band.transform;
             alert.bandRect.anchorMin = alert.bandRect.anchorMax = Vector2.zero;
             alert.bandRect.sizeDelta = BandSize;
             AlertInk.Create(alert.band.transform, "Band ink", DrawBand);
-            var label = new GameObject("Label", typeof(RectTransform)).AddComponent<Text>();
-            label.gameObject.layer = go.layer;
-            label.transform.SetParent(alert.band.transform, false);
-            label.font = font;
-            label.material = material;
-            label.fontSize = 6;
-            label.color = Ink;
-            label.alignment = TextAnchor.MiddleCenter;
+            var label = HudKit.Label(alert.bandRect, "Label", font, material, 6, Ink, TextAnchor.MiddleCenter);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.verticalOverflow = VerticalWrapMode.Overflow;
-            label.raycastTarget = false;
             label.rectTransform.sizeDelta = BandSize;
             label.text = "HULL CRITICAL";
             return alert;
 
-            CanvasGroup Layer(Transform owner, string layerName)
+            CanvasGroup Layer(string layerName)
             {
-                var layer = new GameObject(layerName, typeof(RectTransform)).AddComponent<CanvasGroup>();
-                layer.gameObject.layer = owner.gameObject.layer;
-                layer.transform.SetParent(owner, false);
-                var layerRect = (RectTransform)layer.transform;
-                layerRect.anchorMin = Vector2.zero;
-                layerRect.anchorMax = Vector2.one;
-                layerRect.sizeDelta = Vector2.zero;
+                var layer = HudKit.Nest<CanvasGroup>(root, layerName);
+                HudKit.Stretch((RectTransform)layer.transform);
                 layer.alpha = 0f;
                 layer.interactable = layer.blocksRaycasts = false;
                 return layer;
