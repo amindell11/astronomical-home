@@ -5,7 +5,7 @@ import {
   DT, SHIPS, GUNS, makePlanner, safety, perceive, tether, rocksNear, hurt,
   dist, headingOf, aimYaw, clamp, nose, wrap, clearLine, lead, rng
 } from '../../petri/core.mjs';
-import { attachPhysicalWeld, weldWorldPos, tickBoltedGun, WELD_SLOTS, TOW_DIST, CLEAR_R } from './scrap_weld.mjs';
+import { attachPhysicalWeld, weldWorldPos, tickBoltedGun, ripBossPlate, WELD_SLOTS, TOW_DIST, CLEAR_R } from '../r6/weld_phys.mjs';
 import { TRAWL, trawlHook, trawlThrow, applyTrawlDrag, pickTrawlTarget } from '../r6/trawl_util.mjs';
 
 export const variants = [
@@ -86,7 +86,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
   const bankScale = opts.bankScale ?? ((opts.allowBank ?? (arg !== 'shoal_nodock')) ? 1.0 : 0.0);
   const liveMode = opts.live ?? false;
   const hulls = [], weldLog = [], departures = [], knownAliveIds = new Set(), knownTeamIds = new Set(), minds = new Map(), trawlReloads = [], harmBy = new Map();
-  let initDone = false, pile = null, lastTick = -1, lastHeroFireT = -99, nextCastT = 0, seenEvents = 0;
+  let initDone = false, pile = null, lastTick = -1, lastHeroFireT = -99, nextCastT = 0, seenEvents = 0, lastMissT = -99, pendingReq = null;
   let packHarm = 0, everAttacked = false, pileAlarm = 0, theftHold = 0, lastHostility = 0;
   let playerCorpseSpawned = false, playerCorpseRoped = false, playerCorpseWelded = false, playerCorpseBanked = false, playerCorpseCarrierId = null;
   let weldsCompleted = 0, sortedDerelicts = 0, bankedHulls = 0, bankedShips = 0, shieldBlocks = 0, corpseBlocks = 0, shotsFiredAtHero = 0;
@@ -145,25 +145,38 @@ export default function shoal(arg = 'shoal', opts = {}) {
         armed: true, isTrophy: true, mass: hDef.mass, inertia: hDef.inertia, radius: hDef.radius * 1.12,
       }));
     }
+    opts.onInit?.(w, team, hulls);
   }
 
   function handlePlayerTrawl(w) {
     while (trawlReloads.length && trawlReloads[0] <= w.t) trawlReloads.shift();
-    const req = w._shoalUi?.request;
-    if (req) w._shoalUi.request = null;
+    const req = pendingReq ?? w._shoalUi?.request;
+    pendingReq = null;
+    if (w._shoalUi?.request) w._shoalUi.request = null;
     if (req && w.hero.alive) {
       const active = w.tethers.find(r => r.a === w.hero && r.isTrawl);
-      if (active) trawlThrow(w, active, req);
-      else if (trawlReloads.length < TRAWL.ammoMax && w.t >= nextCastT) {
-        const tgt = pickTrawlTarget(w, w.hero, req, hulls.filter(c => c.alive));
+      if (active) {
+        if (active.b.welds?.length) {
+          w.tethers = w.tethers.filter(r => r !== active);
+          ripBossPlate(w, active.b, hulls, req);
+          harmBy.set(w.hero.id, Math.max(harmBy.get(w.hero.id) ?? 0, 22));
+          everAttacked = true;
+        } else {
+          trawlThrow(w, active, req);
+        }
+      } else if (trawlReloads.length < TRAWL.ammoMax && w.t >= nextCastT) {
+        trawlReloads.push(Math.max(w.t, trawlReloads.at(-1) ?? 0) + TRAWL.reloadSec);
+        nextCastT = w.t + TRAWL.castCd;
+        const tgt = pickTrawlTarget(w, w.hero, req, hulls.filter(c => c.alive), req.pad);
         if (tgt) {
           trawlHook(w, w.hero, tgt);
-          trawlReloads.push(Math.max(w.t, trawlReloads.at(-1) ?? 0) + TRAWL.reloadSec);
-          nextCastT = w.t + TRAWL.castCd;
+          if (tgt.side === 1) { harmBy.set(w.hero.id, Math.max(harmBy.get(w.hero.id) ?? 0, 22)); everAttacked = true; }
+        } else {
+          lastMissT = w.t;
+          w.events.push({ t: w.t, e: 'trawl_miss', x: req.x, y: req.y });
         }
       }
     }
-    applyTrawlDrag(w);
   }
 
   function syncShipsAndHostility(w, team) {
@@ -554,6 +567,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
   return {
     name: 'shoal:' + arg,
     harm: id => harmBy.get(id) ?? 0,
+    press: cur => { pendingReq = cur; },
     stats: () => ({
       weldsCompleted, sortedDerelicts: hulls.filter(c => !c.armed && c.sorted).length, sortEvents: sortedDerelicts,
       bankedHulls, bankedShips, shieldBlocks, corpseBlocks, shotsFiredAtHero,
@@ -679,6 +693,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
         if (s.welds?.length && heroAlive && !s._noseFree && lastHostility > 0.28) for (const wld of s.welds) tickBoltedGun(w, s, wld, p);
         if (w.shots.length > shotsBefore) shotsFiredAtHero += w.shots.length - shotsBefore;
       }
+      applyTrawlDrag(w);
     },
 
     scene(ctx, w, { X, Y, s: scale }) {
@@ -715,6 +730,17 @@ export default function shoal(arg = 'shoal', opts = {}) {
         for (let i = 0; i < TRAWL.ammoMax; i++) {
           ctx.fillStyle = i < ready ? '#7fd4ff' : '#334155';
           ctx.beginPath(); ctx.arc(X(h.x + (i - 1) * 0.65), Y(h.y - 2.1), Math.max(2, 0.16 * scale), 0, Math.PI * 2); ctx.fill();
+        }
+        if (!pTow && ready > 0 && w._shoalUi?.cursor) {
+          const hov = pickTrawlTarget(w, h, w._shoalUi.cursor, hulls.filter(c => c.alive));
+          if (hov) {
+            ctx.strokeStyle = hov.welds?.length ? '#ffd27f' : '#7fd4ff'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(X(hov.x), Y(hov.y), ((hov.d?.radius ?? 1.2) + 1.4) * scale, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        if (w.t - lastMissT < 0.8) {
+          ctx.fillStyle = '#ff9d6b'; ctx.font = '11px system-ui'; ctx.textAlign = 'center';
+          ctx.fillText('missed', X(h.x), Y(h.y) + 24); ctx.textAlign = 'left';
         }
       }
       for (const c of hulls) {

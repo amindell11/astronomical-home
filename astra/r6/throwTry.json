@@ -1,0 +1,124 @@
+{
+  "base": 440601,
+  "count": 16,
+  "arms": {
+    "stare12": {
+      "release": 1.2,
+      "until": 9
+    },
+    "away12": {
+      "release": 1.2,
+      "until": 9,
+      "away": true
+    },
+    "other12": {
+      "release": 1.2,
+      "until": 9,
+      "other": true
+    },
+    "old12": {
+      "release": 1.2,
+      "until": 9,
+      "lifetime": false
+    },
+    "stare22": {
+      "release": 2.2,
+      "until": 9
+    },
+    "away22": {
+      "release": 2.2,
+      "until": 9,
+      "away": true
+    },
+    "other22": {
+      "release": 2.2,
+      "until": 9,
+      "other": true
+    },
+    "old22": {
+      "release": 2.2,
+      "until": 9,
+      "lifetime": false
+    },
+    "stare32": {
+      "release": 3.2,
+      "until": 9
+    },
+    "away32": {
+      "release": 3.2,
+      "until": 9,
+      "away": true
+    },
+    "other32": {
+      "release": 3.2,
+      "until": 9,
+      "other": true
+    },
+    "old32": {
+      "release": 3.2,
+      "until": 9,
+      "lifetime": false
+    },
+    "stare42": {
+      "release": 4.2,
+      "until": 9
+    },
+    "away42": {
+      "release": 4.2,
+      "until": 9,
+      "away": true
+    },
+    "other42": {
+      "release": 4.2,
+      "until": 9,
+      "other": true
+    },
+    "old42": {
+      "release": 4.2,
+      "until": 9,
+      "lifetime": false
+    },
+    "stare52": {
+      "release": 5.2,
+      "until": 9
+    },
+    "away52": {
+      "release": 5.2,
+      "until": 9,
+      "away": true
+    },
+    "other52": {
+      "release": 5.2,
+      "until": 9,
+      "other": true
+    },
+    "old52": {
+      "release": 5.2,
+      "until": 9,
+      "lifetime": false
+    },
+    "stare62": {
+      "release": 6.2,
+      "until": 9
+    },
+    "away62": {
+      "release": 6.2,
+      "until": 9,
+      "away": true
+    },
+    "other62": {
+      "release": 6.2,
+      "until": 9,
+      "other": true
+    },
+    "old62": {
+      "release": 6.2,
+      "until": 9,
+      "lifetime": false
+    },
+    "idle": {
+      "noB": true
+    }
+  },
+  "config": {}
+}

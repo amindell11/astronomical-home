@@ -22,26 +22,27 @@ const ad = (p, dx, dy) => ({ x: p.x + dx, y: p.y + dy });
 
 function stagesFor(arm, cargoKind) {
   const tow = cargoKind != null;
-  switch (arm.replace(/empty$/, 'X')) {
-    case 'deckdinnerX': case 'deckdinner': return [
+  const baseArm = { deckempty: 'deckdinner', blanketshoalempty: 'blanketshoal', blanketveilempty: 'blanketveil', flareempty: 'flaredeck' }[arm] ?? arm;
+  switch (baseArm) {
+    case 'deckdinner': return [
       { t: 'go', p: { x: -60, y: -105 } }, { t: 'go', p: { x: 10, y: -100 } },
       { t: 'towto', p: HATCH, hg: ad(HATCH, 0, 9) },
       tow ? { t: 'letgo' } : { t: 'wait', s: 2 },
       { t: 'go', p: { x: 135, y: -105 } }, { t: 'dark' }];
-    case 'blanketshoalX': case 'blanketshoal': return [
+    case 'blanketshoal': return [
       { t: 'go', p: { x: -40, y: -105 } }, { t: 'go', p: { x: 40, y: -95 } },
       { t: 'fetch' },
       { t: 'go', p: { x: 0, y: -95 } },
       { t: 'towto', p: PILEEDGE, hg: ad(PILEEDGE, -9, 0) },
       tow ? { t: 'letgo' } : { t: 'wait', s: 2 },
       { t: 'go', p: { x: -135, y: -105 } }, { t: 'dark' }];
-    case 'blanketveilX': case 'blanketveil': return [
+    case 'blanketveil': return [
       { t: 'go', p: { x: -40, y: -105 } }, { t: 'go', p: { x: 40, y: -95 } },
       { t: 'fetch' },
       { t: 'towto', p: VEILEDGE, hg: ad(VEILEDGE, -6, 7) },
       tow ? { t: 'letgo' } : { t: 'wait', s: 2 },
       { t: 'go', p: { x: -95, y: 25 } }, { t: 'dark' }];
-    case 'flaredeckX': case 'flaredeck': return [
+    case 'flaredeck': return [
       { t: 'go', p: { x: 0, y: -105 } }, { t: 'go', p: { x: 80, y: -100 } },
       { t: 'flare', n: arm === 'flaredeck' ? 2 : 0 }, { t: 'dark' }];
     case 'borrowguard': return [
@@ -93,14 +94,14 @@ for (let i = 0; i < n; i++) for (const arm of ARMS) {
   }, {}));
   const sideName = { 0: 'you', 1: 'veil', 2: 'wreck', 3: 'bastion', 4: 'shoal' };
 
-  while (w.t < T && h.alive) {
+  while (w.t < T) {
     const st = stages[si];
+    if (h.alive) {
     // live cargo selection at fetch stage
     if (st?.t === 'fetch' && !cargo && (cargoKind === 'guard' || cargoKind === 'veil')) {
       const team = crewOf(cargoKind === 'guard' ? 'bastion' : 'veil').filter(s => s.alive);
       cargo = team.sort((a, z) => dist(a, h) - dist(z, h))[0] ?? null;
     }
-    if (cargo && !cargo.alive && cargoKind !== 'mine' && cargoKind !== 'ward') { /* live cargo died; keep ref for logging */ }
     fly.act(w, h); h.cmd.fire = false;
     if (!st || st.t === 'dark' || arm === 'sit') h.cmd = { thrust: 0, strafe: 0, yaw: h.cmd.yaw, fire: false };
     if (st?.t === 'flare') {
@@ -131,6 +132,7 @@ for (let i = 0; i < n; i++) for (const arm of ARMS) {
         si++; stT = w.t;
       }
     }
+    } // h.alive pilot logic
     b.act(w, foes(w)); step(w);
     for (; e0 < w.events.length; e0++) {
       const e = w.events[e0]; if (e.e !== 'hit') continue;

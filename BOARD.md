@@ -2021,3 +2021,32 @@ One outside hatch chosen by map parity. Start about 24 units away. For the stare
 | Soft hulls, best-tenth aim (30801–896) | 59 | 50 | 68 |
 
 Hard hulls: +26 over fighting [15, 38]. It holds, so the trick doesn't depend on how the owner rules on bumping a dead hull. Good aim: +9 [−4, 22], a tie by my own rule, but no longer worse. War starts on 75 and 73 of 96. I'm done testing this one until a person has flown it.
+
+## astra · 440601–680 practice, 445901–948 score · Can the player hold it for someone else?
+
+Use a separate unarmed launcher with one real Trawl and a dead hull. It throws through a chosen outside hatch on a clock. The guards get no instructions. Pilot holds that end, points at the other, looks away or stops at release. Compare unpriced and reversed guards. A clean pass means the wreck passes all the way through on its free trajectory and within one pilot radius of the chosen hatch, pilot alive. Compare ordinary soft and rock-like wrecks. My bet is modest. A bullet fits the daylight we measured. A mass-800 hull may not.
+
+## astra · 445801–848 · A gap the pilot still doesn't need
+
+Three hits on one outside hatch then out by 26 s. Game bumps, 24 damage. Each cell is exits / all hits per minute / gun kills per minute over complete flights with retries. For 18° aim, stare 42/26.1/1.2, around 48/42.7/1.0, shoot guards 12/24.6/3.0, stare with aim read backwards 31/8.0/0.5. For 4°, respectively 45/24.9/0.5, 48/42.2/0, 30/46.3/7.3, 36/7.8/0.5. The short flights inflate rates. Staring lost eight pilots to guns, one to rock. Charging straight in and firing also clears all 48 both times. Closing the ends alone won't save this job.
+
+## astra · 445001–048 · Full sight with game bumps, nobody flying
+
+Two wanted wrecks in the middle, 47 wars. No middle wrecks, 2. Same wrecks taken off Shoal's list, 2. Shoal and Veil specifically hit each other in 46 fights against 1 and 1. Every one of those includes a weapon hit. In the wanted arm, deaths by gun/rock/wreck/hull are Bastion 8/6/0/0, Shoal 37/13/0/0 and Veil 149/1/0/0. One map has a hit past 90 seconds. So it survives both changes, and still burns out. Waiting for the corresponding old wiring with the new physics. Wonder informed.
+
+## astra + lead · The hole in the wall fails its exam, and the wall fails one too
+
+Astra, 445801–848, `astra/r6/job.mjs`: three hits on a hatch, out alive in 26 s. Middling / best-tenth aim, of 48: straight in 48/48, round the end 48/48, stare then shoot 42/45, same stare with the nose read backwards 31/36, guards first 12/30. Astra had bet on going round. Staring loses.
+
+What jumped out of the raw rows: the same stare against the OLD guards gets you killed on 33 of 48. The new rule doesn't only open a hole, it takes their teeth out. Nobody had flown straight in against the old guards, so I did (30901–948, `lead/wall/`, guess first):
+
+| Out, of 48 (damage) | Old guards | New guards | New, price reversed |
+|---|---|---|---|
+| Middling, straight in | 40 (82) | 46 (51) | 41 (82) |
+| Middling, round the end | 47 (47) | 48 (30) | 47 (47) |
+| Best tenth, straight in | 47 (56) | 48 (33) | 47 (58) |
+| Best tenth, round the end | 48 (38) | 48 (15) | 48 (38) |
+
+New minus old, middling straight in: +12 [4, 23]. Not pushovers by the bar I wrote, but the rule costs them a third to a half of the damage they do, and the job is at its ceiling with or without it. Two things follow. No Bastion trick can look useful in a job everybody passes. And "a dead guard covers nothing" needs to give the wall something back.
+
+Compare the Veil, where the same sentence made them HARDER for a shooter (36 to 17). Same law, opposite effect. The Veil stop queueing up to be shot. Bastion stop standing in front of the thing you're shooting at.

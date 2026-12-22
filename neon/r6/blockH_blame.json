@@ -1,0 +1,132 @@
+{
+  "seeds_h1": "628101..628132",
+  "seeds_h2": "628201..628224",
+  "h1": {
+    "before_preblame": {
+      "n": 32,
+      "wars": 25,
+      "warsPct": 78.1,
+      "alive": 28,
+      "alivePct": 87.5,
+      "warAlive": 22,
+      "warAlivePct": 68.8,
+      "deadByShoal": 2,
+      "deadByVeil": 2,
+      "deadByRock": 0,
+      "shoalDmg": 52.63,
+      "veilDmg": 26.13,
+      "totDmg": 127.48
+    },
+    "lead_shoal_blame": {
+      "n": 32,
+      "wars": 25,
+      "warsPct": 78.1,
+      "alive": 26,
+      "alivePct": 81.3,
+      "warAlive": 20,
+      "warAlivePct": 62.5,
+      "deadByShoal": 1,
+      "deadByVeil": 5,
+      "deadByRock": 0,
+      "shoalDmg": 26.44,
+      "veilDmg": 37.56,
+      "totDmg": 109.69
+    },
+    "neon_blame_sel": {
+      "n": 32,
+      "wars": 24,
+      "warsPct": 75,
+      "alive": 23,
+      "alivePct": 71.9,
+      "warAlive": 19,
+      "warAlivePct": 59.4,
+      "deadByShoal": 1,
+      "deadByVeil": 8,
+      "deadByRock": 0,
+      "shoalDmg": 19.88,
+      "veilDmg": 36.19,
+      "totDmg": 97.9
+    },
+    "neon_blame_nosel": {
+      "n": 32,
+      "wars": 24,
+      "warsPct": 75,
+      "alive": 23,
+      "alivePct": 71.9,
+      "warAlive": 19,
+      "warAlivePct": 59.4,
+      "deadByShoal": 1,
+      "deadByVeil": 8,
+      "deadByRock": 0,
+      "shoalDmg": 19.88,
+      "veilDmg": 36.19,
+      "totDmg": 97.9
+    }
+  },
+  "h2": {
+    "solo_before": {
+      "burn": {
+        "n": 24,
+        "ok": 17,
+        "okPct": 70.8,
+        "hull": 44.73
+      },
+      "throw": {
+        "n": 24,
+        "ok": 18,
+        "okPct": 75,
+        "hull": 66.95
+      },
+      "noseaway": {
+        "n": 24,
+        "ok": 2,
+        "okPct": 8.3,
+        "hull": 9.83
+      },
+      "kite49": {
+        "n": 24,
+        "alivePct": 100,
+        "bankPct": 87.5,
+        "dmg": 1.25
+      },
+      "quiet_pass": {
+        "n": 24,
+        "alivePct": 100,
+        "bankPct": 0,
+        "dmg": 0
+      }
+    },
+    "solo_after": {
+      "burn": {
+        "n": 24,
+        "ok": 17,
+        "okPct": 70.8,
+        "hull": 44.73
+      },
+      "throw": {
+        "n": 24,
+        "ok": 18,
+        "okPct": 75,
+        "hull": 66.95
+      },
+      "noseaway": {
+        "n": 24,
+        "ok": 2,
+        "okPct": 8.3,
+        "hull": 9.83
+      },
+      "kite49": {
+        "n": 24,
+        "alivePct": 100,
+        "bankPct": 87.5,
+        "dmg": 1.25
+      },
+      "quiet_pass": {
+        "n": 24,
+        "alivePct": 100,
+        "bankPct": 0,
+        "dmg": 0
+      }
+    }
+  }
+}

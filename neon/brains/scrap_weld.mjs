@@ -8,8 +8,14 @@
 //   - Mass & inertia: adds the dead hull's mass and parallel-axis rotational inertia
 //     (slower acceleration and slower turning — no bonus hull, speed, range, or fire rate)
 import {
-  DT, GUNS, makePlanner, safety, perceive, gunner, tether, rocksNear, dist, headingOf, aimYaw, clamp, nose, wrap, clearLine, lead
+  DT, GUNS, SHIPS, makePlanner, safety, perceive, gunner, tether, rocksNear, dist, headingOf, aimYaw, clamp, nose, wrap, clearLine, lead
 } from '../../petri/core.mjs';
+import {
+  TOW_DIST, CLEAR_R, HOME_DIST, DOCK_R, WELD_SLOTS,
+  weldWorldPos, attachPhysicalWeld, tickBoltedGun, ripBossPlate
+} from '../r6/weld_phys.mjs';
+import shoal from './shoal.mjs';
+export { TOW_DIST, CLEAR_R, HOME_DIST, DOCK_R, WELD_SLOTS, weldWorldPos, attachPhysicalWeld, tickBoltedGun, ripBossPlate };
 
 export const variants = [
   {
@@ -45,9 +51,11 @@ export const variants = [
   {
     arg: 'boss',
     label: 'Shoal · Three-Hull Scrap Boss',
-    note: 'One surviving leader wearing three dead mates bolted across its prow and shoulders. Heavy, slow-turning, four Rippers forward — get round behind its bare tail.',
+    note: 'One surviving leader wearing three dead mates as shields and extra guns. Press E on the boss, then E again to rip a hull off toward the cursor. It will try to fetch it back.',
     ships: 'shoal',
     team: { faction: 'shoal', minions: 0, rivals: 1 },
+    bump: 'game',
+    heals: 'all',
   },
   {
     arg: 'weld_home',
@@ -55,18 +63,6 @@ export const variants = [
     note: 'Survivors bolt dead mates on, then carry heavy hauls back to their drop-off ring. Backing off lets them escape with your kills; cut them off before the ring.',
     ships: 'shoal',
   },
-];
-
-export const TOW_DIST = 16;   // physical distance a dead hull must be towed on a live cable
-export const CLEAR_R = 34;    // clearance from the player required to start winching onto a mount
-export const HOME_DIST = 72;  // distance of the Shoal drop-off ring behind the squad's entry side
-export const DOCK_R = 12;     // drop-off ring radius where a laden ship banks its haul
-
-// Physical bolt mounts in ship-local frame (+ly = forward along nose, +lx = starboard)
-export const WELD_SLOTS = [
-  { lx: 0.0,  ly: 2.05, r: 1.20, name: 'prow' },      // 1st dead mate: front prow riot-shield
-  { lx: -1.95, ly: 0.95, r: 1.15, name: 'port' },     // 2nd dead mate: port shoulder plate
-  { lx:  1.95, ly: 0.95, r: 1.15, name: 'starboard' },// 3rd dead mate: starboard shoulder -> 200-deg crescent boss
 ];
 
 const RAD = Math.PI / 180;
@@ -89,18 +85,6 @@ function segHitT(ax, ay, bx, by, cx, cy, r) {
   if (disc < 0) return Infinity;
   const t = (-b - Math.sqrt(disc)) / (2 * a);
   return (t >= 0 && t <= 1) ? t : Infinity;
-}
-
-export function weldWorldPos(ship, wld) {
-  const fx = -Math.sin(ship.yaw), fy = Math.cos(ship.yaw);
-  const rx = Math.cos(ship.yaw), ry = Math.sin(ship.yaw);
-  return {
-    x: ship.x + rx * wld.lx + fx * wld.ly,
-    y: ship.y + ry * wld.lx + fy * wld.ly,
-    dlx: wld.lx - (ship.comLx ?? 0),
-    dly: wld.ly - (ship.comLy ?? 0),
-    fx, fy, rx, ry,
-  };
 }
 
 function makeDeadCousin(id, srcShip) {
@@ -129,142 +113,29 @@ function makeDeadCousin(id, srcShip) {
   };
 }
 
-// Physically bolt a dead ship onto a living hauler — ZERO bonus hull, speed, range, or fire rate!
-export function attachPhysicalWeld(w, hauler, cousin, { enableShield = true, enableGun = true } = {}) {
-  if (!hauler.welds) hauler.welds = [];
-  if (hauler.welds.length >= WELD_SLOTS.length) return false;
-  if (!hauler._clonedDefs) {
-    hauler.d = { ...hauler.d };
-    hauler._clonedDefs = true;
-  }
-  const slot = WELD_SLOTS[hauler.welds.length];
-  const gDef = GUNS[cousin.gunName ?? 'LightRippers'] ?? GUNS.LightRippers;
-  const wld = {
-    id: cousin.id,
-    cls: cousin.cls ?? 'ValisMinion',
-    lx: slot.lx,
-    ly: slot.ly,
-    r: slot.r,
-    slotName: slot.name,
-    enableShield,
-    enableGun,
-    flash: 0,
-    gun: { ...gDef, name: cousin.gunName ?? 'LightRippers', wait: 0, heatNow: 0, locked: false, sinceShot: 9, left: gDef.ammo ?? 0, reloading: 0, charging: 0 },
-  };
-  hauler.welds.push(wld);
-
-  // Rigid-body fusion (snap-to-mount approximation; Petri pivots around host center s.x,s.y):
-  //   - Final polar inertia I_new uses mount geometry + shifted COM
-  //   - Incoming orbital angular momentum L uses actual pre-weld separation when cousin position is present
-  const m1 = hauler.d.mass;
-  const m2 = cousin.d?.mass ?? 215;
-  const M = m1 + m2;
-  const mu = (m1 * m2) / M;
-  const I1 = hauler.d.inertia;
-  const I2 = cousin.inertia ?? 100;
-
-  const comLx = hauler.comLx ?? 0;
-  const comLy = hauler.comLy ?? 0;
-  const dlx = slot.lx - comLx;
-  const dly = slot.ly - comLy;
-  const fx = -Math.sin(hauler.yaw), fy = Math.cos(hauler.yaw);
-  const rx = Math.cos(hauler.yaw), ry = Math.sin(hauler.yaw);
-  const comWx = hauler.x + rx * comLx + fx * comLy;
-  const comWy = hauler.y + ry * comLx + fy * comLy;
-  const hasPos = Number.isFinite(cousin.x) && Number.isFinite(cousin.y);
-  const drx = hasPos ? (cousin.x - comWx) : (rx * dlx + fx * dly);
-  const dry = hasPos ? (cousin.y - comWy) : (ry * dlx + fy * dly);
-
-  const I_new = I1 + I2 + mu * (dlx * dlx + dly * dly);
-
-  const v2x = cousin.vx ?? 0;
-  const v2y = cousin.vy ?? 0;
-  const w2 = cousin.yawRate ?? 0;
-  const dvx = v2x - hauler.vx;
-  const dvy = v2y - hauler.vy;
-
-  const newVx = (m1 * hauler.vx + m2 * v2x) / M;
-  const newVy = (m1 * hauler.vy + m2 * v2y) / M;
-  const newYawRate = (I1 * hauler.yawRate + I2 * w2 + mu * (drx * dvy - dry * dvx)) / I_new;
-
-  // Update combined COM in ship-local frame (Petri pivots around s.x,s.y; comLx/comLy supplies exact I, P, L & ω×r_com)
-  const shiftLx = (m2 / M) * dlx;
-  const shiftLy = (m2 / M) * dly;
-  hauler.comLx = comLx + shiftLx;
-  hauler.comLy = comLy + shiftLy;
-
-  hauler.d.mass = M;
-  hauler.d.inertia = I_new;
-  hauler.vx = newVx;
-  hauler.vy = newVy;
-  hauler.yawRate = newYawRate;
-
-  w.events.push({ t: w.t, e: 'weld', id: hauler.id, cousinId: cousin.id, count: hauler.welds.length, slot: slot.name, x: hauler.x, y: hauler.y });
-  return true;
-}
-
-export function tickBoltedGun(w, s, wld, p = null) {
-  if (!wld.enableGun) return;
-  const g = wld.gun;
-  g.wait = Math.max(0, g.wait - DT);
-  g.sinceShot += DT;
-  if (g.kind === 'heat') {
-    if (g.sinceShot > g.delay) {
-      g.heatNow = Math.max(0, g.heatNow - g.cool * DT);
-      if (g.heatNow === 0) g.locked = false;
-    }
-  } else if (g.reloading > 0 && (g.reloading -= DT) <= 0) {
-    g.left = g.ammo;
-  }
-  let wantFire = s.cmd.fire;
-  // If bolted weapon out-ranges the carrier's own gun (e.g. a salvaged Vanguard Laser on a Shoal rival),
-  // fire it using the carrier's actual nose aim when within the bolted weapon's own range!
-  if (!wantFire && p && !s._noseFree && s.seesFoe && g.range > s.gun.range) {
-    const D = dist(s, p);
-    if (D < g.range * 0.95) {
-      const L = lead(s, p, g.speed), head = headingOf(L.x - s.x, L.y - s.y);
-      const off = Math.abs(wrap(head - s.yaw));
-      if (off < Math.max(4 * RAD, Math.atan(1.8 / Math.max(1, D))) && clearLine(w, s, p)) {
-        const n = nose(s);
-        let clearFriend = true;
-        for (const o of w.ships) if (o.alive && o.side === s.side && o !== s) {
-          const ox = o.x - s.x, oy = o.y - s.y, al = ox * n.x + oy * n.y;
-          if (al > 0 && al < D && Math.abs(ox * n.y - oy * n.x) < 1.8) { clearFriend = false; break; }
-        }
-        wantFire = clearFriend;
-      }
-    }
-  }
-  if (!wantFire || g.wait > 0 || g.locked || g.reloading > 0) return;
-  const wp = weldWorldPos(s, wld);
-  const a = s.yaw + (g.spread ? (s.rand() - 0.5) * g.spread * RAD : 0);
-  const nx = -Math.sin(a), ny = Math.cos(a);
-  const mx = wp.x + nx * wld.r, my = wp.y + ny * wld.r;
-  // Exact lever arm from combined COM for ω × r_com muzzle velocity
-  const rxCom = wp.rx * wp.dlx + wp.fx * wp.dly + nx * wld.r;
-  const ryCom = wp.ry * wp.dlx + wp.fy * wp.dly + ny * wld.r;
-  w.shots.push({
-    id: w.shotId++,
-    x: mx,
-    y: my,
-    vx: nx * g.speed + s.vx - s.yawRate * ryCom,
-    vy: ny * g.speed + s.vy + s.yawRate * rxCom,
-    left: g.range / g.speed,
-    dmg: g.dmg,
-    by: s,
-    trophy: !!wld.isTrophy,
-  });
-  g.wait = g.rate;
-  g.sinceShot = 0;
-  if (g.kind === 'heat') {
-    g.heatNow += g.heat;
-    if (g.heatNow >= 100) g.locked = true;
-  } else if (--g.left <= 0) {
-    g.reloading = g.reload;
-  }
-}
-
 export default function scrapWeld(arg = 'weld', opts = {}) {
+  if (arg === 'boss') {
+    const b = shoal('shoal', {
+      derelicts: opts.derelicts ?? 1,
+      allowBank: false,
+      live: opts.live ?? false,
+      onInit(w, team, hulls) {
+        const boss = team.find(s => s.rank === 'rival') ?? team[0];
+        if (!boss) return;
+        for (let i = 0; i < 3; i++) {
+          attachPhysicalWeld(w, boss, {
+            id: 800 + i, cls: 'ValisMinion', gunName: 'LightRippers', inertia: SHIPS.ValisMinion.inertia,
+            x: boss.x, y: boss.y, vx: boss.vx, vy: boss.vy, yawRate: 0, d: { mass: SHIPS.ValisMinion.mass, radius: 1.12 },
+          }, { enableShield: true, enableGun: true });
+        }
+        if (hulls.length && w.hero) {
+          const c = hulls[0], dx = boss.x - w.hero.x, dy = boss.y - w.hero.y, L = Math.hypot(dx, dy) || 1;
+          c.x = w.hero.x + (dx / L) * 16; c.y = w.hero.y + (dy / L) * 16; c.vx = 0; c.vy = 0; c.sorted = false;
+        }
+      },
+    });
+    return { ...b, name: 'shoal:boss' };
+  }
   const isBoss = arg === 'boss';
   const isHome = arg === 'weld_home' || !!opts.home;
   const isCombatCtrl = arg === 'combat_only' || isBoss;

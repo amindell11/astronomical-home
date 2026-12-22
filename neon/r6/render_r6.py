@@ -285,8 +285,53 @@ def render_summary_chart():
     print('rendered', out)
 
 
+def render_boss_tug():
+    src = os.path.join(R6, 'r6_boss_tug_trace.json')
+    if not os.path.exists(src):
+        return
+    D = json.load(open(src))
+    frames = D.get('frames', [])
+    if len(frames) < 4:
+        return
+    # Pick 4 frames spanning approach, first rip, boss chasing/re-welding, and climax
+    idxs = [int(len(frames) * f) for f in (0.12, 0.36, 0.66, 0.94)]
+    idxs = [min(len(frames) - 1, max(0, i)) for i in idxs]
+    fig, axes = plt.subplots(1, 4, figsize=(8.0, 2.0), dpi=100, facecolor=BG)
+    for a, idx in zip(axes, idxs):
+        fr = frames[idx]
+        hx, hy, hyaw = fr['hero']
+        cx, cy = (fr['boss'][0] * 0.5 + hx * 0.5, fr['boss'][1] * 0.5 + hy * 0.5) if fr['boss'] else (hx, hy)
+        a.set_facecolor(BG)
+        a.set_xlim(cx - 32, cx + 32); a.set_ylim(cy - 32, cy + 32)
+        a.set_aspect('equal'); a.set_xticks([]); a.set_yticks([])
+        for sp in a.spines.values():
+            sp.set_color('#2a3140')
+        win = frames[max(0, idx - 25):idx + 1]
+        a.plot([f['hero'][0] for f in win], [f['hero'][1] for f in win], color='#7fd4ff', lw=1.3, alpha=0.7)
+        a.add_patch(Polygon(ship_poly(hx, hy, hyaw, 2.0), color='#7fd4ff', lw=0, zorder=6))
+        bpts = [f['boss'] for f in win if f['boss']]
+        if bpts:
+            a.plot([b[0] for b in bpts], [b[1] for b in bpts], color='#c9a3ff', lw=1.3, alpha=0.7)
+        for rx1, ry1, rx2, ry2, is_trawl in fr.get('ropes', []):
+            a.plot([rx1, rx2], [ry1, ry2], color='#7fd4ff' if is_trawl else '#ffd27f', lw=1.4, zorder=4)
+        if fr['boss']:
+            bx, by, byaw, wlds = fr['boss']
+            for wx, wy in wlds:
+                a.plot([bx, wx], [by, wy], color='#ffb454', lw=1.6, zorder=4)
+                a.add_patch(Polygon(ship_poly(wx, wy, byaw, 1.4), facecolor='#7c6a9c', edgecolor='#ffb454', lw=0.8, zorder=5))
+            a.add_patch(Polygon(ship_poly(bx, by, byaw, 2.0), facecolor='#c9a3ff', edgecolor='#ffffff', lw=0.8, zorder=6))
+        for lx, ly, armed, ripped in fr.get('hulls', []):
+            a.add_patch(Circle((lx, ly), 1.35, facecolor='#ffb454' if ripped else '#8e78b8', edgecolor='#ffffff' if ripped else '#2a3140', lw=0.9, zorder=4))
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.99, bottom=0.01, wspace=0.03)
+    out = os.path.join(BASE, 'r6_boss_tug.png')
+    fig.savefig(out, dpi=100, facecolor=BG)
+    plt.close(fig)
+    print('rendered', out)
+
+
 if __name__ == '__main__':
     render_point_sheet()
     render_twocrew_tracks()
     render_leave_strip()
+    render_boss_tug()
     render_summary_chart()

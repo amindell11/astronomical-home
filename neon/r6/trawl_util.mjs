@@ -65,8 +65,8 @@ export function applyTrawlDrag(w, { halfShooter = false } = {}) {
   }
 }
 
-// Find best hookable target near cursor ray (for play.html E-key)
-export function pickTrawlTarget(w, h, cursor, extraBodies = []) {
+// Find best hookable target near cursor ray (for play.html E-key and human-miss scoring)
+export function pickTrawlTarget(w, h, cursor, extraBodies = [], pad = 4.5) {
   const dx = cursor.x - h.x, dy = cursor.y - h.y, L = Math.hypot(dx, dy) || 1;
   const nx = dx / L, ny = dy / L;
   let best = null, bestScore = Infinity;
@@ -78,7 +78,7 @@ export function pickTrawlTarget(w, h, cursor, extraBodies = []) {
     const along = bx * nx + by * ny;
     if (along <= 0) continue;
     const perp = Math.abs(bx * ny - by * nx);
-    if (perp > (b.d?.radius ?? 1.2) + 4.5) continue;
+    if (perp > (b.d?.radius ?? 1.2) + pad) continue;
     if (!clearLine(w, h, b)) continue;
     const score = perp * 2.5 + d * 0.25 + (b.rank === 'salvage' ? -2 : 0);
     if (score < bestScore) { bestScore = score; best = b; }

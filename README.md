@@ -173,6 +173,17 @@ They also react to where you point your gun. Aim silently at the lifeboats and t
 
 It makes little difference in a fight between Bastion and Shoal, where every guard still dies to guns. A shot fits through the hole on 39 of Astra's 48 maps, against 10 and 10. It's slow: at 2.5 s an end it works on about half as many maps (23, 6 and 0), nearly always at the second end you look at. And they shoot back while you stare, about 55 damage in 20 s.
 
+**But it isn't a good way in.** Astra gave it an exam and bet against it, correctly. The job: hit a hatch three times and get out alive within 26 s, on 48 new maps.
+
+| Got it done, of 48 | A middling run's aim | Best tenth of real aim |
+|---|---|---|
+| Fly straight at it, shooting | 48 | 48 |
+| Fly round the end of the wall | 48 | 48 |
+| Stare, then shoot through the hole | 42 | 45 |
+| Shoot the guards first | 12 | 30 |
+
+So the hole is real, and nobody needs it. The lead then checked what the new rule costs Bastion, on 48 more maps. A middling pilot flying straight in gets out 40 of 48 times against the old guards and 46 against the new ones, for 82 damage and 51. The new guards hurt you a third to a half less. **Bastion's wall was never much of a wall, and stepping aside for guns makes it softer.** That's now their biggest problem.
+
 One way it goes wrong: chase the guards about without shooting, and 20 of 24 lifeboats get destroyed, 2 of 24 if they can't tell where your gun points (Astra). Full write-up: `astra/round4.md`.
 
 **Veil want to see** (Opus, checked by the lead on 64 new maps). They watch whatever isn't drifting. About everything in their patch they ask one question: how wrong could my picture of this be if nobody looks? A rock or a dead ship, not at all. A burning engine, a lot. There's no alarm and no patrol mode. A patrol is what it looks like when nothing is surprising.

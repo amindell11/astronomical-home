@@ -1,0 +1,135 @@
+{
+  "base": 445801,
+  "count": 48,
+  "arms": {
+    "typical_stare": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "typical"
+    },
+    "typical_around": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "typical"
+    },
+    "typical_fight": {
+      "pilot": "fight",
+      "hands": "typical"
+    },
+    "typical_wrong": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "wrong": true,
+      "hands": "typical"
+    },
+    "typical_pick": {
+      "pilot": "pick",
+      "hands": "typical"
+    },
+    "typical_straight": {
+      "pilot": "straight",
+      "hands": "typical"
+    },
+    "typical_still": {
+      "pilot": "stare",
+      "waitOnly": true,
+      "hands": "typical"
+    },
+    "typical_now": {
+      "pilot": "still",
+      "hands": "typical"
+    },
+    "typical_strict": {
+      "pilot": "stare",
+      "hands": "typical"
+    },
+    "typical_noPrice": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "lifetime": false,
+      "hands": "typical"
+    },
+    "typical_wrongPrice": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "reversePrice": true,
+      "hands": "typical"
+    },
+    "typical_back": {
+      "pilot": "around",
+      "edge": 13,
+      "back": true,
+      "hands": "typical"
+    },
+    "best10_stare": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "best10"
+    },
+    "best10_around": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "best10"
+    },
+    "best10_fight": {
+      "pilot": "fight",
+      "hands": "best10"
+    },
+    "best10_wrong": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "wrong": true,
+      "hands": "best10"
+    },
+    "best10_pick": {
+      "pilot": "pick",
+      "hands": "best10"
+    },
+    "best10_straight": {
+      "pilot": "straight",
+      "hands": "best10"
+    },
+    "best10_still": {
+      "pilot": "stare",
+      "waitOnly": true,
+      "hands": "best10"
+    },
+    "best10_now": {
+      "pilot": "still",
+      "hands": "best10"
+    },
+    "best10_strict": {
+      "pilot": "stare",
+      "hands": "best10"
+    },
+    "best10_noPrice": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "lifetime": false,
+      "hands": "best10"
+    },
+    "best10_wrongPrice": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "reversePrice": true,
+      "hands": "best10"
+    },
+    "best10_back": {
+      "pilot": "around",
+      "edge": 13,
+      "back": true,
+      "hands": "best10"
+    }
+  },
+  "config": {
+    "cap": 90
+  }
+}
