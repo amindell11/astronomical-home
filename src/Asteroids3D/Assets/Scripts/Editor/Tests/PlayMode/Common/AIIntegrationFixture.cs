@@ -53,7 +53,7 @@ public abstract class AIIntegrationFixture : PlayModeWorldFixture
 
         // The stripped test pilot authors no brain; ticking flights need one installed.
         cmdr.InstallBrain<Pilot>()
-            .Configure(null, OpponentArchetype.Dummy, default, jukeSeed: 0, Vector2.zero, borderRadius: 0f);
+            .Configure(null, OpponentArchetype.Dummy, default, roamSeed: 0, Vector2.zero, borderRadius: 0f);
 
         if (aimSettings) cmdr.aimSettings = aimSettings;
 

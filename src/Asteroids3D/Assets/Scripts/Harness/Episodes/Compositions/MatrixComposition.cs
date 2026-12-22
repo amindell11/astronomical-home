@@ -74,7 +74,7 @@ namespace Harness.Episodes.Compositions
         }
 
         private static void InstallShooter(AIFlight flight, Ship enemy, float arenaRadius) =>
-            flight.InstallBrain<Pilot>().Configure(enemy, OpponentArchetype.Aggressor, in ShooterShape, jukeSeed: 0,
+            flight.InstallBrain<Pilot>().Configure(enemy, OpponentArchetype.Aggressor, in ShooterShape, roamSeed: 0,
                 Vector2.zero, arenaRadius);
 
         public void Dispose()
