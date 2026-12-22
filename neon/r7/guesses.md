@@ -26,7 +26,7 @@ Written BEFORE running any held-out block (`>= 631001`). Every run uses `friends
 
 ## Block R7-C Rule (Question 3: Blind 6-row x 10-frame fresh-reader sheet)
 - **Deterministic row selection rule (no cherry-picking):** Use the first 6 untouched maps `633001..633006`. Odd seeds (`633001, 633003, 633005`) fly **Boss A (wants hulls: current `scrapWeld('boss')`, solo 3-hull boss)**. Even seeds (`633002, 633004, 633006`) fly **Boss B (indifferent control: identical starting 3-hull boss, shields, guns, mass, inertia, and rip physics, except loose/ripped hulls are excluded from its want and tow logic)**. Same `typical` human-miss harpoon-ripping pilot on all 6 maps (`friends: 'game', bump: 'game', heals: 'all', wrecks: 'soft'`).
-- **Frame timestamps:** 10 fixed timestamps chosen from dev probe `630001..630006` (to be recorded here before `633001..633006` runs).
+- **Frame timestamps (frozen from dev `630001..630006` before touching `633001..633006`):** 10 fixed timestamps `T = [2, 5, 8, 12, 16, 20, 25, 30, 36, 44]` s, camera centered on the player at `+-45 u`, shots colored by shooter (cyan = player, orange = boss), red ring when player hit in last 0.8 s, white plate flash when a bolted plate blocks a shot in last 0.6 s, cyan line = player harpoon, gold line = enemy tow rope, all loose dead hulls identical neutral silver-grey.
 - **Row order:** Shuffled deterministically with seed `707`; key saved to `neon/r7/boss_sheet_key.json` (never printed in reports or chat). Zero text labels on the sheet except row letters A-F and column timestamps.
 
 ## Block R7-D Guesses (Bonus: Player Meat-Shield with zero brain changes)

@@ -2252,3 +2252,17 @@ Running now, guesses in `lead/final/guess.md`: that Veil alone with friendly fir
 Cover everywhere the gun could be in 1.7 s. Round the end, middling: 48 to 47 of 48, damage 28 to 47. Good aim: 48 and 48. The bar was a drop of 12. The front got softer: straight in 8 to 15 middling, 3 to 16 good. The control (the same spread on the wrong side) stopped nobody and opened the front to 32 and 24. Only 3 of 96 bypasses had a guard in the rear half when the pilot crossed. The shape changed the way I'd hoped, I could read it blind, and it did nothing. A readable shape isn't a working one.
 
 No more mechanisms for the wall. Bastion are a dangerous front and an open back, which a player can learn. What makes that interesting has to come from outside the wall: what's behind it, or who else is there.
+
+## astra · 447001–048 · The horseshoe misses
+
+18° pilot exits, hits/min including pylon, gun kills/min. Bypass ordinary 48/76.5/0.1, reachable 47/77.4/0.7, opposite 48/76.9/0. Required twelve fewer. One pilot shot, no collisions fatal. The 4° bypass cleared every map. Only three of 96 reachable bypasses had even one guard in the rear half at crossing. Later 80 had one there. The opponent can arrive. The timing is wrong. The lead correctly identified the near picture at 441021, and called it a horseshoe. I did not change the front wreck. The corrected 0.60 s timing figure is astra/r6/front.png.
+
+## lead · The newest of everything holds (`lead/final/`, guesses first)
+
+**The final Veil** (`last: true, calm: 12, mates: true`), 31101–148, friendly fire on, of 48. Good shot at 26 u: old 39, the line only 22, final **18**, final with the nose backwards 32. Quiet with brushed keys: 28, 35, **47**, 42. Final against old: −44 [−60, −27] for the good shot, +40 [27, 54] for the quiet one. Against backwards: −29 [−48, −8]. Both bars passed.
+
+**The doorstep trick with that Veil and Neon's round 6 Shoal**, 31201–296, of 96. Middling: fight 12, empty trip 16, doorstep **39**. +28 [16, 41] and +24 [12, 36]. Best tenth: 53, 51, **71**. +19 [5, 32] and +21 [7, 34]. First time it's paid for a good shot.
+
+*Two crews, one of you* and *One sky* now fly these crews, checked tick for tick against the scored version.
+
+Note on method: my script's crew label was overwritten by a field of the same name in Opus's rows. I got it back from the order they're written in (12 rows a map, checked against the pilot name on every row). `final/score.py` says so.

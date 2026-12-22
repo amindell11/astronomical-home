@@ -101,7 +101,14 @@ How it got here, because it wasn't a straight line:
 - The cause was a bug. Shoal added up all the harm anybody did them and took it out on whoever was nearest, so when the Veil shot them they turned on you. They now keep a separate grudge for each attacker. That's the version in the table, and it got new maps and one try.
 
 What to know about it:
-- **It helps average players most.** With the fix and a good shot's aim, on 96 more maps, it's 68 against 59 for fighting: +9 [-4, 22], so it might be nothing. Before the fix it was a tie or worse. It does beat the same trip without a hull, 68 against 50.
+- **It helps good shots too, with the newest crews.** Neon's latest Shoal, Opus's final Veil, friendly fire on, 96 more maps, guesses first:
+
+| Clears both crews and lives, of 96 | Just fight | Same trip, no hull | Doorstep |
+|---|---|---|---|
+| A middling run's aim | 12 | 16 | **39** |
+| Best tenth of real aim | 53 | 51 | **71** |
+
+  That's +28 [16, 41] and +19 [5, 32] over fighting. With the older crews a good shot gained nothing certain (68 against 59), so the good-aim half has passed once and not twice. That's the version you can fly.
 - You're not invisible while you drift. The Veil hit you at least once on 21 of 48 maps.
 - Throwing the hull beats just dropping it by 15 points [4, 27], but not because it flies far. A Shoal always has a line on it already.
 - **It still works if dead hulls hurt like rocks when you bump them.** 96 more maps, average aim: 36 against 11 for fighting and 9 for the empty trip, +26 [15, 38]. So it doesn't depend on that choice.
@@ -253,6 +260,16 @@ The Veil fly at whatever they can't account for, one after another, and a good s
 | Middling shot, sits at 26 u and shoots | 2 | 0 | 6 |
 
 The rule costs the good shot 40 points [21, 58], and sneaking in is as good as it was. Before, shooting and sneaking were about even. Now sneaking wins by 35 [17, 54]. Opus got the same on its own maps (77% to 31%, quiet 56% to 58%). The last column is the control: with the rule in and the direction of your gun read backwards, the good shot is back where they started. So it works because they can see where you're pointing. They only weigh *your* gun. Opus also built one that weighs everybody's. They still walk into the Shoal, just as many of them die, and a good shot does better against them, so it's staying out.
+
+**The version to build is this one with more patience** (Opus's round 4: `last: true, calm: 12, mates: true`). The lead ran it on 48 more maps with friendly fire on:
+
+| Did the job and lived, of 48 | The old Veil | The final Veil | Final, reading your nose backwards |
+|---|---|---|---|
+| Good shot, sits at 26 u and shoots | 39 | **18** | 32 |
+| Coasts in quietly, sometimes brushing a key | 28 | **47** | 42 |
+| Middling shot, sits at 26 u and shoots | 1 | 0 | 0 |
+
+The good shot loses 44 points [27, 60] and the quiet player gains 40 [27, 54]. That's a faction where the obvious way in is bad and the way you can learn is good. Too good, for now: 47 of 48 means there's nothing left to do once you've learned it.
 
 **You can tell when they're looking at you**, because the nose is the eye: the lead called 21 of 24 frozen moments right, and caught all 7 real ones. **Correction:** an earlier 84% here came from a pilot who reloaded faster than the game allows. On the real rack, in the shared job at the top of this page, it's 86%, using a median of 5 missiles in 54 s. ![Are they looking at you? You are the blue dot](lead/veil_point/seen.png)
 

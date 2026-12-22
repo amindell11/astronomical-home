@@ -1,0 +1,35 @@
+{
+  "seeds": "634001..634048",
+  "results": {
+    "bare": {
+      "n": 48,
+      "alive": 34,
+      "alivePct": 70.8,
+      "dmg": 44.2,
+      "gunDmg": 44.2,
+      "shotsAtHero": 107.3,
+      "corpseBlocks": 0,
+      "heroHits": 9.8
+    },
+    "behind": {
+      "n": 48,
+      "alive": 22,
+      "alivePct": 45.8,
+      "dmg": 108.9,
+      "gunDmg": 108.9,
+      "shotsAtHero": 247.6,
+      "corpseBlocks": 4,
+      "heroHits": 24
+    },
+    "meatshield": {
+      "n": 48,
+      "alive": 28,
+      "alivePct": 58.3,
+      "dmg": 106.5,
+      "gunDmg": 106.5,
+      "shotsAtHero": 256.8,
+      "corpseBlocks": 2.4,
+      "heroHits": 23.2
+    }
+  }
+}

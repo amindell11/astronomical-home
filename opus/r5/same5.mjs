@@ -1,0 +1,2 @@
+// With `learn` and `twitchy` off, is veil5.mjs still veil4.mjs?
+import { run } from '../r4/why.mjs'; import a from '../brains/veil4.mjs'; import b from '../brains/veil5.mjs'; const O = { last: true, calm: 12, mates: true }; for (const p of ['quiet5', 'best10+']) for (const s of [535202, 535203]) { const f = v => JSON.stringify(run(s, 'veil', 'new', p, { brain: () => v('veil', { ...O }) })); console.log(p, s, f(a) === f(b) ? 'same' : 'DIFFERENT'); }
