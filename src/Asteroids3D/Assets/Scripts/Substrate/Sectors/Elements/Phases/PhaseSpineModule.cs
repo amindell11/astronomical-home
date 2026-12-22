@@ -49,7 +49,7 @@ namespace Substrate.Sectors.Elements.Phases
         [SerializeField] private FixedJumpGate jumpGate;
 
         [Tooltip("Use two ordered repair circles with a radius of 25 world units and 10 seconds of accumulated time in range per relay. " +
-                 "The lead mod pick starts the opening wave. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
+                 "The lead mod pick starts the opening wave, which arrives from the first relay's side. Clearing it reveals the first relay. Approaching the fixed jump gate after both relays summons the elite there.")]
         [SerializeField] private bool repairRelays;
         [Tooltip("Flight-plane offsets in world units from the player start, one per repair relay in repair order. Needs exactly two when Repair Relays is on. " +
                  "Larger offsets put a relay farther from the start. Keep relays more than 50 units apart so their repair circles stay separate.")]

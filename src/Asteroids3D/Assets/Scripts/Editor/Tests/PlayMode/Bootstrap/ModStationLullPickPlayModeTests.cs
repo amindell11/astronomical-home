@@ -319,6 +319,10 @@ namespace Tests.PlayMode.Bootstrap
             Assert.IsTrue(spine.Hunt.Alarmed && spine.Hunt.Released);
             var opening = director.Spawned.ToArray();
             Assert.That(opening.Length, Is.GreaterThan(1), "The opening wave has a leader and escorts.");
+            var hero = rig.Player.transform.position;
+            foreach (var ship in opening)
+                Assert.That(Vector3.Angle(ship.transform.position - hero, first - hero), Is.LessThan(60f),
+                    "The opening wave arrives from the first relay's side.");
 
             MovePlayer(first);
             objectives.Tick(30f);

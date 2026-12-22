@@ -36,6 +36,8 @@ namespace Substrate.Sectors.Elements
     /// </summary>
     public class WaveDirector : SectorSpawner, IDealtSectorReader, IWaveSignal
     {
+        private const float ArrivalSpread = 20f * Mathf.Deg2Rad;
+
         [Tooltip("The sector's faction. Each wave is its rival leading minions, on the dealt recipe's kits (else the rank's kit) and the rank's pilot.")]
         [SerializeField] private SectorFaction faction;
         [Tooltip("Team number assigned to this sector's enemies. Ships and pylons on this team are allies.")]
@@ -445,20 +447,20 @@ namespace Substrate.Sectors.Elements
             if (!fixedSpine.Hunt.Released) return;
             Phase = new SectorPhaseMark(0, false, false, false, 0f, 0f, 0f);
             pending ??= Draw(phases[0]);
-            if (!Send(pending.Value)) return;
+            if (!Send(pending.Value, arriveFrom: fixedSpine.RelayPosition(fixedSector, 0))) return;
 
             Arrived(now);
             relayOpeningSent = true;
             HoldsForClear = true;
         }
 
-        private bool Send(int drawn, int reservedMinionSlots = 0)
+        private bool Send(int drawn, int reservedMinionSlots = 0, Vector2? arriveFrom = null)
         {
             if (WavesOver) return TryReinforce(MinionRoom(drawn, AliveMinions), _ => elite.Ship);
             if (!RivalRoom(rivals.Count))
                 return TryReinforce(MinionRoom(drawn, AliveMinions + reservedMinionSlots), LeastEscorted);
             var sent = MinionRoom(drawn + regrouping, AliveMinions + reservedMinionSlots);
-            var rival = TrySend(sent);
+            var rival = TrySend(sent, arriveFrom);
             if (!rival) return false;
             regrouping = Rejoined(regrouping, sent);
             WaveSent?.Invoke(sectorIndex, rival);
@@ -718,7 +720,7 @@ namespace Substrate.Sectors.Elements
         internal static ArrivalRole RivalArrival(ArrivalRole role, bool aheadClear) =>
             role == ArrivalRole.AmbushAhead && !aheadClear ? ArrivalRole.Backline : role;
 
-        private Ship TrySend(int minions)
+        private Ship TrySend(int minions, Vector2? arriveFrom)
         {
             // Kept until it flies, so a blocked try never skips a recipe.
             dealtRecipe ??= deck.Deal();
@@ -733,7 +735,7 @@ namespace Substrate.Sectors.Elements
             var roles = new[] { ambush ? ArrivalRole.FrontScreen : role }.Concat(roster.Select(entry => entry.role)).ToArray();
             for (var attempt = 0; attempt < placementAttempts; attempt++)
             {
-                var (points, places) = WaveFormation.Place(center, UnityEngine.Random.Range(0f, 2f * Mathf.PI),
+                var (points, places) = WaveFormation.Place(center, ArrivalBearing(center, arriveFrom),
                     roles, spawnRadius, groupSpread, backlineDepth, flankSpread);
                 if (Array.Exists(points, point => !ClearPoint.IsClear(field, point, clearanceRadius))) continue;
                 var spawned = new Ship[roles.Length];
@@ -761,6 +763,13 @@ namespace Substrate.Sectors.Elements
                 return rival;
             }
             return null;
+        }
+
+        private static float ArrivalBearing(Vector2 center, Vector2? arriveFrom)
+        {
+            if (arriveFrom is not { } source) return UnityEngine.Random.Range(0f, 2f * Mathf.PI);
+            var toward = source - center;
+            return Mathf.Atan2(toward.y, toward.x) + UnityEngine.Random.Range(-ArrivalSpread, ArrivalSpread);
         }
 
         private bool TryReinforce(int minions, Func<Vector2, Ship> leaderFor)
