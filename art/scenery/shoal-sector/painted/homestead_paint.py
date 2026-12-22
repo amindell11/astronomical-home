@@ -1,6 +1,7 @@
 """Blender 5.1 background entry point. Rebuild the atlas, editable sources and Unity FBXs."""
 from pathlib import Path
-import os, sys, tempfile, subprocess, shutil, json, math, collections
+import base64, os, sys, tempfile, subprocess, shutil, json, math, collections
+sys.dont_write_bytecode=True
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
@@ -18,9 +19,30 @@ AXES=Matrix(((-1,0,0,0),(0,0,1,0),(0,1,0,0),(0,0,0,1)))
 MAPS=('Base','Shadow','Light','Ink','Emission')
 
 
+STENCILS={'Cargo wharf casting':'W4','Quay dispatch booth':'04','Guide access hood':'18',
+          'Clipped reduction housing':'C2','Recovered power cassette':'76','Acquired courier bunk':'14','Converted pressure-can home':'7'}
+
+
+def visible_chart(scene,deps,obj,faces,basis,lo,span,flip):
+    # The highest surface records which texels are exposed around real fittings and footprints.
+    cols,rows=np.maximum(3,np.ceil(span*18).astype(int))
+    samples=np.zeros((rows,cols),dtype=np.uint8)
+    indices={f.index for f in faces}
+    for j in range(rows):
+        y=lo[1]+(j+.5)/rows*span[1]
+        origin=np.array([lo[0],-y if flip else y]) @ basis[:2,:2]
+        step=basis[0,:2]*span[0]/cols
+        for i in range(cols):
+            xy=origin+(i+.5)*step
+            hit,_,_,idx,other,_=scene.ray_cast(deps,Vector((*xy,100)),Vector((0,0,-1)))
+            samples[j,i]=hit and other==obj and idx in indices
+    return [cols.item(),rows.item(),base64.b64encode(np.packbits(samples).tobytes()).decode()]
+
+
 def collect(row):
     bpy.ops.wm.open_mainfile(filepath=str(BLOCK/row['file']))
     charts=[]
+    scene=bpy.context.scene;deps=bpy.context.evaluated_depsgraph_get()
     for ob in sorted(bpy.context.scene.objects,key=lambda o:o.name):
         me=ob.data
         pts=np.array([tuple(ob.matrix_world@v.co) for v in me.vertices])
@@ -40,10 +62,21 @@ def collect(row):
             coords=pts[:,[(axis+1)%3,(axis+2)%3]].copy()
             if axis!=2:coords=pts[:,[1-axis,2]].copy()
             if not positive:coords[:,0]*=-1
+            letter=STENCILS.get(ob.name) if axis==2 and positive and mat=='Hull' else None
+            if letter:coords[:,1]*=-1
             poly=[coords[list(f.vertices)] for f in faces]
             vertices=np.concatenate(poly)
             lo=vertices.min(axis=0); span=np.maximum(vertices.max(axis=0)-lo,1e-6)
-            charts.append(dict(id=row['id'],obj=ob.name,mat=mat,axis=axis,positive=positive,
+            visible=None
+            if axis==2 and positive and (min(span)>.45 or ob.name.startswith('Bent face offcut')) and mat not in ('Basalt','Glass','Roof glass'):
+                visible=visible_chart(scene,deps,ob,faces,basis,lo,span,bool(letter))
+            drum=None
+            if ob.name in ('Severed machine deck','Clipped reduction housing') and axis==2 and positive:
+                sprocket=scene.objects['Closed drive sprocket']
+                drum=basis[:2,:2]@np.asarray(sprocket.matrix_world.translation)[:2]
+                if letter:drum[1]*=-1
+                drum=(drum-lo).tolist()
+            charts.append(dict(drum=drum,visible=visible,letter=letter,id=row['id'],obj=ob.name,mat=mat,axis=axis,positive=positive,
                 span=span.tolist(),faces=[(f.index,(v-lo).round(6).tolist()) for f,v in zip(faces,poly)]))
     return charts
 
@@ -87,8 +120,10 @@ def paint_material():
     col=mix('Rubbed edges','MIX',col,maps['Light'],(.52,.42,.27),.48)
     col=mix('Seam ink','MIX',col,maps['Ink'],(.017,.013,.012),.80)
     links.new(col,shader.inputs['Base Color'])
-    shader.inputs['Emission Color'].default_value=(1,.49,.14,1)
-    links.new(maps['Emission'],shader.inputs['Emission Strength'])
+    emission=nodes.new('ShaderNodeVectorMath');emission.operation='MULTIPLY';emission.label='Amber lamp tint'
+    emission.inputs[1].default_value=(1,.31855,.01370)
+    links.new(maps['Emission'],emission.inputs[0]);links.new(emission.outputs[0],shader.inputs['Emission Color'])
+    shader.inputs['Emission Strength'].default_value=.65
     for node in nodes:
         if node.type=='TEX_IMAGE':
             node.location=(-950,400-MAPS.index(node.label)*250)
@@ -176,7 +211,8 @@ def main():
         src=Path(d)/'charts.json';src.write_text(json.dumps(charts,separators=(',',':')))
         subprocess.run([shutil.which('python'),str(ROOT/'paint_charts.py'),str(src),str(EXPORT)],check=True)
     for row in ROWS:
-        set_uv(row,[c for c in charts if c['id']==row['id']]);export(row)
+        set_uv(row,[c for c in charts if c['id']==row['id']])
+        export(row)
 
 
 if __name__=='__main__':main()

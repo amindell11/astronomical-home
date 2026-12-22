@@ -1,47 +1,3 @@
-art/scenery/shoal-sector/blockout/full_kit.py
-art/scenery/shoal-sector/blockout/kit_filler.py
-art/scenery/shoal-sector/blockout/kit_hardware.py
-art/scenery/shoal-sector/blockout/kit_homes.py
-art/scenery/shoal-sector/blockout/kit_mining.py
-art/scenery/shoal-sector/blockout/kit_vessels.py
-art/scenery/shoal-sector/blockout/kit_wrecks.py
-art/scenery/shoal-sector/blockout/manifest.json
-art/scenery/shoal-sector/blockout/renders/full-kit/01-game.png
-art/scenery/shoal-sector/blockout/renders/full-kit/01-whole.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/01-lantern-rock.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/02-meeting-hall.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/03-hab-rock-a.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/05-hab-rock-c.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/07-play-yard.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/08-headframe-rock.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/10-drill-rock-a.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/16-ore-skiff.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/21-hull-fragment-a.png
-art/scenery/shoal-sector/blockout/renders/full-kit/close/26-lantern-string.png
-art/scenery/shoal-sector/blockout/renders/full-kit/filler.png
-art/scenery/shoal-sector/blockout/renders/full-kit/game-height.png
-art/scenery/shoal-sector/blockout/renders/full-kit/group-checks/filler-game.png
-art/scenery/shoal-sector/blockout/renders/full-kit/group-checks/homes-game.png
-art/scenery/shoal-sector/blockout/renders/full-kit/group-checks/mining-game.png
-art/scenery/shoal-sector/blockout/renders/full-kit/group-checks/ships-game.png
-art/scenery/shoal-sector/blockout/renders/full-kit/group-checks/wrecks-game.png
-art/scenery/shoal-sector/blockout/renders/full-kit/homes.png
-art/scenery/shoal-sector/blockout/renders/full-kit/mining.png
-art/scenery/shoal-sector/blockout/renders/full-kit/review.md
-art/scenery/shoal-sector/blockout/renders/full-kit/ships.png
-art/scenery/shoal-sector/blockout/renders/full-kit/wrecks.png
-art/scenery/shoal-sector/blockout/source/01-lantern-rock.blend
-art/scenery/shoal-sector/blockout/source/02-meeting-hall.blend
-art/scenery/shoal-sector/blockout/source/03-hab-rock-a.blend
-art/scenery/shoal-sector/blockout/source/05-hab-rock-c.blend
-art/scenery/shoal-sector/blockout/source/07-play-yard.blend
-art/scenery/shoal-sector/blockout/source/08-headframe-rock.blend
-art/scenery/shoal-sector/blockout/source/10-drill-rock-a.blend
-art/scenery/shoal-sector/blockout/source/16-ore-skiff.blend
-art/scenery/shoal-sector/blockout/source/21-hull-fragment-a.blend
-art/scenery/shoal-sector/blockout/source/26-lantern-string.blend
-art/scenery/shoal-sector/blockout/world_shapes.py
-art/scenery/shoal-sector/blockout/world_standard.py
 art/scenery/shoal-sector/painted/Chain Ferry.blend
 art/scenery/shoal-sector/painted/Houseboat.blend
 art/scenery/shoal-sector/painted/Lantern Rock.blend
@@ -50,15 +6,13 @@ art/scenery/shoal-sector/painted/Scrap Bales.blend
 art/scenery/shoal-sector/painted/changed-files.txt
 art/scenery/shoal-sector/painted/homestead_paint.py
 art/scenery/shoal-sector/painted/paint_charts.py
-art/scenery/shoal-sector/painted/paint_sheets.py
-art/scenery/shoal-sector/painted/paint_views.py
-art/scenery/shoal-sector/painted/paintings/homestead-swatches.png
+art/scenery/shoal-sector/painted/paint_surfaces.py
 art/scenery/shoal-sector/painted/renders/shoal-30u.png
 art/scenery/shoal-sector/painted/renders/shoal-9u.png
+art/scenery/shoal-sector/painted/renders/stencils.png
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Chain Ferry.fbx
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Houseboat.fbx
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Lantern Rock.fbx
-src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Scrap Bales.fbx
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Base.png
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Emission.png
 src/Asteroids3D/Assets/Visuals/Environment/Scenery/Shoal/Homestead/Shoal_Homestead_Ink.png
