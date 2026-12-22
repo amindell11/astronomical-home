@@ -30,7 +30,6 @@ namespace Substrate.Services.Projectiles
 
         public void Register(MonoBehaviour instance, Action returnToPool)
         {
-            if (!instance) return;
             if (returnToPool == null) throw new ArgumentNullException(nameof(returnToPool));
 
             if (live.TryGetValue(instance, out var existing))
@@ -78,7 +77,6 @@ namespace Substrate.Services.Projectiles
 
         public void ForEachLive(Action<MonoBehaviour> visit)
         {
-            if (visit == null) return;
             PruneCorpses();
             foreach (var instance in live.Keys)
                 visit(instance);
@@ -88,7 +86,7 @@ namespace Substrate.Services.Projectiles
         {
             if (!presentationParts.TryGetValue(instance, out var parts))
             {
-                parts = PresentationApplier.Capture(instance.gameObject);
+                parts = new PresentationApplier.Parts(instance.gameObject);
                 presentationParts[instance] = parts;
             }
             PresentationApplier.Apply(parts, presentationEnabled);

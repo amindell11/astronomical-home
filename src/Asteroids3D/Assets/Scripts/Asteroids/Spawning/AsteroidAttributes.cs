@@ -1,4 +1,5 @@
 using UnityEngine;
+using Utils;
 
 namespace Asteroids.Spawning
 {
@@ -32,6 +33,16 @@ namespace Asteroids.Spawning
             Velocity = velocity;
             AngularVelocity = angularVelocity;
         }
-    }
 
+        /// <summary>A fragment: the mesh pick draws from its parent's break stream, so it replays with its lineage.</summary>
+        public static AsteroidAttributes RollForMass(AsteroidSpawnSettings settings, float mass, Vector3 velocity,
+            Vector3 angularVelocity, ref DeterministicRandom rng)
+        {
+            var meshIndex = rng.RangeInt(settings.meshInfos.Length);
+            var meshInfo = settings.meshInfos[meshIndex];
+            var baseMass = meshInfo.cachedVolume * settings.density;
+            var scale = Mathf.Pow(mass / baseMass, 1f / 3f);
+            return new AsteroidAttributes(meshInfo, meshIndex, mass, scale, velocity, angularVelocity);
+        }
+    }
 }

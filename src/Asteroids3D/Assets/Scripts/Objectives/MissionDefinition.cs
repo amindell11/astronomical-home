@@ -4,9 +4,8 @@ using System.Collections.Generic;
 namespace Objectives
 {
     /// <summary>
-    /// Describes the state transition table for a mission using string step IDs.
-    /// String keys allow duplicate state types in a mission and leave the door open
-    /// for branching transitions later.
+    /// A mission's step table: each step ID names the one that follows it.
+    /// String IDs let two steps share a state type.
     ///
     /// An optional <see cref="FailCriteria"/> lambda is checked every tick — when it
     /// returns true the tracker transitions to the well-known "failed" step.
@@ -14,7 +13,7 @@ namespace Objectives
     public class MissionDefinition
     {
         public string InitialStep { get; }
-        public IReadOnlyDictionary<string, string> Transitions { get; }
+        private readonly Dictionary<string, string> transitions;
 
         /// <summary>
         /// Optional predicate evaluated every tick. Returns true when the mission
@@ -28,14 +27,12 @@ namespace Objectives
             Func<bool> failCriteria = null)
         {
             InitialStep = initialStep;
-            Transitions = transitions == null
-                ? new Dictionary<string, string>()
-                : new Dictionary<string, string>(transitions);
+            this.transitions = transitions;
             FailCriteria = failCriteria;
         }
 
         public bool TryGetNext(string current, out string next) =>
-            Transitions.TryGetValue(current, out next);
+            transitions.TryGetValue(current, out next);
 
         /// <summary>
         /// Standard sequential single-mission flow:

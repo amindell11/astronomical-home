@@ -60,15 +60,9 @@ namespace Utils
             EnsurePoolParent();
             instance.transform.SetParent(_poolParent);
 
-            if (!InstanceToKey.TryGetValue(instance, out var key))
-            {
-                // Unmapped instance (never Get/Warm'd): park it in a shared pool rather than lose it.
-                key = 0;
-            }
-
-            var stack = GetOrCreateStack(key);
-
-            stack.Push(instance);
+            // An instance this pool never dealt has no key and parks under 0.
+            InstanceToKey.TryGetValue(instance, out var key);
+            GetOrCreateStack(key).Push(instance);
         }
 
         public static void Warm(T prefab, int preloadCount = 1)

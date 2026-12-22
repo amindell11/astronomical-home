@@ -36,7 +36,6 @@ namespace Objectives.States
             if (hero) hero.JumpRequested += Commit;
         }
 
-        public override void Tick(float deltaTime) { }
         public override void Exit() => StopWatching();
         public void Dispose() => StopWatching();
 
