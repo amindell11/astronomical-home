@@ -1,13 +1,13 @@
 """From the slot root: blender -b --factory-startup --python-exit-code 1 -P art/scenery/shoal-sector/blockout/build.py
 
-Builds, reopens and measures each source, then renders the eleven PNG sheets.
+Builds, reopens and measures each source, then renders the group sheets, roster and round comparison.
 Requires a system Python with Pillow on PATH. Optional arguments after --:
 build, verify, or render (default: all). Blender 5.1.
 """
 import json
 import math
 from pathlib import Path
-import re
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -35,12 +35,17 @@ ROSTER = [
     ("Headframe Rock",35,m.headframe),("Ore Sorter Barge",15,m.sorter),
     ("Drill Rock A",10,m.drill_a),("Drill Rock B",12,m.drill_b),("Ore Drum String",18,m.drums),
     ("Scrap Hauler",8,m.hauler),("Houseboat",7,m.houseboat),("Tug",4.5,m.tug),("Ore Skiff",3,m.skiff),
-    ("Unspooled Ribbon",28,w.ribbon),("Chain Ferry",24,w.ferry),("Peel-open Berth",20,w.berth),
+    ("Chain Ferry",24,w.ferry),("Peel-open Berth",20,w.berth),
     ("Rib-cage Hulk",25,w.hulk),
     *[(f"Hull Fragment {chr(65+i)}",s,lambda i=i:w.fragments(i)) for i,s in enumerate([2.5,4.5,6.5,9])],
     ("Tank Cluster",9,w.tanks),("Lantern String",14,f.lanterns),("Buoy A",3,f.buoy_a),
     ("Buoy B",3,f.buoy_b),("Crew Banner",6,f.banner),("Netted Cargo",4,f.cargo),("Scrap Bales",4,f.bales)
 ]
+
+
+IDS=tuple(i for i in range(1,32) if i!=17)
+COMPARE=(1,2,3,4,5,14,21,22,29)
+ROUND_ONE='eef9b364130be1556a53b1dc6032068c717f0dec'
 
 
 def group(i):
@@ -77,8 +82,10 @@ def shading(shade):
 def build():
     (ROOT/'source').mkdir(exist_ok=True)
     g.load_basalt()
+    baseline=json.loads(subprocess.check_output(['git','show',f'{ROUND_ONE}:art/scenery/shoal-sector/blockout/manifest.json'],cwd=SLOT))
+    before={row['name']:row['triangles'] for row in baseline}
     manifest=[]
-    for i,(name,target,make) in enumerate(ROSTER,1):
+    for i,(name,target,make) in zip(IDS,ROSTER):
         g.reset(i*151)
         make()
         dims,ctr,_=measure()
@@ -117,21 +124,22 @@ def build():
         relative=f"source/{i:02d}-{name.lower().replace(' ','-')}.blend"
         bpy.context.preferences.filepaths.save_version=0
         bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/relative),compress=True)
-        manifest.append(dict(name=name,file=relative,group=group(i),dimensions=dict(zip('xyz',[round(k,4) for k in dims])),triangles=tris))
+        manifest.append(dict(id=i,name=name,file=relative,group=group(i),dimensions=dict(zip('xyz',[round(k,4) for k in dims])),triangles=tris,round1_triangles=before[name]))
     (ROOT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
 
 
 def verify():
     manifest=json.loads((ROOT/'manifest.json').read_text())
     assert len(manifest)==len(ROSTER)
-    for i,(row,(name,target,_)) in enumerate(zip(manifest,ROSTER),1):
+    for i,(row,(name,target,_)) in zip(IDS,zip(manifest,ROSTER)):
         bpy.ops.wm.open_mainfile(filepath=str(ROOT/row['file']))
         dims,center,tris=measure()
-        assert row['name']==name==bpy.context.scene.name and row['group']==group(i)
+        assert row['id']==i and row['name']==name==bpy.context.scene.name and row['group']==group(i)
         assert all(abs(a-row['dimensions'][k])<.0001 for a,k in zip(dims,'xyz')),name
         assert center.length<.0001 and abs(max(dims)-target)<.0001,name
-        assert tris==row['triangles'] and tris<=(40000 if target>=24 else 15000 if target>=8 else 5000), (name,tris)
-    print("Verified all 31 saved scenes: names, dimensions, centering, triangles and budgets.",flush=True)
+        minimum,maximum=(20000,40000) if target>=24 else (6000,15000) if target>=8 else (2000,5000)
+        assert tris==row['triangles'] and minimum<=tris<=maximum,(name,tris,minimum,maximum)
+    print("Verified all 30 saved scenes: names, dimensions, centering, triangles and budgets.",flush=True)
 
 
 def vanguard():
@@ -193,11 +201,27 @@ def render():
     with tempfile.TemporaryDirectory(prefix='.render-',dir=ROOT) as tmp:
         out=Path(tmp)
         density={}
-        for i in range(32):
+        by_id={row['id']:row for row in manifest}
+        for i in (0,*IDS):
             if i==0:vanguard()
-            else:bpy.ops.wm.open_mainfile(filepath=str(ROOT/manifest[i-1]['file']))
+            else:bpy.ops.wm.open_mainfile(filepath=str(ROOT/by_id[i]['file']))
             for key in ['overhead','three-quarter']:
                 density[f"{i:02d}-{key}"]=photograph(i,key,out)
+        before_dir=out/'before'
+        before_dir.mkdir()
+        original=out/'original.blend'
+        for i in COMPARE:
+            path=(ROOT/by_id[i]['file']).relative_to(SLOT).as_posix()
+            ref=f'{ROUND_ONE}:{path}'
+            blob=subprocess.check_output(['git','show',ref],cwd=SLOT)
+            if blob.startswith(b'version https://git-lfs'):
+                sha=next(line.split(b':')[1] for line in blob.splitlines() if line.startswith(b'oid sha256:'))
+                blob=subprocess.check_output(['git','cat-file','--filters',ref],cwd=SLOT)
+                assert hashlib.sha256(blob).hexdigest().encode()==sha,ref
+            original.write_bytes(blob)
+            bpy.ops.wm.open_mainfile(filepath=str(original))
+            density[f'{i:02d}-before']=photograph(i,'overhead',before_dir)
+            (before_dir/f'{i:02d}-overhead.png').replace(out/f'{i:02d}-before.png')
         (out/'density.json').write_text(json.dumps(density))
         subprocess.run([shutil.which('python'),str(ROOT/'sheets.py'),str(out)],check=True)
 

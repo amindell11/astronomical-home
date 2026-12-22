@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 IMAGES = Path(sys.argv[1])
 OUT = ROOT/'renders'
 OUT.mkdir(exist_ok=True)
-MANIFEST = json.loads((ROOT/'manifest.json').read_text())
+MANIFEST = {row['id']:row for row in json.loads((ROOT/'manifest.json').read_text())}
 DENSITY = json.loads((IMAGES/'density.json').read_text())
 FONT_DIR = Path('C:/Windows/Fonts')
 
@@ -33,10 +33,10 @@ ROWS={
     'homes':[[1,2],[3,4,5,6,7,0]],
     'mining':[[8,9,0],[10,11,12]],
     'ships':[[13,14],[15,16,0]],
-    'wrecks':[[17,18],[19,20],[21,22,23,24,25,0]],
+    'wrecks':[[18,19],[20,23,25],[21,22,24,0]],
     'filler':[[26,29],[27,28,30,31,0]],
     'all':[[1,2,3,4],[5,6,7,8,9],[10,11,12,13,14,15,16],
-           [17,18,19,20],[21,22,23,24,25],[26,27,28,29,30,31,0]]
+           [18,19,20],[21,22,23,24,25],[26,27,28,29,30,31,0]]
 }
 ASSETS={}
 for path in IMAGES.glob('*.png'):
@@ -47,7 +47,7 @@ for path in IMAGES.glob('*.png'):
 
 
 def title(i):
-    return MANIFEST[i-1]['name'] if i else 'Vanguard'
+    return MANIFEST[i]['name'] if i else 'Vanguard'
 
 
 def key(i,view):
@@ -65,7 +65,7 @@ def fmt(x):
 
 def size_label(i):
     if not i:return '2 u  /  reference'
-    return f"{fmt(max(MANIFEST[i-1]['dimensions'].values()))} u"
+    return f"{fmt(max(MANIFEST[i]['dimensions'].values()))} u"
 
 
 def sheet(group,view):
@@ -95,7 +95,7 @@ def sheet(group,view):
     canvas=Image.new('RGB',(1600,header+sum(row_images)+26),BG)
     draw=ImageDraw.Draw(canvas)
     draw.text((margin,22),'SHOAL   /   SECTOR SCENERY',font=KICKER,fill=MUTED)
-    heading='All 31 blockouts' if group=='all' else group.capitalize()
+    heading='All 30 blockouts' if group=='all' else group.capitalize()
     draw.text((margin,44),heading,font=HEADING,fill=TEXT)
     description='Overhead' if view=='overhead' else 'Three-quarter'
     draw.text((margin,111),description+'   /   Longest dimension in game units',font=META,fill=MUTED)
@@ -132,3 +132,38 @@ def sheet(group,view):
 for group in ROWS:
     sheet(group,'overhead')
     if group!='all':sheet(group,'three-quarter')
+
+def comparison():
+    pairs=[1,2,3,4,5,14,21,22,29]
+    # Each row uses one camera scale for both dates. Small items get their own row scale.
+    margin=42
+    width=1600
+    heights=[]
+    scales=[]
+    for i in pairs:
+        sizes=[world_size(i,v) for v in ('before','overhead')]
+        scale=min(680/max(s[0] for s in sizes),330/max(s[1] for s in sizes))
+        scales.append(scale)
+        heights.append(round(max(s[1] for s in sizes)*scale)+90)
+    page=Image.new('RGB',(width,150+sum(heights)+22),BG)
+    draw=ImageDraw.Draw(page)
+    draw.text((margin,20),'SHOAL   /   SECTOR SCENERY',font=KICKER,fill=MUTED)
+    draw.text((margin,44),'Owner markup revisions',font=HEADING,fill=TEXT)
+    draw.text((width-margin,68),'Overhead  /  Equal scale within each pair',anchor='ra',font=META,fill=MUTED)
+    for x,label in [(400,'ROUND 1'),(1200,'ROUND 2')]:draw.text((x,111),label,font=KICKER,fill=MUTED,anchor='ma')
+    y=150
+    for i,h,scale in zip(pairs,heights,scales):
+        draw.line((margin,y,width-margin,y),fill=RULE)
+        draw.text((margin,y+9),f'{i:02d}   {title(i)}',font=NAME,fill=TEXT)
+        draw.text((width-margin,y+13),size_label(i)+'   /   overhead',anchor='ra',font=DETAIL,fill=MUTED)
+        for x,view in [(400,'before'),(1200,'overhead')]:
+            name=key(i,view)
+            src=ASSETS[name]
+            size=tuple(max(1,round(v*scale/DENSITY[name])) for v in src.size)
+            img=src.resize(size,Image.Resampling.LANCZOS)
+            page.paste(img,(round(x-size[0]/2),round(y+51+(h-66-size[1])/2)),img)
+        y+=h
+    page.save(OUT/'round2-compare.png',optimize=True)
+
+
+comparison()

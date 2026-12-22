@@ -28,6 +28,10 @@ def buoy_a():
         with at(angle=120*i+15):
             plate("Radial marker fin",[(.42,-.17),(1.37,-.38),(1.66,-.18),(1.16,.09),(.45,.24)],-.08,.23,PATCH)
             box("Fin strap",.75,0,.16,.39,.18,.10,IRON)
+    for j in range(3):
+        with at(angle=j*120+15):
+            pipe("Beacon lamp guard",[(.51,0,.20),(.44,0,.76),(.24,0,.92),(.02,0,.94)],.068,IRON,8)
+    arc("Lens retaining ring",0,0,.36,.42,.26,.14,mat=PATCH,n=24)
     disk("Beacon lens",0,0,.38,.30,.36,LIGHT,10)
     disk("Lens cap",0,0,.73,.17,.09,HULL,8)
 
@@ -40,31 +44,36 @@ def buoy_b():
         for s in [-1,1]:
             rod("Daymark strut",(-.88,s*.20,.02),(-1.2,s*.75,.24),.072,IRON)
             plate("Swallowtail daymark",[(-1.25,s*.73),(-.48,s*1.04),(.29,s*1.14),(-.27,s*.75),(-1.0,s*.50)],.15,.15,PATCH)
+        with at(-.70,0,.33,-13):
+            turned("Reflector bowl",Vector((0,0,0)),Vector((0,0,1)),Vector((1,0,0)),Vector((0,1,0)),
+                   [(0,.19),(.15,.20),(.22,.31),(.35,.49),(.43,.57),(.47,.55),(.39,.44),(.30,.28),(.24,.10)],PATCH,32)
+            rod("Reflector feed",(0,0,.22),(0,0,.55),.074,IRON)
+            disk("Feed head",0,0,.52,.13,.13,HULL)
         disk("Access lid",-.35,0,.43,.22,.08,IRON)
 
 
 def banner():
-    rod("Recovered yardarm",(-2.65,-1.42,-.14),(-2.23,1.68,.46),.14,HULL)
-    mast_start=Vector((-2.65,-1.42,-.14))
-    mast_end=Vector((-2.23,1.68,.46))
-    ys=[-1,-.55,-.1,.35,.8,1.22]
-    verts=[]
-    for i in range(11):
-        u=i/10
-        for j,y in enumerate(ys):
-            end=2.72 if j in [0,5] else [0,1.8,2.03,2.28,2.08][j]
-            x=-1.99+u*(end+1.99)
-            yy=y*(1-.2*u)+.40*sin(3.9*u)+.22*u
-            z=.12+.39*sin(8*u+.65*y)*(.12+.88*u)+.16*y
-            verts.append((x,yy,z))
-    faces=[(i*6+j,(i+1)*6+j,(i+1)*6+j+1,i*6+j+1) for i in range(10) for j in range(5)]
-    mesh("Forked crew pennant",verts,faces,HULL)
-    for j in [0,5]:pipe("Sewn hem",[verts[i*6+j] for i in range(11)],.039,PATCH,5)
-    pipe("Luff rope",verts[:6],.06,PATCH)
-    for j in [0,5]:
-        x,y,z=verts[j]
-        rod("Banner tie",mast_start.lerp(mast_end,(y+1.42)/3.10),(x,y,z),.064,IRON)
-    arc("Mooring eye",-2.6,-1.46,-.19,.27,.15,.14,mat=IRON,n=12)
+    rod("Salvaged signal staff",(-2.43,-1.78,-.14),(-2.43,1.66,.07),.16,HULL,12)
+    for y in [-.92,.92]:
+        rod("Clamped hinge sleeve",(-2.43,y-.24,.01),(-2.43,y+.24,.01),.24,IRON,12)
+        box("Hinge leaf",-2.06,y,.03,.84,.39,.23,PATCH)
+    # Broad overlapped sheets and rolled returns take the load; fine rivets belong in the bake.
+    plates=[
+        ([(-1.93,-1.13),(.38,-1.13),(.22,-.39),(-.05,.04),(-1.93,.12)],.05,HULL),
+        ([(-1.94,.02),(-.08,-.11),(.32,-.42),(.82,1.12),(-1.74,1.25),(-1.94,.99)],.16,PATCH),
+        ([(-.05,-.12),(.25,-1.14),(1.63,-1.10),(2.23,-.80),(2.14,.12),(.42,.32)],.21,HULL),
+        ([(.19,-.04),(2.13,-.03),(2.65,.32),(2.42,.89),(1.79,1.17),(.62,1.15)],.31,HULL)]
+    for outline,z,mat in plates:
+        plate("Riveted flag plate",outline,z,.15,mat)
+    a=[(1.63,-1.1,.21),(2.23,-.8,.21),(2.55,-1.16,-.22),(2.00,-1.40,-.14)]
+    solid("Bent lower corner",a,[(x,y,z+.15) for x,y,z in a],PATCH)
+    b=[(2.42,.89,.31),(2.65,.32,.31),(2.92,.37,.65),(2.76,.89,.73)]
+    solid("Folded upper return",b,[(x,y,z+.15) for x,y,z in b],PATCH)
+    for y in [-.77,.70]:
+        rod("Rear stiffening channel",(-1.91,y,-.04),(2.17,y,.19),.13,IRON,5)
+    for x,y,z in [(-1.62,-.63,.20),(-1.6,.53,.31),(.40,-.73,.37),(.76,.77,.47)]:
+        box("Sheet splice cleat",x,y,z,.52,.27,.16,PATCH)
+    arc("Staff mooring eye",-2.43,-1.80,-.19,.36,.21,.19,mat=IRON,n=24)
 
 
 def cargo():
@@ -74,8 +83,8 @@ def cargo():
     for s in [-1,1]:
         for k in range(-3,4):
             path=[]
-            for i in range(25):
-                y=-1.25+i*2.5/24
+            for i in range(17):
+                y=-1.25+i*2.5/16
                 x=k*.58+s*.67*y
                 if abs(x)>1.62:continue
                 z=.60+.62*(1-max(abs(x)/1.65,abs(y)/1.26)**2)

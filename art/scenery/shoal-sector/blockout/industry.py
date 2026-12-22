@@ -24,9 +24,9 @@ def headframe():
         for j in range(n):
             a=k*n+j;b=k*n+(j+1)%n;c=((k+1)%7)*n+(j+1)%n;d=((k+1)%7)*n+j
             faces.extend([(a,d,c),(a,c,b)])
-    mesh("Bored quarry wall",verts,faces,ROCK)
+    fractured_rock("Bored quarry wall",verts,faces,1.15)
     basalt("Excavated toe",[(-15,-7),(-11,-10),(-8,-11),(-4,-10),(-4,-8),(-7,-6),(-8,-3),(-12,-2)],-.6,5)
-    for stone in [(-12,5,-1.2,11,7,6.5,34,20),(-10,-5,-1.5,8,5.8,5,53,14),(1,8,-.8,13,5,6,-9,41),(12,3,-1.3,8,5.4,5,30,20),(-7,-8,-1.55,6.7,4,4.2,-17,37)]:
+    for stone in [(-12,5,-.35,11,7,7.2,34,20),(-10,-5,-1.5,8,5.8,5,53,14),(1,8,.08,13,5,7.4,-9,41),(12,3,-1.3,8,5.4,5,30,20),(-7,-8,-1.55,6.7,4,4.2,-17,37)]:
         outcrop(*stone)
     arc("Shaft lining",-2,2,-3.4,2.56,2.38,4.05,mat=IRON,n=16)
     disk("Shaft sump",-2,2,-3.35,2.42,.18,DARK,16)
@@ -78,6 +78,9 @@ def sorter():
     for s in [-1,1]:
         truss("Discharge belt",(3,0,.91),(6.95,s*2.9,.41),1,.56,4)
         rod("Ore belt",(3,0,.91),(6.95,s*2.9,.41),.36,HULL,4)
+    with at(-.2,1.35,.40):
+        tank("Screen drive motor",0,0,.18,2.12,.43)
+        for x in [-.72,.72]:box("Motor mount",x,0,-.16,.43,.91,.51,IRON)
     hab(-4.9,2,.31,2.9,1.65,1.05)
     rail("Service catwalk",[(-3.2,-2.6,.33),(2.8,-2.6,.33)])
 
@@ -86,6 +89,7 @@ def drill_a():
     basalt("Borehole boulder",[(-4.3,-2.1),(-2.2,-3.9),(.4,-3.4),(2.7,-2.2),(3.5,.1),(2.9,2.3),(.3,3.5),(-2.6,3),(-4.8,1)],0,3.8)
     outcrop(-2.65,-.55,-.65,4.4,2.3,3.4,74,31)
     outcrop(1.8,1.78,-.59,3,2.1,2.7,-21,23)
+    outcrop(.26,-2.55,-.83,3.5,1.55,2.75,-22,38)
     disk("Bore casing",.1,0,.0,1.6,.39,IRON)
     arc("Bore flange",.1,0,.38,1.55,.82,.18,mat=PATCH,n=12)
     for i in range(3):
@@ -102,6 +106,7 @@ def drill_b():
     basalt("Long fractured ore seam",[(-5.6,-1.4),(-4.4,-2.9),(-1.5,-2.3),(.9,-2.5),(4.1,-1.9),(5.7,-.7),(5,1.1),(2,1.5),(.7,2.7),(-1.7,2.2),(-4,2.6)],0,2.9)
     outcrop(-2.2,-1.65,-.55,5.6,1.65,2.55,5,-23)
     outcrop(3.6,.7,-.43,3.5,2.2,2.8,-13,19)
+    outcrop(-1.6,1.7,-.62,4.52,2.19,3.2,22,37)
     with at(-.1,-.2,.25,15):
         box("Feed bed",0,0,.14,8.9,1.52,.61,IRON)
         for s in [-1,1]:rod("Feed rail",(-4.6,s*.7,.58),(3.95,s*.7,.58),.14,PATCH)
@@ -140,23 +145,44 @@ def hauler():
             truss("Recovered girder",(-1.23+.12*j,yy,0),(1.10-.12*j,yy,.16+j*.04),.34,.25,4)
         for xx in [-.64,.64]:
             pipe("Load strap",[(xx,-.57,-.14),(xx,-.57,.10),(xx,.60,.34),(xx,.60,-.13)],.055,IRON)
+    with at(-1.72,1.05,.50,67):
+        tank("Derrick cable winch",0,0,0,1.22,.37,IRON)
+        for x in [-.53,.53]:
+            rod("Winch end shield",(x-.08,0,0),(x+.08,0,0),.49,PATCH,16)
+        pipe("Winch hose",[(-.39,.22,.17),(-.77,.44,-.12),(-.88,.10,-.44)],.083,HULL)
+    with at(-.15,.31,.77,-10):
+        plate("Bundled salvage shield",[(-.63,-.58),(.54,-.52),(.64,.36),(.41,.58),(.25,.36),(-.17,.57),(-.69,.36)],0,.16,HULL)
+        for y in [-.3,.24]:
+            pipe("Shield stiffener",[(-.52,y,.16),(-.05,y,.26),(.51,y,.15)],.094,PATCH)
     wheelhouse(2.68,-.35,.02,1.77,1.55,.88,-6)
     truss("Deck derrick",(-1.9,1.29,.46),(1.3,1.95,1.2),.38,.35,4)
     rod("Derrick stay",(-2.15,.95,-.06),(-1.9,1.29,.46),.14,PATCH)
     rod("Hook line",(1.3,1.95,1.2),(1.3,1.95,.14),.045,IRON)
+    arc("Load hook",1.41,1.95,.09,.21,.11,.14,44,326,PATCH,n=22)
 
 
 def houseboat():
-    outline=[(-3.4,-1.15),(-2.4,-1.68),(1.6,-1.48),(3.25,-.76),(3.5,.02),(2.7,1.0),(1.4,1.42),(-2.6,1.43),(-3.45,.6)]
-    solid("Converted launch hull",[(x*.92,y*.55,-.65) for x,y in outline],[(x,y,.03) for x,y in outline],HULL)
-    plate("Promenade deck",[(x*.96,y*.96) for x,y in outline],.025,.11,PATCH)
-    hab(-.85,.35,.19,3.45,1.82,1.05,1)
-    wheelhouse(1.38,.25,.15,1.48,1.5,.73,-5)
-    box("Porch awning",-1.25,-.91,.83,2.25,.85,.1,HULL)
-    for x in [-2.24,-.29]:rod("Awning post",(x,-1.22,.11),(x,-1.22,.84),.047,IRON)
-    rail("Bow rail",[(1.35,-1.30,.12),(2.82,-.8,.12),(3.26,0,.12),(2.74,.75,.12)],.28,.035)
-    engine(-2.91,.01,-.22,1.1,.39)
-    tank("Roof water tank",-1.48,.36,1.23,1.23,.27)
+    from settlements import dome
+    with at(-.17,0,-.16,-11):
+        tank("Central pressure vessel",0,0,0,4.08,1.11,HULL,bands=False)
+    with at(-.8,1.05,.21,38):
+        hab(0,0,.10,2.8,1.55,.98)
+    with at(1.1,-.65,-.28,-41):
+        box("Salvaged ice locker",0,0,.01,2.28,1.82,1.62,HULL,.48)
+        plate("Locker armour",[(-1.06,-.70),(.38,-.85),(1.08,-.41),(.92,.47),(-.64,.70)],.80,.18,PATCH)
+    with at(1.27,1.30,.08,3):
+        box("Garden pressure neck",-.14,-.10,-.08,1.55,1.52,.77,IRON,.65)
+        dome(0,0,.32,.96)
+    with at(-1.65,-.94,-.18,69):
+        tank("Water reclamation tank",0,0,0,2.22,.55,PATCH,bands=False)
+    with at(.14,-1.61,-.14,-22):
+        wheelhouse(0,0,0,1.72,1.18,.77)
+        rod("Bridge access tunnel",(-.24,.25,-.03),(-.48,1.22,-.06),.42,IRON,12)
+    engine(-2.25,.24,-.30,1.93,.68)
+    turned("Vernier thruster",Vector((-1.86,1.37,-.19)),Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1)),
+           [(-.43,.19),(-.63,.33),(-.60,.40),(-.32,.29),(-.14,.23),(.48,.27)],HULL,16)
+    pipe("Garden water feed",[(-1.75,-1.38,.10),(-1.59,-.74,.72),(-.53,-.05,1.01),(.17,.62,.78),(.62,.91,.47)],.099,IRON)
+    rod("Service airlock",(1.48,-.17,0),(2.35,.04,.11),.53,HULL,20)
 
 
 def tug():

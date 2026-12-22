@@ -1,343 +1,392 @@
 [
   {
+    "id": 1,
     "name": "Lantern Rock",
     "file": "source/01-lantern-rock.blend",
     "group": "homes",
     "dimensions": {
       "x": 45.0,
-      "y": 29.2359,
-      "z": 14.0215
+      "y": 37.7848,
+      "z": 16.3231
     },
-    "triangles": 11250
+    "triangles": 37800,
+    "round1_triangles": 11250
   },
   {
+    "id": 2,
     "name": "Meeting Hall",
     "file": "source/02-meeting-hall.blend",
     "group": "homes",
     "dimensions": {
       "x": 35.0,
-      "y": 13.2048,
-      "z": 6.4796
+      "y": 14.4776,
+      "z": 5.7552
     },
-    "triangles": 3652
+    "triangles": 26256,
+    "round1_triangles": 3652
   },
   {
+    "id": 3,
     "name": "Hab Rock A",
     "file": "source/03-hab-rock-a.blend",
     "group": "homes",
     "dimensions": {
       "x": 12.0,
-      "y": 5.5983,
-      "z": 5.892
+      "y": 6.3108,
+      "z": 5.766
     },
-    "triangles": 1994
+    "triangles": 6786,
+    "round1_triangles": 1994
   },
   {
+    "id": 4,
     "name": "Hab Rock B",
     "file": "source/04-hab-rock-b.blend",
     "group": "homes",
     "dimensions": {
-      "x": 13.7267,
+      "x": 13.7518,
       "y": 14.0,
-      "z": 8.048
+      "z": 7.8684
     },
-    "triangles": 2204
+    "triangles": 8340,
+    "round1_triangles": 2204
   },
   {
+    "id": 5,
     "name": "Hab Rock C",
     "file": "source/05-hab-rock-c.blend",
     "group": "homes",
     "dimensions": {
       "x": 16.0,
-      "y": 11.4889,
-      "z": 6.6749
+      "y": 11.509,
+      "z": 6.9225
     },
-    "triangles": 2612
+    "triangles": 10504,
+    "round1_triangles": 2612
   },
   {
+    "id": 6,
     "name": "Grow Terrace",
     "file": "source/06-grow-terrace.blend",
     "group": "homes",
     "dimensions": {
       "x": 14.0,
-      "y": 11.564,
-      "z": 6.6994
+      "y": 11.5551,
+      "z": 7.2651
     },
-    "triangles": 4642
+    "triangles": 13580,
+    "round1_triangles": 4642
   },
   {
+    "id": 7,
     "name": "Play Yard",
     "file": "source/07-play-yard.blend",
     "group": "homes",
     "dimensions": {
       "x": 8.0,
       "y": 7.7301,
-      "z": 1.5084
+      "z": 1.5007
     },
-    "triangles": 3504
+    "triangles": 7080,
+    "round1_triangles": 3504
   },
   {
+    "id": 8,
     "name": "Headframe Rock",
     "file": "source/08-headframe-rock.blend",
     "group": "mining",
     "dimensions": {
       "x": 35.0,
-      "y": 23.8341,
-      "z": 16.7036
+      "y": 23.6912,
+      "z": 16.6008
     },
-    "triangles": 6494
+    "triangles": 23506,
+    "round1_triangles": 6494
   },
   {
+    "id": 9,
     "name": "Ore Sorter Barge",
     "file": "source/09-ore-sorter-barge.blend",
     "group": "mining",
     "dimensions": {
       "x": 15.0,
       "y": 7.1881,
-      "z": 3.6343
+      "z": 3.6551
     },
-    "triangles": 2668
+    "triangles": 6656,
+    "round1_triangles": 2668
   },
   {
+    "id": 10,
     "name": "Drill Rock A",
     "file": "source/10-drill-rock-a.blend",
     "group": "mining",
     "dimensions": {
       "x": 10.0,
-      "y": 8.9484,
-      "z": 9.0069
+      "y": 9.4118,
+      "z": 9.0547
     },
-    "triangles": 2006
+    "triangles": 6134,
+    "round1_triangles": 2006
   },
   {
+    "id": 11,
     "name": "Drill Rock B",
     "file": "source/11-drill-rock-b.blend",
     "group": "mining",
     "dimensions": {
       "x": 12.0,
-      "y": 6.6327,
-      "z": 5.5804
+      "y": 7.1346,
+      "z": 5.6857
     },
-    "triangles": 2318
+    "triangles": 6856,
+    "round1_triangles": 2318
   },
   {
+    "id": 12,
     "name": "Ore Drum String",
     "file": "source/12-ore-drum-string.blend",
     "group": "mining",
     "dimensions": {
       "x": 18.0,
       "y": 6.3161,
-      "z": 2.1455
+      "z": 2.1659
     },
-    "triangles": 4176
+    "triangles": 10108,
+    "round1_triangles": 4176
   },
   {
+    "id": 13,
     "name": "Scrap Hauler",
     "file": "source/13-scrap-hauler.blend",
     "group": "ships",
     "dimensions": {
       "x": 8.0,
-      "y": 4.3706,
-      "z": 2.141
+      "y": 4.3842,
+      "z": 2.1461
     },
-    "triangles": 2604
+    "triangles": 6480,
+    "round1_triangles": 2604
   },
   {
+    "id": 14,
     "name": "Houseboat",
     "file": "source/14-houseboat.blend",
     "group": "ships",
     "dimensions": {
       "x": 7.0,
-      "y": 3.0936,
-      "z": 2.168
+      "y": 5.6896,
+      "z": 3.2355
     },
-    "triangles": 1416
+    "triangles": 4922,
+    "round1_triangles": 1416
   },
   {
+    "id": 15,
     "name": "Tug",
     "file": "source/15-tug.blend",
     "group": "ships",
     "dimensions": {
       "x": 4.5,
-      "y": 3.6807,
-      "z": 1.5382
+      "y": 3.6741,
+      "z": 1.5433
     },
-    "triangles": 1212
+    "triangles": 4028,
+    "round1_triangles": 1212
   },
   {
+    "id": 16,
     "name": "Ore Skiff",
     "file": "source/16-ore-skiff.blend",
     "group": "ships",
     "dimensions": {
       "x": 3.0,
-      "y": 1.7616,
-      "z": 0.8287
+      "y": 1.7871,
+      "z": 0.85
     },
-    "triangles": 968
+    "triangles": 2156,
+    "round1_triangles": 968
   },
   {
-    "name": "Unspooled Ribbon",
-    "file": "source/17-unspooled-ribbon.blend",
-    "group": "wrecks",
-    "dimensions": {
-      "x": 28.0,
-      "y": 20.1159,
-      "z": 6.4043
-    },
-    "triangles": 12110
-  },
-  {
+    "id": 18,
     "name": "Chain Ferry",
     "file": "source/18-chain-ferry.blend",
     "group": "wrecks",
     "dimensions": {
       "x": 24.0,
-      "y": 16.3716,
-      "z": 3.2879
+      "y": 16.4371,
+      "z": 3.3014
     },
-    "triangles": 4660
+    "triangles": 37542,
+    "round1_triangles": 4660
   },
   {
+    "id": 19,
     "name": "Peel-open Berth",
     "file": "source/19-peel-open-berth.blend",
     "group": "wrecks",
     "dimensions": {
       "x": 20.0,
       "y": 18.1037,
-      "z": 5.4188
+      "z": 5.4465
     },
-    "triangles": 9612
+    "triangles": 13052,
+    "round1_triangles": 9612
   },
   {
+    "id": 20,
     "name": "Rib-cage Hulk",
     "file": "source/20-rib-cage-hulk.blend",
     "group": "wrecks",
     "dimensions": {
       "x": 25.0,
-      "y": 9.7584,
-      "z": 4.3535
+      "y": 10.5307,
+      "z": 7.334
     },
-    "triangles": 1792
+    "triangles": 26028,
+    "round1_triangles": 1792
   },
   {
+    "id": 21,
     "name": "Hull Fragment A",
     "file": "source/21-hull-fragment-a.blend",
     "group": "wrecks",
     "dimensions": {
       "x": 2.5,
-      "y": 1.2913,
-      "z": 0.4448
+      "y": 1.7609,
+      "z": 0.9918
     },
-    "triangles": 76
+    "triangles": 2892,
+    "round1_triangles": 76
   },
   {
+    "id": 22,
     "name": "Hull Fragment B",
     "file": "source/22-hull-fragment-b.blend",
     "group": "wrecks",
     "dimensions": {
       "x": 4.5,
-      "y": 3.5825,
-      "z": 0.9799
+      "y": 2.5585,
+      "z": 2.219
     },
-    "triangles": 596
+    "triangles": 3160,
+    "round1_triangles": 596
   },
   {
+    "id": 23,
     "name": "Hull Fragment C",
     "file": "source/23-hull-fragment-c.blend",
     "group": "wrecks",
     "dimensions": {
       "x": 6.5,
       "y": 6.3055,
-      "z": 1.1316
+      "z": 1.4194
     },
-    "triangles": 532
+    "triangles": 3432,
+    "round1_triangles": 532
   },
   {
+    "id": 24,
     "name": "Hull Fragment D",
     "file": "source/24-hull-fragment-d.blend",
     "group": "wrecks",
     "dimensions": {
       "x": 9.0,
-      "y": 3.8407,
-      "z": 1.4692
+      "y": 3.685,
+      "z": 3.4233
     },
-    "triangles": 352
+    "triangles": 7444,
+    "round1_triangles": 352
   },
   {
+    "id": 25,
     "name": "Tank Cluster",
     "file": "source/25-tank-cluster.blend",
     "group": "wrecks",
     "dimensions": {
       "x": 9.0,
-      "y": 4.5575,
-      "z": 3.6022
+      "y": 4.3658,
+      "z": 3.4538
     },
-    "triangles": 1224
+    "triangles": 7016,
+    "round1_triangles": 1224
   },
   {
+    "id": 26,
     "name": "Lantern String",
     "file": "source/26-lantern-string.blend",
     "group": "filler",
     "dimensions": {
       "x": 14.0,
       "y": 2.5071,
-      "z": 1.366
+      "z": 1.3629
     },
-    "triangles": 2324
+    "triangles": 12376,
+    "round1_triangles": 2324
   },
   {
+    "id": 27,
     "name": "Buoy A",
     "file": "source/27-buoy-a.blend",
     "group": "filler",
     "dimensions": {
-      "x": 2.8306,
+      "x": 2.827,
       "y": 3.0,
-      "z": 1.3646
+      "z": 1.5801
     },
-    "triangles": 340
+    "triangles": 2600,
+    "round1_triangles": 340
   },
   {
+    "id": 28,
     "name": "Buoy B",
     "file": "source/28-buoy-b.blend",
     "group": "filler",
     "dimensions": {
       "x": 3.0,
-      "y": 2.2682,
-      "z": 0.9952
+      "y": 2.2659,
+      "z": 1.4695
     },
-    "triangles": 512
+    "triangles": 2044,
+    "round1_triangles": 512
   },
   {
+    "id": 29,
     "name": "Crew Banner",
     "file": "source/29-crew-banner.blend",
     "group": "filler",
     "dimensions": {
       "x": 6.0,
-      "y": 3.6835,
-      "z": 1.135
+      "y": 4.0288,
+      "z": 1.2124
     },
-    "triangles": 588
+    "triangles": 2068,
+    "round1_triangles": 588
   },
   {
+    "id": 30,
     "name": "Netted Cargo",
     "file": "source/30-netted-cargo.blend",
     "group": "filler",
     "dimensions": {
       "x": 4.0,
-      "y": 3.4884,
-      "z": 2.3463
+      "y": 3.5381,
+      "z": 2.4189
     },
-    "triangles": 4144
+    "triangles": 4932,
+    "round1_triangles": 4144
   },
   {
+    "id": 31,
     "name": "Scrap Bales",
     "file": "source/31-scrap-bales.blend",
     "group": "filler",
     "dimensions": {
       "x": 4.0,
-      "y": 3.0786,
-      "z": 1.7842
+      "y": 3.0784,
+      "z": 1.7897
     },
-    "triangles": 1332
+    "triangles": 3068,
+    "round1_triangles": 1332
   }
 ]

@@ -1,6 +1,6 @@
 """Mesh primitives for the Shoal blockouts. Coordinates are in game units."""
 from contextlib import contextmanager
-from math import sin, cos, pi, radians, atan2
+from math import sin, cos, pi, radians, atan2, ceil
 import random
 from pathlib import Path
 
@@ -50,11 +50,26 @@ def mesh(name, verts, faces, mat):
     return obj
 
 
-def solid(name, lower, upper, mat):
+def bevel(obj, width, segments=2):
+    bm=bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    edges=[e for e in bm.edges if e.is_manifold and e.calc_face_angle(0)>.38]
+    bmesh.ops.bevel(bm,geom=edges,offset=width,segments=segments,affect='EDGES',clamp_overlap=True)
+    bm.to_mesh(obj.data)
+    bm.free()
+    return obj
+
+
+def solid(name, lower, upper, mat, rounded=True):
     n = len(lower)
     faces = [tuple(reversed(range(n))), tuple(range(n, 2*n))]
     faces += [(i, (i+1)%n, n+(i+1)%n, n+i) for i in range(n)]
-    return mesh(name, list(lower)+list(upper), faces, mat)
+    obj=mesh(name, list(lower)+list(upper), faces, mat)
+    thickness=min((Vector(a)-Vector(b)).length for a,b in zip(lower,upper))
+    if rounded and thickness>=.08:
+        bevel(obj,min(.13,thickness*.19),2 if thickness>=.85 else 1)
+    return obj
 
 
 def plate(name, outline, z, height, mat=HULL):
@@ -74,11 +89,32 @@ def rod(name, start, end, radius, mat=IRON, n=8, radius2=None):
     normal=Vector((0,0,1)) if abs(d.z)<.85 else Vector((0,1,0))
     u=d.cross(normal).normalized()
     v=d.cross(u)
-    rim=[u*cos(i*TAU/n)+v*sin(i*TAU/n) for i in range(n)]
-    return solid(name,[a+radius*t for t in rim],[b+(radius if radius2 is None else radius2)*t for t in rim],mat)
+    if n<8:
+        rim=[u*cos(i*TAU/n)+v*sin(i*TAU/n) for i in range(n)]
+        return solid(name,[a+radius*t for t in rim],[b+(radius if radius2 is None else radius2)*t for t in rim],mat,False)
+    r2=radius if radius2 is None else radius2
+    length=(b-a).length
+    lip=min(radius*.13,r2*.13,length*.22,.13)
+    stations=[(0,radius-lip),(lip,radius),(length-lip,r2),(length,r2-lip)]
+    return turned(name,a,d,u,v,stations,mat,segments(max(radius,r2)))
+
+
+def segments(radius):
+    return min(64,max(16,4*ceil((11+9*radius)/4)))
+
+
+def turned(name, origin, axis, u,v, stations, mat,n,caps=True):
+    verts=[origin+axis*x+r*(u*cos(TAU*i/n)+v*sin(TAU*i/n)) for x,r in stations for i in range(n)]
+    faces=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(stations)-1) for i in range(n)]
+    if caps:faces.extend([tuple(reversed(range(n))),tuple(range(len(verts)-n,len(verts)))])
+    obj=mesh(name,verts,faces,mat)
+    for p in obj.data.polygons:
+        p.use_smooth=len(p.vertices)==4
+    return obj
 
 
 def pipe(name, path, radius, mat=IRON, n=8, closed=False):
+    if n>=8: n=segments(radius) if radius>=.15 else 10
     pts=list(map(Vector,path))
     verts=[]
     for i,p in enumerate(pts):
@@ -95,18 +131,31 @@ def pipe(name, path, radius, mat=IRON, n=8, closed=False):
         faces.extend((i*n+j,i*n+(j+1)%n,k*n+(j+1)%n,k*n+j) for j in range(n))
     if not closed:
         faces.extend([tuple(reversed(range(n))),tuple(range(len(verts)-n,len(verts)))])
-    return mesh(name,verts,faces,mat)
+    obj=mesh(name,verts,faces,mat)
+    if n>=8:
+        for p in obj.data.polygons: p.use_smooth=len(p.vertices)==4
+    return obj
 
 
-def arc(name, x,y,z, outer,inner,height, start=0,end=360,mat=HULL,n=32, squash=1):
+def arc(name, x,y,z, outer,inner,height, start=0,end=360,mat=HULL,n=0, squash=1):
+    n=max(3,n,ceil((end-start)/360*max(32,segments(outer))))
+    closed=abs(end-start-360)<1e-5
+    lip=min(height*.28,(outer-inner)*.25,.12)
+    profile=[(inner,lip),(inner+lip*.28,lip*.28),(inner+lip,0),
+             (outer-lip,0),(outer-lip*.28,lip*.28),(outer,lip),
+             (outer,height-lip),(outer-lip*.28,height-lip*.28),(outer-lip,height),
+             (inner+lip,height),(inner+lip*.28,height-lip*.28),(inner,height-lip)]
     verts=[]
-    for i in range(n+1):
+    rings=n if closed else n+1
+    for i in range(rings):
         t=radians(start+(end-start)*i/n)
-        for r,h in [(inner,0),(outer,0),(outer,height),(inner,height)]:
-            verts.append((x+r*cos(t),y+squash*r*sin(t),z+h))
-    faces=[(4*i+j,4*i+(j+1)%4,4*i+4+(j+1)%4,4*i+4+j) for i in range(n) for j in range(4)]
-    faces.extend([(0,3,2,1),tuple(range(n*4,n*4+4))])
-    return mesh(name,verts,faces,mat)
+        verts.extend((x+r*cos(t),y+squash*r*sin(t),z+h) for r,h in profile)
+    m=len(profile)
+    faces=[(i*m+j,i*m+(j+1)%m,((i+1)%rings)*m+(j+1)%m,((i+1)%rings)*m+j) for i in range(n) for j in range(m)]
+    if not closed:faces.extend([tuple(reversed(range(m))),tuple(range(n*m,n*m+m))])
+    obj=mesh(name,verts,faces,mat)
+    for p in obj.data.polygons:p.use_smooth=len(p.vertices)==4
+    return obj
 
 
 def disk(name,x,y,z,r,h,mat,n=16):
@@ -114,12 +163,14 @@ def disk(name,x,y,z,r,h,mat,n=16):
 
 
 def tank(name,x,y,z,length,radius,mat=HULL, bands=True):
-    profile=[(-.5,.58),(-.46,.83),(-.37,1),(.37,1),(.46,.83),(.5,.58)]
-    for (a,r),(b,s) in zip(profile,profile[1:]):
-        rod(name,(x+a*length,y,z),(x+b*length,y,z),r*radius,mat,12,s*radius)
+    profile=[(-.5,.43),(-.479,.69),(-.452,.81),(-.414,.91),(-.335,1),
+             (.335,1),(.414,.91),(.452,.81),(.479,.69),(.5,.43)]
+    turned(name,Vector((x,y,z)),Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1)),
+           [(t*length,r*radius) for t,r in profile],mat,segments(radius))
     if bands:
         for f in [-.29,.27]:
-            rod(name+" hoop",(x+(f-.025)*length,y,z),(x+(f+.025)*length,y,z),radius*1.055,IRON,12)
+            turned(name+" hoop",Vector((x+f*length,y,z)),Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1)),
+                   [(-length*.035,radius*.99),(-length*.025,radius*1.065),(length*.025,radius*1.065),(length*.035,radius*.99)],IRON,segments(radius),caps=False)
 
 
 def rail(name, path, height=.45,r=.055):
@@ -156,7 +207,7 @@ def basalt(name, outline, top, depth):
     cx=sum(x for x,y in outline)/len(outline)
     cy=sum(y for x,y in outline)/len(outline)
     rings=[]
-    for scale,z,jitter in [(.48,-depth,.13),(.87,-depth*.72,.17),(1,-depth*.23,.09),(.88,-.12*depth,.09),(.68,0,.055),(.33,.045*depth,.06)]:
+    for scale,z,jitter in [(.48,-depth,.13),(.87,-depth*.72,.17),(1,-depth*.23,.09),(.88,-.12*depth,.09),(.68,-.045*depth,.14),(.33,-.095*depth,.16)]:
         ring=[]
         for i,(x,y) in enumerate(outline):
             qx,qy=outline[(i+1)%len(outline)]
@@ -172,7 +223,52 @@ def basalt(name, outline, top, depth):
             a=l*n+i;b=l*n+(i+1)%n;c=b+n;d=a+n
             faces.extend([(a,b,c),(a,c,d)] if rng.random()<.5 else [(a,b,d),(b,c,d)])
     faces += [(5*n+i,5*n+(i+1)%n,len(verts)-1) for i in range(n)]
-    return mesh(name,verts,faces,ROCK)
+    return fractured_rock(name,verts,faces, min(2.4,depth*.36))
+
+
+def fractured_rock(name,verts,faces,spacing):
+    from mathutils import noise
+    bm=bmesh.new()
+    points=[bm.verts.new(Vector(v)) for v in verts]
+    for f in faces:bm.faces.new([points[i] for i in f])
+    bmesh.ops.triangulate(bm,faces=bm.faces[:])
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    bm.verts.index_update()
+    verts=[v.co.copy() for v in bm.verts]
+    triangles=[tuple(v.index for v in f.verts) for f in bm.faces]
+    bm.free()
+    for scale in [3.0,1.65,1.0]:
+        normals={}
+        for a,b,c in triangles:
+            normal=(verts[b]-verts[a]).cross(verts[c]-verts[a])
+            for p,q in [(a,b),(b,c),(c,a)]:
+                edge=(min(p,q),max(p,q))
+                if (verts[p]-verts[q]).length>spacing*scale:
+                    normals[edge]=normals.get(edge,Vector())+normal
+        mids={}
+        for edge,n in sorted(normals.items()):
+            a,b=edge
+            center=verts[a].lerp(verts[b],.5)
+            slip=noise.noise(center/(1.72*spacing))
+            p=verts[a].lerp(verts[b],.5+.125*slip)
+            fracture=noise.noise(p/(spacing*1.85))
+            notch=-.18 if abs(fracture)<.13 else .055
+            mids[edge]=len(verts)
+            verts.append(p+n.normalized()*spacing*scale*(notch+fracture*.16))
+        split=[]
+        for a,b,c in triangles:
+            for _ in range(3):
+                ab=mids.get((min(a,b),max(a,b)))
+                bc=mids.get((min(b,c),max(b,c)))
+                ca=mids.get((min(c,a),max(c,a)))
+                if ab is not None and (bc is not None or ca is None):break
+                a,b,c=b,c,a
+            if ab is None:split.append((a,b,c))
+            elif bc is None:split.extend([(a,ab,c),(ab,b,c)])
+            elif ca is None:split.extend([(a,ab,c),(ab,bc,c),(ab,b,bc)])
+            else:split.extend([(a,ab,ca),(ab,b,bc),(ca,bc,c),(ab,bc,ca)])
+        triangles=split
+    return mesh(name,verts,triangles,ROCK)
 
 
 def load_basalt():
@@ -187,7 +283,7 @@ def load_basalt():
     bm.to_mesh(stone.data)
     bm.free()
     modifier=stone.modifiers.new("Outcrop facets",'DECIMATE')
-    modifier.ratio=.14
+    modifier.ratio=.32
     bpy.context.view_layer.objects.active=stone
     bpy.ops.object.modifier_apply(modifier=modifier.name)
     coords=[stone.matrix_world @ v.co for v in stone.data.vertices]
@@ -245,12 +341,45 @@ def hab(x,y,z,length,width,height,angle=0):
 def crate(x,y,z,l,w,h):
     box("Freight case",x,y,z,l,w,h,PATCH,.32)
     for f in [-.28,.28]:
-        box("Case lashing",x+l*f,y,z,.085*l,w*1.024,h*1.045,IRON,.18)
+        a,b=w*.517,h*.53
+        c=min(a,b)*.24
+        section=[(-a+c,-b),(a-c,-b),(a,-b+c),(a,b-c),(a-c,b),(-a+c,b),(-a,b-c),(-a,-b+c)]
+        verts=[]
+        for dx,scale in [(-.044,1),(-.034,1.045),(.034,1.045),(.044,1)]:
+            verts.extend((x+l*(f+dx),y+dy*scale,z+dz*scale) for dy,dz in section)
+        mesh("Raised case band",verts,[(k*8+j,k*8+(j+1)%8,(k+1)*8+(j+1)%8,(k+1)*8+j) for k in range(3) for j in range(8)],IRON)
+
+
+def shell_grid(name, top, rows, cols, thick, mat):
+    pts=list(map(Vector,top))
+    faces=[]
+    normals=[Vector() for p in pts]
+    for i in range(rows-1):
+        for j in range(cols-1):
+            a=i*cols+j
+            f=(a,a+cols,a+cols+1,a+1)
+            faces.append(f)
+            normal=(pts[f[1]]-pts[a]).cross(pts[f[3]]-pts[a]).normalized()
+            for k in f:normals[k]+=normal
+    count=len(pts)
+    base=[p-n.normalized()*thick for p,n in zip(pts,normals)]
+    faces.extend(tuple(k+count for k in reversed(f)) for f in faces[:])
+    rim=list(range(cols))+[i*cols+cols-1 for i in range(1,rows)]
+    rim+=list(range(count-2,count-cols-1,-1))+[i*cols for i in reversed(range(1,rows-1))]
+    faces.extend((a,a+count,b+count,b) for a,b in zip(rim,rim[1:]+rim[:1]))
+    return mesh(name,pts+base,faces,mat)
 
 
 def engine(x,y,z,l,r):
-    rod("Drive jacket",(x-l*.5,y,z),(x+l*.5,y,z),r,HULL,12,r*.8)
-    rod("Nozzle rim",(x-l*.56,y,z),(x-l*.38,y,z),r*1.14,PATCH,12)
-    rod("Nozzle throat",(x-l*.57,y,z),(x-l*.56,y,z),r*.79,DARK,12)
-    for f in [.02,.20,.38]:
-        rod("Cooling collar",(x+l*(f-.035),y,z),(x+l*(f+.035),y,z),r*(1.06-.2*f),IRON,12)
+    p=[(-.28,.42),(-.39,.56),(-.53,.84),(-.56,1.03),(-.53,1.12),(-.43,1.08),
+       (-.35,.98),(-.23,.91),(-.11,.77),(.01,.85),(.31,.83),(.49,.72)]
+    obj=turned("Reclaimed drive bell",Vector((x,y,z)),Vector((1,0,0)),Vector((0,1,0)),Vector((0,0,1)),
+               [(a*l,b*r) for a,b in p],HULL,segments(r))
+    obj.data.materials.append(materials[DARK])
+    for poly in obj.data.polygons:
+        if poly.index<segments(r)*2:poly.material_index=1
+    for f,rr in [(.04,.88),(.27,.86)]:
+        rod("Jacket collar",(x+l*(f-.045),y,z),(x+l*(f+.045),y,z),r*rr,IRON,12)
+    for j in range(6):
+        a=TAU*j/6
+        pipe("Bell cooling loop",[(x+l*t,y+r*b*cos(a),z+r*b*sin(a)) for t,b in [(-.46,1.06),(-.36,1.06),(-.20,.91),(.06,.88)]],max(.042,r*.085),PATCH,6)

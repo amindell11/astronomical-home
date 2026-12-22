@@ -22,60 +22,6 @@ def curved_skin(name,point,u0,u1,v0,v1,rows,cols,mat,thickness=.09):
     return mesh(name,verts,faces,mat)
 
 
-def ribbon():
-    # The foil bends around a broad empty loop and rolls over near its torn end.
-    knots=[(8,5,.7),(4,5,.2),(-1.5,6.1,-.5),(-7.3,5.1,-1),(-10.6,1.1,-.45),(-9.9,-3.1,.3),(-6.1,-5.5,.95),(-1.6,-5.7,.85),(2.5,-5.3,1.15),(6.3,-5.1,2.28),(9.0,-5.4,1.15),(9.4,-5.6,-.9),(6.2,-6.4,-1.73),(2.4,-7.2,-1.35)]
-    pts=list(map(Vector,knots))
-    def center(t):
-        t=max(0,min(len(pts)-1.000001,t))
-        i=int(t);f=t-i
-        p,a,b,q=[pts[min(max(j,0),len(pts)-1)] for j in [i-1,i,i+1,i+2]]
-        return .5*((2*a)+(-p+b)*f+(2*p-5*a+4*b-q)*f*f+(-p+3*a-3*b+q)*f*f*f)
-    def foil(t,v):
-        p=center(t)
-        d=center(t+.012)-center(t-.012)
-        side=Vector((-d.y,d.x,0)).normalized()
-        if t>9.4:
-            # At the curl the two hems continue around the roller without changing sides.
-            f=min(1,(t-9.4)/.65)
-            side=side.lerp(Vector((0,1,0)),f).normalized()
-        twist=.16+.52*sin(t*.64)
-        return p+v*(1.83*side+Vector((0,0,twist)))+Vector((0,0,.2*v*v))
-    for k in range(13):
-        for j in range(3):
-            v=-1+j*2/3
-            end=k+1 if k<12 else 12.71+[.26,0,.18][j]
-            curved_skin("Heat rejection foil",foil,k,end,v,v+2/3,5,2,HULL if (k+j)%8 else PATCH,.11)
-    for v in [-1,-.34,.34,1]:
-        pipe("Rolled foil seam",[foil(i*.1,v) for i in range(130)],.11 if abs(v)==1 else .047,IRON,6)
-    for t in [.83,1.94,3.08,4.35,5.74,7.25,8.78,10.03,11.83]:
-        pipe("Folded transverse foil joint",[foil(t,v/6)+Vector((0,0,.03)) for v in range(-6,7)],.034,IRON,5)
-    for i in range(7):
-        v=-1+i/3
-        p=foil(12.71,v)
-        rod("Ripped conductor",p,p+Vector((-rng.uniform(.5,2.3),rng.uniform(-.23,.23),rng.uniform(-.35,.2))),.09,PATCH,6,.035)
-    with at(8.45,5,.4,90):
-        tank("Spool core",0,0,0,5.25,2.05,IRON)
-        for x in [-2.68,2.68]:
-            rod("Reel cheek",(x-.18,0,0),(x+.18,0,0),2.46,HULL,20)
-            rod("Reel bearing",(x-.31,0,0),(x+.31,0,0),1.02,PATCH,14)
-        for i in range(4):
-            def hood(u,v):
-                a=radians(25+v*128)
-                return (u,(2.68+.1*sin(u))*cos(a),(2.68+.1*sin(u))*sin(a))
-            curved_skin("Curved spool casing",hood,-2.63+i*1.34,-1.35+i*1.34,0,1,2,7,PATCH if i%3==1 else HULL)
-        for x in [-2.96,2.96]:
-            for i in range(8):
-                a=(i+.2)*TAU/8
-                rod("Reel bearing web",(x,cos(a)*.57,sin(a)*.57),(x,cos(a)*1.83,sin(a)*1.83),.11,IRON,5)
-            rod("Axle cover",(x-.12,0,0),(x+.12,0,0),.49,PATCH,12)
-        for i in range(5):
-            xx=-2.25+i*1.04
-            p=[(xx,1.22,2.54),(xx+.97,1.24,2.49),(xx+.87,1.99,1.91),(xx+.93,2.67,1.33),(xx+.58,2.38,1.45),(xx+.34,2.77,1.14),(xx+.15,2.12,1.68),(xx-.02,2.29,1.49)]
-            solid("Torn access shroud",p,[(a,b,c+.12) for a,b,c in p],PATCH if i%3==0 else HULL)
-        for x in [-2.35,2.35]:truss("Reel mount",(x,-2.7,-1.08),(x,2,-1.08),.58,.74,4)
-
-
 def wheel(x,y,z,r):
     arc("Sprocket rim",x,y,z,r,r*.73,.42,mat=HULL,n=28)
     for i in range(12):
@@ -94,7 +40,6 @@ def ferry():
         with at(x,y,.34,a):
             p=[(-l*.52,-.48),(-l*.18,-.61),(l*.45,-.55),(l*.48,.41),(-l*.32,.63),(-l*.28,.28),(-l*.62,.22),(-l*.39,-.07)]
             plate("Ripped casing panel",p,0,.13,PATCH if i==1 else HULL)
-            for xx in [-.7,.58]:disk("Panel fastener",xx,-.33,.13,.10,.09,IRON,8)
     wheel(-4.75,4.65,.43,2.55)
     arc("Gear guard",-4.75,4.65,.87,2.88,2.66,.38,108,256,PATCH,14)
     for a in [127,192,246]:
@@ -109,16 +54,42 @@ def ferry():
         sides.append([p-offset,p+offset])
     for i,(a,b) in enumerate(sides):
         rod("Chain hinge pin",a,b,.21,PATCH)
+        rod("Roller sleeve",a.lerp(b,.18),a.lerp(b,.82),.315,IRON,16)
         for side,p in enumerate([a,b]):
             disk("Chain pin head",p.x,p.y,p.z-.18,.32,.4,HULL,10)
+            arc("Chain thrust washer",p.x,p.y,p.z+.20,.325,.190,.105,mat=PATCH,n=20)
             if i:
                 q=sides[i-1][side]
-                rod("Articulated chain plate",q,p,.285,IRON if i%2 else HULL,6)
+                axis=p-q
+                dxy=Vector((axis.x,axis.y,0))
+                length=dxy.length
+                with at(q.x,q.y,q.z,atan2(axis.y,axis.x)*180/pi):
+                    outline=[]
+                    for k in range(11):
+                        a=pi/2+k*pi/10
+                        outline.append((.37*cos(a),.37*sin(a)))
+                    outline.extend([(length*.35,-.21),(length*.67,-.22)])
+                    for k in range(11):
+                        a=-pi/2+k*pi/10
+                        outline.append((length+.37*cos(a),.37*sin(a)))
+                    outline.extend([(length*.67,.22),(length*.35,.21)])
+                    z=.02 if i%2 else -.19
+                    low=[(x,y,z+axis.z*x/length) for x,y in outline]
+                    solid("Forged chain cheek",low,[(x,y,h+.22) for x,y,h in low],HULL if i%2 else IRON)
                 d=(p-q).normalized(); inner=Vector((-d.y,d.x,0))
                 rod("Chain side strap",q+inner*.18,p+inner*.18,.105,PATCH,6)
     with at(8.88,.14,-.04,81):
         box("Ferry carriage",0,0,.03,2.6,3.25,.45,HULL)
         crate(.05,.15,.75,1.82,2.21,.99)
+    tail=points[-1]
+    with at(tail.x-.87,tail.y+.65,tail.z-.27,16):
+        arc("Broken return sprocket",0,0,0,1.37,.88,.42,31,313,HULL,42)
+        for j in range(7):
+            with at(angle=44+j*39):
+                box("Idler tooth",1.34,0,.21,.32,.27,.48,PATCH)
+                if j%2==0:box("Idler spoke",.56,0,.2,1.08,.19,.32,IRON)
+        disk("Return axle",0,0,-.19,.37,.86,PATCH)
+        box("Axle bracket",.46,-.42,-.09,1.68,.42,.38,HULL)
     for dx in [-.72,.72]:
         p=points[-1]+Vector((0,dx,0))
         rod("Broken pendant",p,p+Vector((-.62,.32,.27)),.12,HULL)
@@ -180,57 +151,155 @@ def berth():
 
 
 def hulk():
-    truss("Broken dorsal keel",(-11.9,0,-.68),(11.7,0,-.63),1.17,.88,12)
+    truss("Broken dorsal keel",(-11.9,0,-1.12),(11.7,0,-.92),1.45,1.18,13)
+    def frame(j,s,f):
+        x=-10.4+j*2.52
+        width=2.6+2.2*sin((j+.8)*pi/10)
+        a=f*(1.8+.23*sin(j*1.49+s))
+        return Vector((x+.48*f+f*f*.57*sin(j*1.23+s),s*width*sin(a),-1.2+width*.83*(1-cos(a))))
     for i in range(9):
-        x=-10.4+i*2.52
-        w=2.12+2.37*sin((i+.8)*pi/10)
         for s in [-1,1]:
-            tip=w*(.72 if (i,s) in [(2,1),(4,-1),(7,1)] else 1)
-            damage=.47*sin(i*2.3+s)
-            path=[(x,0,-.56),(x+.1,s*w*.51,-.19),(x+.30+damage,s*tip,.87),(x+.65+damage,s*(tip-.48+damage),1.96+damage)]
-            pipe("Bent transverse frame",path,.24 if i%3 else .31,HULL,6)
-            if i in [0,1,6,7]:
-                p=[(x,s*w*.44,-.26),(x+2.42,s*w*.43,-.27),(x+2.59,s*(tip-.18),.66),(x+.25,s*tip,.83)]
-                solid("Remaining hull strake",p,[(a,b,c+.14) for a,b,c in p],PATCH if i==1 else HULL)
+            end=.68 if (i,s) in [(2,1),(5,-1),(7,1)] else 1.02
+            top=[frame(i,s,end*j/15) for j in range(16)]
+            bottom=[p+Vector((-.38,-s*.12,-.24)) for p in top]
+            pipe("Rolled frame flange",top,.21,HULL,8)
+            pipe("Inner frame flange",bottom,.14,IRON,8)
+            for k in range(1,15,2):
+                rod("Frame knee",top[k-1],bottom[k+1],.14,PATCH,5)
+            if i in [0,1,6,7] or (i,s)==(3,1):
+                def skin(u,v):
+                    p=frame(i,s,v).lerp(frame(i+1,s,v),u)
+                    p.y+=s*.20
+                    p.z-=.12
+                    return p
+                for j in range(2):
+                    u=.03 if j==0 else .50
+                    def torn(t,h):
+                        stop=.73+.18*sin(17*t+i) if i in [1,7] else .81
+                        return skin(t,.28+(stop-.28)*h)
+                    curved_skin("Rolled wreck armour",torn,u,u+.485,0,1,5,8,PATCH if i==1 and j else HULL,.15)
     for s in [-1,1]:
-        pipe("Buckled longitudinal",[(x,s*(2.0+1.2*sin((x+11)*pi/24)),.4) for x in [-10,-7,-4,-1,2,5,8,10]],.12,IRON)
+        for f in [.27,.66]:
+            pipe("Buckled longitudinal",[frame(j,s,f) for j in range(9)],.18,IRON,8)
+    with at(-8.1,.15,-.44,-6):
+        tank("Split service accumulator",0,0,0,5.38,.89)
+    for y in [-.74,.78]:
+        pipe("Severed hydraulic main",[(-11.8,y,-.38),(-9.2,y,.12),(-6.4,y,-.19),(-3.7,y*.8,-.37),(-2.6,y*1.53,.36)],.23,PATCH,10)
+    for j in range(4):
+        x=5.1+j*1.18
+        arc("Broken pressure tunnel",x,0,-1.33,1.04,.70,.26,24,282,HULL,n=26)
+
+
+def cheek_fragment():
+    # Camber across a severed hull cheek, with a joggle where the surviving plates overlap.
+    def point(u,v):
+        x=-1.23+2.35*u+.18*v
+        y=-.57+v*(1.15+.21*sin(3.7*u))+.17*sin(3.1*u)
+        z=.37*(1-(2*v-1)**2)+.20*sin(3.2*u)-.18*u
+        x+=u**5*(.12*sin(v*21)+.07*sin(v*41))
+        y+=.10*(1-v)**4*sin(17*u)
+        return Vector((x,y,z))
+    for a,b in [(0,.59),(.57,1)]:
+        def face(u,v):
+            p=point(u,v)
+            if a:p.z+=.095
+            return p
+        curved_skin("Torn cheek plating",face,a,b,0,1,8,12,HULL if a==0 else PATCH,.12)
+    for u in [.14,.54,.89]:
+        p=[point(u,k/16)+Vector((0,0,-.08)) for k in range(17)]
+        pipe("Rolled inner rib",p,.12,IRON,8)
+        pipe("Broken rib return",[p[-2],p[-1],p[-1]+Vector((.03,.19,-.21))],.1,HULL,8)
+    p=point(.27,.48)
+    arc("Salvaged inspection lip",p.x,p.y,p.z-.05,.34,.21,.17,15,313,PATCH,n=32)
+
+
+def sleeve_fragment():
+    def shell(u,v):
+        a=-.39+2.02*v
+        r=1.65+.14*sin(u*pi)
+        bend=-1.06+1.70*u
+        offset=r*sin(a)-.57
+        end=u**5*(.26*sin(v*19)+.19*cos(v*39))+.13*v
+        return Vector(((2.35+offset)*sin(bend)+end*cos(bend),
+                       (2.35+offset)*cos(bend)-1.65-end*sin(bend),
+                       -.92+r*cos(a)+.17*sin(4*u)))
+    for j in range(3):
+        def torn(u,v):
+            p=shell(u,v+.075*v**4*sin(15*u+3))
+            p.z+=.09*(j%2)
+            return p
+        curved_skin("Curved duct skin",torn,j/3-.008 if j else 0,(j+1)/3,0,1,7,14,HULL if j!=1 else PATCH,.16)
+    for u in [.04,.47,.80]:
+        path=[shell(u,k/16)+Vector((0,0,.11)) for k in range(17)]
+        pipe("Hoop stiffener",path,.15,IRON,8)
+    for v in [.08,.73]:
+        p=shell(.8,v)
+        pipe("Torn longeron",[p,shell(1,v),shell(1,v)+Vector((.40,-.09,-.32))],.11,HULL,8)
 
 
 def fragments(index):
-    if index==0:
-        outline=[(-1.2,-.55),(-.58,-.67),(.23,-.43),(.76,-.55),(.51,-.13),(1.22,.31),(.28,.30),(.09,.58),(-.83,.54)]
-        plate("Ragged hatch corner",outline,-.13,.22,HULL)
-        with at(-.43,.0,.085,14):box("Raised hatch rim",0,0,0,.91,.66,.12,PATCH)
-        rod("Torn stiffener",(-1.16,-.38,-.11),(1.05,.18,-.2),.09,IRON,5)
-    if index==1:
-        for s in [-1,1]:
-            truss("Splayed spar",(-1.42,0,-.19),(1.82,s*1.35,.19),.4,.37,4)
-        plate("Fork root plating",[(-2,-.67),(-.52,-.59),(.31,-.47),(-.38,.0),(.45,.66),(-.83,.53),(-1.8,.75)],-.23,.41,HULL)
-        box("Root doubler",-1.3,.0,.22,.64,1.02,.09,PATCH)
+    if index==0:cheek_fragment()
+    if index==1:sleeve_fragment()
     if index==2:
         arc("Blown pressure flange",0,0,-.36,3.05,2.21,.65,14,247,HULL,24)
         for i in range(6):
             arc("Flange reinforcement",0,0,.27,3.11,2.55,.2,16+36*i,45+36*i,PATCH if i%2 else IRON,4)
         for a in [17,58,103,151,199,243]:
             with at(angle=a):rod("Sheared bulkhead rib",(2.74,0,-.1),(1.51,.12,-.45),.17,IRON,6)
+        arc("Inner seal carrier",0,0,.0,2.27,2.07,.34,19,226,IRON,n=40)
+        for a in [42,96,168,217]:
+            with at(angle=a):
+                disk("Severed hinge ear",2.58,0,.23,.32,.38,HULL,20)
+                disk("Broken hinge pin",2.58,0,.59,.18,.15,IRON,16)
     if index==3:
-        for i,w in enumerate([2.9,3.4,3.58,3.2]):
-            x=-3.83+i*1.95
-            p=[(x,-w*.52,-.3+i*.13),(x+1.87,-w*.42,-.22+i*.13),(x+1.87,w*.47,.37+i*.13),(x,w*.5,.26+i*.13)]
-            solid("Buckled shell plate",p,[(a,b,c+.15) for a,b,c in p],HULL if i%3 else PATCH)
-            rod("Plate frame",p[0],p[-1],.12,IRON,5)
-        for y in [-.81,.69]:
-            pipe("Backing stringer",[(-3.7,y,-.31),(-1.6,y,-.17),(.25,y,-.02),(2.2,y,.11),(3.9,y,.29)],.22,IRON,6)
-        rod("Fractured transverse rib",(2.68,-1.45,-.11),(2.68,1.18,.48),.21,IRON,6)
-        for i in range(5):
-            y=-1.33+i*.56
-            rod("Peeled stringer",(2.6,y,.17+.21*y),(3.85+rng.random(),y+.23,.31+.4*y),.15,HULL,5,.055)
-        box("Service hatch",-.91,.45,.45,1.17,.78,.3,IRON)
+        def skin(u,v):
+            angle=-.21+v*1.59
+            r=2.58+.19*sin(pi*u)
+            tear=u**7*(.39*sin(17*v)+.28*cos(35*v))
+            return Vector((-3.74+7.21*u+tear, r*sin(angle)-.85, -.64+r*(cos(angle)-.56)+.29*sin(4*u)))
+        for i in range(4):
+            for j in range(2):
+                def patch(u,v):
+                    p=skin(u,v)
+                    p.z+=.10*((i+j)%2)
+                    return p
+                curved_skin("Warped shoulder plate",patch,i*.25-.012,(i+1)*.25,j*.50,(j+1)*.5+.025,7,8,HULL if (i+j)%3 else PATCH,.20)
+        for u in [.04,.32,.59,.88]:
+            path=[skin(u,j/14)+Vector((0,0,-.10)) for j in range(15)]
+            pipe("Sheared box frame",path,.22,IRON,8)
+            pipe("Frame flange",[p+Vector((.23,0,-.08)) for p in path],.13,PATCH,8)
+        for j in range(4):
+            v=.10+j*.24
+            p=skin(.87,v);q=skin(1,v)
+            pipe("Exposed longitudinal",[p,q,q+Vector((.38+j*.12,.06,-.19)),q+Vector((.65+j*.16,.13,-.41))],.145,HULL,8)
+        p=skin(.38,.22)
+        with at(*p):
+            arc("Damaged access coaming",0,0,.032,.83,.55,.22,12,333,IRON,36)
+            arc("Bent hatch rim",0,0,.20,.76,.58,.13,45,266,PATCH,30)
+            disk("Access well",0,0,-.042,.60,.12,DARK)
 
 
 def tanks():
     for x,y,z,l,r in [(-.6,-1.08,0,7.4,1.15),(.65,1.03,.32,6.6,1.0),(-.38,.18,1.34,5.5,.86)]:
         tank("Recovered pressure vessel",x,y,z,l,r)
         rod("Shutoff valve",(x+l*.49,y,z),(x+l*.56,y,z),r*.32,PATCH)
+    for y,dx in [(-1.08,2.82),(1.03,3.67)]:
+        pipe("Pressure manifold branch",[(dx,y,.11),(dx+.65,y,.19),(dx+.92,y,.44),(dx+.92,.19,.61)],.18,HULL,10)
+    for x in [2.64,3.11]:
+        rod("Manifold collector",(x,.17,.52),(x+.55,.17,.52),.32,IRON,16)
+    with at(2.92,.18,.64):
+        disk("Regulator body",0,0,-.12,.45,.50,PATCH)
+        arc("Isolation handwheel",0,0,.49,.44,.29,.12,mat=IRON,n=30)
+        disk("Valve stem",0,0,.33,.13,.30,HULL)
+        rod("Handwheel spoke",(-.36,0,.55),(.36,0,.55),.076,HULL,6)
+    for x,y,z,l,r in [(-.6,-1.08,0,7.4,1.15),(.65,1.03,.32,6.6,1.0),(-.38,.18,1.34,5.5,.86)]:
+        with at(x+l*.38,y,z):
+            for s in [-1,1]:
+                pipe("Valve crash guard",[(0,s*r*.88,.12),(.42,s*r*.80,.39),(.92,s*r*.55,.48),(1.03,s*r*.14,.45)],.11,HULL,8)
+            rod("Valve guard cross tie",(1.03,-r*.18,.45),(1.03,r*.18,.45),.11,HULL,8)
+    for x,y,z in [(-2.75,-1.06,.91),(-1.39,1.04,1.19)]:
+        disk("Inspection standpipe",x,y,z,.27,.44,IRON,20)
+        arc("Inspection flange",x,y,z+.31,.36,.19,.15,mat=HULL,n=24)
+        rod("Blind cover handle",(x-.17,y,z+.48),(x+.17,y,z+.48),.10,PATCH,8)
     for x in [-1.9,1.36]:
         pipe("Bundle strap",[(x,-2.08,.42),(x,-1.39,1.27),(x,-.40,2.04),(x,.58,2.13),(x,1.85,.91),(x,1.91,-.12),(x,.72,-.67),(x,-1.12,-1.08),(x,-2.06,-.45)],.13,IRON,6,True)
