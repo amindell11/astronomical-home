@@ -81,7 +81,7 @@ You're blue, Bastion are orange, the hull is white. **Today's crew ignore the hu
 **A stranger can read it.** A fresh reader got two unlabelled sheets, today's crew in one row and the new one in the other, and was told only that blue is you. The rule for passing was written first. Both sheets passed. About the new Bastion: they want "the block, not you" (80% sure). About the new Shoal: "the block, and they'll shoot you to get it" (90%), and "I'd let go earlier, since the shooting seems to stop once they have it". About today's: they want "you, probably dead", and "I wouldn't count on dropping the block to save me". That last pair is what the whole project is after: the same trick is a lesson against one crew and useless against the other. (An AI reader, and the view is pulled back further than the game's.) ![The sheet for Shoal, as the reader saw it](lead/steal/reader_shoal.png)
 
 What to know about it:
-- **It needs nothing the game doesn't have, except something to steal.** One faction, today's harpoon. But dead ships leave no hull in the game today.
+- **It needs one thing the game doesn't have: a loose hull.** One faction and today's harpoon are enough. The hull doesn't have to come from a dead ship. A few loose wrecks placed in the sector would do, and the plan for the Shoal sector already has a breaker yard and an old battlefield ([#2239](https://github.com/amindell11/astronomical-home/issues/2239)). See *What it would take in the game*.
 - The map in the pictures is the first one where both thieves got as far as letting go. Today's crew usually kill the thief before that (40 of 48 against Bastion, 38 against Shoal), so their "ten seconds after" numbers come from very few maps.
 - **It's too easy against Bastion.** An unarmed thief gets away 46 times in 48. There has to be some reason not to do it every time.
 - **New Bastion fly into rocks when they're in a hurry.** 38 of 192 died that way, and nobody shot one of them. That's a fault to fix.
@@ -527,12 +527,23 @@ The plan now is to build each faction once, whole, out of a single want, and the
 
 Wonder attacks all three. Earlier sketches are in `wonder/faction-sheets.md`.
 
+## What it would take in the game
+
+Read from the code on 2026-12-22. Nothing has been built or tried in Unity.
+
+- **Shoal already carry the player's towing harpoon.** `ShoalHarpoonTrawl` is on their boss and three entries of their roster (`Shoal.asset`, `ShoalElite.asset`). Today they only use it on ships.
+- **There's nothing loose to tow.** The five solid wrecks in the Shoal sector (`Shoal Wreck Field.prefab`) are fixed in place, and the 30 new painted pieces have no colliders. A loose wreck would be a new kind of object.
+- **The harpoon nearly works on one.** It hooks anything solid on the ship or rock layer. But it treats everything on the rock layer as a rock, which slings you past it unless you hold Boulder Sling (`Harpoons.cs`, `HookTarget.cs`). A wreck needs to count as something you can tow.
+- **The behaviour is the real work.** Somebody has to want the hull: fetch it, bring it home, and mind when you take it. None of that exists in the game's AI.
+- **Veil that learn your way in need none of this.** No hulls and no second faction. But they build on the new Veil, who watch whatever isn't drifting, and the game doesn't have those either.
+
 ## Open questions for the owner
 
-- Which sheets feel like your Shoal, Bastion and Veil?
-- Should every fight have something at stake besides survival, or only some?
-- What should you lose when they get away with it?
-- May enemies guess where you went, and be wrong, the moment you break their view?
+- May there be loose wrecks you can tow? Placed in the sector is enough to start with. Dead ships leaving hulls would be a bigger second step.
+- Does it feel right that patrols are busy with their own work, and you choose whether to start the fight?
+- Would two enemy factions in one sector be welcome? Every war on this page needs it, and today a sector has one.
+- Should Shoal that wear their dead be in the game at all?
+- Should your last death turn up in the next run as a wreck they can take?
 
 ## Fly it
 

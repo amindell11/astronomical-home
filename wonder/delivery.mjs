@@ -65,7 +65,7 @@ for (let i = 0; i < n; i++) for (const arm of ARMS) {
   let e0 = 0, exitT = null, crossT = null, firstCrewTetherGift = null, giftInPileAt = {};
   let settleCensus = null, stealWakeSec = 0, stealWakeMax = 0;
   const cam = FRAMES ? camera() : null, frames = [];
-  const goalPt = () => { const st = stages[si]; if (!st) return { x: h.x, y: h.y }; if (st.t === 'fetch') { const c = cargoOf(st); return { x: c.x, y: c.y }; } if (st.t === 'towto') return st.hg; if (st.t === 'cross') return { x: 0, y: 55 }; return st.p ?? { x: h.x, y: h.y }; };
+  const goalPt = () => { const st = stages[si]; if (!st) return { x: h.x, y: h.y }; if (st.t === 'fetch') { const c = cargoOf(st); return { x: c.x, y: c.y }; } if (st.t === 'towto') return st.hg; if (st.t === 'letgo') { const nx = stages[si + 1]; return nx?.p ?? nx?.hg ?? { x: h.x, y: h.y }; } if (st.t === 'cross') return { x: 0, y: 55 }; return st.p ?? { x: h.x, y: h.y }; };
   const fly = late(worker((_, q) => { const st = stages[si]; const c = st?.c ? cargoOf(st) : null; const back2 = c && !cargoDone && !rope && (st.t === 'towto') && dist(c, q) > 14; return { ...(back2 ? { x: c.x, y: c.y } : goalPt()), stop: st?.t === 'towto' }; }, {}));
   const stageKey = st => st.t + (st.c ? ':' + st.c : '') + (st.steal ? ':steal' : '');
 
@@ -76,17 +76,19 @@ for (let i = 0; i < n; i++) for (const arm of ARMS) {
     const cNow = st?.c ? cargoOf(st) : null;
     if (cNow && !cargoDone && w.tick % 5 === 0 && st.t !== 'letgo' && !rope && dist(cNow, h) < 33 && w.t > .6)
       press.at = { x: cNow.x + cNow.vx * .25, y: cNow.y + cNow.vy * .25 };
+    if (st?.t === 'letgo' && rope && w.tick % 5 === 0) { const tgt = faction === 'shoal' ? H : (stages.park ?? MIDHATCH); const c = rope.b; press.at = { x: c.x + (tgt.x - c.x) * 9, y: c.y + (tgt.y - c.y) * 9 }; }
     if (st) {
       const age = w.t - stT; let done = false;
       if (st.t === 'go') done = dist(h, st.p) < 10 || age > 35;
       else if (st.t === 'fetch') done = !!rope || age > 35;
-      else if (st.t === 'towto') done = dist(cargoOf(st), st.p) < (st.steal ? 16 : 9) || age > (st.steal ? 60 : 40);
+      else if (st.t === 'towto') done = dist(cargoOf(st), st.p) < 16 || age > (st.steal ? 60 : 40);
       else if (st.t === 'letgo') { cargoDone = true; done = !rope || age > 9; }
       else if (st.t === 'wait' || st.t === 'settle') done = age > st.s;
       else if (st.t === 'waitdrop') done = marks['letgo'] && w.t > marks['letgo'].t + st.s;
       else if (st.t === 'cross') done = h.y > 50 || age > 40;
       if (done && st.t !== 'dark') {
-        marks[stageKey(st)] = { t: +w.t.toFixed(1), taken: Math.round(h.taken ?? 0) };
+        marks[si + ':' + stageKey(st)] = { t: +w.t.toFixed(1), taken: Math.round(h.taken ?? 0) };
+        if (st.t === 'letgo') marks['letgo'] = marks[si + ':' + stageKey(st)];
         if (st.t === 'letgo') cargoDone = false; // stealback may hook again
         if (stages[si + 1]?.t === 'settle' || st.t === 'settle') { /* census below */ }
         si++; stT = w.t;
@@ -94,7 +96,7 @@ for (let i = 0; i < n; i++) for (const arm of ARMS) {
       }
     }
     if (faction === 'bastion' && stages[si]?.t === 'settle' && !settleCensus && w.t - stT > (stages[si].s - .1)) {
-      settleCensus = { perHatch: HATCHES.map(p => team.filter(s => s.alive && dist(s, p) <= 18).length), giftDrift: Math.round(dist(gift, stages.park ?? MIDHATCH)), giftPos: { x: Math.round(gift.x), y: Math.round(gift.y) } };
+      settleCensus = { perHatch: HATCHES.map(p => team.filter(s => s.alive && dist(s, p) <= 10).length), nearestGuard: HATCHES.map(p => Math.round(Math.min(999, ...team.filter(s => s.alive).map(s => dist(s, p))))), giftDrift: Math.round(dist(gift, stages.park ?? MIDHATCH)), giftPos: { x: Math.round(gift.x), y: Math.round(gift.y) } };
     }
     harpoon(); brain.act(w, foes(w));
     if (rope && rope.b.side !== 2) { rope.b.cmd.thrust *= .5; rope.b.cmd.strafe *= .5; }
@@ -107,11 +109,11 @@ for (let i = 0; i < n; i++) for (const arm of ARMS) {
       giftInPileAt['p' + dt] = { inPile: dist(gift, H) <= 10.5, giftHome: Math.round(dist(gift, H)), nearGift: team.filter(s => s.alive && dist(s, gift) <= 25).length };
     if (exitT == null && ((faction === 'shoal' && h.y > 80) || (faction === 'bastion' && crossT != null && h.y > 50))) exitT = +w.t.toFixed(1);
     if (FRAMES && w.tick % 10 === 0) frames.push({ t: +w.t.toFixed(1), cam: { x: +cam.x.toFixed(1), y: +cam.y.toFixed(1), half: +cam.half.toFixed(1), wide: +cam.wide.toFixed(1) }, h: [Math.round(h.x), Math.round(h.y), h.alive ? 1 : 0, +h.yaw.toFixed(2)], s: w.ships.filter(s => s.side > 0).map(s => [s.side, Math.round(s.x), Math.round(s.y), s.alive ? 1 : 0, s.ward ? 1 : 0, +s.yaw.toFixed(2)]), r: w.tethers.map(r0 => [Math.round(r0.a.x), Math.round(r0.a.y), Math.round(r0.b.x), Math.round(r0.b.y)]), g: w.shots.map(q => [Math.round(q.x), Math.round(q.y)]) });
-    if (exitT != null && w.t > exitT + 2) break;
-    if (si >= stages.length) break;
+    if (exitT != null && w.t > exitT + 2 && (!marks['letgo'] || giftInPileAt['p20'] != null)) break;
+    if (si >= stages.length && (!marks['letgo'] || giftInPileAt['p20'] != null || !h.alive)) break;
   }
-  const phaseTaken = {}; let prevT = 0, prevK = 0;
-  for (const st of stages) { const m = marks[stageKey(st)]; if (m) { phaseTaken[stageKey(st)] = m.taken - prevK; prevK = m.taken; } }
+  const phaseTaken = {}; let prevK = 0;
+  stages.forEach((st, j) => { const m = marks[j + ':' + stageKey(st)]; if (m) { phaseTaken[j + ':' + stageKey(st)] = m.taken - prevK; prevK = m.taken; } });
   const rec = { seed, arm, faction, kind, alive: h.alive, exitT, taken: Math.round(h.taken ?? 0), marks, phaseTaken, crossTaken: crossT != null ? Math.round((h.taken ?? 0) - (snapTaken.crossStart ?? 0)) : null, firstCrewTetherGift, giftInPileAt, giftEnd: { x: Math.round(gift.x), y: Math.round(gift.y), home: Math.round(dist(gift, H)) }, theirsEnd: { x: Math.round(theirs.x), y: Math.round(theirs.y), home: Math.round(dist(theirs, H)) }, settleCensus, stealWakeSec: +stealWakeSec.toFixed(1), stealWakeMax, lost: team.filter(s => !s.alive).length, stage: si, t: +w.t.toFixed(1) };
   fs.appendFileSync(out, JSON.stringify(rec) + '\n');
   if (FRAMES) fs.writeFileSync(`delivery/frames_${TAG}_${seed}_${arm}.json`, JSON.stringify(frames));
