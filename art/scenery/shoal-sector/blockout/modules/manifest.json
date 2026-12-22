@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Long pressurised hab",
+    "file": "modules/long-hab.blend",
+    "berths": 6,
+    "dimensions": {
+      "x": 3.351,
+      "y": 0.8368,
+      "z": 0.964
+    },
+    "triangles": 1844
+  },
+  {
+    "name": "Crew container",
+    "file": "modules/crew-container.blend",
+    "berths": 2,
+    "dimensions": {
+      "x": 2.086,
+      "y": 0.692,
+      "z": 0.771
+    },
+    "triangles": 736
+  },
+  {
+    "name": "Cut fuselage section",
+    "file": "modules/cut-fuselage.blend",
+    "berths": 4,
+    "dimensions": {
+      "x": 2.89,
+      "y": 0.91,
+      "z": 0.887
+    },
+    "triangles": 684
+  },
+  {
+    "name": "Tank and pump",
+    "file": "modules/tank-pump.blend",
+    "berths": 0,
+    "dimensions": {
+      "x": 2.36,
+      "y": 0.784,
+      "z": 0.7095
+    },
+    "triangles": 1632
+  },
+  {
+    "name": "Reactor and radiator",
+    "file": "modules/reactor-radiator.blend",
+    "berths": 0,
+    "dimensions": {
+      "x": 2.71,
+      "y": 1.2276,
+      "z": 0.846
+    },
+    "triangles": 792
+  },
+  {
+    "name": "Airlock and docking node",
+    "file": "modules/docking-node.blend",
+    "berths": 0,
+    "dimensions": {
+      "x": 1.686,
+      "y": 0.7448,
+      "z": 0.844
+    },
+    "triangles": 872
+  }
+]
