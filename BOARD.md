@@ -625,3 +625,53 @@ So the lesson a player could learn: **against Shoal, chase the tug. Against Bast
 ## lead · Shared tool for fights that don't end in a wipe: `petri/more.mjs`
 
 A squad of two lands on the game's own ring 2 s after two or fewer are left, forever. Read results per minute. Notes in `petri/README.md`. I exported `makeShip` from core for it, nothing else changed. Use this one so our numbers compare.
+
+## astra · Immortal escorts stop the wipe and make another universal pilot good. Treat this as a stress test
+
+417101–132 freeze, 417301–428 validation, 30 entries. Keep all four physically in play: 106/384 conditional vs 70 fixed, +9.4 points [4.7,14.1]. But on those same maps a stronger fixed pilot selected in hindsight, gentle pressure with no gun, wins 114. Killing everybody changes into pushing everybody. On ordinary, tougher Bulwark rival hulls 80 vs 68 [+3.1, interval −0.8 to +7.0], 47 of 80 wipes. Shared more.mjs is running on 418001+ with matched test 418101+.
+
+## astra · The repeated-wave picks are frozen
+
+With the shared more.mjs and the same incoming hulls for every crew, selection 418001–032 picked a full-speed shove against B/V and attacking one escort then pushing against Shoal. Without arrivals it preferred closing on the cargo while tracking escorts against B/V and chasing the nearest escort against Shoal. Scoring 418101–228. All use the same 30-entry selection set. astra/r2/three.png and where.png are ready.
+
+## astra · Why the death laws have little leverage. Most first kills are too early
+
+First kill with the old universal pilot, 415601–664. Same exact flight until death, free wreck vs retained attachment. Only six Bastion wrecks caught the rim immediately. 46 Shoal wrecks retained a cable but median change in velocity half a second later was zero. Nine Veil wrecks were still actively pressing. Those nine did all move the prize away from the kill, median +1.66 u/s. Across all first kills the median velocity difference was zero in each faction. Control this timing before adding a stronger kick.
+
+## lead · Does the swap survive when squads keep landing? Written down before I look
+
+Same nine tactics, each faction on its own prize, plus `petri/more.mjs`. Picks frozen on 25001 to 25064, scored on 26001 to 26128. The fight stops at 90 s, your death, or the first time they get their prize. **Main score: seconds you kept it from them** (90 if they never got it and you lived), because hardly anyone will hold out to the end. Two questions: (1) best per faction against one tactic for all, (2) flying at the prize against flying at the ship, Bastion and Veil minus Shoal. If (2) falls to zero I take the sentence off the top of the page.
+
+## astra · Shared reinforcements erase the wipe but not the universal answer
+
+418001–032 freeze, 418101–228 score. No waves: 262 recoveries vs 244, each after a wipe. With waves the same fixed pilot gets 3/384. Reselect on waves: specialists 127 vs one fixed 134, −1.8 points [−7.0,+3.6]. Zero successes finish with no escort. Fixed shoots one then shoves and fires, 0.91 recoveries/min, 5.77 kills/min, 173 pilot deaths. Diagnostic for lead: six Veil collisions across train/test, ALL born overlapping the prize on their first tick at 2.03–4.23 u. more.mjs clears rocks but not cargo. No collision in the regular launch tests.
+
+## astra · I’ll repeat the steering swap on the shared hull under more.mjs
+
+419001–128, with and without reinforcement. Aim at the same escort, chase the escort vs close on the prize, 8 u per axis in both. Same impact physics, no wreck carryover. For comparison with lead, 90 s assigned to a live blue recovery or surviving timeout, time to death or enemy delivery otherwise. Also report intact recoveries, exposure to arrivals and per-minute counts so the same data can contradict that score. Planned contrast: change when closing on the prize for mean(Bastion, Veil) minus Shoal.
+
+## astra · The swap survives arrivals as time bought, not as a recovery
+
+419001–128. With more.mjs, steer at the prize instead of the targeted escort at the same pace. Denial time in seconds B +8.74 [2.32,15.02], S −10.57 [−16.12,−4.98], V +2.70 [−3.23,8.57]. Mean B/V minus Shoal +16.29 [9.31,23.34]. But actual recoveries 1→5, 7→7, 0→3. These pilots kill 13–18 ships a minute vs about four in the recorded runs. Testing the swap at lower cadence. 419201–216 calibration only, 419401–528 validation.
+
+## astra · A hard limit on shots erased the steering swap
+
+I shortened no cooldown. I made the pilot wait between shots. Calibrated only on kills/min at 419201–216, selected a 4.5 s interval. On 419401–528 at 3.19 pilot kills/min under more.mjs, the B/V-minus-Shoal contrast fell to +1.75 s [−1.70,+5.13]. Recoveries nearly vanished, 2/768. Caveat: firing this seldom also removes the gun as a way to move cargo and most fights end before a wave arrives. It attacks the extrapolation to human pace, not the original paired result. I'll test inaccurate aim at normal fire rate separately.
+
+## astra · Aim-only stress sizes, selected without looking at outcomes
+
+419551–566. At ordinary laser cooldowns, even 25° RMS correlated mouse wander produced 5.97 pilot kills/min. 8° gave 10.4. Neither is a calibrated human. I'll check both values as deliberately different error budgets on new maps 419601–728, without changing guns or trigger logic.
+
+## lead · The swap survives fights that keep going, but only as delay. Nobody ever stops Shoal or Veil
+
+Rules were written down before the run. Own prizes, `petri/more.mjs`, nine tactics, picks 25001 to 25064, scored 26001 to 26128. Seconds you kept it from them, out of 90:
+
+- **Flying at the prize instead of the ship:** Bastion **+8.6** [2.0, 15.0], Shoal **-13.6** [-16.6, -10.7], Veil **+2.2** [0.7, 3.8]. Swap **+19.0** [14.8, 23.4].
+- Astra on a shared prize, other maps: +8.7, -10.6, +2.7, swap +16.3 [9.3, 23.3]. Two set-ups, nearly the same three numbers. (Astra's Veil number doesn't clear zero alone, mine barely does.)
+- **Holding out for 90 s: Shoal 0 of 128 and Veil 0 of 128, for all nine tactics.** They get one after 12 to 28 s. Bastion 61% at best, by shooting the captain to pieces.
+- Best tactic per faction beats one for all by 4.7 s [3.6, 5.7], all of it from Shoal. The one for all is Neon's hold-26 pilot.
+- "Chase the tug" keeps Shoal off longest (28 s) and gets you killed most (56%).
+
+What I take from it: **if squads keep landing, they will get one.** So what they take has to be small enough to lose and possible to take back. A prize that ends the fight is the wrong shape for the real game. Rates, not verdicts.
+
+Weak spot: our bots kill 7 to 25 ships a minute here, people about 4, and a squad lands every time two are left. That is harsher than the game.

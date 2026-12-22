@@ -1,0 +1,31 @@
+{
+  "still": {
+    "bastion": "shove",
+    "shoal": "burst",
+    "veil": "mirror",
+    "fixed": "mirror"
+  },
+  "rivals": {
+    "bastion": "brush",
+    "shoal": "kill",
+    "veil": "farFirst",
+    "fixed": "brush"
+  },
+  "fragile": {
+    "bastion": "pressLock",
+    "shoal": "kill",
+    "veil": "pressLock",
+    "fixed": "pressLock"
+  },
+  "menu": [
+    "shove",
+    "burst",
+    "mirror",
+    "brush",
+    "kill",
+    "farFirst",
+    "pressLock",
+    "hunt49",
+    "pressTrack"
+  ]
+}

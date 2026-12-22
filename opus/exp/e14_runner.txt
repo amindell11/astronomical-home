@@ -1,0 +1,3 @@
+seeds 504001..504010. longest time alone, median and worst, s | share of time somebody has fresh news of you | landing error, median u
+veil     today             straight 11/12 s 79% 0u | weave 9/12 s 85% 0u | ignore 12/12 s 76% 0u
+veil     seen              straight 86/104 s 29% 926u | weave 25/90 s 70% 494u | ignore 12/14 s 75% 30u

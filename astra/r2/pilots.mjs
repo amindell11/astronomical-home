@@ -31,7 +31,13 @@ export function player(cfg) {
       }
       retrieve(w,'shove',m,{...cfg,closeFirst:8});return;
     }
-    if(w.tick%5===0)m.error=.018*m.rand.gauss();
+    if(w.tick%5===0){
+      const z=m.rand.gauss();
+      if(cfg.aimNoise){
+        const keep=Math.exp(-.1/.5);
+        m.error=keep*m.error+Math.sqrt(1-keep*keep)*cfg.aimNoise*Math.PI/180*z;
+      }else m.error=.018*z;
+    }
     const seen=clearLine(w,h,c);
     if(seen)m.track={x:c.x,y:c.y,vx:c.vx,vy:c.vy,t:w.t};
     const b={...(m.track??{x:0,y:0,vx:0,vy:0,t:0})},t=Math.min(.6,w.t-b.t);

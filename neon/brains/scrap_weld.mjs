@@ -8,7 +8,7 @@
 //   - Mass & inertia: adds the dead hull's mass and parallel-axis rotational inertia
 //     (slower acceleration and slower turning — no bonus hull, speed, range, or fire rate)
 import {
-  DT, GUNS, makePlanner, safety, perceive, gunner, tether, rocksNear, dist, headingOf, aimYaw, clamp, nose, wrap, clearLine
+  DT, GUNS, makePlanner, safety, perceive, gunner, tether, rocksNear, dist, headingOf, aimYaw, clamp, nose, wrap, clearLine, lead
 } from '../../petri/core.mjs';
 
 export const variants = [
@@ -49,10 +49,18 @@ export const variants = [
     ships: 'shoal',
     team: { faction: 'shoal', minions: 0, rivals: 1 },
   },
+  {
+    arg: 'weld_home',
+    label: 'Shoal · Scrap Haul-Out',
+    note: 'Survivors bolt dead mates on, then carry heavy hauls back to their drop-off ring. Backing off lets them escape with your kills; cut them off before the ring.',
+    ships: 'shoal',
+  },
 ];
 
 export const TOW_DIST = 16;   // physical distance a dead hull must be towed on a live cable
-export const CLEAR_R = 34;    // clearance from the player required to finish bolting it on
+export const CLEAR_R = 34;    // clearance from the player required to start winching onto a mount
+export const HOME_DIST = 72;  // distance of the Shoal drop-off ring behind the squad's entry side
+export const DOCK_R = 12;     // drop-off ring radius where a laden ship banks its haul
 
 // Physical bolt mounts in ship-local frame (+ly = forward along nose, +lx = starboard)
 export const WELD_SLOTS = [
@@ -195,13 +203,39 @@ export function attachPhysicalWeld(w, hauler, cousin, { enableShield = true, ena
   return true;
 }
 
-function tickBoltedGun(w, s, wld) {
+export function tickBoltedGun(w, s, wld, p = null) {
   if (!wld.enableGun) return;
   const g = wld.gun;
   g.wait = Math.max(0, g.wait - DT);
   g.sinceShot += DT;
-  if (g.reloading > 0 && (g.reloading -= DT) <= 0) g.left = g.ammo;
-  if (!s.cmd.fire || g.wait > 0 || g.locked || g.reloading > 0) return;
+  if (g.kind === 'heat') {
+    if (g.sinceShot > g.delay) {
+      g.heatNow = Math.max(0, g.heatNow - g.cool * DT);
+      if (g.heatNow === 0) g.locked = false;
+    }
+  } else if (g.reloading > 0 && (g.reloading -= DT) <= 0) {
+    g.left = g.ammo;
+  }
+  let wantFire = s.cmd.fire;
+  // If bolted weapon out-ranges the carrier's own gun (e.g. a salvaged Vanguard Laser on a Shoal rival),
+  // fire it using the carrier's actual nose aim when within the bolted weapon's own range!
+  if (!wantFire && p && !s._noseFree && s.seesFoe && g.range > s.gun.range) {
+    const D = dist(s, p);
+    if (D < g.range * 0.95) {
+      const L = lead(s, p, g.speed), head = headingOf(L.x - s.x, L.y - s.y);
+      const off = Math.abs(wrap(head - s.yaw));
+      if (off < Math.max(4 * RAD, Math.atan(1.8 / Math.max(1, D))) && clearLine(w, s, p)) {
+        const n = nose(s);
+        let clearFriend = true;
+        for (const o of w.ships) if (o.alive && o.side === s.side && o !== s) {
+          const ox = o.x - s.x, oy = o.y - s.y, al = ox * n.x + oy * n.y;
+          if (al > 0 && al < D && Math.abs(ox * n.y - oy * n.x) < 1.8) { clearFriend = false; break; }
+        }
+        wantFire = clearFriend;
+      }
+    }
+  }
+  if (!wantFire || g.wait > 0 || g.locked || g.reloading > 0) return;
   const wp = weldWorldPos(s, wld);
   const a = s.yaw + (g.spread ? (s.rand() - 0.5) * g.spread * RAD : 0);
   const nx = -Math.sin(a), ny = Math.cos(a);
@@ -218,29 +252,42 @@ function tickBoltedGun(w, s, wld) {
     left: g.range / g.speed,
     dmg: g.dmg,
     by: s,
+    trophy: !!wld.isTrophy,
   });
   g.wait = g.rate;
   g.sinceShot = 0;
-  if (--g.left <= 0) g.reloading = g.reload;
+  if (g.kind === 'heat') {
+    g.heatNow += g.heat;
+    if (g.heatNow >= 100) g.locked = true;
+  } else if (--g.left <= 0) {
+    g.reloading = g.reload;
+  }
 }
 
-export default function scrapWeld(arg = 'weld') {
+export default function scrapWeld(arg = 'weld', opts = {}) {
   const isBoss = arg === 'boss';
+  const isHome = arg === 'weld_home' || !!opts.home;
   const isCombatCtrl = arg === 'combat_only' || isBoss;
   const isNeither = arg === 'neither';
-  const enableShield = arg === 'weld' || arg === 'shield_only' || isBoss;
-  const enableGun = arg === 'weld' || arg === 'gun_only' || isBoss;
-  const doAttach = arg === 'weld' || arg === 'shield_only' || arg === 'gun_only' || isBoss;
+  const enableShield = arg === 'weld' || arg === 'weld_home' || arg === 'shield_only' || isBoss;
+  const enableGun = arg === 'weld' || arg === 'weld_home' || arg === 'gun_only' || isBoss;
+  const doAttach = arg === 'weld' || arg === 'weld_home' || arg === 'shield_only' || arg === 'gun_only' || isBoss;
+  const wHome = opts.wHome ?? (isHome ? 5.2 : 0);
+  const showDock = isHome || !!opts.showDock;
 
   const cousins = [];
   const knownAliveIds = new Set();
-  let initialized = false;
   let bossInit = false;
+  let homeDock = null;
   let lastTick = -1;
   let weldsCompleted = 0;
   let haulDeliveries = 0;
   let shieldBlocks = 0;
   let corpseBlocks = 0;
+  let bankedHulls = 0;
+  let bankedShips = 0;
+  let firstBankTime = null;
+  const weldLog = [];
 
   // Observational role-swap log (NEVER read by flight control!)
   const obsRole = new Map();
@@ -266,17 +313,28 @@ export default function scrapWeld(arg = 'weld') {
     return m;
   };
 
-  function syncDeadCousins(w, team) {
-    if (!initialized) {
-      for (const s of team) knownAliveIds.add(s.id);
-      initialized = true;
+  function ensureHomeDock(w, team) {
+    if (homeDock || !showDock || !team.length) return;
+    let mx = 0, my = 0;
+    for (const s of team) { mx += s.x; my += s.y; }
+    const a = Math.atan2(my / team.length, mx / team.length);
+    let hx = Math.cos(a) * HOME_DIST, hy = Math.sin(a) * HOME_DIST;
+    for (const k of rocksNear(w, { x: hx, y: hy }, DOCK_R + 4)) {
+      const dx = hx - k.x, dy = hy - k.y, L = Math.hypot(dx, dy) || 1;
+      if (L < k.r + 5) { hx = k.x + (dx / L) * (k.r + 6); hy = k.y + (dy / L) * (k.r + 6); }
     }
+    homeDock = { x: hx, y: hy, r: DOCK_R };
+  }
+
+  function syncDeadCousins(w, team) {
     if (isCombatCtrl) return;
     for (const s of w.ships) {
       if (s.side !== 1) continue;
-      if (!s.alive && knownAliveIds.has(s.id)) {
+      if (s.alive) {
+        knownAliveIds.add(s.id);
+      } else if (knownAliveIds.has(s.id)) {
         knownAliveIds.delete(s.id);
-        cousins.push(makeDeadCousin(200 + s.id, s));
+        if (!s.banked) cousins.push(makeDeadCousin(200 + s.id, s));
       }
     }
   }
@@ -344,9 +402,11 @@ export default function scrapWeld(arg = 'weld') {
       if (c.hitFlash > 0) c.hitFlash = Math.max(0, c.hitFlash - DT);
     }
     const towedBy = new Map();
+    const tetherByCousin = new Map();
     for (const r of w.tethers) {
       if (r.b.rank === 'salvage' && r.b.alive && r.a.alive) {
         towedBy.set(r.b.id, r.a);
+        tetherByCousin.set(r.b.id, r);
         const dx = r.b.x - r.a.x, dy = r.b.y - r.a.y, L = Math.hypot(dx, dy) || 1e-6;
         if (L > r.len) {
           const nx = dx / L, ny = dy / L;
@@ -360,6 +420,8 @@ export default function scrapWeld(arg = 'weld') {
     const drag = 1 / (1 + 0.42 * DT);
     for (const c of cousins) {
       if (!c.alive) continue;
+      const hauler = towedBy.get(c.id);
+      if (!hauler) { c.winching = false; c.d.maxSpeed = 24; }
       const ox = c.x, oy = c.y;
       c.vx = c.vx * drag + c.pullX * DT;
       c.vy = c.vy * drag + c.pullY * DT;
@@ -375,21 +437,67 @@ export default function scrapWeld(arg = 'weld') {
         const vn = c.vx * nx + c.vy * ny;
         if (vn < 0) { c.vx -= 1.3 * vn * nx; c.vy -= 1.3 * vn * ny; }
       }
-      const hauler = towedBy.get(c.id);
       if (hauler) {
         c.towedDist += Math.hypot(c.x - ox, c.y - oy);
         if (c.towedDist >= TOW_DIST && dist(c, w.hero) >= CLEAR_R) {
-          c.alive = false;
-          c.extracted = true;
-          haulDeliveries++;
-          w.tethers = w.tethers.filter(r => r.b !== c);
-          if (doAttach && (hauler.welds?.length ?? 0) < WELD_SLOTS.length) {
-            c.welded = true;
-            weldsCompleted++;
-            attachPhysicalWeld(w, hauler, c, { enableShield, enableGun });
-          } else {
+          if (!doAttach || (hauler.welds?.length ?? 0) >= WELD_SLOTS.length) {
+            c.alive = false;
+            c.extracted = true;
+            haulDeliveries++;
+            w.tethers = w.tethers.filter(r => r.b !== c);
             w.events.push({ t: w.t, e: 'extract', id: c.id, x: c.x, y: c.y });
+          } else {
+            // Physical contact-winch: reel dead hull right onto the open mount instead of snapping from 8 u away!
+            c.winching = true;
+            c.d.maxSpeed = 38;
+            const r = tetherByCousin.get(c.id);
+            if (r) {
+              r.min = 1.4;
+              r.reel = 11.0;
+              r.stiffness = 8500;
+              r.damping = 3000;
+              r.maxForce = 18000;
+            }
+            const nextSlot = WELD_SLOTS[hauler.welds?.length ?? 0];
+            const slotPos = weldWorldPos(hauler, nextSlot);
+            const snapDist = Math.hypot(c.x - slotPos.x, c.y - slotPos.y);
+            // Pull gently along the mount vector once within 4.5 u (equal-and-opposite magnetic clamp)
+            if (snapDist < 4.5 && snapDist > 1e-4) {
+              const cx = (slotPos.x - c.x) / snapDist, cy = (slotPos.y - c.y) / snapDist;
+              const dvx = c.vx - hauler.vx, dvy = c.vy - hauler.vy;
+              const fx = clamp(1800 * (slotPos.x - c.x) - 520 * dvx, -9000, 9000);
+              const fy = clamp(1800 * (slotPos.y - c.y) - 520 * dvy, -9000, 9000);
+              c.vx += (fx / c.d.mass) * DT; c.vy += (fy / c.d.mass) * DT;
+              hauler.vx -= (fx / hauler.d.mass) * DT; hauler.vy -= (fy / hauler.d.mass) * DT;
+            }
+            if (snapDist <= 1.25) {
+              c.alive = false;
+              c.extracted = true;
+              c.welded = true;
+              c.winching = false;
+              haulDeliveries++;
+              weldsCompleted++;
+              w.tethers = w.tethers.filter(t => t.b !== c);
+              weldLog.push({ t: +w.t.toFixed(2), haulerId: hauler.id, count: (hauler.welds?.length ?? 0) + 1, snapDist: +snapDist.toFixed(3) });
+              attachPhysicalWeld(w, hauler, c, { enableShield, enableGun });
+            }
           }
+        }
+      }
+    }
+
+    // Continuous drop-off ring check: laden ships reaching home bank their carried hulls and leave the fight
+    if (homeDock && wHome > 0) {
+      for (const s of team) {
+        const nw = s.welds?.length ?? 0;
+        if (s.alive && nw > 0 && dist(s, homeDock) <= homeDock.r) {
+          s.banked = true;
+          s.alive = false;
+          bankedHulls += nw;
+          bankedShips++;
+          if (firstBankTime === null) firstBankTime = w.t;
+          w.tethers = w.tethers.filter(r => r.a !== s && r.b !== s);
+          w.events.push({ t: w.t, e: 'bank_haul', id: s.id, hulls: nw, x: s.x, y: s.y });
         }
       }
     }
@@ -516,7 +624,17 @@ export default function scrapWeld(arg = 'weld') {
       const lambdaSelf = THREAT_LAMBDA * (0.12 + 0.88 * inNose) * Math.exp(-rH / 16) * vuln * (1 - frontShieldCover) / (1 + 0.4 * mateFireSum);
       const eSelf = Math.min(1.6, myMass) * Math.exp(-lambdaSelf * 0.9);
 
-      const Phi = eCousins + eHero + eSelf;
+      // 4. Continuous home-dock value (ZERO threshold / ZERO mode switch: smooth carriedMass^1.35 * survival * constant-gradient progress home!)
+      const carriedMass = Math.max(0, (s.d.mass - MASS_UNIT) / MASS_UNIT);
+      let eHome = 0;
+      if (homeDock && wHome > 0 && carriedMass > 0 && !myTowCousin) {
+        const dHome = Math.max(0, Math.hypot(q.x - homeDock.x, q.y - homeDock.y) - homeDock.r);
+        const lambdaHome = THREAT_LAMBDA * (0.15 + 0.85 * inNose) * Math.exp(-rH / 48) * vuln * (1 - frontShieldCover) / (1 + 0.4 * mateFireSum);
+        const progHome = 1.0 - 0.55 * Math.min(1.8, dHome / 140);
+        eHome = wHome * (carriedMass ** 1.35) * progHome * Math.exp(-lambdaHome * 1.5);
+      }
+
+      const Phi = eCousins + eHero + eSelf + eHome;
       return -6.0 * Phi + safety(q, k, s, rocks, mates);
     };
   }
@@ -546,6 +664,11 @@ export default function scrapWeld(arg = 'weld') {
       shieldBlocks,
       corpseBlocks,
       cousinsSpawned: cousins.length,
+      bankedHulls,
+      bankedShips,
+      firstBankTime,
+      homeDock,
+      weldLog,
       obsSwaps,
       cousins,
     }),
@@ -561,12 +684,14 @@ export default function scrapWeld(arg = 'weld') {
           }, { enableShield: true, enableGun: true });
         }
       }
+      ensureHomeDock(w, team);
       syncDeadCousins(w, team);
       resolvePhysicalShields(w, team);
       tickCousinsAndWelds(w, team);
       const liveCousins = isCombatCtrl ? [] : cousins.filter(c => c.alive);
+      const activeTeam = team.filter(s => s.alive);
 
-      for (const s of team) {
+      for (const s of activeTeam) {
         const m = getMind(s);
         m.hCd = Math.max(0, m.hCd - DT);
         const p = perceive(w, s);
@@ -587,7 +712,7 @@ export default function scrapWeld(arg = 'weld') {
 
         if ((w.tick + s.id * 2) % 6 === 0) {
           const rocks = rocksNear(w, s, 40);
-          const mates = team.filter(o => o !== s).map(o => {
+          const mates = activeTeam.filter(o => o !== s).map(o => {
             const om = minds.get(o.id);
             if (!om?.path) return null;
             return {
@@ -647,6 +772,23 @@ export default function scrapWeld(arg = 'weld') {
           recordObservedRole(w, s, m, liveCousins, p);
         }
 
+        // While winching a dead hull into physical mount contact, match velocity and rotate open mount toward corpse
+        if (myTow && myTow.b.winching) {
+          const c = myTow.b;
+          const nextSlot = WELD_SLOTS[s.welds?.length ?? 0];
+          const localAng = nextSlot ? headingOf(nextSlot.lx, nextSlot.ly) : 0;
+          const wantYaw = wrap(headingOf(c.x - s.x, c.y - s.y) - localAng);
+          const fn = nose(s), rxN = Math.cos(s.yaw), ryN = Math.sin(s.yaw);
+          const dvx = c.vx - s.vx, dvy = c.vy - s.vy;
+          s.cmd.thrust = clamp((dvx * fn.x + dvy * fn.y) * 0.12, -0.6, 0.6);
+          s.cmd.strafe = clamp((dvx * rxN + dvy * ryN) * 0.12, -0.6, 0.6);
+          s.cmd.yaw = aimYaw(s, wantYaw);
+          s.cmd.fire = false;
+          if (s.welds?.length) for (const wld of s.welds) tickBoltedGun(w, s, wld);
+          continue;
+        }
+
+        s._noseFree = m.noseFree;
         s.cmd.thrust = m.out.thrust;
         s.cmd.strafe = m.out.strafe;
         if (m.noseFree && m.freeAimPoint) {
@@ -657,16 +799,31 @@ export default function scrapWeld(arg = 'weld') {
           gunner(w, s);
         }
 
-        // Tick bolted dead-cousin guns (fires from their mounted offset positions whenever hauler fires!)
+        // Tick bolted dead-cousin guns (fires from their mounted offset positions at their own weapon range!)
         if (s.welds?.length) {
-          for (const wld of s.welds) tickBoltedGun(w, s, wld);
+          for (const wld of s.welds) tickBoltedGun(w, s, wld, p);
         }
       }
     },
 
-    // Always drawn in play.html: loose dead hulls, physical weld struts, bolted dead-hull shields, and impact sparks
+    // Always drawn in play.html: drop-off ring, loose dead hulls, physical weld struts, bolted shields, and sparks
     scene(ctx, w, { X, Y, s: scale }) {
       ctx.save();
+      if (homeDock) {
+        ctx.strokeStyle = 'rgba(255,180,84,0.55)';
+        ctx.fillStyle = 'rgba(255,180,84,0.06)';
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(X(homeDock.x), Y(homeDock.y), homeDock.r * scale, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,180,84,0.75)';
+        ctx.font = '11px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(bankedHulls ? `SHOAL DROP-OFF (${bankedHulls} hauled out)` : 'SHOAL DROP-OFF', X(homeDock.x), Y(homeDock.y) - homeDock.r * scale - 6);
+        ctx.textAlign = 'left';
+      }
       if (!isCombatCtrl) {
         const liveC = cousins.filter(c => c.alive);
         if (liveC.length > 0 && w.hero.alive) {

@@ -1,4 +1,5 @@
-import {DT,step,dist,foes} from '../../petri/core.mjs';
+import {reinforce} from '../../petri/more.mjs';
+import {DT,step,dist,foes,clearLine} from '../../petri/core.mjs';
 import {defaults,common,create,plan,settle,frame} from './game.mjs';
 import {player} from './pilots.mjs';
 import {appendFileSync,writeFileSync} from 'node:fs';
@@ -8,12 +9,25 @@ export function run(o){
   if(cfg.bot==='watch')Object.assign(cfg,{x:0,y:-80});
   const w=create(cfg),h=w.hero,c=w.cargo,hero=player(cfg),frames=[];
   const T=Math.round(cfg.seconds/DT);
+  const more=cfg.reinforce?reinforce(w,'bastion'):null;
+  let arrivals=0,clearSeconds=0,entered=0,unseenArrivals=0;
   const start=w.ships.map(s=>[s.x,s.y,s.yaw]);
   let result='timeout',maxX=0,minX=0,peak=0,path=0,first=null,back=0,wobble=0,old=0;
   for(let i=0;i<T;i++){
+    if(more){
+      const n=w.ships.length;
+      arrivals=more().length;
+      for(let j=n;j<w.ships.length;j++){
+        const s=w.ships[j];s.crew=cfg.crew;entered++;
+        if(!clearLine(w,s,h))s.known=null;
+        if(dist(s,c)>=70)unseenArrivals++;
+      }
+    }
+    if(!w.ships.some(s=>s!==w.cargo&&s.side===1&&s.alive))clearSeconds+=DT;
     if(cfg.trace&&i%5===0)frames.push(frame(w));
     const x=c.x,y=c.y;
     hero(w);
+    if(cfg.interval && h.gun.sinceShot<cfg.interval)h.cmd.fire=false;
     const snap=plan(w,cfg);
     step(w);
     const verdict=settle(w,snap,cfg);
@@ -26,9 +40,14 @@ export function run(o){
     if(!Number.isFinite(peak+path))throw Error('invalid state');
     if(verdict){result=verdict;break;}
   }
-  const row={...o,result,t:w.t,hp:h.alive?h.hull+h.shield:0,taken:h.taken,kills:cfg.N+1-foes(w).length,
+  const row={...o,result,t:w.t,hp:h.alive?h.hull+h.shield:0,taken:h.taken,kills:cfg.N+entered-foes(w).filter(s=>s!==c).length,arrivals,entered,unseenArrivals,clearSeconds,unopposed:foes(w).every(s=>s===w.cargo),
     xFinal:c.x,yFinal:c.y,maxX,minX,peak,path,first,back,wobble,metrics:w.metrics,...w.summary};
   row.homeY=w.home.y;row.blueY=w.recovery.y;
+  row.pilotKills=0;row.laserKills=0;
+  for(let j=0;j<w.events.length;j++){
+    const e=w.events[j];
+    if(e.e==='kill'&&e.by===0&&e.id!==c.id){row.pilotKills++;if(w.events[j-1].dmg===h.gun.dmg)row.laserKills++;}
+  }
   if(!cfg.trace)return {row};
   frames.push(frame(w));
   return {row,trace:{row,start,frames,events:w.events,rocks:[...w.cells.values()].flat(),

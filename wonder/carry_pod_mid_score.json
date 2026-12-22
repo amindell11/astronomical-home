@@ -1,0 +1,106 @@
+{
+ "kind": "pod",
+ "arm": "pod-mid",
+ "seeds": "35301-35328",
+ "team": {
+  "faction": "bastion",
+  "rivals": 1,
+  "minions": 4
+ },
+ "result": {
+  "rush": {
+   "primary": 0,
+   "denied": 18,
+   "died": 9,
+   "timeout": 0,
+   "kills": 3.29,
+   "taken": 117,
+   "t": 7.5,
+   "blocks": 0,
+   "verdicts": {
+    "They took the pod home": 1
+   }
+  },
+  "circle": {
+   "primary": 1,
+   "denied": 23,
+   "died": 5,
+   "timeout": 0,
+   "kills": 3.46,
+   "taken": 110,
+   "t": 12,
+   "blocks": 0,
+   "verdicts": {
+    "Pod recovered": 1
+   }
+  },
+  "slash": {
+   "primary": 1,
+   "denied": 11,
+   "died": 14,
+   "timeout": 0,
+   "kills": 2,
+   "taken": 142,
+   "t": 11.7,
+   "blocks": 0,
+   "verdicts": {
+    "They took the pod home": 3,
+    "Pod recovered": 1
+   }
+  },
+  "kite": {
+   "primary": 0,
+   "denied": 27,
+   "died": 0,
+   "timeout": 0,
+   "kills": 3.93,
+   "taken": 29,
+   "t": 11.4,
+   "blocks": 0,
+   "verdicts": {
+    "They took the pod home": 1
+   }
+  },
+  "kite49": {
+   "primary": 0,
+   "denied": 27,
+   "died": 0,
+   "timeout": 1,
+   "kills": 3.82,
+   "taken": 7,
+   "t": 16.4,
+   "blocks": 0,
+   "verdicts": {
+    "They took the pod home": 1
+   }
+  },
+  "shove": {
+   "primary": 1,
+   "denied": 4,
+   "died": 22,
+   "timeout": 3,
+   "kills": 1,
+   "taken": 151,
+   "t": 12.1,
+   "blocks": 0,
+   "verdicts": {
+    "They took the pod home": 2,
+    "Pod recovered": 1
+   }
+  },
+  "escortkiller": {
+   "primary": 1,
+   "denied": 22,
+   "died": 4,
+   "timeout": 0,
+   "kills": 3.43,
+   "taken": 112,
+   "t": 8.7,
+   "blocks": 0,
+   "verdicts": {
+    "They took the pod home": 2,
+    "Pod recovered": 1
+   }
+  }
+ }
+}

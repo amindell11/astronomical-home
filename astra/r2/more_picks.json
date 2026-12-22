@@ -1,0 +1,25 @@
+{
+  "repeatWaves": {
+    "bastion": "shove",
+    "shoal": "cut",
+    "veil": "shove",
+    "fixed": "cut"
+  },
+  "lastWave": {
+    "bastion": "pressTrack",
+    "shoal": "kill",
+    "veil": "pressTrack",
+    "fixed": "pressTrack"
+  },
+  "menu": [
+    "shove",
+    "cut",
+    "pressTrack",
+    "kill",
+    "brush",
+    "pressLock",
+    "hunt49",
+    "long",
+    "farFirst"
+  ]
+}
