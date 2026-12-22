@@ -1,0 +1,1 @@
+deny    combat     cleared  83%  died  17%  unfinished   0%  damage 118  upgrades 0.00  hauling seen   0%  15s  enemies beyond 60 u 3% of the time

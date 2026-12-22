@@ -60,7 +60,7 @@ export function pilot(objective, opts={}) {
       if((w.tick+s.id*3)%stride===0) {
         const rocks=rocksNear(w,s,46);
         const peers=team.filter(o=>o!==s&&Math.hypot(o.x-s.x,o.y-s.y)<70&&(!opts.silent||clearLine(w,s,o)));
-        const tracks=peers.map(o=>relay(o,opts.silent?null:minds.get(o.id),steps,dt,w.tick));
+        const tracks=peers.map(o=>relay(o,opts.silent||opts.noPlans?null:minds.get(o.id),steps,dt,w.tick));
         const mates=Array.from({length:steps},(_,k)=>tracks.map(path=>path[k]));
         const value=objective({w,s,p,m,steps,dt,mates,peers,rocks,heroD,opts});
         const face=(q,t)=>{

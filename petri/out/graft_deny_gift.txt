@@ -1,0 +1,1 @@
+deny    gift       cleared   0%  died 100%  unfinished   0%  damage 161  upgrades 1.29  hauling seen   0%  9s  enemies beyond 60 u 1% of the time

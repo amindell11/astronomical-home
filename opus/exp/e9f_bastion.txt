@@ -1,0 +1,7 @@
+bastion density 0.5 seeds 7000..7095: damage taken per kill, win%
+live/round  circle   60  47%  | slash   63  34%  | ghost   97  25%  | sham   74  38%
+own/round   circle   54  56%  | slash   62  39%  | ghost   84  34%  | sham   63  47%
+own/ahead   circle   50  59%  | slash   59  45%  | ghost   74  40%  | sham   57  52%
+live/round  manoeuvre pay -0.33 [-0.55, -0.10]  change from live/round 0.00 [0.00, 0.00]  slash alone, change 0.00 [0.00, 0.00]
+own/round   manoeuvre pay -0.29 [-0.49, -0.11]  change from live/round 0.04 [-0.18, 0.26]  slash alone, change -0.09 [-0.26, 0.08]
+own/ahead   manoeuvre pay -0.26 [-0.49, -0.06]  change from live/round 0.08 [-0.15, 0.27]  slash alone, change -0.11 [-0.34, 0.07]

@@ -7,8 +7,8 @@
 // away from the player all emerge solely from which trajectory lowers J(q) most.
 //
 // Same-fight cost (zero spawn waves, zero timers, works anywhere in infinite space):
-// A dead cousin hull must be physically towed >= TOW_DIST (22 u) on a live cable AND pulled
-// clear of the player (dist >= CLEAR_R = 38 u). Once towed clear, the hauler welds the dead
+// A dead cousin hull must be physically towed >= TOW_DIST (16 u) on a live cable AND pulled
+// clear of the player (dist >= CLEAR_R = 34 u). Once towed clear, the hauler welds the dead
 // cousin's plating, thruster, and gun onto itself and turns right back into the same fight.
 import {
   DT, makePlanner, safety, perceive, gunner, tether, rocksNear, dist, headingOf, aimYaw, clamp, nose, wrap, clearLine
@@ -18,7 +18,7 @@ export const variants = [
   {
     arg: 'graft_field',
     label: 'Neon R2 · Zero-Menu Self-Feeding Graft',
-    note: 'No menu, no roles, no timers, no waves: one flight-cost potential; corpses towed 22 u & >38 u clear of you weld onto the hauler and return stronger.',
+    note: 'No menu, no roles, no timers, no waves: one flight-cost potential; corpses towed 16 u & >34 u clear of you weld onto the hauler and return stronger.',
     ships: 'shoal',
   },
   {

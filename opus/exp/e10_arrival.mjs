@@ -1,0 +1,32 @@
+// E10. The next squad arrives. What do they believe? Same ships, same fight brain (own eyes, 1.5 s carry), only where they come in and what they think they know changes.
+// today: on a 55 u ring round your true position, facing you, told where you are (WaveDirector). report: the same ring round the last place the dead squad SAW you, told only that. sham: as far wrong as the report was on that seed, in a random direction.
+// Changed after a 6-seed smoke test, before the real run: 'leave' runs only during the gap, then turns and fights. In the smoke test it ran until found and was never found, which is a pacing hazard worth remembering.
+// FIXED BEFORE THE RUN: a player who moves on after the last kill (leave) must save damage per kill compared with one who stays, and save MORE under report than under today. Interval includes 0 -> kill. If sham does as well as report, it is sloppiness that helps, not belief.
+import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
+import { createWorld, step, foes, dist, clearLine, headingOf, rocksNear, makePlanner, safety, aimYaw, wrap } from '../../petri/core.mjs';
+import doubt from '../brains/doubt.mjs';
+import { PLAYERS } from './bots2.mjs';
+import { mean } from './lib.mjs';
+const [faction = 'veil', seeds = 48, gap = 6, base = 9000, density = 0.5] = process.argv.slice(2), N = +seeds, G = +gap, CLS = { veil: [['rival', 'NightshadeRival'], ['minion', 'NightshadeMinion']], shoal: 0, bastion: 0 };
+const roster = f => { const w = createWorld({ seed: 1, team: { faction: f, minions: 1, rivals: 1 } }); return w.ships.slice(1).map(s => [s.rank, s.cls, s.gun.name]); };
+const [RIV, MIN] = roster(faction), TEAM = [MIN, MIN, RIV, MIN, MIN, MIN];
+function run(seed, arm, leave, wrongBy) { const w = createWorld({ seed, density: +density, team: TEAM }), h = w.hero, late = w.ships.slice(3), b = doubt(faction, { share: 'own', eyes: 'round' }), bot = PLAYERS.circle(seed), plan = makePlanner({ samples: 24 }); for (const s of late) s.alive = false; h.hull = h.d.hull = 1e6;
+  let report = { ...w.briefing }, clear = null, came = null, err = 0, taken0 = 0, found = null, shot = null, mine = null, noseOff = 0; const dir = w.rand() * 6.283, run = w.rand() * 6.283; let out = { thrust: 0, strafe: 0 };
+  while (w.t < 150) { const F = foes(w);
+    if (came === null) { for (const s of F) if (s.known && s.known.t > report.t) report = s.known; if (!F.length) { clear ??= w.t;
+        if (w.t - clear >= G) { came = w.t; const C = arm === 'today' ? { t: w.t, x: h.x, y: h.y, vx: h.vx, vy: h.vy, yaw: h.yaw, yawRate: 0 } : arm === 'report' ? { ...report } : { ...report, x: h.x + Math.cos(dir) * wrongBy, y: h.y + Math.sin(dir) * wrongBy }; err = dist(C, h); taken0 = h.taken; const a0 = w.rand() * 6.283;
+          late.forEach((s, i) => { const a = a0 + (i - 1.5) * 8 / 55; Object.assign(s, { alive: true, x: C.x + Math.cos(a) * 55, y: C.y + Math.sin(a) * 55, vx: 0, vy: 0, yaw: headingOf(-Math.cos(a), -Math.sin(a)), seen: [], known: { ...C } }); for (const k of rocksNear(w, s, 3)) { const L = dist(s, k) || 1; s.x = k.x + (s.x - k.x) / L * (k.r + 4); s.y = k.y + (s.y - k.y) / L * (k.r + 4); } });
+          noseOff = mean(late.map(s => Math.abs(wrap(headingOf(h.x - s.x, h.y - s.y) - s.yaw)) * 57.3)); } } }
+    const now = foes(w);
+    if (clear !== null && came === null && leave) { if (w.tick % 5 === 0) { const rocks = rocksNear(w, h, 40); out = plan.solve(w, h, (q, k, t) => safety(q, k, h, rocks, []) - 0.15 * ((q.x - h.x) * Math.cos(run) + (q.y - h.y) * Math.sin(run)), () => headingOf(Math.cos(run), Math.sin(run))); } h.cmd = { ...out, yaw: aimYaw(h, headingOf(Math.cos(run), Math.sin(run))), fire: false }; }
+    else if (now.length) bot.act(w, h); else h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
+    b.act(w, now); step(w);
+    if (came !== null) { if (found === null && late.some(s => s.alive && s.known && s.known.t > came + 0.01 && s.seen.length + 1 && s.known.t >= came && s.seesFoe)) found = w.t - came; if (shot === null && w.events.some(e => e.e === 'hit' && e.id === 0 && e.t > came)) shot = w.t - came; if (mine === null && w.events.some(e => e.e === 'hit' && e.by === 0 && e.t > came)) mine = w.t - came; if (!foes(w).length || w.t - came > 60) break; } }
+  return { came: came !== null, err, noseOff, found: found ?? 60, shot: shot ?? 60, mine: mine ?? 60, taken: h.taken - taken0, kills: late.filter(s => !s.alive).length, lost: came !== null && found === null }; }
+const R = {}; for (const leave of [false, true]) { for (const arm of ['today', 'report']) R[`${arm}/${leave}`] = Array.from({ length: N }, (_, i) => run(+base + i, arm, leave, 0)); R[`sham/${leave}`] = Array.from({ length: N }, (_, i) => run(+base + i, 'sham', leave, R[`report/${leave}`][i].err)); }
+const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+console.log(`${faction} gap ${G} s, seeds ${base}..${+base + N - 1}, density ${density}. Hero cannot die here, so damage is comparable.`);
+for (const k in R) { const a = R[k].filter(r => r.came); console.log(k.replace('/false', ' stay ').replace('/true', ' leave').padEnd(14), `n ${a.length} | arrival centre off by median ${med(a.map(r => r.err)).toFixed(0)} u | noses off by ${mean(a.map(r => r.noseOff)).toFixed(0)} deg | first sees you ${med(a.map(r => r.found)).toFixed(1)} s | first hit on you ${med(a.map(r => r.shot)).toFixed(1)} s, by you ${med(a.map(r => r.mine)).toFixed(1)} s, you drew first blood ${(100 * a.filter(r => r.mine < r.shot).length / a.length).toFixed(0)}% | never found you in 60 s ${a.filter(r => r.lost).length} | damage/kill ${(mean(a.map(r => r.taken)) / mean(a.map(r => r.kills))).toFixed(0)} kills ${mean(a.map(r => r.kills)).toFixed(1)}`); }
+let sd = 99; const rnd = () => (sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648, L = (k, ix) => { let t = 1, n = 0.5; for (const i of ix) { t += R[k][i].taken; n += R[k][i].kills; } return Math.log(t / n); }, all = [...Array(N).keys()], ci = f => { const v = Array.from({ length: 4000 }, () => f(all.map(() => Math.floor(rnd() * N)))).sort((a, b) => a - b); return `${f(all).toFixed(2)} [${v[100].toFixed(2)}, ${v[3899].toFixed(2)}]`; };
+const pay = (arm, ix) => L(`${arm}/false`, ix) - L(`${arm}/true`, ix);
+for (const arm of ['today', 'report', 'sham']) console.log(arm.padEnd(7), 'leaving saves (log)', ci(ix => pay(arm, ix)), ' more than under today', ci(ix => pay(arm, ix) - pay('today', ix)), ' report over this', ci(ix => pay('report', ix) - pay(arm, ix)));

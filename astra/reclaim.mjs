@@ -19,6 +19,35 @@ export function retrieve(w,bot,state,cfg={}) {
   const seen=state.info??{x:0,y:0,vx:0,vy:0,t:0,d:b.d};
   const age=Math.min(.6,w.t-seen.t);
   const p={...seen,x:seen.x+age*seen.vx,y:seen.y+age*seen.vy};
+  if(cfg.closeFirst&&!state.near){
+    const d=dist(p,h);
+    if(d>cfg.closeFirst){
+      drive(h,p.vx+25*(p.x-h.x)/d,p.vy+25*(p.y-h.y)/d);
+      h.desiredYaw=headingOf(p.x-h.x,p.y-h.y);
+      h.cmd.yaw=aimYaw(h,h.desiredYaw);
+      return;
+    }
+    state.near=true;
+  }
+  if(cfg.overtake&&!state.passed){
+    const ax=p.x-goal.x,ay=p.y-goal.y,L=Math.hypot(ax,ay)||1,dx=ax/L,dy=ay/L;
+    const along=(h.x-p.x)*dx+(h.y-p.y)*dy;
+    state.side??=Math.sign(dx*(h.y-p.y)-dy*(h.x-p.x))||1;
+    if(along<cfg.overtake){
+      const tx=p.x+dx*(cfg.overtake+15)-state.side*dy*7-h.x;
+      const ty=p.y+dy*(cfg.overtake+15)+state.side*dx*7-h.y;
+      const r=Math.hypot(tx,ty)||1;
+      drive(h,25*tx/r,25*ty/r);
+      if(cfg.launch===true&&w.tick===0)dash(w,h,tx,ty);
+      if(cfg.launch==='keys' && w.tick===(cfg.delay??0)){
+        const nose=h.yaw+Math.PI/2,step=Math.PI/4;
+        const angle=nose+step*Math.round((Math.atan2(ty,tx)-nose)/step);
+        dash(w,h,Math.cos(angle),Math.sin(angle));
+      }
+      return;
+    }
+    state.passed=true;
+  }
   const pull=bot==='grapple'||bot==='hybrid';
   const G=dist(h,goal)||1;
   if(pull) {

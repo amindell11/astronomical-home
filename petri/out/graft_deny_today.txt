@@ -1,0 +1,1 @@
+deny    today      cleared  75%  died  25%  unfinished   0%  damage 122  upgrades 0.00  hauling seen   0%  13s  enemies beyond 60 u 0% of the time

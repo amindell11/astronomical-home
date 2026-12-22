@@ -1,0 +1,15 @@
+// Independent check of Neon's grafting Shoal on seeds nobody used (9001+). Splits "didn't win" into died and never finished, and adds the missing control: the same upgrade handed out free when a mate dies, no hauling.
+import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
+import { readFileSync } from 'node:fs'; import { createWorld, step, foes, dist, makePlanner, safety, rocksNear, lead, headingOf, aimYaw, wrap, clearLine } from '../petri/core.mjs';
+import { BOTS } from '../petri/bots/index.mjs'; import today from '../petri/brains/today.mjs'; import field, { applyGraft } from './field_copy_neon_r2.mjs';
+const lift = (file, name, end) => { const s = readFileSync(new URL(file, import.meta.url), 'utf8'), b = s.slice(s.indexOf('function ' + name), s.indexOf(end)); return new Function('foes', 'dist', 'makePlanner', 'lead', 'headingOf', 'rocksNear', 'safety', 'aimYaw', 'wrap', 'clearLine', b + `; return ${name};`)(foes, dist, makePlanner, lead, headingOf, rocksNear, safety, aimYaw, wrap, clearLine); };
+const longKite = lift('../neon/attack_photograph.mjs', 'makeLongKite', 'const seeds ='), deny = lift('../neon/test_salvage_field.mjs', 'makeDenyTowBot', 'const getBot =');
+const PLAYERS = { rush: BOTS.rush, circle: BOTS.circle, slash: BOTS.slash, kite: BOTS.kite, kite49: () => longKite(49), deny };
+const gift = () => { const b = field('control_combat'), known = new Map(); let n = 0; return { act(w, team) { for (const s of w.ships) if (s.side === 1) { if (known.get(s.id) && !s.alive) { const m = foes(w).sort((a, c) => dist(a, s) - dist(c, s))[0]; if (m) { applyGraft(w, m, { id: s.id }); n++; } } known.set(s.id, s.alive); } b.act(w, foes(w)); }, stats: () => ({ ...b.stats(), graftsCompleted: n }) }; };
+const ARMS = { today: () => today('shoal'), combat: () => field('control_combat'), haul_only: () => field('control_nograft_return'), graft: () => field('graft_field'), gift };
+const [arm, bn, N = 24, S0 = 9001] = process.argv.slice(2); let cleared = 0, died = 0, unfinished = 0, taken = 0, grafts = 0, t = 0, swap = 0, left = 0, far = 0, ticks = 0;
+for (let i = 0; i < +N; i++) { const w = createWorld({ seed: +S0 + i, density: 0.35, aimLoose: 1.8, heals: true, team: { faction: 'shoal', minions: 3, rivals: 1 } }), b = ARMS[arm](), p = PLAYERS[bn]();
+  while (w.t < 90 && w.hero.alive && foes(w).length) { p.act(w, w.hero); b.act(w, foes(w)); step(w); if (w.tick % 10 === 0) for (const s of foes(w)) { ticks++; far += dist(s, w.hero) > 60; } }
+  const st = b.stats?.() ?? {}; if (!w.hero.alive) died++; else if (!foes(w).length) cleared++; else { unfinished++; left += foes(w).length; } taken += w.hero.taken; grafts += st.graftsCompleted ?? 0; t += w.t; swap += (st.obsSwaps ?? []).some(e => e.from === 'tow' || e.to === 'tow'); }
+const pc = x => (100 * x / N).toFixed(0).padStart(3) + '%';
+console.log(`${bn.padEnd(7)} ${arm.padEnd(10)} cleared ${pc(cleared)}  died ${pc(died)}  unfinished ${pc(unfinished)}  damage ${(taken / N).toFixed(0).padStart(3)}  upgrades ${(grafts / N).toFixed(2)}  hauling seen ${pc(swap)}  ${(t / N).toFixed(0)}s  enemies beyond 60 u ${(100 * far / ticks).toFixed(0)}% of the time`);

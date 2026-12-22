@@ -1,0 +1,6 @@
+import { writeFileSync } from 'node:fs'; import { createWorld, step, foes } from '../petri/core.mjs'; import { BOTS } from '../petri/bots/index.mjs'; import field from './field_copy_neon_r2.mjs';
+let best = null; for (let seed = 9001; seed <= 9024; seed++) { const w = createWorld({ seed, density: 0.35, aimLoose: 1.8, heals: true, team: { faction: 'shoal', minions: 3, rivals: 1 } }), b = field('graft_field'), p = BOTS.kite(), F = [], ev = []; let n = 0;
+  while (w.t < 60 && w.hero.alive && foes(w).length) { p.act(w, w.hero); b.act(w, foes(w)); step(w); const st = b.stats(); if (st.graftsCompleted > n) { n = st.graftsCompleted; ev.push(w.t); }
+    if (w.tick % 3 === 0) F.push({ t: w.t, ships: w.ships.map(s => [s.x, s.y, s.yaw, +s.alive, s._grafts ?? 0, s.side]), dead: st.cousins.filter(c => c.alive).map(c => [c.x, c.y]), ropes: w.tethers.filter(r => r.b.rank === 'salvage').map(r => [r.a.x, r.a.y, r.b.x, r.b.y]) }); }
+  const died = !w.hero.alive; console.log(seed, died ? 'died' : 'lived', 'welds', ev.map(x => x.toFixed(1)).join(' '), 'end', w.t.toFixed(1)); if (died && ev.length && (!best || w.t < best.end)) best = { seed, end: w.t, ev, F, rocks: [...w.cells.values()].flat().map(r => [r.x, r.y, r.r]) }; }
+writeFileSync('graft_trace.json', JSON.stringify(best)); console.log('kept', best.seed);

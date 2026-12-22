@@ -1,0 +1,531 @@
+{
+  "run42": {
+    "evoSeed": 42,
+    "best": {
+      "g": [
+        -0.7856026161095854,
+        -0.5059930491473703,
+        0.3543156862319983,
+        0.671544507583583,
+        -0.7754811803717684,
+        0.027492135001968412,
+        1,
+        -0.6988928430824113,
+        -0.23135668002655593,
+        0.6249233796477607,
+        -0.3691692963728802,
+        0.16580677222871582,
+        -0.6850396363743586,
+        0.21616095857097073,
+        -0.7841192607883043,
+        0.12740098632879937
+      ],
+      "fit": 82.725,
+      "gen": 15,
+      "taken": 82.7,
+      "heroDied": 0
+    },
+    "history": [
+      {
+        "gen": 0,
+        "bestFit": 25.5,
+        "bestTaken": 25.5,
+        "bestDied": 0,
+        "meanTaken": 8.9
+      },
+      {
+        "gen": 1,
+        "bestFit": 34.3,
+        "bestTaken": 34.3,
+        "bestDied": 0,
+        "meanTaken": 8.5
+      },
+      {
+        "gen": 2,
+        "bestFit": 29,
+        "bestTaken": 29,
+        "bestDied": 0,
+        "meanTaken": 11.6
+      },
+      {
+        "gen": 3,
+        "bestFit": 46,
+        "bestTaken": 46,
+        "bestDied": 0,
+        "meanTaken": 16
+      },
+      {
+        "gen": 4,
+        "bestFit": 31.5,
+        "bestTaken": 31.5,
+        "bestDied": 0,
+        "meanTaken": 19.5
+      },
+      {
+        "gen": 5,
+        "bestFit": 58,
+        "bestTaken": 58,
+        "bestDied": 0,
+        "meanTaken": 28.2
+      },
+      {
+        "gen": 6,
+        "bestFit": 58.9,
+        "bestTaken": 58.9,
+        "bestDied": 0,
+        "meanTaken": 38.2
+      },
+      {
+        "gen": 7,
+        "bestFit": 57.5,
+        "bestTaken": 57.5,
+        "bestDied": 0,
+        "meanTaken": 37.8
+      },
+      {
+        "gen": 8,
+        "bestFit": 56.5,
+        "bestTaken": 56.5,
+        "bestDied": 0,
+        "meanTaken": 36.9
+      },
+      {
+        "gen": 9,
+        "bestFit": 55,
+        "bestTaken": 55,
+        "bestDied": 0,
+        "meanTaken": 32.1
+      },
+      {
+        "gen": 10,
+        "bestFit": 57,
+        "bestTaken": 57,
+        "bestDied": 0,
+        "meanTaken": 38.4
+      },
+      {
+        "gen": 11,
+        "bestFit": 78.5,
+        "bestTaken": 78.5,
+        "bestDied": 0,
+        "meanTaken": 46.9
+      },
+      {
+        "gen": 12,
+        "bestFit": 58.5,
+        "bestTaken": 58.5,
+        "bestDied": 0,
+        "meanTaken": 25.7
+      },
+      {
+        "gen": 13,
+        "bestFit": 78,
+        "bestTaken": 78,
+        "bestDied": 0,
+        "meanTaken": 43.6
+      },
+      {
+        "gen": 14,
+        "bestFit": 80.5,
+        "bestTaken": 80.5,
+        "bestDied": 0,
+        "meanTaken": 51.1
+      },
+      {
+        "gen": 15,
+        "bestFit": 82.7,
+        "bestTaken": 82.7,
+        "bestDied": 0,
+        "meanTaken": 43
+      }
+    ]
+  },
+  "run1337": {
+    "evoSeed": 1337,
+    "best": {
+      "g": [
+        0.2897794878095085,
+        1,
+        0.933694690456292,
+        0.19774283973814405,
+        -0.1294478498554248,
+        -1,
+        0.7940258772734505,
+        -0.5396720428753975,
+        -0.5416268900848479,
+        0.31434581226222547,
+        0.9026990322241234,
+        0.4223445192428414,
+        0.4685083428917089,
+        -0.19726449340033025,
+        -0.1922626661070249,
+        -0.3071228543644528
+      ],
+      "fit": 143.925,
+      "gen": 8,
+      "taken": 93.9,
+      "heroDied": 0.25
+    },
+    "history": [
+      {
+        "gen": 0,
+        "bestFit": 31.8,
+        "bestTaken": 31.8,
+        "bestDied": 0,
+        "meanTaken": 6.7
+      },
+      {
+        "gen": 1,
+        "bestFit": 27,
+        "bestTaken": 27,
+        "bestDied": 0,
+        "meanTaken": 5.7
+      },
+      {
+        "gen": 2,
+        "bestFit": 21.4,
+        "bestTaken": 21.4,
+        "bestDied": 0,
+        "meanTaken": 8.2
+      },
+      {
+        "gen": 3,
+        "bestFit": 21.5,
+        "bestTaken": 21.5,
+        "bestDied": 0,
+        "meanTaken": 8.2
+      },
+      {
+        "gen": 4,
+        "bestFit": 24,
+        "bestTaken": 24,
+        "bestDied": 0,
+        "meanTaken": 9.8
+      },
+      {
+        "gen": 5,
+        "bestFit": 32.5,
+        "bestTaken": 32.5,
+        "bestDied": 0,
+        "meanTaken": 17.2
+      },
+      {
+        "gen": 6,
+        "bestFit": 36.5,
+        "bestTaken": 36.5,
+        "bestDied": 0,
+        "meanTaken": 20.9
+      },
+      {
+        "gen": 7,
+        "bestFit": 105.5,
+        "bestTaken": 105.5,
+        "bestDied": 0,
+        "meanTaken": 34.8
+      },
+      {
+        "gen": 8,
+        "bestFit": 143.9,
+        "bestTaken": 93.9,
+        "bestDied": 0.25,
+        "meanTaken": 38.4
+      },
+      {
+        "gen": 9,
+        "bestFit": 65.1,
+        "bestTaken": 65.1,
+        "bestDied": 0,
+        "meanTaken": 35.7
+      },
+      {
+        "gen": 10,
+        "bestFit": 48.4,
+        "bestTaken": 48.4,
+        "bestDied": 0,
+        "meanTaken": 36.2
+      },
+      {
+        "gen": 11,
+        "bestFit": 57.4,
+        "bestTaken": 57.4,
+        "bestDied": 0,
+        "meanTaken": 40.1
+      },
+      {
+        "gen": 12,
+        "bestFit": 78.8,
+        "bestTaken": 78.8,
+        "bestDied": 0,
+        "meanTaken": 48.7
+      },
+      {
+        "gen": 13,
+        "bestFit": 72,
+        "bestTaken": 72,
+        "bestDied": 0,
+        "meanTaken": 36.1
+      },
+      {
+        "gen": 14,
+        "bestFit": 85.8,
+        "bestTaken": 85.8,
+        "bestDied": 0,
+        "meanTaken": 42.8
+      },
+      {
+        "gen": 15,
+        "bestFit": 65.5,
+        "bestTaken": 65.5,
+        "bestDied": 0,
+        "meanTaken": 38.7
+      }
+    ]
+  },
+  "bestEvoSeed": 1337,
+  "valSeeds": [
+    7101,
+    7102,
+    7103,
+    7104,
+    7105,
+    7106,
+    7107,
+    7108,
+    7109,
+    7110,
+    7111,
+    7112,
+    7113,
+    7114,
+    7115,
+    7116,
+    7117,
+    7118,
+    7119,
+    7120
+  ],
+  "valResults": {
+    "noseFree_42": {
+      "circle": {
+        "heroWin": 0.6,
+        "heroDied": 0.4,
+        "taken": 143.9,
+        "destroyed": 2.75,
+        "seconds": 11.3
+      },
+      "rush": {
+        "heroWin": 0.45,
+        "heroDied": 0.55,
+        "taken": 140.4,
+        "destroyed": 2.95,
+        "seconds": 9.1
+      },
+      "kite": {
+        "heroWin": 1,
+        "heroDied": 0,
+        "taken": 34.5,
+        "destroyed": 4,
+        "seconds": 19
+      },
+      "cover": {
+        "heroWin": 0.9,
+        "heroDied": 0.1,
+        "taken": 101.3,
+        "destroyed": 3.8,
+        "seconds": 13.5
+      },
+      "slash": {
+        "heroWin": 0.9,
+        "heroDied": 0.1,
+        "taken": 135.2,
+        "destroyed": 3.9,
+        "seconds": 24.1
+      },
+      "feint": {
+        "heroWin": 0.8,
+        "heroDied": 0.2,
+        "taken": 84.9,
+        "destroyed": 3.45,
+        "seconds": 9.6
+      }
+    },
+    "noseLocked_42": {
+      "circle": {
+        "heroWin": 0.65,
+        "heroDied": 0.35,
+        "taken": 131.5,
+        "destroyed": 3.3,
+        "seconds": 12.5
+      },
+      "rush": {
+        "heroWin": 0.4,
+        "heroDied": 0.6,
+        "taken": 146.5,
+        "destroyed": 3.35,
+        "seconds": 9.4
+      },
+      "kite": {
+        "heroWin": 1,
+        "heroDied": 0,
+        "taken": 51.6,
+        "destroyed": 4,
+        "seconds": 18.2
+      },
+      "cover": {
+        "heroWin": 0.75,
+        "heroDied": 0.25,
+        "taken": 125.3,
+        "destroyed": 3.5,
+        "seconds": 12.1
+      },
+      "slash": {
+        "heroWin": 0.75,
+        "heroDied": 0.2,
+        "taken": 136.7,
+        "destroyed": 3.65,
+        "seconds": 26.9
+      },
+      "feint": {
+        "heroWin": 0.9,
+        "heroDied": 0.1,
+        "taken": 84.1,
+        "destroyed": 3.75,
+        "seconds": 10.8
+      }
+    },
+    "noseFree_1337": {
+      "circle": {
+        "heroWin": 0.75,
+        "heroDied": 0.25,
+        "taken": 101.5,
+        "destroyed": 3.35,
+        "seconds": 12.9
+      },
+      "rush": {
+        "heroWin": 0.5,
+        "heroDied": 0.5,
+        "taken": 128.8,
+        "destroyed": 3.5,
+        "seconds": 10.2
+      },
+      "kite": {
+        "heroWin": 1,
+        "heroDied": 0,
+        "taken": 33.7,
+        "destroyed": 4,
+        "seconds": 19.3
+      },
+      "cover": {
+        "heroWin": 0.95,
+        "heroDied": 0.05,
+        "taken": 95,
+        "destroyed": 3.9,
+        "seconds": 14
+      },
+      "slash": {
+        "heroWin": 0.85,
+        "heroDied": 0.15,
+        "taken": 120.4,
+        "destroyed": 3.8,
+        "seconds": 22.1
+      },
+      "feint": {
+        "heroWin": 1,
+        "heroDied": 0,
+        "taken": 67.1,
+        "destroyed": 4,
+        "seconds": 10.5
+      }
+    },
+    "noseLocked_1337": {
+      "circle": {
+        "heroWin": 0.5,
+        "heroDied": 0.5,
+        "taken": 155,
+        "destroyed": 2.9,
+        "seconds": 14.8
+      },
+      "rush": {
+        "heroWin": 0.3,
+        "heroDied": 0.7,
+        "taken": 156,
+        "destroyed": 2.8,
+        "seconds": 9.8
+      },
+      "kite": {
+        "heroWin": 1,
+        "heroDied": 0,
+        "taken": 57.3,
+        "destroyed": 4,
+        "seconds": 16.7
+      },
+      "cover": {
+        "heroWin": 0.7,
+        "heroDied": 0.3,
+        "taken": 130.1,
+        "destroyed": 3.15,
+        "seconds": 11.5
+      },
+      "slash": {
+        "heroWin": 0.9,
+        "heroDied": 0.1,
+        "taken": 140.6,
+        "destroyed": 3.85,
+        "seconds": 28
+      },
+      "feint": {
+        "heroWin": 0.95,
+        "heroDied": 0.05,
+        "taken": 89.1,
+        "destroyed": 3.95,
+        "seconds": 10.5
+      }
+    },
+    "today_shoal": {
+      "circle": {
+        "heroWin": 0.8,
+        "heroDied": 0.2,
+        "taken": 120.6,
+        "destroyed": 3.45,
+        "seconds": 12.8
+      },
+      "rush": {
+        "heroWin": 0.3,
+        "heroDied": 0.7,
+        "taken": 159.8,
+        "destroyed": 3.15,
+        "seconds": 11
+      },
+      "kite": {
+        "heroWin": 1,
+        "heroDied": 0,
+        "taken": 44.1,
+        "destroyed": 4,
+        "seconds": 17.3
+      },
+      "cover": {
+        "heroWin": 0.9,
+        "heroDied": 0.1,
+        "taken": 110.6,
+        "destroyed": 3.75,
+        "seconds": 13.8
+      },
+      "slash": {
+        "heroWin": 0.75,
+        "heroDied": 0.25,
+        "taken": 142.7,
+        "destroyed": 3.6,
+        "seconds": 26.3
+      },
+      "feint": {
+        "heroWin": 0.9,
+        "heroDied": 0.1,
+        "taken": 85.8,
+        "destroyed": 3.7,
+        "seconds": 11
+      }
+    }
+  },
+  "desc42": "flank(lead=0.3s, lat=8u) | sprint(out>34u, hold>26u, commit=0.40s) | noseEvade=off reloadSprint=off sync=off | combat(R=12u, cut=-0.8, sp=2.2, ex=-1.3, vT=4, rock=3.6)",
+  "desc1337": "flank(lead=2.1s, lat=34u) | sprint(out>43u, hold>21u, commit=0.80s) | noseEvade=off reloadSprint=off sync=off | combat(R=14u, cut=-1.9, sp=1.1, ex=3.2, vT=10, rock=3.2)"
+}

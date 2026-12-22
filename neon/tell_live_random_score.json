@@ -1,0 +1,46 @@
+{
+  "kinds": [
+    "rand_a",
+    "rand_b",
+    "rand_c"
+  ],
+  "trio": null,
+  "new_maps_acc": 0.5905,
+  "new_player_style_acc": 0.5238,
+  "guessing_mean": 0.3392,
+  "guessing_std": 0.0405,
+  "confusion_maps": [
+    [
+      28,
+      22,
+      20
+    ],
+    [
+      12,
+      46,
+      12
+    ],
+    [
+      10,
+      10,
+      50
+    ]
+  ],
+  "confusion_style": [
+    [
+      28,
+      27,
+      15
+    ],
+    [
+      12,
+      46,
+      12
+    ],
+    [
+      11,
+      23,
+      36
+    ]
+  ]
+}

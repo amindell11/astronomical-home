@@ -1,0 +1,263 @@
+{
+  "fields": [
+    "cause",
+    "t",
+    "taken",
+    "near",
+    "endX",
+    "endY",
+    "peakSpeed"
+  ],
+  "audit": [
+    {
+      "file": "approach.jsonl",
+      "trials": 384,
+      "problems": []
+    },
+    {
+      "file": "arcs.jsonl",
+      "trials": 2,
+      "problems": []
+    },
+    {
+      "file": "big_scan.jsonl",
+      "trials": 768,
+      "problems": []
+    },
+    {
+      "file": "bounded_live.jsonl",
+      "trials": 1152,
+      "problems": []
+    },
+    {
+      "file": "bounded.jsonl",
+      "trials": 384,
+      "problems": []
+    },
+    {
+      "file": "bring.jsonl",
+      "trials": 3,
+      "problems": []
+    },
+    {
+      "file": "close.jsonl",
+      "trials": 1,
+      "problems": []
+    },
+    {
+      "file": "coast_check.jsonl",
+      "trials": 12,
+      "problems": []
+    },
+    {
+      "file": "collar_scan.jsonl",
+      "trials": 432,
+      "problems": []
+    },
+    {
+      "file": "confirm_live.jsonl",
+      "trials": 1536,
+      "problems": []
+    },
+    {
+      "file": "confirm.jsonl",
+      "trials": 384,
+      "problems": []
+    },
+    {
+      "file": "contest_scout.jsonl",
+      "trials": 192,
+      "problems": []
+    },
+    {
+      "file": "contest.jsonl",
+      "trials": 1536,
+      "problems": []
+    },
+    {
+      "file": "delayed.jsonl",
+      "trials": 1152,
+      "problems": []
+    },
+    {
+      "file": "fight.jsonl",
+      "trials": 2,
+      "problems": []
+    },
+    {
+      "file": "flow_extra.jsonl",
+      "trials": 576,
+      "problems": []
+    },
+    {
+      "file": "flow_limits.jsonl",
+      "trials": 432,
+      "problems": []
+    },
+    {
+      "file": "flow_live_scout.jsonl",
+      "trials": 216,
+      "problems": []
+    },
+    {
+      "file": "flow_live.jsonl",
+      "trials": 512,
+      "problems": []
+    },
+    {
+      "file": "flow_order.jsonl",
+      "trials": 768,
+      "problems": []
+    },
+    {
+      "file": "flow_scout.jsonl",
+      "trials": 384,
+      "problems": []
+    },
+    {
+      "file": "flow_stress.jsonl",
+      "trials": 1152,
+      "problems": []
+    },
+    {
+      "file": "forecast_keys.jsonl",
+      "trials": 768,
+      "problems": []
+    },
+    {
+      "file": "fork_free.jsonl",
+      "trials": 288,
+      "problems": []
+    },
+    {
+      "file": "fork_scan.jsonl",
+      "trials": 576,
+      "problems": []
+    },
+    {
+      "file": "grip_fresh.jsonl",
+      "trials": 1024,
+      "problems": []
+    },
+    {
+      "file": "grip_order.jsonl",
+      "trials": 768,
+      "problems": []
+    },
+    {
+      "file": "grip_repeat.jsonl",
+      "trials": 384,
+      "problems": []
+    },
+    {
+      "file": "grip_watch.jsonl",
+      "trials": 256,
+      "problems": []
+    },
+    {
+      "file": "grippy_free.jsonl",
+      "trials": 512,
+      "problems": []
+    },
+    {
+      "file": "grippy_scan.jsonl",
+      "trials": 1024,
+      "problems": []
+    },
+    {
+      "file": "keys_fresh.jsonl",
+      "trials": 768,
+      "problems": []
+    },
+    {
+      "file": "keys_scan.jsonl",
+      "trials": 432,
+      "problems": []
+    },
+    {
+      "file": "nose_free.jsonl",
+      "trials": 256,
+      "problems": []
+    },
+    {
+      "file": "nose.jsonl",
+      "trials": 1024,
+      "problems": []
+    },
+    {
+      "file": "overtake.jsonl",
+      "trials": 1,
+      "problems": []
+    },
+    {
+      "file": "paired.jsonl",
+      "trials": 3,
+      "problems": []
+    },
+    {
+      "file": "pass_back.jsonl",
+      "trials": 768,
+      "problems": []
+    },
+    {
+      "file": "pass_grip.jsonl",
+      "trials": 192,
+      "problems": []
+    },
+    {
+      "file": "pass_shoulder.jsonl",
+      "trials": 192,
+      "problems": []
+    },
+    {
+      "file": "range_grip.jsonl",
+      "trials": 128,
+      "problems": []
+    },
+    {
+      "file": "range_stock.jsonl",
+      "trials": 128,
+      "problems": []
+    },
+    {
+      "file": "release.jsonl",
+      "trials": 1,
+      "problems": []
+    },
+    {
+      "file": "rubber.jsonl",
+      "trials": 1,
+      "problems": []
+    },
+    {
+      "file": "smooth.jsonl",
+      "trials": 1,
+      "problems": []
+    },
+    {
+      "file": "start_angle.jsonl",
+      "trials": 384,
+      "problems": []
+    },
+    {
+      "file": "start_grip.jsonl",
+      "trials": 384,
+      "problems": []
+    },
+    {
+      "file": "steal.jsonl",
+      "trials": 2,
+      "problems": []
+    },
+    {
+      "file": "strict_live.jsonl",
+      "trials": 384,
+      "problems": []
+    },
+    {
+      "file": "trail.jsonl",
+      "trials": 1,
+      "problems": []
+    }
+  ]
+}

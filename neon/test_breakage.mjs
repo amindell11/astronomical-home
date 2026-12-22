@@ -36,7 +36,7 @@ function pureCrewMassBrain() {
           m.path = m.out.path;
         }
         s.cmd.thrust = m.out.thrust; s.cmd.strafe = m.out.strafe;
-        s.cmd.yaw = aimYaw(s, headingOf(m.aimPt.x - s.x, m.aimPt.y - s.y));
+        if (m.aimPt) s.cmd.yaw = aimYaw(s, headingOf(m.aimPt.x - s.x, m.aimPt.y - s.y));
         s.cmd.fire = false;
       }
     }

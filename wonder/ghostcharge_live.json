@@ -1,0 +1,67 @@
+{
+ "arm": "live",
+ "seeds": "11001-11016",
+ "density": 0.6,
+ "result": {
+  "feint": {
+   "win": 6,
+   "died": 10,
+   "timeout": 0,
+   "chargesPerFight": 5.38,
+   "emptyFrac": 0.895,
+   "medianOff": 26.8,
+   "backShipSecPerFight": 1.17,
+   "anyBackSecPerFight": 0.99,
+   "taken": 168,
+   "dealt": 273,
+   "kills": 2.25,
+   "triggered": "11/16",
+   "t": 20.5
+  },
+  "nofeint": {
+   "win": 6,
+   "died": 10,
+   "timeout": 0,
+   "chargesPerFight": 6.38,
+   "emptyFrac": 0.843,
+   "medianOff": 26.8,
+   "backShipSecPerFight": 0.67,
+   "anyBackSecPerFight": 0.67,
+   "taken": 172,
+   "dealt": 274,
+   "kills": 2.25,
+   "triggered": "11/16",
+   "t": 22.3
+  },
+  "feintdelay": {
+   "win": 0,
+   "died": 15,
+   "timeout": 1,
+   "chargesPerFight": 5.56,
+   "emptyFrac": 0.876,
+   "medianOff": 32.2,
+   "backShipSecPerFight": 0.98,
+   "anyBackSecPerFight": 0.89,
+   "taken": 173,
+   "dealt": 156,
+   "kills": 0.88,
+   "triggered": "11/16",
+   "t": 20
+  },
+  "nofeintdelay": {
+   "win": 0,
+   "died": 16,
+   "timeout": 0,
+   "chargesPerFight": 7.19,
+   "emptyFrac": 0.748,
+   "medianOff": 23.1,
+   "backShipSecPerFight": 0.5,
+   "anyBackSecPerFight": 0.5,
+   "taken": 176,
+   "dealt": 129,
+   "kills": 0.25,
+   "triggered": "11/16",
+   "t": 19.4
+  }
+ }
+}

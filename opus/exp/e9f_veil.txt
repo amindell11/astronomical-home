@@ -1,0 +1,7 @@
+veil density 0.5 seeds 7000..7095: damage taken per kill, win%
+live/round  circle   14  99%  | slash   17  99%  | ghost   19  98%  | sham   19  94%
+own/round   circle   14 100%  | slash   16  99%  | ghost   18  98%  | sham   18  98%
+own/ahead   circle   14  98%  | slash   17  99%  | ghost   17  96%  | sham   15  99%
+live/round  manoeuvre pay -0.27 [-0.46, -0.11]  change from live/round 0.00 [0.00, 0.00]  slash alone, change 0.00 [0.00, 0.00]
+own/round   manoeuvre pay -0.24 [-0.43, -0.09]  change from live/round 0.03 [-0.15, 0.22]  slash alone, change 0.02 [-0.22, 0.26]
+own/ahead   manoeuvre pay -0.15 [-0.39, 0.07]  change from live/round 0.13 [-0.10, 0.35]  slash alone, change -0.07 [-0.31, 0.19]

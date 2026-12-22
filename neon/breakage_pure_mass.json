@@ -1,0 +1,17 @@
+{
+  "circle": {
+    "meanTaken": 3.9,
+    "timeouts": 1,
+    "maxMeanSep": 1892
+  },
+  "rush": {
+    "meanTaken": 4.4,
+    "timeouts": 1,
+    "maxMeanSep": 1984
+  },
+  "kite": {
+    "meanTaken": 2.3,
+    "timeouts": 1,
+    "maxMeanSep": 1907
+  }
+}

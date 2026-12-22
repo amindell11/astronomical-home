@@ -1,0 +1,1 @@
+deny    haul_only  cleared  88%  died  13%  unfinished   0%  damage 104  upgrades 0.00  hauling seen  92%  14s  enemies beyond 60 u 4% of the time

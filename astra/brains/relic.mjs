@@ -33,7 +33,7 @@ function segment(g,v,a,b,color,width=1.5) {
   g.moveTo(v.X(a.x),v.Y(a.y));g.lineTo(v.X(b.x),v.Y(b.y));g.stroke();
 }
 function haul(opts,rim){
-  const collar={shape:'disk',depth:3,mu:.25};
+  const collar={shape:'disk',depth:3,mu:opts.mu??.25};
   const brain=flow({strict:true,speed:9,face:'thrust',method:opts.method??'bounded'});
   return {name:'Bastion · Bring it back',
     act(w,team) {

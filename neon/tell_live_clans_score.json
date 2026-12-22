@@ -1,0 +1,46 @@
+{
+  "kinds": [
+    "clan_kite",
+    "clan_rush",
+    "clan_circle"
+  ],
+  "trio": null,
+  "new_maps_acc": 0.5476,
+  "new_player_style_acc": 0.4524,
+  "guessing_mean": 0.3356,
+  "guessing_std": 0.0469,
+  "confusion_maps": [
+    [
+      38,
+      15,
+      17
+    ],
+    [
+      16,
+      39,
+      15
+    ],
+    [
+      12,
+      20,
+      38
+    ]
+  ],
+  "confusion_style": [
+    [
+      35,
+      22,
+      13
+    ],
+    [
+      22,
+      33,
+      15
+    ],
+    [
+      21,
+      22,
+      27
+    ]
+  ]
+}

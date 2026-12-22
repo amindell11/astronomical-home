@@ -1,0 +1,32 @@
+{
+  "graft_field": {
+    "heroWin": 0.1,
+    "heroAlive": 1,
+    "destroyed": 2.5,
+    "grafts": 1.1,
+    "deliveries": 1.1,
+    "taken": 83.7,
+    "seconds": 63.7,
+    "fightsWithTowSwap": 0.85
+  },
+  "control_combat": {
+    "heroWin": 0.5,
+    "heroAlive": 1,
+    "destroyed": 3.3,
+    "grafts": 0,
+    "deliveries": 0,
+    "taken": 38.6,
+    "seconds": 53.3,
+    "fightsWithTowSwap": 0
+  },
+  "control_nograft_return": {
+    "heroWin": 0.4,
+    "heroAlive": 1,
+    "destroyed": 3.25,
+    "grafts": 0,
+    "deliveries": 1,
+    "taken": 33.5,
+    "seconds": 59.6,
+    "fightsWithTowSwap": 0.85
+  }
+}

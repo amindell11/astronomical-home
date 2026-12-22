@@ -25,7 +25,7 @@ function span(cut,r) { return dist(...cut)-cut[0].r-cut[1].r-2*r; }
 export function hold(ctx) {
   const {w,s,p,m,opts,mates,peers,heroD,dt}=ctx;
   const R=heroD.radius, tau=opts.scale, mode=opts.mode;
-  const total=2*(s.d.radius+R)+peers.reduce((a,x)=>a+2*(x.d.radius+R),0);
+  const total=opts.briefedSpan??2*(s.d.radius+R)+peers.reduce((a,x)=>a+2*(x.d.radius+R),0);
   const pilotY=opts.lastSide?(m.last??w.briefing).y:p.y;
   const cuts=w.cuts.filter(pair=>(opts.blindSide||(pair.atY??pair[0].y)>pilotY) &&
     (mode==='relaxed'||mode==='looseMouth'||mode==='binary'||mode==='alone'||span(pair,R)<=total));

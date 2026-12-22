@@ -1,0 +1,900 @@
+{
+  "seeds": [
+    7001,
+    7002,
+    7003,
+    7004,
+    7005,
+    7006,
+    7007,
+    7008,
+    7009,
+    7010,
+    7011,
+    7012,
+    7013,
+    7014,
+    7015,
+    7016,
+    7017,
+    7018,
+    7019,
+    7020
+  ],
+  "results": {
+    "graft_field": {
+      "circle": {
+        "heroWin": 0.1,
+        "heroAlive": 0.1,
+        "destroyed": 1.75,
+        "escaped": 0,
+        "grafts": 0.7,
+        "deliveries": 0.7,
+        "taken": 180.6,
+        "seconds": 15.93,
+        "towSwapsPerFight": 2.8,
+        "fightsWithTowSwap": 0.7,
+        "fightsWithGraft": 0.6
+      },
+      "rush": {
+        "heroWin": 0.3,
+        "heroAlive": 0.3,
+        "destroyed": 3.2,
+        "escaped": 0,
+        "grafts": 0.65,
+        "deliveries": 0.65,
+        "taken": 158.06,
+        "seconds": 10.18,
+        "towSwapsPerFight": 6.4,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0.6
+      },
+      "kite": {
+        "heroWin": 0.45,
+        "heroAlive": 0.8,
+        "destroyed": 3.05,
+        "escaped": 0,
+        "grafts": 0.8,
+        "deliveries": 0.8,
+        "taken": 123.08,
+        "seconds": 49.58,
+        "towSwapsPerFight": 2.95,
+        "fightsWithTowSwap": 0.8,
+        "fightsWithGraft": 0.7
+      },
+      "cover": {
+        "heroWin": 0.45,
+        "heroAlive": 0.45,
+        "destroyed": 2.45,
+        "escaped": 0,
+        "grafts": 0.55,
+        "deliveries": 0.55,
+        "taken": 140.03,
+        "seconds": 15.84,
+        "towSwapsPerFight": 3.7,
+        "fightsWithTowSwap": 0.75,
+        "fightsWithGraft": 0.5
+      },
+      "slash": {
+        "heroWin": 0.25,
+        "heroAlive": 0.5,
+        "destroyed": 2.5,
+        "escaped": 0,
+        "grafts": 1.3,
+        "deliveries": 1.3,
+        "taken": 167.91,
+        "seconds": 31.65,
+        "towSwapsPerFight": 9.05,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0.85
+      },
+      "feint": {
+        "heroWin": 0.8,
+        "heroAlive": 0.8,
+        "destroyed": 3.8,
+        "escaped": 0,
+        "grafts": 0.75,
+        "deliveries": 0.75,
+        "taken": 111.18,
+        "seconds": 18.78,
+        "towSwapsPerFight": 9.05,
+        "fightsWithTowSwap": 0.95,
+        "fightsWithGraft": 0.6
+      },
+      "deny_tow": {
+        "heroWin": 0.9,
+        "heroAlive": 0.9,
+        "destroyed": 3.8,
+        "escaped": 0,
+        "grafts": 0.15,
+        "deliveries": 0.15,
+        "taken": 113.84,
+        "seconds": 16.15,
+        "towSwapsPerFight": 8.35,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0.1
+      }
+    },
+    "control_combat": {
+      "circle": {
+        "heroWin": 0.15,
+        "heroAlive": 0.15,
+        "destroyed": 1.5,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0,
+        "taken": 163.88,
+        "seconds": 11.73,
+        "towSwapsPerFight": 0,
+        "fightsWithTowSwap": 0,
+        "fightsWithGraft": 0
+      },
+      "rush": {
+        "heroWin": 0.35,
+        "heroAlive": 0.35,
+        "destroyed": 3.05,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0,
+        "taken": 159.43,
+        "seconds": 8.9,
+        "towSwapsPerFight": 0,
+        "fightsWithTowSwap": 0,
+        "fightsWithGraft": 0
+      },
+      "kite": {
+        "heroWin": 0.65,
+        "heroAlive": 0.95,
+        "destroyed": 3.5,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0,
+        "taken": 60.36,
+        "seconds": 43.81,
+        "towSwapsPerFight": 0,
+        "fightsWithTowSwap": 0,
+        "fightsWithGraft": 0
+      },
+      "cover": {
+        "heroWin": 0.5,
+        "heroAlive": 0.5,
+        "destroyed": 2.5,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0,
+        "taken": 136.77,
+        "seconds": 13.99,
+        "towSwapsPerFight": 0,
+        "fightsWithTowSwap": 0,
+        "fightsWithGraft": 0
+      },
+      "slash": {
+        "heroWin": 0.45,
+        "heroAlive": 0.8,
+        "destroyed": 2.75,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0,
+        "taken": 131.01,
+        "seconds": 37.33,
+        "towSwapsPerFight": 0,
+        "fightsWithTowSwap": 0,
+        "fightsWithGraft": 0
+      },
+      "feint": {
+        "heroWin": 0.9,
+        "heroAlive": 0.9,
+        "destroyed": 3.8,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0,
+        "taken": 108.23,
+        "seconds": 14.13,
+        "towSwapsPerFight": 0,
+        "fightsWithTowSwap": 0,
+        "fightsWithGraft": 0
+      },
+      "deny_tow": {
+        "heroWin": 0.7,
+        "heroAlive": 0.7,
+        "destroyed": 3.2,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0,
+        "taken": 135.26,
+        "seconds": 15.67,
+        "towSwapsPerFight": 0,
+        "fightsWithTowSwap": 0,
+        "fightsWithGraft": 0
+      }
+    },
+    "control_nograft_return": {
+      "circle": {
+        "heroWin": 0.4,
+        "heroAlive": 0.45,
+        "destroyed": 2.15,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0.65,
+        "taken": 150.92,
+        "seconds": 19.4,
+        "towSwapsPerFight": 3.15,
+        "fightsWithTowSwap": 0.7,
+        "fightsWithGraft": 0
+      },
+      "rush": {
+        "heroWin": 0.7,
+        "heroAlive": 0.7,
+        "destroyed": 3.65,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0.6,
+        "taken": 136.85,
+        "seconds": 11.94,
+        "towSwapsPerFight": 7.85,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0
+      },
+      "kite": {
+        "heroWin": 0.75,
+        "heroAlive": 1,
+        "destroyed": 3.75,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0.9,
+        "taken": 59.99,
+        "seconds": 46.21,
+        "towSwapsPerFight": 3.25,
+        "fightsWithTowSwap": 0.8,
+        "fightsWithGraft": 0
+      },
+      "cover": {
+        "heroWin": 0.55,
+        "heroAlive": 0.55,
+        "destroyed": 2.5,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0.5,
+        "taken": 127.37,
+        "seconds": 16.61,
+        "towSwapsPerFight": 3.1,
+        "fightsWithTowSwap": 0.75,
+        "fightsWithGraft": 0
+      },
+      "slash": {
+        "heroWin": 0.55,
+        "heroAlive": 0.95,
+        "destroyed": 3.05,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 1.4,
+        "taken": 100.64,
+        "seconds": 40.13,
+        "towSwapsPerFight": 7.7,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0
+      },
+      "feint": {
+        "heroWin": 1,
+        "heroAlive": 1,
+        "destroyed": 4,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0.7,
+        "taken": 83.47,
+        "seconds": 15.63,
+        "towSwapsPerFight": 8.2,
+        "fightsWithTowSwap": 0.95,
+        "fightsWithGraft": 0
+      },
+      "deny_tow": {
+        "heroWin": 0.95,
+        "heroAlive": 0.95,
+        "destroyed": 3.9,
+        "escaped": 0,
+        "grafts": 0,
+        "deliveries": 0.15,
+        "taken": 106.16,
+        "seconds": 16.14,
+        "towSwapsPerFight": 8.25,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0
+      }
+    },
+    "escape_field": {
+      "circle": {
+        "heroWin": 0.55,
+        "heroAlive": 0.55,
+        "destroyed": 1.95,
+        "escaped": 0.6,
+        "grafts": 0,
+        "deliveries": 0.6,
+        "taken": 141.58,
+        "seconds": 13.92,
+        "towSwapsPerFight": 2,
+        "fightsWithTowSwap": 0.7,
+        "fightsWithGraft": 0
+      },
+      "rush": {
+        "heroWin": 0.8,
+        "heroAlive": 0.8,
+        "destroyed": 3.1,
+        "escaped": 0.6,
+        "grafts": 0,
+        "deliveries": 0.6,
+        "taken": 112.47,
+        "seconds": 8.96,
+        "towSwapsPerFight": 5.9,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0
+      },
+      "kite": {
+        "heroWin": 0.85,
+        "heroAlive": 1,
+        "destroyed": 3.05,
+        "escaped": 0.8,
+        "grafts": 0,
+        "deliveries": 0.8,
+        "taken": 52.09,
+        "seconds": 38.12,
+        "towSwapsPerFight": 2.45,
+        "fightsWithTowSwap": 0.8,
+        "fightsWithGraft": 0
+      },
+      "cover": {
+        "heroWin": 0.6,
+        "heroAlive": 0.6,
+        "destroyed": 2.25,
+        "escaped": 0.5,
+        "grafts": 0,
+        "deliveries": 0.5,
+        "taken": 118.85,
+        "seconds": 12.97,
+        "towSwapsPerFight": 3.05,
+        "fightsWithTowSwap": 0.75,
+        "fightsWithGraft": 0
+      },
+      "slash": {
+        "heroWin": 0.75,
+        "heroAlive": 0.95,
+        "destroyed": 2.5,
+        "escaped": 1,
+        "grafts": 0,
+        "deliveries": 1,
+        "taken": 97.64,
+        "seconds": 29.56,
+        "towSwapsPerFight": 4.3,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0
+      },
+      "feint": {
+        "heroWin": 1,
+        "heroAlive": 1,
+        "destroyed": 3.4,
+        "escaped": 0.6,
+        "grafts": 0,
+        "deliveries": 0.6,
+        "taken": 77.93,
+        "seconds": 12.69,
+        "towSwapsPerFight": 6.45,
+        "fightsWithTowSwap": 0.95,
+        "fightsWithGraft": 0
+      },
+      "deny_tow": {
+        "heroWin": 0.95,
+        "heroAlive": 0.95,
+        "destroyed": 3.75,
+        "escaped": 0.15,
+        "grafts": 0,
+        "deliveries": 0.15,
+        "taken": 103.87,
+        "seconds": 15.41,
+        "towSwapsPerFight": 8,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0
+      }
+    },
+    "graft_freeyaw": {
+      "circle": {
+        "heroWin": 0.6,
+        "heroAlive": 0.8,
+        "destroyed": 3.4,
+        "escaped": 0,
+        "grafts": 1,
+        "deliveries": 1,
+        "taken": 118.31,
+        "seconds": 33.05,
+        "towSwapsPerFight": 5.5,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0.7
+      },
+      "rush": {
+        "heroWin": 1,
+        "heroAlive": 1,
+        "destroyed": 4,
+        "escaped": 0,
+        "grafts": 0.8,
+        "deliveries": 0.8,
+        "taken": 74.37,
+        "seconds": 18.47,
+        "towSwapsPerFight": 6.8,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0.7
+      },
+      "kite": {
+        "heroWin": 0,
+        "heroAlive": 1,
+        "destroyed": 2.2,
+        "escaped": 0,
+        "grafts": 1.3,
+        "deliveries": 1.3,
+        "taken": 33.77,
+        "seconds": 65,
+        "towSwapsPerFight": 3.7,
+        "fightsWithTowSwap": 0.9,
+        "fightsWithGraft": 0.7
+      },
+      "cover": {
+        "heroWin": 0.8,
+        "heroAlive": 1,
+        "destroyed": 3.8,
+        "escaped": 0,
+        "grafts": 1,
+        "deliveries": 1,
+        "taken": 94.34,
+        "seconds": 32.69,
+        "towSwapsPerFight": 6.9,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0.9
+      },
+      "slash": {
+        "heroWin": 0,
+        "heroAlive": 0.8,
+        "destroyed": 1.9,
+        "escaped": 0,
+        "grafts": 1.5,
+        "deliveries": 1.5,
+        "taken": 89.98,
+        "seconds": 56,
+        "towSwapsPerFight": 4.3,
+        "fightsWithTowSwap": 0.9,
+        "fightsWithGraft": 0.8
+      },
+      "feint": {
+        "heroWin": 0.6,
+        "heroAlive": 1,
+        "destroyed": 3.5,
+        "escaped": 0,
+        "grafts": 0.6,
+        "deliveries": 0.6,
+        "taken": 99.28,
+        "seconds": 40.26,
+        "towSwapsPerFight": 4.9,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0.6
+      },
+      "deny_tow": {
+        "heroWin": 1,
+        "heroAlive": 1,
+        "destroyed": 4,
+        "escaped": 0,
+        "grafts": 0.3,
+        "deliveries": 0.3,
+        "taken": 41.76,
+        "seconds": 20.78,
+        "towSwapsPerFight": 6.6,
+        "fightsWithTowSwap": 1,
+        "fightsWithGraft": 0.3
+      }
+    }
+  },
+  "exampleSwaps": [
+    {
+      "arm": "graft_field",
+      "bot": "circle",
+      "seed": 7001,
+      "grafts": 1,
+      "heroWin": 0,
+      "swaps": [
+        {
+          "t": 6.8,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 8.72,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        }
+      ]
+    },
+    {
+      "arm": "graft_field",
+      "bot": "rush",
+      "seed": 7001,
+      "grafts": 1,
+      "heroWin": 0,
+      "swaps": [
+        {
+          "t": 1.4,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 5.36,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 5.72,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 5.96,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 9.08,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "fight",
+          "to": "tow"
+        }
+      ]
+    },
+    {
+      "arm": "graft_field",
+      "bot": "kite",
+      "seed": 7003,
+      "grafts": 2,
+      "heroWin": 0,
+      "swaps": [
+        {
+          "t": 10,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 10.48,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 10.96,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 13,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 13.16,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "fight",
+          "to": "evade"
+        },
+        {
+          "t": 14.6,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "evade",
+          "to": "fight"
+        },
+        {
+          "t": 19.72,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 19.84,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 20.12,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "fight",
+          "to": "evade"
+        },
+        {
+          "t": 20.2,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        }
+      ]
+    },
+    {
+      "arm": "graft_field",
+      "bot": "cover",
+      "seed": 7003,
+      "grafts": 1,
+      "heroWin": 0,
+      "swaps": [
+        {
+          "t": 9.4,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 10.84,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        }
+      ]
+    },
+    {
+      "arm": "graft_field",
+      "bot": "slash",
+      "seed": 7002,
+      "grafts": 3,
+      "heroWin": 0,
+      "swaps": [
+        {
+          "t": 2.92,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 4.84,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 5.64,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "fight",
+          "to": "evade"
+        },
+        {
+          "t": 5.76,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "evade",
+          "to": "fight"
+        },
+        {
+          "t": 6.84,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "fight",
+          "to": "evade"
+        },
+        {
+          "t": 7.2,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "evade",
+          "to": "fight"
+        },
+        {
+          "t": 8.16,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "fight",
+          "to": "evade"
+        },
+        {
+          "t": 8.52,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "evade",
+          "to": "fight"
+        },
+        {
+          "t": 9.16,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 9.28,
+          "shipId": 2,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        }
+      ]
+    },
+    {
+      "arm": "graft_field",
+      "bot": "feint",
+      "seed": 7002,
+      "grafts": 2,
+      "heroWin": 0,
+      "swaps": [
+        {
+          "t": 3.68,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 3.92,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 5.12,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 7.52,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 7.64,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 8.24,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 11.72,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 13.16,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 13.76,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 14,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        }
+      ]
+    },
+    {
+      "arm": "graft_field",
+      "bot": "deny_tow",
+      "seed": 7009,
+      "grafts": 2,
+      "heroWin": 0,
+      "swaps": [
+        {
+          "t": 2.96,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 3.92,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 4.88,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 5.64,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 5.88,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 6.32,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 6.48,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "fight",
+          "to": "evade"
+        },
+        {
+          "t": 6.92,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "fight",
+          "to": "tow"
+        },
+        {
+          "t": 7.16,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "tow",
+          "to": "fight"
+        },
+        {
+          "t": 7.32,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "evade",
+          "to": "fight"
+        }
+      ]
+    }
+  ],
+  "traceSeed": 7003
+}

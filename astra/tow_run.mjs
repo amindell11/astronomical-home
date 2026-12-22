@@ -1,4 +1,5 @@
 import { rng, createWorld, foes, step, dist, DT, aimYaw, headingOf, clearLine, clamp, lead, wrap, dash } from '../petri/core.mjs';
+import { longKite } from './range.mjs';
 import { BOTS } from '../petri/bots/index.mjs';
 import { scatter, flow, installGoal } from './dipole.mjs';
 import {resolveFork} from './fork.mjs';
@@ -10,6 +11,7 @@ import { writeFileSync,appendFileSync } from 'node:fs';
 function shadow(w,bot,state) {
   const h=w.hero,c=w.cargo;
   if(bot==='watch')return;
+  if(bot==='long'){state.b??=longKite();state.b.act(w,h);return;}
   if(BOTS[bot]){
     state.b??=BOTS[bot]();state.b.act(w,h);return;
   }
