@@ -105,8 +105,9 @@ def clean():
     import bpy
     from collections import Counter
     manifest=BLOCK/'manifest.json';rows=json.loads(manifest.read_text())
-    small='--small-craft' in sys.argv
-    ids=(13,15,16,26,27,28,29,30) if small else (8,10,11)
+    wrecks='--wrecks' in sys.argv
+    small='--small-craft' in sys.argv or wrecks
+    ids=tuple(range(19,26)) if wrecks else (13,15,16,26,27,28,29,30) if small else (8,10,11)
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         folder=Path(d);staged=[]
         for r in rows:
@@ -119,7 +120,8 @@ def clean():
                     ob.data.calc_loop_triangles();removed[tag]+=1;tri[tag]+=len(ob.data.loop_triangles)
                     bpy.data.objects.remove(ob,do_unlink=True)
                 elif ob.name in data['plan']:trim_mesh(ob,data['plan'][ob.name])
-            if not removed and not data['pairs']:continue
+            if not removed and not data['pairs']:
+                print('CLEAR',r['name'],flush=True);continue
             post=plan_for(sc,folder,small);assert post['pairs']==0,(r['name'],post['pairs'])
             total=0;pts=[]
             for ob in sc.objects:

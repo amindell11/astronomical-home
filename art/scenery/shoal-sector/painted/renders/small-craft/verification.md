@@ -34,9 +34,7 @@ The scan used a normal dot product above 0.99994, maximum plane gap of 0.0025 un
 
 N4 and C were read from the player side of the reimported FBXs. Both had positive UV handedness, and a 13 × 9 grid over the full glyph and margin cleared intervening hardware. [Marking proof](stencils.png)
 
-From left to right, the visible lens surfaces on Lantern String have 90th-percentile red emission-mask levels of 0.0, 224.0, 181.0, 55.0, 235.0 on a 0–255 scale. The dead fitting also has zero emission on its reflector. Buoy A has a single lit Fresnel lens. Buoy B’s recorder and aerial remain unlit.
-
-The cargo diamond pattern uses the existing strands. The 30-unit native render pair shifts the camera by half a pixel on each axis. After registering the two images, the central 102 × 22 pixels of cargo had mean absolute luma differences of 2.89/255 in Coral Sunset and 2.79/255 in Copper Turquoise. [Lamp and cargo proof](game-detail.png)
+The player-facing worklights expose 0.48 × 0.423 units of glass. Three fixtures are bright, one is dim and one is dead. The cargo lids use their own paint and hardware without a baked diamond shadow. See the [visibility measurements and pixel comparison](../wrecks/verification.md) and [native game-height crops](game-detail.png).
 
 ## Frozen files
 

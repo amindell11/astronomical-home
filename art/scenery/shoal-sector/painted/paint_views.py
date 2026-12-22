@@ -163,6 +163,7 @@ def group_views(group):
     subjects=[('Shoal capital warship',0),('Bastion hangar',-1),('Lantern Rock',1)]+[(r['name'],r['id']) for r in rows]
     if group.name=='SmallCraft':
         subjects=[('Shoal capital warship',0),('Lantern Rock',1),('Houseboat',14),('Scrap Bales',31)]+[(r['name'],r['id']) for r in rows]
+    if group.name=='Wrecks':subjects=[('Capital warship / torn bow',0),('Capital warship / tank bay',-2)]+[(r['name'],r['id']) for r in rows]
     if group.name=='Mining':subjects.append(('Meeting Hall',2))
     locales=('CoralSunset','CopperTurquoise')
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
@@ -170,7 +171,7 @@ def group_views(group):
         marks=[]
         for locale in locales:sky_image(tmp,locale)
         for j,(name,i) in enumerate(subjects):
-            if i==0:reference()
+            if i in (0,-2):reference()
             elif i==-1:bastion()
             else:bpy.ops.wm.open_mainfile(filepath=str(ROOT/(name+'.blend')))
             scene=bpy.context.scene
@@ -181,7 +182,10 @@ def group_views(group):
                 locale_rig(scene,cam,locale)
                 for height in (30,9):
                     pos=(lo+hi)*.5;pos.z=hi.z+100
-                    if i==0:
+                    if group.name=='Wrecks' and i in (0,-2):
+                        pos.x+=(hi.x-lo.x)*((-.28 if height==30 else -.31) if i==0 else -.15)
+                        pos.y+=(hi.y-lo.y)*.025
+                    elif i==0:
                         pos.x+=(hi.x-lo.x)*(.13 if height==30 else .15);pos.y+=(hi.y-lo.y)*.025
                     elif i==-1:
                         pos.x=lo.x+(hi.x-lo.x)*.43;pos.z=hi.z-(hi.z-lo.z)*(.34 if height==30 else .12);pos.y=hi.y+100
@@ -189,10 +193,16 @@ def group_views(group):
                     elif i==4 and height==9:
                         cabin=scene.objects['Radio watch and switchgear'].matrix_world.translation
                         pos.x,pos.y=cabin.x+.58,cabin.y+.55
+                    elif height==9 and i==19:pos.x,pos.y=1.2,-2.5
+                    elif height==9 and i==20:pos.x,pos.y=.2,.0
                     elif height==9:pos.x,pos.y=(10.8,.0) if i==2 else CLOSE.get(i,(0,0))
-                    cam.location=pos;cam.data.ortho_scale=height*4/3/(ASSETS[0][3] if i==0 else 1)
+                    cam.location=pos;cam.data.ortho_scale=height*4/3/(ASSETS[0][3] if i in (0,-2) else 1)
                     scene.render.filepath=str(tmp/f'{locale}-{j}-{height}.png')
                     bpy.ops.render.render(write_still=True)
+                if i==20:
+                    for key,x in (('stern',-7.8),('spine',.2),('bow',8.0)):
+                        cam.location=(x,0,hi.z+100);cam.data.ortho_scale=12
+                        scene.render.filepath=str(tmp/f'{locale}-hulk-{key}.png');bpy.ops.render.render(write_still=True)
                 if i==30:
                     cam.location=(0,0,hi.z+100);cam.data.ortho_scale=40
                     for k,dx,dy in ((0,0,0),(1,.5,.5)):
@@ -204,11 +214,6 @@ def group_views(group):
                         center=scene.objects[part].matrix_world.translation
                         cam.location=(center.x,center.y,hi.z+100);cam.data.ortho_scale=12
                         scene.render.filepath=str(tmp/f'{locale}-{key}.png');bpy.ops.render.render(write_still=True)
-                if i==2:
-                    for key,x in (('stage',-9.9),('court',3.4),('entrance',11.2)):
-                        cam.location=(x,0,hi.z+100);cam.data.ortho_scale=12
-                        scene.render.filepath=str(tmp/f'{locale}-hall-{key}.png')
-                        bpy.ops.render.render(write_still=True)
             if i==2 and group.name=='Mining':
                 from paint_groups import GROUPS
                 marks.extend(player_stencils({'id':2,'name':'Meeting Hall'},GROUPS['homes'],tmp))
@@ -244,11 +249,6 @@ def main():
                     p.y+=(hi.y-lo.y)*.025
                 cam.location=p;cam.data.ortho_scale=height/scale*4/3
                 scene.render.filepath=str(tmp/f'{j}-{height}.png');bpy.ops.render.render(write_still=True)
-            if i==18:
-                for float_id,part in enumerate(('Guide access hood','Recovered power cassette')):
-                    p=scene.objects[part].matrix_world.translation.copy();p.z=hi.z+100
-                    cam.location=p;cam.data.ortho_scale=9*4/3
-                    scene.render.filepath=str(tmp/f'float-{float_id}.png');bpy.ops.render.render(write_still=True)
         subprocess.run([shutil.which('python'),str(ROOT/'paint_sheets.py'),str(tmp)],check=True)
 
 if __name__=='__main__':

@@ -6,6 +6,7 @@ import numpy as np
 from paint_surfaces import coverage,weather_edges,windows,stencil,deck_paint,basalt_light
 from paint_groups import from_args
 from hall_paint import hall_sign
+from wreck_finishes import colour as wreck_colour,details as wreck_details
 from small_craft_finishes import colour as craft_colour,details as craft_details
 from mining_finishes import mining_colour,mining_details
 from home_finishes import home_colour,home_details
@@ -96,6 +97,7 @@ def mark(c,legacy=False):
     if not c['positive'] and c['axis']==2:tex*=.77
     if GROUP.name=='Mining':tex=mining_colour(c,tag,mat,tex)
     if GROUP.name=='SmallCraft':tex=craft_colour(c,tag,mat,tex)
+    if GROUP.name=='Wrecks':tex=wreck_colour(c,tag,mat,tex)
     lum=tex@np.array([.299,.587,.114])
     tone=float(np.percentile(lum,62));low=np.maximum(0,tone-lum)
     def field(value):return Image.fromarray(np.clip(value,0,255).astype('uint8'))
@@ -109,9 +111,14 @@ def mark(c,legacy=False):
     emit=Image.new('RGB',(w,h))
     if glass and (mat=='Roof glass' or GROUP.name=='Homestead' or c['id']==13):
         base,sh,light,ink,emit=windows(c,seed)
-    if metal:weather_edges(c,seed,mask,visible,base,sh,light,ink)
+    if metal:
+        contact=visible
+        if c['id']==30 and tag in ('Freight container','Upper freight container','Container end casting'):
+            contact=np.asarray(mask)>0
+        weather_edges(c,seed,mask,contact,base,sh,light,ink)
     if rock:basalt_light(c,base,light)
     if c['routes']:deck_paint(c,seed,mask,base,sh,light,ink)
+    if GROUP.name=='Wrecks':wreck_details(c,tag,seed,mask,base,sh,light,ink,emit)
     if GROUP.name=='SmallCraft':craft_details(c,tag,seed,mask,base,sh,light,ink,emit)
     if GROUP.name=='Mining':mining_details(c,tag,seed,base,sh,light,ink)
     if GROUP.name=='Homes':home_details(c,tag,seed,visible,mask,base,sh,light,ink,emit)
@@ -202,10 +209,18 @@ def mark(c,legacy=False):
 partial='--stone-and-winch' in sys.argv
 hall_only='--hall-correction' in sys.argv
 home_pass='--homes-finishes' in sys.argv or hall_only
+craft_pass='--craft-repairs' in sys.argv
 out=Path(sys.argv[2])
-if partial or home_pass:
+if partial or home_pass or craft_pass:
     for key in maps:maps[key]=Image.open(out/f'{GROUP.prefix}_{key}.png').copy()
 fields={}
+if GROUP.name=='Wrecks':
+    flanges=[c for c in charts if c['id']==19 and c['obj'].startswith('Cradle inner deck edge flange')]
+    for c in charts:
+        if c['id']==19 and c['obj'].startswith('Peeled pressure skin'):
+            points=sorted({tuple(q['center'][:2]) for q in flanges if q['center'][1]*c['center'][1]>0})
+            route=np.array(points)
+            c['dock_route']=[(2*route[0]-route[1]).tolist(),*points,(2*route[-1]-route[-2]).tolist()]
 for piece in sorted({c['id'] for c in charts if c['mat']=='Basalt'}):
     stones=[c for c in charts if c['id']==piece and c['mat']=='Basalt']
     group_stone(stones);fields[piece]=dust_field(stones[0]['pads'])
@@ -231,6 +246,9 @@ for c in charts:
             if partial:maps[k].paste(protected[k].crop(local),glyph)
         print('PROTECTED',c['letter'],*glyph)
     elif not partial or selected(c):mark(c)
+if craft_pass:
+    for box in json.loads(Path(sys.argv[1]).with_name('reflectors.json').read_text()):
+        maps['Emission'].paste((0,0,0),tuple(box))
 for k,im in maps.items():
     if (partial or home_pass) and k=='Emission':continue
     im.save(out/f'{GROUP.prefix}_{k}.png',compress_level=6)

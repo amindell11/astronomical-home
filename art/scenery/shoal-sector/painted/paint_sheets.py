@@ -12,6 +12,7 @@ def group_sheets(group):
     subjects.extend((r['name'],f"{max(r['dimensions'].values()):.1f} u") for r in rows if r['id'] in group.ids)
     if group.name=='SmallCraft':
         subjects=[('Shoal capital warship','REFERENCE'),('Lantern Rock','REFERENCE'),('Houseboat','REFERENCE'),('Scrap Bales','REFERENCE')]+subjects[3:]
+    if group.name=='Wrecks':subjects=[('Capital warship / torn bow','REFERENCE'),('Capital warship / tank bay','REFERENCE')]+subjects[3:]
     if group.name=='Mining':subjects.append(('Meeting Hall  /  deck correction','34.4 u'))
     w,h=800,600;pad=14;cols=4 if group.name=='SmallCraft' else 3
     for locale in ('CoralSunset','CopperTurquoise'):
@@ -56,6 +57,32 @@ def group_sheets(group):
                 d.text((x,y+214),title,font=ImageFont.truetype('segoeui.ttf',17),fill=(230,225,210))
                 if k==0:d.text((x,y+236),locale,font=ImageFont.truetype('consola.ttf',16),fill=(184,188,174))
         proof.save(dest/'game-detail.png')
+    if group.name=='Wrecks':
+        plate=Image.new('RGB',(3*620+14,2*505+70),(27,31,34));d=ImageDraw.Draw(plate)
+        d.text((14,12),'Rib-cage Hulk   /   9-unit field',font=ImageFont.truetype('segoeuib.ttf',31),fill=(234,229,215))
+        for j,locale in enumerate(('CoralSunset','CopperTurquoise')):
+            sky=ImageOps.fit(Image.fromarray(np.load(src/(locale+'.npy'))).crop((214,239,524,482)),(606,454)).convert('RGBA')
+            for k,(key,title) in enumerate((('stern','Surviving armour and machinery'),('spine','Spine and transverse ribs'),('bow','Open frame ends'))):
+                with Image.open(src/f'{locale}-hulk-{key}.png') as im:tile=Image.alpha_composite(sky,im.convert('RGBA').resize(sky.size,Image.Resampling.LANCZOS))
+                x=14+k*620;y=60+j*505;plate.paste(tile,(x,y));d.text((x,y+459),locale+' / '+title,font=ImageFont.truetype('segoeui.ttf',19),fill=(234,229,215))
+        plate.save(dest/'hulk.png')
+        tiles=(('0-9',.52,.57,'Capital warship / break'),('2-9',.62,.69,'Berth / rebuilt walk'),
+               ('hulk-stern',.63,.24,'Hulk / engine-room shoulder'),('4-9',.51,.50,'Fragment A / hatch sill'),
+               ('5-9',.62,.51,'Fragment B / cut stripe'),('6-9',.65,.51,'Fragment C / shear'),
+               ('7-9',.64,.52,'Fragment D / open deck'),('8-9',.62,.40,'Tank Cluster / valve-end fire'))
+        native=Image.new('RGB',(4*350+12,2*286+69),(27,31,34));d=ImageDraw.Draw(native)
+        d.text((12,11),'Wrecks   /   native 9-unit crops',font=ImageFont.truetype('segoeuib.ttf',27),fill=(234,229,215))
+        for j,(key,fx,fy,caption) in enumerate(tiles):
+            locale='CoralSunset'
+            with Image.open(src/f'{locale}-{key}.png') as frame:
+                sky=ImageOps.fit(Image.fromarray(np.load(src/(locale+'.npy'))).crop((214,239,524,482)),frame.size).convert('RGBA')
+                cx=round(frame.width*fx);cy=round(frame.height*fy)
+                crop=Image.alpha_composite(sky,frame.convert('RGBA')).crop((cx-169,cy-120,cx+169,cy+120))
+            x=12+j%4*350;y=61+j//4*286;native.paste(crop,(x,y))
+            d.text((x,y+244),caption,font=ImageFont.truetype('segoeui.ttf',17),fill=(231,225,210))
+        native.save(dest/'native-details.png')
+
+
     if group.name=='Mining':
         detail=Image.new('RGB',(3*610+14,2*510+74),(27,31,34));draw=ImageDraw.Draw(detail)
         draw.text((14,10),'Headframe Rock   /   9-unit field',font=ImageFont.truetype('segoeuib.ttf',34),fill=(234,229,215))
@@ -80,29 +107,6 @@ def group_sheets(group):
             X=12+(j%3)*402;Y=60+(j//3)*307;native.paste(tile,(X,Y))
             draw.text((X,Y+268),caption,font=ImageFont.truetype('segoeui.ttf',18),fill=(230,225,210))
         native.save(dest/'native-details.png')
-
-    if group.name=='Homes':
-        plate=Image.new('RGB',(3*670+14,2*545+74),(27,31,34));labels=ImageDraw.Draw(plate)
-        labels.text((14,12),'Meeting Hall   /   9-unit field',font=ImageFont.truetype('segoeuib.ttf',34),fill=(233,228,211))
-        for j,locale in enumerate(('CoralSunset','CopperTurquoise')):
-            sky=ImageOps.fit(Image.fromarray(np.load(src/(locale+'.npy'))).crop((214,239,524,482)),(656,492)).convert('RGBA')
-            for k,(key,caption) in enumerate((('stage','Stage and benches'),('court','Games court'),('entrance','Entrance and forward hold'))):
-                with Image.open(src/f'{locale}-hall-{key}.png') as frame:tile=Image.alpha_composite(sky,frame.convert('RGBA').resize(sky.size,Image.Resampling.LANCZOS))
-                x=14+k*670;y=65+j*545;plate.paste(tile,(x,y))
-                labels.text((x,y+497),('Coral Sunset' if j==0 else 'Copper Turquoise')+'  /  '+caption,font=ImageFont.truetype('segoeui.ttf',20),fill=(230,225,210))
-        plate.save(dest/'meeting-hall.png')
-        title_font=ImageFont.truetype('segoeuib.ttf',26);label_font=ImageFont.truetype('segoeui.ttf',19)
-        proof=Image.new('RGB',(3*404+12,2*315+65),(27,31,34));draw=ImageDraw.Draw(proof)
-        draw.text((12,12),'Copper Turquoise   /   native detail crops',font=title_font,fill=(233,228,211))
-        for k,(px,py) in enumerate(((.47,.50),(.51,.50),(.62,.70),(.68,.50),(.48,.62),(.48,.82))):
-            with Image.open(src/f'CopperTurquoise-{k+3}-9.png') as frame:
-                sky=ImageOps.fit(Image.fromarray(np.load(src/'CopperTurquoise.npy')).crop((214,239,524,482)),frame.size).convert('RGBA')
-                tile=Image.alpha_composite(sky,frame)
-                left=int(px*tile.width-196);top=int(py*tile.height-134)
-                tile=tile.crop((left,top,left+392,top+268))
-            x=12+(k%3)*404;y=60+(k//3)*315
-            proof.paste(tile,(x,y));draw.text((x,y+273),subjects[k+3][0],font=label_font,fill=(230,225,210))
-        proof.save(dest/'native-details.png')
 
     marks=json.loads((src/'marks.json').read_text())
     if marks:
@@ -133,20 +137,3 @@ for h in [30,9]:
         sheet.paste(Image.open(src/f'{i}-{h}.png').resize((w,t),Image.Resampling.LANCZOS),(x,y))
         draw.text((x,y+t+5),title,font=ImageFont.truetype('segoeuib.ttf',23),fill=(224,222,209))
     sheet.save(out/f'shoal-{h}u.png')
-
-# Copy pixels directly from the native 1440 x 1080 close renders.
-crops=[('4-9',.69,.40,'Drive drum / sectors'),('4-9',.38,.64,'Winch deck / joints'),
-       ('3-9',.32,.32,'Southeast basalt / bedding'),('1-9',.52,.45,'Bastion / ledges'),
-       ('float-0',.50,.50,'Guide float / access hood'),('float-1',.54,.66,'Load float / pallet')]
-cw,ch=360,260
-proof=Image.new('RGB',(3*(cw+12)+12,2*(ch+43)+67),(27,31,34))
-draw=ImageDraw.Draw(proof)
-draw.text((12,12),'Native render crops   ·   9-unit field   ·   1:1',font=ImageFont.truetype('segoeuib.ttf',24),fill=(232,228,211))
-for j,(index,x,y,title) in enumerate(crops):
-    with Image.open(src/f'{index}.png') as frame:
-        left=round(x*frame.width-cw/2);top=round(y*frame.height-ch/2)
-        tile=frame.crop((left,top,left+cw,top+ch))
-    dest=(12+(j%3)*(cw+12),54+(j//3)*(ch+43))
-    proof.paste(tile,dest)
-    draw.text((dest[0],dest[1]+ch+4),title,font=ImageFont.truetype('segoeui.ttf',18),fill=(224,222,209))
-proof.save(out/'native-crops.png')

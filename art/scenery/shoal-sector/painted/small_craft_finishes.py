@@ -36,8 +36,8 @@ def colour(c,tag,mat,tex):
     if tag in ('Salvaged beam flange','Salvaged beam web'):
         coat=((161,136,95),(114,137,132),(143,96,72))[rank//2%3 if tag.endswith('flange') else rank%3]
         if tag.endswith('web'):coat=np.asarray(coat)*.71
-    elif tag=='Freight container':coat=((131,104,77),(102,114,96),(109,82,66),(127,123,102),(87,107,104),(152,130,95))[rank%6]
-    elif tag=='Upper freight container':coat=((108,123,121),(144,114,79))[rank%2]
+    elif tag=='Freight container':coat=((131,104,77),(102,114,96),(109,82,66),(127,123,102),(112,111,99),(152,130,95))[rank%6]
+    elif tag=='Upper freight container':coat=((121,122,108),(144,114,79))[rank%2]
     elif mat=='Ore':coat=ORE
     if coat is None:return tex
     return np.asarray(coat)+np.clip(tex-tex.mean(axis=(0,1)),-23,23)*(.28 if tag=='Woven cargo sling' else .79)
@@ -114,32 +114,24 @@ def banner(c,tag,base,shadow,light,ink):
             thread=np.exp(-((x-xp-.31*y)/.016)**2-((y+.37)/.34)**2)
             opacity*=1-.64*thread
         blend(base,opacity,(194,176,130))
-        # A torn selvedge exposes the backing on the upper free edge.
-        rip=[(1.34,-1.30),(1.72,-1.28),(1.89,-1.17),(1.82,-1.07),(1.73,-1.10),
-             (1.69,-1.05),(1.63,-1.14),(1.52,-1.11),(1.47,-1.18),(1.36,-1.15)]
-        ImageDraw.Draw(base).polygon([pt((rx,-.38-ry)) for rx,ry in rip],fill=(67,60,48))
-        for j in range(12):
-            start=1.37+.044*j;length=.069+.046*np.cos(j*.97)**2
-            path(base,[(start,.71+.05*np.sin(j*.52)),(start+.042,.78+length)],(158,137,101),.018)
-        # Missing threads show the dark backing inside the surviving hem.
-        rng=np.random.default_rng(2915);brush=ImageDraw.Draw(base)
-        for side in (-1,1):
-            hem=(-1.12 if side<0 else 1.13)+c['center'][1]
-            path(ink,[(-1.72,hem-side*.12),(1.77,hem-side*.12)],104,.028)
-            for _ in range(43):
-                x0=rng.uniform(-1.60,1.79);length=rng.uniform(.026,.15)*(1.6 if .45<x0<1.2 else 1)
-                path(base,[(x0,hem),(x0+.04,hem-side*length)],(71,62,50),.028)
-                path(base,[(x0+.032,hem),(x0+.042,hem-side*length*.70)],(162,137,99),.016)
+        # Continuous hem with one line of running stitch just inboard.
+        for edge_y in (-1.15,.78):
+            path(ink,[(-1.72,edge_y),(1.86,edge_y)],67,.018)
+            for xp in np.arange(-1.67,1.82,.138):
+                path(base,[(xp,edge_y-.035),(xp+.060,edge_y-.035)],(146,116,83),.021)
     elif tag=='Replacement lower edge':
         patch=[(.60,-1.28),(1.85,-1.28),(2.41,-.92),(2.33,-.84),(.74,-.99)]
         ImageDraw.Draw(base).polygon([pt(q) for q in patch],fill=(113,108,79))
-        for j in range(9):
-            xpos=.83+.146*j
-            path(base,[(xpos,-1.01+.035*j),(xpos+.043,-.96+.035*j)],(164,144,105),.026)
-        path(ink,[(.48,-.87),(1.42,-.93),(2.22,-.68)],126,.035)
-        for k in range(11):
-            q=.58+.136*k
-            path(base,[(q,-.90),(q+.035,-.83)],(163,143,109),.024)
+        for A,B in zip(patch,patch[1:]+patch[:1]):
+            a0,a1=np.array(A),np.array(B);delta=a1-a0;length=np.linalg.norm(delta)
+            for t in np.arange(.045,length-.07,.118):
+                q=a0+delta*t/length;path(base,[q,q+delta*.053/length],(157,139,101),.022)
+        # One pulled section exposes the backing under the lower hem.
+        rip=[(.78,-1.32),(1.48,-1.32),(1.43,-1.235),(1.32,-1.25),(1.18,-1.18),
+             (1.08,-1.24),(.95,-1.215),(.82,-1.27)]
+        ImageDraw.Draw(base).polygon([pt(q) for q in rip],fill=(66,59,48))
+        for xp,yp,length in [(1.00,-1.22,.060),(1.09,-1.24,.044),(1.17,-1.18,.113),(1.22,-1.20,.079),(1.31,-1.24,.054)]:
+            path(base,[(xp,yp),(xp+.025,yp-length*.58),(xp+.051,yp-length)],(151,133,97),.021)
 
 
 def details(c,tag,seed,mask,base,shadow,light,ink,emit):
@@ -171,16 +163,6 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
         glow=np.clip(.32+.56*(X-2.708)/.204,0,1)*np.where(Y<-.16,.28,1)*inside
         blend(base,inside*.95,(50,30,19))
         em=np.asarray(emit).copy();em=np.maximum(em,np.uint8(glow[:,:,None]*[152,121,66]))
-        emit.paste(Image.fromarray(em))
-    if top and tag=='Industrial worklight housing':
-        # Top return of the angled reflector is visible above its yoke.
-        origin,A,B=np.array(c['world_xy']);X=origin[0]+x*A[0]+y*B[0]-c['center'][0];Y=origin[1]+x*A[1]+y*B[1]-c['center'][1]
-        border=(np.abs(X)<.255)&(Y<-.069)&(Y>-.179)
-        aperture=(np.abs(X)<.23)&(Y<-.08)&(Y>-.165)
-        blend(base,border*.96,(39,32,25))
-        gradient=np.clip((Y+.17)/.075,.32,1)*(.79+.20*np.cos(X*7.4))
-        power=(0.,.94,.77,.23,1.)[rank]
-        em=np.maximum(np.asarray(emit),np.uint8(np.clip((aperture*gradient*power)[:,:,None]*[247,214,134],0,255)))
         emit.paste(Image.fromarray(em))
     if top and tag in ('Clipped collision bow','Drive yoke','Ballasted machinery hull','Aft motor cowling','Drive inspection cowling'):
         cut=.30 if tag in ('Clipped collision bow','Ballasted machinery hull') else .67
@@ -256,7 +238,20 @@ def details(c,tag,seed,mask,base,shadow,light,ink,emit):
         if tag=='Freight container' and rank in (0,5):
             blend(base,np.broadcast_to((u<.30)*.67,(h,w)),(168,145,100))
 
-        if rank in (1,4):seam((.73,0),(.73,1),False)
+        if tag=='Freight container':
+            if rank in (0,3):
+                for f in ((.21,.69) if rank==0 else (.29,.82)):
+                    draw.rectangle([point(f,0),point(f+.051,1)],fill=(79,72,57))
+                    draw.line([point(f+.009,.08),point(f+.009,.9)],fill=(145,128,96),width=max(1,round(.013*d)))
+            elif rank in (2,4):
+                seam((.07,.56),(.93,.56),False)
+                plate=[point(.13,.15),point(.44,.15),point(.49,.29),point(.49,.47),point(.13,.47)]
+                draw.polygon(plate,fill=(140,128,101) if rank==4 else (110,91,70))
+                ImageDraw.Draw(ink).line(plate+[plate[0]],fill=123,width=max(1,round(.020*d)))
+            else:
+                seam((.73,0),(.73,1),False)
+                for f in (.17,.67):
+                    draw.rectangle([point(f,.79),point(f+.09,.87)],fill=(72,66,53))
         if rank%3==0:
             blend(base,np.broadcast_to(.24*np.exp(-((v-.70)/.17)**2),(h,w)),(156,139,101))
         if tag=='Upper freight container' and rank==1:

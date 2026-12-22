@@ -22,7 +22,7 @@ AXES=Matrix(((-1,0,0,0),(0,0,1,0),(0,1,0,0),(0,0,0,1)))
 MAPS=('Base','Shadow','Light','Ink','Emission')
 
 
-STENCILS={'Folded navigation dayboard':'N4','Claim recorder':'C','Cantilevered loading deck':'H8','Access leaf':'S2','Stepped head inspection plate':'17','Auger tail guard':'42',"Prospector's pressure cabin":'A3','Radio watch and switchgear':'R4',
+STENCILS={'Ram inspection saddle':'B3','Ram inspection saddle':'B3','Folded navigation dayboard':'N4','Claim recorder':'C','Cantilevered loading deck':'H8','Access leaf':'S2','Stepped head inspection plate':'17','Auger tail guard':'42',"Prospector's pressure cabin":'A3','Radio watch and switchgear':'R4',
           'Family kitchen and dayroom':'C5','Cargo wharf casting':'W4','Quay dispatch booth':'04','Guide access hood':'18',
           'Clipped reduction housing':'C2','Recovered power cassette':'76','Acquired courier bunk':'14','Converted pressure-can home':'7'}
 
@@ -129,14 +129,21 @@ def collect(row):
         if ob.name=='Folded navigation dayboard':direction=np.array([1.,0.])
         basis=np.array([[*direction,0],[-direction[1],direction[0],0],[0,0,1]])
         rock=geology(ob) if any(m.name=='Basalt' for m in me.materials) else None
+        if GROUP.name=='Wrecks':
+            from wreck_surfaces import shell_faces
+            roles,lips=shell_faces(ob,pts)
+        else:roles,lips={},{}
         pts=pts@basis.T
         normal_matrix=basis@np.asarray(ob.matrix_world.to_3x3().inverted().transposed())
         groups=collections.defaultdict(list)
         for f in me.polygons:
             n=normal_matrix@f.normal
             axis=np.argmax(np.abs(n))
-            groups[(f.material_index,int(axis),int(n[axis]>0))].append(f)
-        for (mi,axis,positive),faces in groups.items():
+            station=0
+            if GROUP.name=='Wrecks' and ob.name.startswith(('Curved shell stringer','Rolled rib flange')):
+                station=int((pts[list(f.vertices),0].mean()-pts[:,0].min())/2.5)
+            groups[(f.material_index,int(axis),int(n[axis]>0),roles.get(f.index,''),station)].append(f)
+        for (mi,axis,positive,role,station),faces in groups.items():
             mat=me.materials[mi].name
             if ob.name.startswith('Loaded ore') and GROUP.name=='SmallCraft':mat='Ore'
             coords=pts[:,[(axis+1)%3,(axis+2)%3]].copy()
@@ -148,13 +155,14 @@ def collect(row):
             if flip:coords[:,1]*=-1
             poly=[coords[list(f.vertices)] for f in faces]
             vertices=np.concatenate(poly)
-            if GROUP.name in ('Mining','SmallCraft') and axis!=2 and mat!='Basalt':
+            rotation=None
+            if GROUP.name in ('Mining','SmallCraft','Wrecks') and axis!=2 and mat!='Basalt':
                 # Fit the side chart to an inclined stay or cable rather than reserving its empty corners.
                 direction=np.linalg.eigh(np.cov(vertices.T))[1][:,-1]
                 local=np.array([direction,[-direction[1],direction[0]]]).T
                 rotated=vertices@local
                 if np.prod(np.ptp(rotated,axis=0))<.75*np.prod(np.ptp(vertices,axis=0)):
-                    poly=[q@local for q in poly];vertices=rotated
+                    poly=[q@local for q in poly];vertices=rotated;rotation=local
             lo=vertices.min(axis=0); span=np.maximum(vertices.max(axis=0)-lo,1e-6)
             visible=None
             if axis==2 and positive and (min(span)>.45 or ob.name.startswith('Bent face offcut')) and mat not in ('Basalt','Glass','Roof glass'):
@@ -172,7 +180,16 @@ def collect(row):
             routes=walking_routes(scene,ob,project) if row['id']==1 and axis==2 and positive else []
             slopes=[round(float((ob.matrix_world.to_3x3()@f.normal).normalized().z),3) for f in faces] if mat=='Basalt' else []
             extra={}
-            if (row['id'] in (2,7,8,9,10,11,12) or GROUP.name=='SmallCraft') and axis==2 and positive:
+            if GROUP.name=='Wrecks':
+                extra.update(role=role,center=list(ob.matrix_world.translation))
+                if role:
+                    keys={k for f in faces for k in f.edge_keys if k in lips}
+                    def local_edge(key):
+                        q=coords[list(key)]
+                        return ((q@rotation if rotation is not None else q)-lo).round(6).tolist()
+                    extra['lips']=[[local_edge(key),lips[key]] for key in sorted(keys)]
+
+            if (row['id'] in (2,7,8,9,10,11,12) or GROUP.name in ('SmallCraft','Wrecks')) and axis==2 and positive:
                 basis2=basis[:2,:2].copy()
                 if flip:basis2[1]*=-1
                 extra['world_xy']=[(lo@basis2).tolist(),*basis2.tolist()]
@@ -372,7 +389,34 @@ def retouch_homes():
     bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
 
 
+def repair_cloth_and_cargo():
+    global SIDE
+    if GROUP.name!='SmallCraft':raise ValueError('Select the smallcraft group')
+    SIDE=2048
+    def selected(c):
+        tag=c['obj'].split('.')[0]
+        return (c['id']==29 and c['axis']==2 and c['positive'] and tag in
+                ('Reclaimed berth identification panel','Replacement lower edge')) or (
+                c['id']==30 and tag in ('Freight container','Upper freight container','Container end casting'))
+    charts=sum((existing_charts(r,selected) for r in ROWS if r['id'] in (29,30)),[])
+    for c in charts:c['side']=SIDE
+    bpy.ops.wm.open_mainfile(filepath=str(ROOT/'Lantern String.blend'))
+    boxes=[]
+    for obj in bpy.context.scene.objects:
+        if not obj.name.startswith('Industrial worklight housing'):continue
+        me=obj.data;uv=me.uv_layers['PaintUV'].data
+        for f in me.polygons:
+            xy=np.asarray([uv[j].uv[:] for j in f.loop_indices])*SIDE;xy[:,1]=SIDE-xy[:,1]
+            boxes.append([*np.floor(xy.min(0)-2).astype(int).tolist(),*np.ceil(xy.max(0)+2).astype(int).tolist()])
+    with tempfile.TemporaryDirectory(dir=ROOT) as work:
+        path=Path(work)/'charts.json';path.write_text(json.dumps(charts,separators=(',',':')))
+        path.with_name('reflectors.json').write_text(json.dumps(boxes))
+        subprocess.run([shutil.which('python'),str(ROOT/'paint_charts.py'),str(path),str(EXPORT),
+                        '--group','smallcraft','--craft-repairs'],check=True)
+
+
 def main():
+    if '--craft-repairs' in sys.argv:return repair_cloth_and_cargo()
     if '--homes-finishes' in sys.argv or '--hall-correction' in sys.argv:return retouch_homes()
     if '--stone-and-winch' in sys.argv and GROUP.name!='Homestead':raise ValueError('The selective pass belongs to Homestead')
     EXPORT.mkdir(exist_ok=True,parents=True)
