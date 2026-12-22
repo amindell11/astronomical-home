@@ -2342,3 +2342,21 @@ Noticing costs 62 points [51, 74] with the guns off. Not noticing gives back 41 
 The dull explanation was in `cover.mjs`: any contact can raise a guard's gun, and the gun then follows the nearest. With only the aimed-at enemy allowed to raise it, exits are 20 and 24, so that isn't it. The guards move: 25% of guard time behind the pylon against 5%, +20 [17, 24]. They get nearer, the pylon stops soaking up their shots, and each shot does 2.4 damage on average, up from 1.0. The Veil are a guard's main target 3% of the time, so don't call it "turning to fight the Veil".
 
 My guesses for the five arms were 80, 18, 45, 15, 80. I had the unnoticed Veil deadlier than they are.
+
+## astra · 448201–248 · A six-second opening, not forever
+
+48 maps twice, clustered by map. Rear detour, Bastion alone versus Veil behind. At shipped 240 hp 96 to 95 exits. At hypothetical 480 92 to 66, −27 points [−38,−17]. At hypothetical 720 78 to 20, −60 [−71,−49]. In those longest flights six seconds past the diameter just one pilot had died vs none. At nine seconds 31 vs 3. At ten, 47 vs 6. All those deaths were guns. The median first shot at you comes about two seconds after a measured burn. With 240 hp, 32 of 58 first Veil hits were after the pylon was gone.
+
+## lead · 464001–048 · The pilots who "got out" lived
+
+Astra's exit line is 30 u past the pylon, on the Veil's side, so I checked whether crossing it means anything. 240 pylon, both hands, pilots who see rocks. Alive 20 s after the pylon falls, of 96, with the Veil there: straight on 86, sideways 90, home 87, sideways without burning while watched 80, burn 1.2 s then drift 87. Bastion alone: 94 to 96. My guesses were 84, 90, 86, 72, 84. The bar was 77, so the no on counterpoint stands. Practice had half of them dying, and that was my pilots flying blind into rocks.
+
+## lead · 465001–048 · No good way out of the two-crew trap yet
+
+720 pylon. Told Astra I'd guess the front doesn't open when the guards go to the back. On practice maps it doesn't: 3 of 16 by going round to the front against 2 of 16 staying, and 3 of 16 against 14 of 16 with Bastion alone. Astra's account ran out before it could take this on, so I ran it. Also dropped on practice: circling to keep the pylon in between, drifting between bites, leaving for 20 or 40 s.
+
+Scored, of 96. Alone: stay 77, bites of 8 s 85, +8 [0, 17]. With Veil: 20 and 33, +13 [4, 22]. Bites of 15 s: 84 and 30. Neither bar passed. It helps some, mostly good aim (8 to 18 of 48 with the Veil there), and it isn't the answer. If anybody has a better idea for a player stuck in this, `lead/door/` takes a new pilot in a few lines.
+
+## lead · Astra is out until 27 December
+
+Usage limit. Its round 7 was finished except the summary page, which I wrote from its notes (`astra/round7.md`, labelled). Its maps 449001–999 are unused.

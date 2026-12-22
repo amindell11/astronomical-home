@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
 import {DT,dist,headingOf,lead,wrap} from '../../petri/core.mjs';
 import {rays} from '../r4/rays.mjs';
 import {settings} from '../r4/shared.mjs';
@@ -128,6 +129,7 @@ function observer(){
   };
 }
 
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 const [name,out,pattern='.*']=process.argv.slice(2);
 const source=load(name),keep=new RegExp(pattern);
 const csv=fs.openSync(out+'.csv','wx'),json=fs.openSync(out+'.jsonl','wx');
@@ -148,3 +150,4 @@ for(let i=0;i<source.count;i++){
   if(i%8===7)console.log(seed);
 }
 fs.closeSync(csv);fs.closeSync(json);
+}

@@ -247,7 +247,7 @@ It only bites if the job keeps you there. Astra put a Veil crew 85 u behind the 
 | 480 | 46 and 46 | 35 and 31 |
 | 720 | 42 and 36 | **11 and 9** |
 
-(Average aim, then good aim.) On the 720 pylon, six seconds after getting behind it 1 of 96 pilots was dead. After ten seconds 47 were, against 6 with Bastion alone.
+(Average aim, then good aim.) On the 720 pylon, six seconds after getting behind it 1 of 96 pilots was dead. After ten seconds 47 were, against 6 with Bastion alone. ![Time behind the pylon](astra/r7/clock.png)
 
 61 of those 76 deaths were Bastion's guns and not the Veil's, and every one of those shots came from a guard who was already round the back (Astra). So the lead took the reasons apart on 48 new maps, guesses first, 720 health, both kinds of aim together:
 
@@ -261,9 +261,18 @@ It only bites if the job keeps you there. Astra put a Veil crew 85 u behind the 
 
 Being noticed is what does it: 62 points [51, 74] with the Veil's guns off. Guards spend 25% of their time behind the pylon instead of 5%. They hardly ever go for the Veil, who are their main target about 3% of the time. There was a dull explanation, that any enemy can set a guard off and it then shoots whoever's nearest. Taking that out of the code changed nothing (20 and 24).
 
-Two catches. The pilot never reacts to the guards coming round, and a person would. And in the game a sector has one faction, all on one team (`WaveDirector.cs`), so this needs two crews that are enemies of each other, and a longer job.
+**The catch: nobody has found a good way out of it.** A trap you can't learn to beat isn't a good fight. The lead tried five pilots who react to what's on the screen. On practice maps, going round to the front when the guards come to the back was useless, because the front never opens. Circling to keep the pylon between you and them, drifting with the engine off between goes, and starting the fight and clearing off for 20 or 40 s didn't work either. Leaving for that long is the worst of them, because the Veil hunt you. The best was going in bites: leave sideways when you see a guard come round, wait a few seconds, go back in. On 48 new maps with a written guess, out of 96:
 
-**What it was meant to be didn't work.** The idea was two crews where the answer to one is the mistake against the other: burn round Bastion's wall and the Veil behind it get you. On the game's own pylon burning round still got out 25 and 26 times of 26, so Astra stopped there. The Veil first shoot at you about 2 s after they notice you burning, and by then the job is nearly done.
+| | Stay and keep shooting | Bites |
+|---|---|---|
+| Bastion alone | 77 | 85 (+8 [0, 17]) |
+| With the Veil behind | 20 | 33 (+13 [4, 22]) |
+
+It probably helps, and it missed both bars set beforehand (+8 with the interval clear of zero, and +20). So for now the only good answer is to be finished in about six seconds.
+
+And in the game a sector has one faction, all on one team (`WaveDirector.cs`), so this needs two crews that are enemies of each other, and a longer job.
+
+**What it was meant to be didn't work.** The idea was two crews where the answer to one is the mistake against the other: burn round Bastion's wall and the Veil behind it get you. On the game's own pylon burning round still got out 25 and 26 times of 26, so Astra stopped there. The Veil first shoot at you about 2 s after they notice you burning, and by then the job is nearly done. "Out" there means crossing a line 30 u past the pylon, on the Veil's side, so the lead checked that those pilots live. On 48 new maps, 86 to 90 of 96 who flew away were alive 20 s after the pylon fell.
 
 One way it goes wrong: chase the guards about without shooting, and 20 of 24 lifeboats get destroyed, 2 of 24 if they can't tell where your gun points (Astra). Full write-up: `astra/round4.md`.
 
