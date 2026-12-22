@@ -1,0 +1,49 @@
+{
+  "name": "ferry",
+  "base": 435301,
+  "count": 80,
+  "plan": {
+    "new": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5
+    },
+    "old": {},
+    "noPush": {
+      "fan": "tail",
+      "along": true,
+      "future": 1.5,
+      "reach": 1.5,
+      "motion": 1.5,
+      "noAssist": true
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 32,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "ferry",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": false,
+    "lethal": true,
+    "burn": 1,
+    "edge": 0,
+    "trawl": true
+  }
+}

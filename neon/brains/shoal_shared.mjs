@@ -34,7 +34,7 @@ export default function shoalShared({
   const minds = new Map();
   const knownTeamIds = new Set();
   const extraArmed = [];
-  let prevHeroDealt = 0;
+  const prevDealtById = new Map();
   let lastHeroFireT = -99;
   let packHarm = 0;
   let lastHostility = 0;
@@ -250,8 +250,10 @@ export default function shoalShared({
       // Update hostility (no helpGoodwill: pure harm + theft + pile-footprint intrusion, zero when holdFire)
       packHarm = Math.max(0, packHarm * Math.exp(-DT / 16));
       if (w.hero?.alive && w.hero.cmd?.fire) lastHeroFireT = w.t;
-      const dealtDelta = Math.max(0, (w.hero?.dealt ?? 0) - prevHeroDealt);
-      prevHeroDealt = w.hero?.dealt ?? 0;
+      const hid = w.hero?.id ?? -1;
+      const prevD = prevDealtById.get(hid) ?? (w.hero?.dealt ?? 0);
+      const dealtDelta = Math.max(0, (w.hero?.dealt ?? 0) - prevD);
+      prevDealtById.set(hid, w.hero?.dealt ?? 0);
       if (!holdFire && ((w.t - lastHeroFireT) < 1.5 && dealtDelta > 0.25)) packHarm += dealtDelta;
 
       let host = 0;
@@ -305,7 +307,7 @@ export default function shoalShared({
               damping: 1400,
               maxForce: 11000,
               snap: 14,
-              seconds: 12,
+              seconds: 35,
             });
             m.hCd = 1.6;
           }

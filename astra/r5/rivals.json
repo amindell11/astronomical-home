@@ -1,0 +1,33 @@
+{
+  "name": "rivals",
+  "base": 436001,
+  "count": 32,
+  "plan": {
+    "both": {},
+    "bastion": {
+      "mode": "bastion"
+    },
+    "shoal": {
+      "mode": "shoal"
+    },
+    "neither": {
+      "mode": "neither"
+    },
+    "war": {
+      "mode": "war"
+    },
+    "silent": {
+      "quiet": true
+    },
+    "contest": {
+      "freeCable": true
+    },
+    "quietContest": {
+      "freeCable": true,
+      "quiet": true
+    }
+  },
+  "common": {
+    "seconds": 60
+  }
+}

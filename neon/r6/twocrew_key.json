@@ -1,0 +1,110 @@
+[
+  {
+    "panel": 1,
+    "seed": 625201,
+    "kind": "shoal",
+    "end": "lost",
+    "first": "pile",
+    "bastionSide": null,
+    "shoalSide": "west"
+  },
+  {
+    "panel": 2,
+    "seed": 625202,
+    "kind": "shoal",
+    "end": "lost",
+    "first": "pile",
+    "bastionSide": null,
+    "shoalSide": "east"
+  },
+  {
+    "panel": 3,
+    "seed": 625203,
+    "kind": "both",
+    "end": "none",
+    "first": "pile",
+    "bastionSide": "east",
+    "shoalSide": "west"
+  },
+  {
+    "panel": 4,
+    "seed": 625204,
+    "kind": "bastion",
+    "end": "shade",
+    "first": "shade",
+    "bastionSide": "west",
+    "shoalSide": null
+  },
+  {
+    "panel": 5,
+    "seed": 625205,
+    "kind": "bastion",
+    "end": "shade",
+    "first": "shade",
+    "bastionSide": "east",
+    "shoalSide": null
+  },
+  {
+    "panel": 6,
+    "seed": 625206,
+    "kind": "shoal",
+    "end": "lost",
+    "first": "pile",
+    "bastionSide": null,
+    "shoalSide": "west"
+  },
+  {
+    "panel": 7,
+    "seed": 625207,
+    "kind": "both",
+    "end": "pile",
+    "first": "pile",
+    "bastionSide": "east",
+    "shoalSide": "west"
+  },
+  {
+    "panel": 8,
+    "seed": 625208,
+    "kind": "both",
+    "end": "pile",
+    "first": "pile",
+    "bastionSide": "east",
+    "shoalSide": "west"
+  },
+  {
+    "panel": 9,
+    "seed": 625209,
+    "kind": "both",
+    "end": "none",
+    "first": "pile",
+    "bastionSide": "east",
+    "shoalSide": "west"
+  },
+  {
+    "panel": 10,
+    "seed": 625210,
+    "kind": "both",
+    "end": "pile",
+    "first": "pile",
+    "bastionSide": "east",
+    "shoalSide": "west"
+  },
+  {
+    "panel": 11,
+    "seed": 625211,
+    "kind": "bastion",
+    "end": "none",
+    "first": "shade",
+    "bastionSide": "west",
+    "shoalSide": null
+  },
+  {
+    "panel": 12,
+    "seed": 625212,
+    "kind": "both",
+    "end": "pile",
+    "first": "pile",
+    "bastionSide": "east",
+    "shoalSide": "west"
+  }
+]

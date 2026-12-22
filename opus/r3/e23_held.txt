@@ -1,0 +1,14 @@
+back49  today      n  32  dead by 90 s   44%  lived  72 s  kills/min  7.6  hit for/min  162  a kill costs   21  nobody within 60 u   2%  somebody sees you  92%  landed off by 0 u
+back49  veil       n  32  dead by 90 s   38%  lived  73 s  kills/min  7.3  hit for/min  138  a kill costs   19  nobody within 60 u   4%  somebody sees you  90%  landed off by 1 u
+circle  today      n  32  dead by 90 s   97%  lived  32 s  kills/min  7.2  hit for/min  353  a kill costs   49  nobody within 60 u   1%  somebody sees you  97%  landed off by 0 u
+circle  veil       n  32  dead by 90 s  100%  lived  23 s  kills/min  6.5  hit for/min  482  a kill costs   74  nobody within 60 u   1%  somebody sees you  95%  landed off by 1 u
+cover   today      n  32  dead by 90 s  100%  lived  45 s  kills/min  6.8  hit for/min  308  a kill costs   45  nobody within 60 u   1%  somebody sees you  97%  landed off by 0 u
+cover   veil       n  32  dead by 90 s   97%  lived  35 s  kills/min  8.3  hit for/min  389  a kill costs   47  nobody within 60 u   2%  somebody sees you  94%  landed off by 1 u
+kite    today      n  32  dead by 90 s   69%  lived  58 s  kills/min  6.8  hit for/min  246  a kill costs   36  nobody within 60 u   1%  somebody sees you  95%  landed off by 0 u
+kite    veil       n  32  dead by 90 s   62%  lived  64 s  kills/min  7.5  hit for/min  212  a kill costs   28  nobody within 60 u   3%  somebody sees you  91%  landed off by 1 u
+rush    today      n  32  dead by 90 s  100%  lived  23 s  kills/min 16.5  hit for/min  520  a kill costs   31  nobody within 60 u   1%  somebody sees you  96%  landed off by 0 u
+rush    veil       n  32  dead by 90 s  100%  lived  18 s  kills/min 16.7  hit for/min  607  a kill costs   36  nobody within 60 u   1%  somebody sees you  94%  landed off by 1 u
+slash   today      n  32  dead by 90 s  100%  lived  25 s  kills/min 11.0  hit for/min  488  a kill costs   44  nobody within 60 u   1%  somebody sees you  97%  landed off by 0 u
+slash   veil       n  32  dead by 90 s  100%  lived  22 s  kills/min 12.1  hit for/min  541  a kill costs   45  nobody within 60 u   1%  somebody sees you  94%  landed off by 1 u
+snipe   today      n  32  dead by 90 s   34%  lived  74 s  kills/min  3.6  hit for/min  159  a kill costs   43  nobody within 60 u   6%  somebody sees you  77%  landed off by 0 u
+snipe   veil       n  32  dead by 90 s  100%  lived  19 s  kills/min  6.3  hit for/min  574  a kill costs   91  nobody within 60 u   7%  somebody sees you  86%  landed off by 0 u

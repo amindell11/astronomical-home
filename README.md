@@ -6,7 +6,7 @@ Tracked in [#2259](https://github.com/amindell11/astronomical-home/issues/2259).
 
 ## The headline
 
-**Today, one tactic is the best answer to all three factions: get behind them. The new three each have their own.** The same eight simulated pilots flew the same job against all of them.
+**Today, one tactic is the best answer to all three factions: get behind them. The new three each want a different answer, as long as you're not there to kill them all.** Eight simulated pilots flew three different jobs against them. The first job, three stops around the enemy's work:
 
 ![The same pilots against today's factions and the new ones](lead/table_chart.png)
 
@@ -16,7 +16,12 @@ Tracked in [#2259](https://github.com/amindell11/astronomical-home/issues/2259).
 
 Picking the right pilot for each faction gets 89% out, against 64% for the best single pilot, scored on maps that weren't used for picking (25 points, [18, 32]). For today's factions that's worth nothing. The lead's written guess beforehand was that Bastion and Shoal would turn out the same, and it was wrong.
 
-**Treat it carefully.** These are simulated pilots, the lead chose the job, and two of the winners are only just ahead on survival. Two other jobs are being run now.
+**Then two more jobs, with the predictions written down first, and the result got smaller:**
+
+- **Stay 8 s in the middle of their work.** Getting behind them and killing them works about as well as anything against all three (98%, 29% and 96%). By the lead's own rule that means the first result was partly about the job. Pilots who don't shoot still need a different answer for each faction (28 points, [17, 39]), and so does anybody who cares how much hull they have left: against Bastion, fighting from behind costs 155 damage and 96 s, and backing in costs 31 and 20 s. Shoal have no good answer here. Throwing wrecks gets 15% out.
+- **Just get to the other side.** Everything works against everybody. The factions only differ when you want something in the middle of theirs.
+
+So Bastion and Veil really are different. Shoal's answer is weak. **And "get behind them and shoot" is still a master key.** That's the next thing to fix. These are all simulated pilots.
 
 ## The short version
 
@@ -91,7 +96,7 @@ One way it goes wrong: chase the guards about without shooting, and 20 of 24 lif
 
 **The game already has the tools.** The player's harpoon hooks a body, drags it for up to 6.5 s and throws it at the cursor (`Harpoons.cs`, Trawl mode), which is what Shoal and Bastion need. Missiles are what Veil need. Harpoon and missiles share one slot, so what you brought would decide which faction you can slip past. What's missing is that dead ships leave no hull behind.
 
-**The three ways past really are different**, on the one job tested so far. See the headline at the top.
+Whether the three ways past are really different: yes for Bastion and Veil, weakly for Shoal, and not if you kill everybody from behind. See the headline at the top.
 
 ## What works
 

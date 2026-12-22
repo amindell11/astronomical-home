@@ -1,0 +1,48 @@
+{
+  "name": "firstPlayer",
+  "base": 432041,
+  "count": 10,
+  "plan": {
+    "look": {
+      "fake": true
+    },
+    "hold": {},
+    "drag": {
+      "tx": 22,
+      "ty": -10
+    },
+    "dragLeft": {
+      "tx": -15,
+      "ty": -10
+    },
+    "arc": {
+      "tx": 23,
+      "ty": 6
+    },
+    "toward": {
+      "toss": [
+        -15,
+        0
+      ]
+    },
+    "give": {
+      "toss": [
+        22,
+        0
+      ]
+    },
+    "snare": {
+      "tug": true,
+      "tx": -10,
+      "ty": -10
+    },
+    "trade": {
+      "tug": true,
+      "toss": [
+        -15,
+        0
+      ]
+    }
+  },
+  "common": {}
+}

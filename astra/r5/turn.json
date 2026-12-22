@@ -1,0 +1,77 @@
+{
+  "name": "turn",
+  "base": 436201,
+  "count": 48,
+  "plan": {
+    "both_hold": {
+      "mode": "both"
+    },
+    "both_noHold": {
+      "mode": "both",
+      "fake": true
+    },
+    "both_cast": {
+      "mode": "both",
+      "toss": [
+        -15,
+        0
+      ]
+    },
+    "both_noCast": {
+      "mode": "both",
+      "toss": [
+        -15,
+        0
+      ],
+      "fake": true
+    },
+    "bastion_hold": {
+      "mode": "bastion"
+    },
+    "bastion_noHold": {
+      "mode": "bastion",
+      "fake": true
+    },
+    "bastion_cast": {
+      "mode": "bastion",
+      "toss": [
+        -15,
+        0
+      ]
+    },
+    "bastion_noCast": {
+      "mode": "bastion",
+      "toss": [
+        -15,
+        0
+      ],
+      "fake": true
+    },
+    "shoal_hold": {
+      "mode": "shoal"
+    },
+    "shoal_noHold": {
+      "mode": "shoal",
+      "fake": true
+    },
+    "shoal_cast": {
+      "mode": "shoal",
+      "toss": [
+        -15,
+        0
+      ]
+    },
+    "shoal_noCast": {
+      "mode": "shoal",
+      "toss": [
+        -15,
+        0
+      ],
+      "fake": true
+    }
+  },
+  "common": {
+    "check": true,
+    "seconds": 60
+  }
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "seed": 435409,
+    "bounce": true
+  },
+  {
+    "seed": 435454,
+    "bounce": false
+  },
+  {
+    "seed": 435421,
+    "bounce": false
+  },
+  {
+    "seed": 435451,
+    "bounce": false
+  },
+  {
+    "seed": 435401,
+    "bounce": true
+  },
+  {
+    "seed": 435411,
+    "bounce": true
+  },
+  {
+    "seed": 435405,
+    "bounce": true
+  },
+  {
+    "seed": 435436,
+    "bounce": false
+  },
+  {
+    "seed": 435418,
+    "bounce": false
+  },
+  {
+    "seed": 435406,
+    "bounce": true
+  },
+  {
+    "seed": 435443,
+    "bounce": false
+  },
+  {
+    "seed": 435410,
+    "bounce": true
+  }
+]

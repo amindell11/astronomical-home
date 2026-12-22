@@ -106,3 +106,38 @@
 {"pilot":"rack","what":"slip every 5 s","seed":524020,"ok":false,"dead":true,"t":11.4,"taken":152,"used":1}
 {"pilot":"rack","what":"slip every 3 s","seed":524020,"ok":true,"dead":false,"t":80.7,"taken":223,"used":8}
 {"pilot":"rack","what":"slip every 1.5 s","seed":524020,"ok":false,"dead":true,"t":17.4,"taken":150,"used":2}
+{"pilot":"burn","what":"as built","seed":524020,"ok":false,"dead":true,"t":10.6,"taken":164,"used":0}
+{"pilot":"rack","what":"memory 1 s","seed":524020,"ok":true,"dead":false,"t":79.5,"taken":192,"used":7}
+{"pilot":"burn","what":"memory 1 s","seed":524020,"ok":false,"dead":true,"t":16.5,"taken":152,"used":0}
+{"pilot":"rack","what":"memory 4 s","seed":524020,"ok":true,"dead":false,"t":72,"taken":212,"used":7}
+{"pilot":"burn","what":"memory 4 s","seed":524020,"ok":false,"dead":true,"t":16.5,"taken":152,"used":0}
+{"pilot":"rack","what":"calm 2 m","seed":524020,"ok":false,"dead":true,"t":129,"taken":205,"used":4}
+{"pilot":"burn","what":"calm 2 m","seed":524020,"ok":false,"dead":true,"t":10.6,"taken":164,"used":0}
+{"pilot":"rack","what":"calm 8 m","seed":524020,"ok":false,"dead":false,"t":150,"taken":223,"used":6}
+{"pilot":"burn","what":"calm 8 m","seed":524020,"ok":false,"dead":true,"t":10.6,"taken":164,"used":0}
+{"pilot":"rack","what":"as built","seed":524021,"ok":true,"dead":false,"t":43.5,"taken":90,"used":2}
+{"pilot":"rack","what":"slip every 5 s","seed":524021,"ok":false,"dead":true,"t":46.8,"taken":234,"used":5}
+{"pilot":"rack","what":"slip every 3 s","seed":524021,"ok":false,"dead":true,"t":26.3,"taken":152,"used":3}
+{"pilot":"rack","what":"slip every 1.5 s","seed":524021,"ok":false,"dead":true,"t":41,"taken":205,"used":4}
+{"pilot":"burn","what":"as built","seed":524021,"ok":false,"dead":true,"t":13.5,"taken":161,"used":0}
+{"pilot":"rack","what":"memory 1 s","seed":524021,"ok":true,"dead":false,"t":74.2,"taken":181,"used":8}
+{"pilot":"burn","what":"memory 1 s","seed":524021,"ok":false,"dead":true,"t":9.9,"taken":153,"used":0}
+{"pilot":"rack","what":"memory 4 s","seed":524021,"ok":true,"dead":false,"t":42.4,"taken":28,"used":3}
+{"pilot":"burn","what":"memory 4 s","seed":524021,"ok":false,"dead":true,"t":16.2,"taken":150,"used":0}
+{"pilot":"rack","what":"calm 2 m","seed":524021,"ok":true,"dead":false,"t":43.5,"taken":94,"used":2}
+{"pilot":"burn","what":"calm 2 m","seed":524021,"ok":false,"dead":true,"t":13.5,"taken":161,"used":0}
+{"pilot":"rack","what":"calm 8 m","seed":524021,"ok":true,"dead":false,"t":43.5,"taken":82,"used":2}
+{"pilot":"burn","what":"calm 8 m","seed":524021,"ok":false,"dead":true,"t":13.5,"taken":161,"used":0}
+{"pilot":"rack","what":"as built","seed":524022,"ok":true,"dead":false,"t":75.6,"taken":110,"used":7}
+{"pilot":"rack","what":"slip every 5 s","seed":524022,"ok":false,"dead":true,"t":42,"taken":158,"used":5}
+{"pilot":"rack","what":"slip every 3 s","seed":524022,"ok":true,"dead":false,"t":57.3,"taken":127,"used":5}
+{"pilot":"rack","what":"slip every 1.5 s","seed":524022,"ok":false,"dead":true,"t":34.6,"taken":241,"used":4}
+{"pilot":"burn","what":"as built","seed":524022,"ok":false,"dead":true,"t":11.8,"taken":154,"used":0}
+{"pilot":"rack","what":"memory 1 s","seed":524022,"ok":false,"dead":true,"t":16.1,"taken":165,"used":2}
+{"pilot":"burn","what":"memory 1 s","seed":524022,"ok":false,"dead":true,"t":15.3,"taken":173,"used":0}
+{"pilot":"rack","what":"memory 4 s","seed":524022,"ok":false,"dead":true,"t":55.9,"taken":222,"used":5}
+{"pilot":"burn","what":"memory 4 s","seed":524022,"ok":false,"dead":true,"t":18.5,"taken":162,"used":0}
+{"pilot":"rack","what":"calm 2 m","seed":524022,"ok":true,"dead":false,"t":75.6,"taken":110,"used":7}
+{"pilot":"burn","what":"calm 2 m","seed":524022,"ok":false,"dead":true,"t":11.8,"taken":154,"used":0}
+{"pilot":"rack","what":"calm 8 m","seed":524022,"ok":true,"dead":false,"t":75.6,"taken":110,"used":7}
+{"pilot":"burn","what":"calm 8 m","seed":524022,"ok":false,"dead":true,"t":11.8,"taken":154,"used":0}

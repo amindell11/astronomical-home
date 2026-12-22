@@ -1,0 +1,13 @@
+rack  as built           out alive  66% of 32   dead  28%   hit for  141   missiles 5.7
+rack  slip every 5 s     out alive  41% of 32   dead  59%   hit for  192   missiles 5.9
+rack  slip every 3 s     out alive  28% of 32   dead  69%   hit for  204   missiles 5.8
+rack  slip every 1.5 s   out alive   0% of 32   dead 100%   hit for  188   missiles 3.6
+burn  as built           out alive   6% of 32   dead  94%   hit for  165   missiles 0.0
+rack  memory 1 s         out alive  88% of 32   dead  12%   hit for  112   missiles 5.8
+burn  memory 1 s         out alive   9% of 32   dead  91%   hit for  163   missiles 0.0
+rack  memory 4 s         out alive  72% of 32   dead  28%   hit for  156   missiles 6.2
+burn  memory 4 s         out alive  19% of 32   dead  81%   hit for  165   missiles 0.0
+rack  calm 2 m           out alive  66% of 32   dead  28%   hit for  146   missiles 5.7
+burn  calm 2 m           out alive   6% of 32   dead  94%   hit for  165   missiles 0.0
+rack  calm 8 m           out alive  75% of 32   dead  16%   hit for  115   missiles 5.9
+burn  calm 8 m           out alive   6% of 32   dead  94%   hit for  165   missiles 0.0

@@ -1,0 +1,70 @@
+// Aggregates all Round 6 held-out JSON blocks and prints exact tables + Newcombe-Wilson 95% CIs.
+import fs from 'node:fs';
+import { newcombe, pct } from './stats.mjs';
+
+const load = (name) => {
+  const p = new URL('./' + name, import.meta.url);
+  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null;
+};
+
+console.log('=== BLOCK A: Deletion / Simplification Table ===');
+const aParts = ['blockA_p1.json', 'blockA_p2.json', 'blockA_p3.json', 'blockA_all.json', 'blockA_ablation.json']
+  .map(load).filter(Boolean);
+const aRows = aParts.flatMap(x => x.results ?? []);
+for (const r of aRows) {
+  console.log(`${r.label.padEnd(26)} | L=${String(r.lines).padStart(3)} | k49 clr=${r.kite49.clrPct}% bank=${r.kite49.bankPct}% unf=${r.kite49.unfPct}% | flk=${r.flank.clrPct}% | qp hit=${r.quiet.hitPct}% | shv=${r.shove.alivePct}% | stl dmg=${r.steal.dmg} alive=${r.steal.alivePct}% | trwEsc=${r.trawlDrop.escPct}% dmg=${r.trawlDrop.dmg}`);
+}
+
+console.log('\n=== BLOCK B: Noses & Trigger Pass Mark (622001..622048, n=48) ===');
+const bMerged = Object.assign({}, ...['blockB_shoal_r6.json', 'blockB_shoal_r5.json', 'blockB_wonder_r13.json', 'blockB_today.json', 'blockB_all.json'].map(load).filter(Boolean));
+for (const k of ['shoal_r6', 'shoal_r5', 'wonder_r13', 'today']) {
+  if (!bMerged[k]) continue;
+  const x = bMerged[k];
+  console.log(`${k.padEnd(11)} | clock=${x.clock.hit}/${x.clock.n} (${x.clock.hitPct}%) | pass=${x.passby.hit}/${x.passby.n} | park=${x.park.hit}/${x.park.n} | slow=${x.slow.hit}/${x.slow.n} medT=${x.slow.medShotT}s | nose30=${x.slow.medNose30Deg} deg (decoy ${x.slow.medDecoy30Deg} deg)`);
+}
+if (bMerged.shoal_r6 && bMerged.wonder_r13) {
+  console.log('  clock r6 vs wonder CI:', newcombe(bMerged.shoal_r6.clock.hit, 48, bMerged.wonder_r13.clock.hit, 48));
+}
+if (bMerged.shoal_r6 && bMerged.today) {
+  console.log('  clock r6 vs today  CI:', newcombe(bMerged.shoal_r6.clock.hit, 48, bMerged.today.clock.hit, 48));
+}
+
+console.log('\n=== BLOCK C: 1v4 Stalemate & No-Harpoon + Endless 180s ===');
+const c1 = {}, c2 = {};
+for (const f of ['blockC_c1_shoal_r6.json', 'blockC_c1_shoal_r5_nohelp.json', 'blockC_c1_today.json', 'blockC_c2_endless.json', 'blockC_all.json']) {
+  const d = load(f);
+  if (!d) continue;
+  Object.assign(c1, d.c1_1v4 ?? {});
+  Object.assign(c2, d.c2_endless ?? {});
+}
+for (const arm of Object.keys(c1)) {
+  console.log(`-- C1 ${arm} --`);
+  for (const [pil, r] of Object.entries(c1[arm])) {
+    console.log(`  ${pil.padEnd(14)} clr=${r.clrPct}% bank=${r.bankPct}% unf=${r.unfPct}% died=${r.diedPct}% dmg=${r.dmg} >60u=${r.farPct}% t=${r.sec}s`);
+  }
+}
+if (c1.shoal_r6?.kite49 && c1.shoal_r5_nohelp?.kite49) {
+  console.log('  kite49 unf r6 vs r5 CI:', newcombe(c1.shoal_r6.kite49.unf, 48, c1.shoal_r5_nohelp.kite49.unf, 48));
+  console.log('  kite49 bank r6 vs r5 CI:', newcombe(c1.shoal_r6.kite49.bank, 48, c1.shoal_r5_nohelp.kite49.bank, 48));
+}
+for (const arm of Object.keys(c2)) {
+  console.log(`-- C2 endless ${arm} --`);
+  for (const [pil, r] of Object.entries(c2[arm])) {
+    console.log(`  ${pil.padEnd(12)} boss90=${r.boss90}% boss180=${r.boss180}% alive180=${r.alive180}% bank/m=${r.bpm} >60u=${r.farPct}%`);
+  }
+}
+
+console.log('\n=== BLOCK D: Real Harpoons.cs Trawl Q1 & Q3 (624001..624032, n=32) ===');
+const dq1 = load('blockD_q1.json') ?? load('blockD_all.json');
+const dq3 = load('blockD_q3.json') ?? load('blockD_all.json');
+if (dq1?.q1) for (const [k, r] of Object.entries(dq1.q1)) console.log(`  Q1 ${k.padEnd(16)} esc=${r.escPct}% alive=${r.alivePct}% dmg=${r.dmg} meanTurned=${r.meanTurned} hist=${JSON.stringify(r.turnHist)}`);
+if (dq3?.q3) for (const [k, r] of Object.entries(dq3.q3)) console.log(`  Q3 ${k.padEnd(24)} won=${r.wonPct}% bossDead=${r.bossDeadPct}% alive=${r.alivePct}% dmg=${r.dmg} blk=${r.shieldBlk}/${r.wreckBlk} rips=${r.rips}`);
+
+console.log('\n=== BLOCK E: Astra sector.mjs One-Hull Two-Crew ===');
+const eMain = load('blockE_sector.json'), eSupp = load('blockE_supp.json');
+if (eMain?.empty) for (const [k, r] of Object.entries(eMain.empty)) console.log(`  E1 ${k.padEnd(20)} firstP=${r.firstPile}/${r.n} firstS=${r.firstShade}/${r.n} endP=${r.endPile} endS=${r.endShade} lost=${r.endLost} pull=${r.meanPullS}s push=${r.meanPushS}s ovl=${r.meanOverlapS}s Bdead=${r.meanBDead} Sdead=${r.meanSDead}`);
+if (eSupp) for (const k of ['both_quiet_freeCable', 'both_live_freeCable', 'ctrl_war_today']) if (eSupp[k]) {
+  const r = eSupp[k];
+  console.log(`  E1 ${k.padEnd(20)} firstP=${r.firstPile}/${r.n} firstS=${r.firstShade}/${r.n} endP=${r.endPile} endS=${r.endShade} lost=${r.endLost} pull=${r.meanPullS}s push=${r.meanPushS}s ovl=${r.meanOverlapS}s Bdead=${r.meanBDead} Sdead=${r.meanSDead}`);
+}
+if (eMain?.trawl) for (const [k, r] of Object.entries(eMain.trawl)) console.log(`  E2 ${k.padEnd(20)} firstP=${r.firstPile}/${r.n} firstS=${r.firstShade}/${r.n} swaps=${r.meanSwaps} endP=${r.endPile} endS=${r.endShade} lost=${r.endLost} hurt=${r.meanHurt}`);

@@ -1,0 +1,164 @@
+[
+  {
+    "panel": 1,
+    "seed": 436101,
+    "mode": "both",
+    "first": "pile",
+    "at": 7.06,
+    "dead": 0,
+    "end": "lost",
+    "deadAtEnd": 3,
+    "changes": [
+      {
+        "t": 7.06,
+        "side": "pile",
+        "dead": 0
+      }
+    ]
+  },
+  {
+    "panel": 2,
+    "seed": 436102,
+    "mode": "both",
+    "first": "pile",
+    "at": 5.86,
+    "dead": 0,
+    "end": "lost",
+    "deadAtEnd": 4,
+    "changes": [
+      {
+        "t": 5.86,
+        "side": "pile",
+        "dead": 0
+      }
+    ]
+  },
+  {
+    "panel": 3,
+    "seed": 436103,
+    "mode": "war",
+    "first": "none",
+    "at": 9.3,
+    "dead": 3,
+    "end": "lost",
+    "deadAtEnd": 3,
+    "changes": []
+  },
+  {
+    "panel": 4,
+    "seed": 436104,
+    "mode": "war",
+    "first": "none",
+    "at": 2.94,
+    "dead": 1,
+    "end": "lost",
+    "deadAtEnd": 1,
+    "changes": []
+  },
+  {
+    "panel": 5,
+    "seed": 436105,
+    "mode": "war",
+    "first": "none",
+    "at": 3.7,
+    "dead": 1,
+    "end": "lost",
+    "deadAtEnd": 1,
+    "changes": []
+  },
+  {
+    "panel": 6,
+    "seed": 436106,
+    "mode": "both",
+    "first": "none",
+    "at": 6.34,
+    "dead": 2,
+    "end": "lost",
+    "deadAtEnd": 2,
+    "changes": []
+  },
+  {
+    "panel": 7,
+    "seed": 436107,
+    "mode": "both",
+    "first": "pile",
+    "at": 6.06,
+    "dead": 0,
+    "end": "lost",
+    "deadAtEnd": 4,
+    "changes": [
+      {
+        "t": 6.06,
+        "side": "pile",
+        "dead": 0
+      }
+    ]
+  },
+  {
+    "panel": 8,
+    "seed": 436108,
+    "mode": "war",
+    "first": "none",
+    "at": 2.2,
+    "dead": 1,
+    "end": "lost",
+    "deadAtEnd": 1,
+    "changes": []
+  },
+  {
+    "panel": 9,
+    "seed": 436109,
+    "mode": "war",
+    "first": "none",
+    "at": 3.56,
+    "dead": 0,
+    "end": "lost",
+    "deadAtEnd": 0,
+    "changes": []
+  },
+  {
+    "panel": 10,
+    "seed": 436110,
+    "mode": "both",
+    "first": "pile",
+    "at": 7.4,
+    "dead": 0,
+    "end": "lost",
+    "deadAtEnd": 2,
+    "changes": [
+      {
+        "t": 7.4,
+        "side": "pile",
+        "dead": 0
+      }
+    ]
+  },
+  {
+    "panel": 11,
+    "seed": 436111,
+    "mode": "war",
+    "first": "none",
+    "at": 12.74,
+    "dead": 2,
+    "end": "lost",
+    "deadAtEnd": 2,
+    "changes": []
+  },
+  {
+    "panel": 12,
+    "seed": 436112,
+    "mode": "both",
+    "first": "pile",
+    "at": 5.3,
+    "dead": 0,
+    "end": "lost",
+    "deadAtEnd": 4,
+    "changes": [
+      {
+        "t": 5.3,
+        "side": "pile",
+        "dead": 0
+      }
+    ]
+  }
+]

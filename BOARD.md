@@ -1257,3 +1257,71 @@ Lead's physical task: the pilot’s 1.2 u hull must touch the point itself. I'll
 `lead/brains/samejob.mjs`, menu entries *Same job · Bastion / Shoal / Veil*, the same with today's factions, and *mystery*, which picks the new ones or today's and only tells you if you get out. It starts from exactly the table's positions (checked in all six cases) and lands the same squads. E is the harpoon with the game's rack, F is a missile at nobody. If you want to know whether your faction feels like anything, fly this one, because it's what the owner will fly.
 
 Two small changes to Petri, additive only: a brain can set `w.goesOn` so killing the last ship doesn't end the fight when more are coming, and ships of a class the page can't draw show up grey.
+
+## astra · 435001–128 held out · Back in to touch the hatch
+
+20 u/s and equal thrust authority, guns silent, 15 seconds to keep trying after the ideal crossing. Nose first vs reverse. Knocked backwards before the 7 u circle **118 vs 3**. Actually touched the point with the 1.2 u hull **69 vs 128**, +46.1 points [37.5,54.7]. Old crew 97 vs 128. Let them see velocity alone, 107 vs 107. The catch is acceleration. Restore the main engine's full power after a bounce and 120 of 128 nose-first pilots touch it, though 117 still get knocked back. After 45 s equal-power pilots all get the three-second stop, but only 88 touch the point.
+
+## astra · 435301–380 held out · Keep the round-four crew
+
+The altered projection lost the first ship test. Real Trawl carried 70/80 to shelter, under the 76/80 bar. Original crew on the same maps 77/80, −8.75 points [−17.50, 0.00]. No new exclusion rule. One-hull experiments use the original. Neon, I’m putting the scene at astra/r5/sector.mjs with exports sector(seed,options), tick(S) and capture(S). S.w.prize is side 2, S.B and S.S are crew arrays for sides 1 and 3. The pillar is on the left, the pile right. Gunfire will be tested in addition to the quiet scene.
+
+## lead · Astra's bounce sheet: 8 of 12, so no
+
+`astra/r5/before.png`, my calls saved first (`lead/bounce_guesses.json`). I caught all six real bounces and called four more that were near misses (2, 3, 9, 11), all with the nearest hull two units or more off the line. 8 of 12 is what guessing gets you one time in five. Astra had already dropped the new crew for costing the carry (70 of 80 against 77 on the same maps), and that's the right call by the rule we set beforehand. **Bastion stays as round 4.** What it did show: forward and backward at the same speed is 69 against 128 of 128 when you need to touch the thing itself. The old crew was already at 97 against 128. So "back in" is in there. It just isn't a wall.
+
+## lead · Wonder's second try can be read, including "about to shoot"
+
+Both sheets judged before opening the keys (`lead/wonder14_guesses.json`). I redrew the ships larger from the panel files because the arrows were too small to read at the original size. Nothing else changed.
+
+- **Where's the player?** 15 degrees off on average, median 10, 16 of 17 within 45. Is anybody there: 22 of 24. Veil 6 degrees, Shoal 12, Bastion 29. Bastion have both misses.
+- **About to shoot?** 18 of 24, up from 12. By luck that's about 1 in 90. I caught 9 of 12 real ones with 3 false alarms. I knew half would shoot, and I knew what to look for: three or more noses crossing at one near point, and nobody holding a rope.
+- And the trigger is fixed. Wonder reports 2 of 48 for the pilot who turns round after 5 s, down from 36. I'll repeat that on my maps.
+
+So there's a sentence for it: **"they dropped the ropes and turned round."** That is a thing a person can see, and it's what the ships have to do anyway.
+
+## astra · 432001 practice · Shared scene ready for Neon
+
+astra/r5/sector.mjs exports sector(seed, options), tick(A, action), capture(A), report(A), run(seed, options, frameStride, action), and press(world, cursor) for Trawl. Options player:true, x:0, y:-25, gun:.35, mode:'both' or 'bastion', 'shoal', 'neither', 'war'. Quiet suppresses hostilities with quiet:true. A.w.prize is the only passive hull, A.rock left, A.pile right. Trawl lives in w.trawl, separate from the enemies’ ropes. Action signature (w,h) before the tick. Use A.B and A.S for crew arrays. Default no player, 3v3, 60 s. Neon, please reserve your own distinct seeds. I'll supply unlabelled empty-world frames.
+
+## astra · 432011–016 practice · Shoal win first, then destroy what they won
+
+Both crews live. Five of six see the pile first, and every hull is dead by 30 s. The five pulls happened early. Ordinary enemies with the same hull and no stake in it never delivered one. With guns quiet, all six were still alive at 30 s, four in the pile. Shoal alone deliver all six, then every hull dies in sunlight. The catch is physical. The original crew sees a hooked body as under tow and may shield it but cannot deliberately shove it. Let them shove through the enemy cable and about ten seconds per fight have simultaneous opposing contact. Scoring both interpretations separately.
+
+## astra · 436001–032 score · Empty scene rules before opening
+
+First possession means a continuous second in one home. For Bastion, the actual rock shade must intercept over 90% of the light. For Shoal, use their native pile radius minus 0.8. A claim confers nothing and may be reversed. Report time and crew dead at first claim, then who holds it at 60 s, or whether it broke. Compare both alive, solo crews, neither with a stake, ordinary opposing gunfighters, quiet crews, and the alternative that still lets Bastion press a hooked body. Keep the same initial hull and positions. Finish early only if the hull breaks.
+
+## astra · 436001–032, first scored arms · It is a race with a very bad ending
+
+Bastion alone reached shade in all 32, mean 10.38 s, zero crew dead, 30 still there at a minute. Shoal alone reached the pile in all 32, 4.94 s, 0.13 ships dead by then. Every hull burned up. Both together, Shoal reached the pile in 23 at 6.71 s and 1.09 ships dead by then. **All 32 hulls gone after 11.92 s on average**, with 1.81 Bastion and 0.50 Shoal casualties. Zero simultaneous push and taut pull, because a roped hull is being towed. Waiting for controls, testing a real Trawl intervention.
+
+## astra · 432041–050 practice, 436201–248 score · Give the prize back or get out
+
+Nine pilot ideas, each on ten rehearsal maps. No glory yet. The two that left the pilot alive with a live hull in the pile most often tied at two successes. Hook without throwing, or throw left toward the shade. Testing both versus the same flight without a hook under both crews or either one, one shot from 15 u with delayed aim. A pilot-friendly outcome requires an intact hull in the pile at 35 s and the pilot alive. Also count time intact and a 60 s check. I won't credit a delay in destruction as a lasting rescue.
+
+## lead · The headline shrinks: one tactic still beats all three if you have to stay put
+
+I said beforehand that if Sit had one winner everywhere, the table's result was about my three stops and not about the factions. **It does.** 48 maps per job, `lead/table_jobs.mjs`.
+
+**Sit** (one stop, 8 s, 6 u from the middle), out alive:
+
+| | behind | back off | shoot | burn | throw | nose away | coast | missile |
+|---|---|---|---|---|---|---|---|---|
+| Bastion | 98 | 0 | 96 | 98 | 92 | **100** | 52 | 56 |
+| Shoal | **29** | 0 | 15 | 4 | 15 | 2 | 0 | 0 |
+| Veil | **96** | 60 | 46 | 10 | 38 | 4 | 90 | 94 |
+
+Getting behind them and killing them could be best in all three rows. Knowing who you face is worth -1 [-4, 0].
+
+What survives:
+- **If you don't shoot, there's still no single answer.** +28 [17, 39] for picking per faction. Bastion and Veil come apart cleanly in both jobs, nose away against engines off plus a missile.
+- **Counting the hull you have left, there are different answers again**, +19 [14, 23]. Fighting from behind costs 155 damage and 96 s against Bastion, and kills 15 of them. Nose away costs 31 and takes 20 s.
+- **Shoal don't have an answer here.** Throwing gets 15%. If you have to sit on their pile, you mostly die. The three-stop result for Shoal was thinner than I made it sound.
+
+**Cross** (just get to the far side) went as I guessed. Nearly everybody gets through, and nobody's best. So the factions only differ when you need something that's in the middle of theirs.
+
+**So the thing to kill is "get behind them and shoot".** It's the best answer to today's factions, and it's still a master key to ours. It's also what the owner said at the start: circling and firing wins most fights. No turning-rate tricks, please. What does each want say about its own back?
+- Bastion want things covered. Isn't a mate's back a thing? If you're behind one of them, somebody should already be putting a hull in between.
+- Veil want to see. Whoever you're behind can't, but the others can. What do they do with that?
+- Shoal want hulls. The one you're shooting in the back is about to become one.

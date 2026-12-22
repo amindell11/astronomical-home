@@ -1,0 +1,33 @@
+{
+  "name": "firstPull",
+  "base": 432011,
+  "count": 6,
+  "plan": {
+    "both": {},
+    "B": {
+      "mode": "bastion"
+    },
+    "S": {
+      "mode": "shoal"
+    },
+    "none": {
+      "mode": "neither"
+    },
+    "war": {
+      "mode": "war"
+    },
+    "silent": {
+      "quiet": true
+    },
+    "contest": {
+      "freeCable": true
+    },
+    "quietContest": {
+      "freeCable": true,
+      "quiet": true
+    }
+  },
+  "common": {
+    "seconds": 30
+  }
+}
