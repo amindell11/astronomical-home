@@ -1,0 +1,553 @@
+{
+ "meta": {
+  "seedsPerCell": 12,
+  "bots": [
+   "circle",
+   "rush",
+   "kite",
+   "slash"
+  ],
+  "args": [
+   "auction",
+   "nohooks"
+  ],
+  "hullsStopShots": true,
+  "team": "shoal 1 rival + 3 minions",
+  "note": "rush used as straight-ish proxy for P6; rope sides/start times observed from world state per tick; claim sides approximated by holder side at rope appearance"
+ },
+ "cells": {
+  "auction|circle": {
+   "fights": 12,
+   "won": 10,
+   "throws": 106,
+   "hooks": 50,
+   "hookSuccess": 0.472,
+   "firstTailFrac": 0,
+   "meanAbsSideByOrder": {
+    "1": 2.942,
+    "2": 1.503,
+    "3": 1.626,
+    "4": 2.379,
+    "5": 2.008,
+    "6": 2.981
+   },
+   "multiSepOkFrac": 0.685,
+   "multiSec": 49.6,
+   "hitsRopedN": 37,
+   "soldHitFrac": 0.432,
+   "medGunDmgPerMin": 147.2,
+   "hookWindowDeathRate": 0.673,
+   "hookWindowN": 49,
+   "epochDeathHeld": 0.699,
+   "epochDeathFree": 0.378,
+   "epochsHeld": 73,
+   "epochsFree": 188,
+   "firstKillRecentFrac": 0.667,
+   "medLowDistHeld": 9.2,
+   "medLowDistFree": 172.8,
+   "driftPerSec": {
+    "0": -13.702,
+    "1": 9.553,
+    "2": 5.399
+   },
+   "heldHomeFrac": 0.573,
+   "durN": 48,
+   "durMedian": 4.1,
+   "durModeBin": {
+    "bin": 9,
+    "n": 11
+   },
+   "fracDur85_95": 0.229,
+   "corrDurHull": 0.13,
+   "corrDurDmg": 0.378,
+   "hullBins": {
+    "hi": {
+     "hooksPerEnemyMin": 4.06661502711176,
+     "ropesPerEnemy": 0.30217439415744496,
+     "enemySec": 723
+    },
+    "mid": {
+     "hooksPerEnemyMin": 7.444168734491392,
+     "ropesPerEnemy": 0.5409429280397072,
+     "enemySec": 8.1
+    },
+    "lo": {
+     "hooksPerEnemyMin": 0,
+     "ropesPerEnemy": 0,
+     "enemySec": 1.9
+    }
+   },
+   "rockRateHeld": 10.18,
+   "rockRateFree": 2.59,
+   "pre9Snaps": 37,
+   "pre9RubStretchFrac": 0.378,
+   "pre9CousinFireFrac": 0.189
+  },
+  "auction|rush": {
+   "fights": 12,
+   "won": 12,
+   "throws": 74,
+   "hooks": 28,
+   "hookSuccess": 0.378,
+   "firstTailFrac": 0.167,
+   "meanAbsSideByOrder": {
+    "1": 1.976,
+    "2": 2.635,
+    "3": 1.849,
+    "4": 3.043
+   },
+   "multiSepOkFrac": 0.644,
+   "multiSec": 19.6,
+   "hitsRopedN": 62,
+   "soldHitFrac": 0.242,
+   "medGunDmgPerMin": 307.5,
+   "hookWindowDeathRate": 0.929,
+   "hookWindowN": 28,
+   "epochDeathHeld": 0.943,
+   "epochDeathFree": 0.779,
+   "epochsHeld": 35,
+   "epochsFree": 95,
+   "firstKillRecentFrac": 0.25,
+   "medLowDistHeld": 6.8,
+   "medLowDistFree": 101.5,
+   "driftPerSec": {
+    "0": -7.737,
+    "1": 1.36,
+    "2": -0.29
+   },
+   "heldHomeFrac": 0.791,
+   "durN": 18,
+   "durMedian": 2.47,
+   "durModeBin": {
+    "bin": 0.5,
+    "n": 3
+   },
+   "fracDur85_95": 0.111,
+   "corrDurHull": 0.258,
+   "corrDurDmg": 0.49,
+   "hullBins": {
+    "hi": {
+     "hooksPerEnemyMin": 5.411325130451219,
+     "ropesPerEnemy": 0.3341493268053576,
+     "enemySec": 310.5
+    },
+    "mid": {
+     "hooksPerEnemyMin": 0,
+     "ropesPerEnemy": 0.4271844660194174,
+     "enemySec": 2.1
+    },
+    "lo": {
+     "hooksPerEnemyMin": null,
+     "ropesPerEnemy": null,
+     "enemySec": 0
+    }
+   },
+   "rockRateHeld": 0,
+   "rockRateFree": 27.91,
+   "pre9Snaps": 16,
+   "pre9RubStretchFrac": 0.125,
+   "pre9CousinFireFrac": 0.25
+  },
+  "auction|kite": {
+   "fights": 12,
+   "won": 9,
+   "throws": 105,
+   "hooks": 30,
+   "hookSuccess": 0.286,
+   "firstTailFrac": 0,
+   "meanAbsSideByOrder": {
+    "1": 2.816,
+    "2": 1.94,
+    "3": 1.253,
+    "4": 2.088,
+    "5": 3.054
+   },
+   "multiSepOkFrac": 0.446,
+   "multiSec": 25.5,
+   "hitsRopedN": 23,
+   "soldHitFrac": 0.087,
+   "medGunDmgPerMin": 45.1,
+   "hookWindowDeathRate": 0.467,
+   "hookWindowN": 30,
+   "epochDeathHeld": 0.605,
+   "epochDeathFree": 0.278,
+   "epochsHeld": 38,
+   "epochsFree": 389,
+   "firstKillRecentFrac": 0.417,
+   "medLowDistHeld": 11,
+   "medLowDistFree": 155.6,
+   "driftPerSec": {
+    "0": 0.718,
+    "1": 3.992,
+    "2": 4.432
+   },
+   "heldHomeFrac": 0.473,
+   "durN": 30,
+   "durMedian": 2.95,
+   "durModeBin": {
+    "bin": 9,
+    "n": 8
+   },
+   "fracDur85_95": 0.267,
+   "corrDurHull": null,
+   "corrDurDmg": 0.318,
+   "hullBins": {
+    "hi": {
+     "hooksPerEnemyMin": 1.447084927807097,
+     "ropesPerEnemy": 0.10116731517513679,
+     "enemySec": 1243.9
+    },
+    "mid": {
+     "hooksPerEnemyMin": null,
+     "ropesPerEnemy": null,
+     "enemySec": 0
+    },
+    "lo": {
+     "hooksPerEnemyMin": null,
+     "ropesPerEnemy": null,
+     "enemySec": 0
+    }
+   },
+   "rockRateHeld": 19.31,
+   "rockRateFree": 19.32,
+   "pre9Snaps": 22,
+   "pre9RubStretchFrac": 0.409,
+   "pre9CousinFireFrac": 0.273
+  },
+  "auction|slash": {
+   "fights": 12,
+   "won": 10,
+   "throws": 105,
+   "hooks": 23,
+   "hookSuccess": 0.219,
+   "firstTailFrac": 0.182,
+   "meanAbsSideByOrder": {
+    "1": 1.926,
+    "2": 2.304,
+    "3": 1.903,
+    "4": 3.124
+   },
+   "multiSepOkFrac": 1,
+   "multiSec": 14.5,
+   "hitsRopedN": 27,
+   "soldHitFrac": 0.222,
+   "medGunDmgPerMin": 202.1,
+   "hookWindowDeathRate": 0.609,
+   "hookWindowN": 23,
+   "epochDeathHeld": 0.656,
+   "epochDeathFree": 0.328,
+   "epochsHeld": 32,
+   "epochsFree": 253,
+   "firstKillRecentFrac": 0.25,
+   "medLowDistHeld": 10.6,
+   "medLowDistFree": 353.8,
+   "driftPerSec": {
+    "0": 0.603,
+    "1": 4.077,
+    "2": 2.09
+   },
+   "heldHomeFrac": 0.468,
+   "durN": 22,
+   "durMedian": 2.73,
+   "durModeBin": {
+    "bin": 9,
+    "n": 6
+   },
+   "fracDur85_95": 0.273,
+   "corrDurHull": 0.181,
+   "corrDurDmg": 0.429,
+   "hullBins": {
+    "hi": {
+     "hooksPerEnemyMin": 1.6969577728049574,
+     "ropesPerEnemy": 0.1196232261872906,
+     "enemySec": 813.2
+    },
+    "mid": {
+     "hooksPerEnemyMin": 0,
+     "ropesPerEnemy": 0.3309859154929577,
+     "enemySec": 2.8
+    },
+    "lo": {
+     "hooksPerEnemyMin": null,
+     "ropesPerEnemy": null,
+     "enemySec": 0
+    }
+   },
+   "rockRateHeld": 2.17,
+   "rockRateFree": 0,
+   "pre9Snaps": 16,
+   "pre9RubStretchFrac": 0.313,
+   "pre9CousinFireFrac": 0.063
+  },
+  "nohooks|circle": {
+   "fights": 12,
+   "won": 12,
+   "throws": 116,
+   "hooks": 51,
+   "hookSuccess": 0.44,
+   "firstTailFrac": 0,
+   "meanAbsSideByOrder": {
+    "1": 2.942,
+    "2": 2.025,
+    "3": 1.789,
+    "4": 1.855,
+    "5": 1.54,
+    "6": 1.558
+   },
+   "multiSepOkFrac": 0.691,
+   "multiSec": 59.1,
+   "hitsRopedN": 95,
+   "soldHitFrac": 0.263,
+   "medGunDmgPerMin": 218.9,
+   "hookWindowDeathRate": 0.667,
+   "hookWindowN": 51,
+   "epochDeathHeld": 0.639,
+   "epochDeathFree": 0.389,
+   "epochsHeld": 83,
+   "epochsFree": 203,
+   "firstKillRecentFrac": 0.583,
+   "medLowDistHeld": 9.3,
+   "medLowDistFree": 143.3,
+   "driftPerSec": {
+    "0": -9.053,
+    "1": 7.306,
+    "2": 7.957
+   },
+   "heldHomeFrac": 0.545,
+   "durN": 48,
+   "durMedian": 5.12,
+   "durModeBin": {
+    "bin": 9,
+    "n": 10
+   },
+   "fracDur85_95": 0.229,
+   "corrDurHull": 0.151,
+   "corrDurDmg": 0.483,
+   "hullBins": {
+    "hi": {
+     "hooksPerEnemyMin": 3.852629776548507,
+     "ropesPerEnemy": 0.3011329585343801,
+     "enemySec": 700.8
+    },
+    "mid": {
+     "hooksPerEnemyMin": 7.570977917981166,
+     "ropesPerEnemy": 0.3463722397476351,
+     "enemySec": 31.7
+    },
+    "lo": {
+     "hooksPerEnemyMin": 2.31124807395998,
+     "ropesPerEnemy": 0.4761171032357491,
+     "enemySec": 51.9
+    }
+   },
+   "rockRateHeld": 11.58,
+   "rockRateFree": 23.54,
+   "pre9Snaps": 39,
+   "pre9RubStretchFrac": 0.359,
+   "pre9CousinFireFrac": 0.308
+  },
+  "nohooks|rush": {
+   "fights": 12,
+   "won": 12,
+   "throws": 79,
+   "hooks": 35,
+   "hookSuccess": 0.443,
+   "firstTailFrac": 0.167,
+   "meanAbsSideByOrder": {
+    "1": 1.976,
+    "2": 2.556,
+    "3": 2.002,
+    "4": 2.397
+   },
+   "multiSepOkFrac": 0.334,
+   "multiSec": 32.4,
+   "hitsRopedN": 48,
+   "soldHitFrac": 0.25,
+   "medGunDmgPerMin": 344.1,
+   "hookWindowDeathRate": 0.914,
+   "hookWindowN": 35,
+   "epochDeathHeld": 0.977,
+   "epochDeathFree": 0.733,
+   "epochsHeld": 43,
+   "epochsFree": 90,
+   "firstKillRecentFrac": 0.25,
+   "medLowDistHeld": 7.5,
+   "medLowDistFree": 109,
+   "driftPerSec": {
+    "0": -2.78,
+    "1": 2.987,
+    "2": -0.121
+   },
+   "heldHomeFrac": 0.72,
+   "durN": 24,
+   "durMedian": 1.98,
+   "durModeBin": {
+    "bin": 1,
+    "n": 6
+   },
+   "fracDur85_95": 0.083,
+   "corrDurHull": 0.145,
+   "corrDurDmg": 0.704,
+   "hullBins": {
+    "hi": {
+     "hooksPerEnemyMin": 6.391915748462579,
+     "ropesPerEnemy": 0.39173312229863794,
+     "enemySec": 328.5
+    },
+    "mid": {
+     "hooksPerEnemyMin": 0,
+     "ropesPerEnemy": 0.37499999999999994,
+     "enemySec": 2.2
+    },
+    "lo": {
+     "hooksPerEnemyMin": null,
+     "ropesPerEnemy": null,
+     "enemySec": 0
+    }
+   },
+   "rockRateHeld": 0,
+   "rockRateFree": 30.09,
+   "pre9Snaps": 22,
+   "pre9RubStretchFrac": 0.045,
+   "pre9CousinFireFrac": 0.227
+  },
+  "nohooks|kite": {
+   "fights": 12,
+   "won": 11,
+   "throws": 123,
+   "hooks": 34,
+   "hookSuccess": 0.276,
+   "firstTailFrac": 0,
+   "meanAbsSideByOrder": {
+    "1": 2.816,
+    "2": 2.678,
+    "3": 2.192,
+    "4": 2.291,
+    "5": 2.207,
+    "6": 2.95
+   },
+   "multiSepOkFrac": 0.438,
+   "multiSec": 27.8,
+   "hitsRopedN": 43,
+   "soldHitFrac": 0.279,
+   "medGunDmgPerMin": 54.7,
+   "hookWindowDeathRate": 0.559,
+   "hookWindowN": 34,
+   "epochDeathHeld": 0.596,
+   "epochDeathFree": 0.315,
+   "epochsHeld": 57,
+   "epochsFree": 333,
+   "firstKillRecentFrac": 0.833,
+   "medLowDistHeld": 10.2,
+   "medLowDistFree": 122.6,
+   "driftPerSec": {
+    "0": 2.318,
+    "1": 4.516,
+    "2": 5.282
+   },
+   "heldHomeFrac": 0.498,
+   "durN": 34,
+   "durMedian": 5.17,
+   "durModeBin": {
+    "bin": 9,
+    "n": 12
+   },
+   "fracDur85_95": 0.353,
+   "corrDurHull": null,
+   "corrDurDmg": 0.211,
+   "hullBins": {
+    "hi": {
+     "hooksPerEnemyMin": 1.832917033550119,
+     "ropesPerEnemy": 0.16090136390596652,
+     "enemySec": 1113
+    },
+    "mid": {
+     "hooksPerEnemyMin": null,
+     "ropesPerEnemy": null,
+     "enemySec": 0
+    },
+    "lo": {
+     "hooksPerEnemyMin": null,
+     "ropesPerEnemy": null,
+     "enemySec": 0
+    }
+   },
+   "rockRateHeld": 5.99,
+   "rockRateFree": 17.07,
+   "pre9Snaps": 23,
+   "pre9RubStretchFrac": 0.304,
+   "pre9CousinFireFrac": 0.522
+  },
+  "nohooks|slash": {
+   "fights": 12,
+   "won": 9,
+   "throws": 106,
+   "hooks": 26,
+   "hookSuccess": 0.245,
+   "firstTailFrac": 0.182,
+   "meanAbsSideByOrder": {
+    "1": 1.926,
+    "2": 2.155,
+    "3": 2.973,
+    "4": 3.131
+   },
+   "multiSepOkFrac": 1,
+   "multiSec": 15.2,
+   "hitsRopedN": 41,
+   "soldHitFrac": 0.463,
+   "medGunDmgPerMin": 226.1,
+   "hookWindowDeathRate": 0.577,
+   "hookWindowN": 26,
+   "epochDeathHeld": 0.5,
+   "epochDeathFree": 0.28,
+   "epochsHeld": 34,
+   "epochsFree": 289,
+   "firstKillRecentFrac": 0.167,
+   "medLowDistHeld": 8.8,
+   "medLowDistFree": 422.4,
+   "driftPerSec": {
+    "0": 0.17,
+    "1": 2.242,
+    "2": 0.425
+   },
+   "heldHomeFrac": 0.512,
+   "durN": 24,
+   "durMedian": 3.22,
+   "durModeBin": {
+    "bin": 9,
+    "n": 5
+   },
+   "fracDur85_95": 0.208,
+   "corrDurHull": 0.287,
+   "corrDurDmg": 0.62,
+   "hullBins": {
+    "hi": {
+     "hooksPerEnemyMin": 1.658798009442993,
+     "ropesPerEnemy": 0.11139466632644036,
+     "enemySec": 940.4
+    },
+    "mid": {
+     "hooksPerEnemyMin": 0,
+     "ropesPerEnemy": 1,
+     "enemySec": 1.1
+    },
+    "lo": {
+     "hooksPerEnemyMin": null,
+     "ropesPerEnemy": null,
+     "enemySec": 0
+    }
+   },
+   "rockRateHeld": 9.83,
+   "rockRateFree": 0,
+   "pre9Snaps": 19,
+   "pre9RubStretchFrac": 0.421,
+   "pre9CousinFireFrac": 0.263
+  }
+ },
+ "pairedMedGunDmgPerMinRatio": {
+  "circle": 0.451,
+  "rush": 0.946,
+  "kite": 1.029,
+  "slash": 1
+ }
+}

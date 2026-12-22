@@ -1,0 +1,4 @@
+damage per minute to an unkillable hero on rails; move belief / aim belief; mean ± sem over 8 seeds
+shoal    circle  line/line 1525±60  hold/line 1609±73  oracle/line 1339±42  line/hold 1516±48  line/oracle 2479±95  hold/hold 1658±32  oracle/oracle 2470±61
+shoal    slash   line/line 692±78  hold/line 670±117  oracle/line 441±48  line/hold 1205±78  line/oracle 1999±170  hold/hold 1358±44  oracle/oracle 2483±64
+shoal    rush    line/line 1147±90  hold/line 1379±93  oracle/line 1187±69  line/hold 1384±70  line/oracle 2173±88  hold/hold 1813±79  oracle/oracle 2418±76

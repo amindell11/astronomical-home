@@ -1,0 +1,3 @@
+nohooks  circle  win 100.0% | roped  42.2% two+  16.4% first 1.7s hold 3.0s | friend in gun line: holder   9.7% other   4.8% | hits while roped from held side  28.0% n=125 | angle between two ropes 87 | shots eaten 2.3 by holders 1.7 | rock dmg 9 gun 87
+nohooks  kite    win  91.7% | roped  26.0% two+   5.4% first 3.4s hold 4.0s | friend in gun line: holder   4.4% other   2.1% | hits while roped from held side  32.3% n=62 | angle between two ropes 72 | shots eaten 2.1 by holders 1.8 | rock dmg 10 gun 44
+nohooks  slash   win  75.0% | roped  20.7% two+   3.5% first 4.0s hold 3.5s | friend in gun line: holder   7.6% other   3.6% | hits while roped from held side  35.4% n=48 | angle between two ropes 62 | shots eaten 0.8 by holders 0.6 | rock dmg 1 gun 86

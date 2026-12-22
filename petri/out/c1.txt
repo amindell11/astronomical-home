@@ -1,0 +1,4 @@
+calf             w0.5 circle  win  25% t 10s taken 152 | screened 14.7% of wounded time | mates' centre to wounded 14.2u | your hits that land on someone else 67% | wounded lives 3.9s
+calf             w0.5 kite    win 100% t 19s taken 58 | screened 11.2% of wounded time | mates' centre to wounded 18.8u | your hits that land on someone else 63% | wounded lives 6.2s
+calf             w0.5 slash   win  67% t 37s taken 188 | screened 17.1% of wounded time | mates' centre to wounded 12.8u | your hits that land on someone else 52% | wounded lives 5.3s
+calf             w0.5 rush    win  17% t 8s taken 166 | screened 3.5% of wounded time | mates' centre to wounded 14.5u | your hits that land on someone else 24% | wounded lives 1.5s

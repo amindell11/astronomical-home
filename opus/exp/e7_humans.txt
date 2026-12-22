@@ -1,0 +1,16 @@
+
+demon_attack: 27 trials, players ['JAW', 'LG', 'RZ'], 464997 steps, median rate 20/s
+ next move left/right, accuracy (0.50 = coin): repeat 0.251  order1 0.747  order2 0.747  order3 0.741  order3 with lengths 0.705  | order2 bits per move 0.202
+  0.25 s ahead, mean miss as share of full reach: still 0.65  hold 0.14  own habit 0.20  stranger 0.21
+  0.50 s ahead, mean miss as share of full reach: still 0.61  hold 0.29  own habit 0.34  stranger 0.35
+  1.00 s ahead, mean miss as share of full reach: still 0.53  hold 0.49  own habit 0.42  stranger 0.43
+  2.00 s ahead, mean miss as share of full reach: still 0.41  hold 0.65  own habit 0.39  stranger 0.39
+  move length s median 0.8  CV 0.75
+
+phoenix: 27 trials, players ['RZ'], 470543 steps, median rate 20/s
+ next move left/right, accuracy (0.50 = coin): repeat 0.397  order1 0.599  order2 0.593  order3 0.597  order3 with lengths 0.572  | order2 bits per move 0.019
+  0.25 s ahead, mean miss as share of full reach: still 0.45  hold 0.12  own habit 0.16  stranger 0.16
+  0.50 s ahead, mean miss as share of full reach: still 0.44  hold 0.23  own habit 0.26  stranger 0.26
+  1.00 s ahead, mean miss as share of full reach: still 0.41  hold 0.36  own habit 0.32  stranger 0.32
+  2.00 s ahead, mean miss as share of full reach: still 0.34  hold 0.46  own habit 0.31  stranger 0.31
+  move length s median 0.55  CV 0.93

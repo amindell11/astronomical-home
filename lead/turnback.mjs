@@ -1,0 +1,2 @@
+import { SHIPS, integrate, aimYaw, wrap, DT } from '../petri/core.mjs';
+for (const [n, d] of Object.entries(SHIPS)) { const s = { x: 0, y: 0, vx: 0, vy: 0, yaw: 0, yawRate: 0, d }; const r = []; for (const deg of [90, 180]) { Object.assign(s, { yaw: 0, yawRate: 0 }); let t = 0; const goal = deg * Math.PI / 180 - 1e-6; while (Math.abs(wrap(goal - s.yaw)) > 0.09 && t < 9) { integrate(s, 0, 0, aimYaw(s, goal), d, DT); t += DT; } r.push(`${deg} deg ${t.toFixed(2)}s`); } console.log(n.padEnd(17), r.join('  ')); }

@@ -1,0 +1,1 @@
+hide-bastion    circle  31% behind  5%  | rush  13% behind 16%  | kite 100% behind  0%  | cover 100% behind  6%  | slash   0% behind 11%  | 

@@ -1,0 +1,5 @@
+shoal win% | damage taken per min ± sem | kills per min | mean distance to nearest while hero gun is out / ready
+none     mash  56%  731±70  k12.2 d13/16   steady  56%  722±72  k11.8 d-/15   fitful  31%  833±74  k6.7 d-/15   bluff  63%  619±79  k13.9 d-/15
+cheat    mash  69%  749±73  k13.6 d12/15   steady  56%  722±72  k11.8 d-/15   fitful  31%  833±74  k6.7 d-/15   bluff  63%  619±79  k13.9 d-/15
+rhythm   mash  56%  752±88  k13.6 d13/13   steady  63%  770±82  k17.3 d-/12   fitful  44%  905±135 k9.0 d-/13   bluff  31%  775±67  k12.5 d-/13
+shifted  mash  75%  616±92  k15.0 d14/15   steady  81%  632±62  k17.0 d-/14   fitful  19%  764±64  k6.6 d-/14   bluff  31%  802±84  k13.5 d-/14

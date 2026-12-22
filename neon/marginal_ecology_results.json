@@ -1,0 +1,840 @@
+{
+  "results": {
+    "enemy_side": {
+      "circle": {
+        "heroAlive": 1,
+        "destroyed": 3.17,
+        "escaped": 0.83,
+        "gone": 4,
+        "taken": 16.24,
+        "seconds": 13.2,
+        "extracted": 1.5,
+        "extractedScrap": 0.83,
+        "extractedCousins": 0.67,
+        "tacticalSwapsPerFight": 0.75,
+        "fightsWithTacticalSwap": 0.67
+      },
+      "rush": {
+        "heroAlive": 1,
+        "destroyed": 4,
+        "escaped": 0,
+        "gone": 4,
+        "taken": 14.45,
+        "seconds": 10.76,
+        "extracted": 1.25,
+        "extractedScrap": 0.58,
+        "extractedCousins": 0.67,
+        "tacticalSwapsPerFight": 1.08,
+        "fightsWithTacticalSwap": 0.67
+      },
+      "kite": {
+        "heroAlive": 1,
+        "destroyed": 2.33,
+        "escaped": 1.67,
+        "gone": 4,
+        "taken": 4.83,
+        "seconds": 12.89,
+        "extracted": 1.83,
+        "extractedScrap": 1.25,
+        "extractedCousins": 0.58,
+        "tacticalSwapsPerFight": 0.42,
+        "fightsWithTacticalSwap": 0.33
+      },
+      "cover": {
+        "heroAlive": 1,
+        "destroyed": 2.83,
+        "escaped": 1.17,
+        "gone": 4,
+        "taken": 7.78,
+        "seconds": 9.65,
+        "extracted": 1.42,
+        "extractedScrap": 0.75,
+        "extractedCousins": 0.67,
+        "tacticalSwapsPerFight": 0.92,
+        "fightsWithTacticalSwap": 0.58
+      },
+      "slash": {
+        "heroAlive": 1,
+        "destroyed": 2.5,
+        "escaped": 1.5,
+        "gone": 4,
+        "taken": 23,
+        "seconds": 16.39,
+        "extracted": 2,
+        "extractedScrap": 1.17,
+        "extractedCousins": 0.83,
+        "tacticalSwapsPerFight": 0.67,
+        "fightsWithTacticalSwap": 0.5
+      },
+      "feint": {
+        "heroAlive": 1,
+        "destroyed": 3.5,
+        "escaped": 0.5,
+        "gone": 4,
+        "taken": 16.77,
+        "seconds": 11.79,
+        "extracted": 1.33,
+        "extractedScrap": 0.83,
+        "extractedCousins": 0.5,
+        "tacticalSwapsPerFight": 1.08,
+        "fightsWithTacticalSwap": 0.75
+      }
+    },
+    "behind_hero": {
+      "circle": {
+        "heroAlive": 1,
+        "destroyed": 3.08,
+        "escaped": 0.92,
+        "gone": 4,
+        "taken": 12.99,
+        "seconds": 8.9,
+        "extracted": 0.92,
+        "extractedScrap": 0.42,
+        "extractedCousins": 0.5,
+        "tacticalSwapsPerFight": 0.75,
+        "fightsWithTacticalSwap": 0.42
+      },
+      "rush": {
+        "heroAlive": 1,
+        "destroyed": 3.67,
+        "escaped": 0.33,
+        "gone": 4,
+        "taken": 10.26,
+        "seconds": 9.16,
+        "extracted": 0.92,
+        "extractedScrap": 0.08,
+        "extractedCousins": 0.83,
+        "tacticalSwapsPerFight": 1,
+        "fightsWithTacticalSwap": 0.75
+      },
+      "kite": {
+        "heroAlive": 1,
+        "destroyed": 2.67,
+        "escaped": 1.33,
+        "gone": 4,
+        "taken": 4.85,
+        "seconds": 12.23,
+        "extracted": 1.25,
+        "extractedScrap": 0.58,
+        "extractedCousins": 0.67,
+        "tacticalSwapsPerFight": 0.42,
+        "fightsWithTacticalSwap": 0.42
+      },
+      "cover": {
+        "heroAlive": 1,
+        "destroyed": 2.92,
+        "escaped": 1.08,
+        "gone": 4,
+        "taken": 7.27,
+        "seconds": 9.9,
+        "extracted": 1.33,
+        "extractedScrap": 0.33,
+        "extractedCousins": 1,
+        "tacticalSwapsPerFight": 0.75,
+        "fightsWithTacticalSwap": 0.67
+      },
+      "slash": {
+        "heroAlive": 1,
+        "destroyed": 3.17,
+        "escaped": 0.83,
+        "gone": 4,
+        "taken": 19.05,
+        "seconds": 13.77,
+        "extracted": 2.08,
+        "extractedScrap": 0.83,
+        "extractedCousins": 1.25,
+        "tacticalSwapsPerFight": 0.42,
+        "fightsWithTacticalSwap": 0.42
+      },
+      "feint": {
+        "heroAlive": 1,
+        "destroyed": 3.25,
+        "escaped": 0.75,
+        "gone": 4,
+        "taken": 12.32,
+        "seconds": 10.45,
+        "extracted": 1,
+        "extractedScrap": 0.42,
+        "extractedCousins": 0.58,
+        "tacticalSwapsPerFight": 0.75,
+        "fightsWithTacticalSwap": 0.75
+      }
+    },
+    "one_wreck": {
+      "circle": {
+        "heroAlive": 1,
+        "destroyed": 2.08,
+        "escaped": 1.92,
+        "gone": 4,
+        "taken": 27.7,
+        "seconds": 10.04,
+        "extracted": 0.67,
+        "extractedScrap": 0.42,
+        "extractedCousins": 0.25,
+        "tacticalSwapsPerFight": 0.25,
+        "fightsWithTacticalSwap": 0.17
+      },
+      "rush": {
+        "heroAlive": 1,
+        "destroyed": 3.25,
+        "escaped": 0.75,
+        "gone": 4,
+        "taken": 17.15,
+        "seconds": 9.21,
+        "extracted": 1.08,
+        "extractedScrap": 0.17,
+        "extractedCousins": 0.92,
+        "tacticalSwapsPerFight": 0.58,
+        "fightsWithTacticalSwap": 0.5
+      },
+      "kite": {
+        "heroAlive": 1,
+        "destroyed": 1.5,
+        "escaped": 2.5,
+        "gone": 4,
+        "taken": 6.27,
+        "seconds": 12.54,
+        "extracted": 0.67,
+        "extractedScrap": 0.5,
+        "extractedCousins": 0.17,
+        "tacticalSwapsPerFight": 0.17,
+        "fightsWithTacticalSwap": 0.17
+      },
+      "cover": {
+        "heroAlive": 1,
+        "destroyed": 1.92,
+        "escaped": 2.08,
+        "gone": 4,
+        "taken": 11.24,
+        "seconds": 9.04,
+        "extracted": 0.83,
+        "extractedScrap": 0.5,
+        "extractedCousins": 0.33,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "slash": {
+        "heroAlive": 1,
+        "destroyed": 2.08,
+        "escaped": 1.83,
+        "gone": 3.92,
+        "taken": 19.94,
+        "seconds": 14,
+        "extracted": 1.33,
+        "extractedScrap": 0.83,
+        "extractedCousins": 0.5,
+        "tacticalSwapsPerFight": 0.17,
+        "fightsWithTacticalSwap": 0.17
+      },
+      "feint": {
+        "heroAlive": 1,
+        "destroyed": 1.83,
+        "escaped": 2.17,
+        "gone": 4,
+        "taken": 12.2,
+        "seconds": 10.42,
+        "extracted": 0.83,
+        "extractedScrap": 0.58,
+        "extractedCousins": 0.25,
+        "tacticalSwapsPerFight": 0.08,
+        "fightsWithTacticalSwap": 0.08
+      }
+    },
+    "self_feeding": {
+      "circle": {
+        "heroAlive": 0.5,
+        "destroyed": 1.75,
+        "escaped": 1.17,
+        "gone": 2.92,
+        "taken": 116.84,
+        "seconds": 13.15,
+        "extracted": 0.5,
+        "extractedScrap": 0,
+        "extractedCousins": 0.5,
+        "tacticalSwapsPerFight": 0.42,
+        "fightsWithTacticalSwap": 0.33
+      },
+      "rush": {
+        "heroAlive": 1,
+        "destroyed": 3.83,
+        "escaped": 0.17,
+        "gone": 4,
+        "taken": 66.38,
+        "seconds": 10.31,
+        "extracted": 0.08,
+        "extractedScrap": 0,
+        "extractedCousins": 0.08,
+        "tacticalSwapsPerFight": 1.83,
+        "fightsWithTacticalSwap": 1
+      },
+      "kite": {
+        "heroAlive": 1,
+        "destroyed": 2.25,
+        "escaped": 1.75,
+        "gone": 4,
+        "taken": 41.48,
+        "seconds": 14.34,
+        "extracted": 0.5,
+        "extractedScrap": 0,
+        "extractedCousins": 0.5,
+        "tacticalSwapsPerFight": 0.83,
+        "fightsWithTacticalSwap": 0.75
+      },
+      "cover": {
+        "heroAlive": 0.83,
+        "destroyed": 2.67,
+        "escaped": 0.92,
+        "gone": 3.58,
+        "taken": 74.58,
+        "seconds": 11.82,
+        "extracted": 0.33,
+        "extractedScrap": 0,
+        "extractedCousins": 0.33,
+        "tacticalSwapsPerFight": 1.25,
+        "fightsWithTacticalSwap": 0.83
+      },
+      "slash": {
+        "heroAlive": 1,
+        "destroyed": 3.33,
+        "escaped": 0.67,
+        "gone": 4,
+        "taken": 59.33,
+        "seconds": 10.67,
+        "extracted": 0.08,
+        "extractedScrap": 0,
+        "extractedCousins": 0.08,
+        "tacticalSwapsPerFight": 1.75,
+        "fightsWithTacticalSwap": 1
+      },
+      "feint": {
+        "heroAlive": 1,
+        "destroyed": 2.67,
+        "escaped": 1.33,
+        "gone": 4,
+        "taken": 65.86,
+        "seconds": 9.37,
+        "extracted": 0.83,
+        "extractedScrap": 0,
+        "extractedCousins": 0.83,
+        "tacticalSwapsPerFight": 1,
+        "fightsWithTacticalSwap": 0.92
+      }
+    },
+    "control_4": {
+      "circle": {
+        "heroAlive": 0.17,
+        "destroyed": 1.83,
+        "escaped": 0,
+        "gone": 1.83,
+        "taken": 161.65,
+        "seconds": 9.53,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "rush": {
+        "heroAlive": 0.5,
+        "destroyed": 3.5,
+        "escaped": 0,
+        "gone": 3.5,
+        "taken": 150.63,
+        "seconds": 9.68,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "kite": {
+        "heroAlive": 0.92,
+        "destroyed": 3.75,
+        "escaped": 0,
+        "gone": 3.75,
+        "taken": 86.28,
+        "seconds": 16.52,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "cover": {
+        "heroAlive": 0.58,
+        "destroyed": 2.67,
+        "escaped": 0,
+        "gone": 2.67,
+        "taken": 134.97,
+        "seconds": 11.85,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "slash": {
+        "heroAlive": 0.42,
+        "destroyed": 3.25,
+        "escaped": 0,
+        "gone": 3.25,
+        "taken": 149.97,
+        "seconds": 20.21,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "feint": {
+        "heroAlive": 0.67,
+        "destroyed": 2.92,
+        "escaped": 0,
+        "gone": 2.92,
+        "taken": 120.65,
+        "seconds": 8.87,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      }
+    },
+    "control_2": {
+      "circle": {
+        "heroAlive": 0.75,
+        "destroyed": 1.67,
+        "escaped": 0,
+        "gone": 1.67,
+        "taken": 116.97,
+        "seconds": 12.26,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "rush": {
+        "heroAlive": 0.83,
+        "destroyed": 1.83,
+        "escaped": 0,
+        "gone": 1.83,
+        "taken": 102.58,
+        "seconds": 5.84,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "kite": {
+        "heroAlive": 1,
+        "destroyed": 2,
+        "escaped": 0,
+        "gone": 2,
+        "taken": 46.79,
+        "seconds": 13.13,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "cover": {
+        "heroAlive": 0.83,
+        "destroyed": 1.67,
+        "escaped": 0,
+        "gone": 1.67,
+        "taken": 103.74,
+        "seconds": 13.39,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "slash": {
+        "heroAlive": 1,
+        "destroyed": 2,
+        "escaped": 0,
+        "gone": 2,
+        "taken": 78.09,
+        "seconds": 21.33,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      },
+      "feint": {
+        "heroAlive": 0.92,
+        "destroyed": 1.83,
+        "escaped": 0,
+        "gone": 1.83,
+        "taken": 57.99,
+        "seconds": 6.95,
+        "extracted": 0,
+        "extractedScrap": 0,
+        "extractedCousins": 0,
+        "tacticalSwapsPerFight": 0,
+        "fightsWithTacticalSwap": 0
+      }
+    }
+  },
+  "exampleSwaps": [
+    {
+      "arm": "enemy_side",
+      "botName": "circle",
+      "seed": 102,
+      "swaps": [
+        {
+          "t": 0.26,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 1.34,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "home",
+          "to": "screen",
+          "delta": 0
+        },
+        {
+          "t": 2.42,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.6
+        },
+        {
+          "t": 5.82,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.3
+        },
+        {
+          "t": 11.14,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "haul",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 12.66,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "home",
+          "to": "haul",
+          "delta": 0.09
+        }
+      ]
+    },
+    {
+      "arm": "enemy_side",
+      "botName": "rush",
+      "seed": 102,
+      "swaps": [
+        {
+          "t": 0.26,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 0.98,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "home",
+          "to": "screen",
+          "delta": 0
+        },
+        {
+          "t": 3.5,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 3.86,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "home",
+          "to": "haul",
+          "delta": 1.01
+        },
+        {
+          "t": 4.3,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 6.44,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "haul",
+          "to": "screen",
+          "delta": 0.16
+        },
+        {
+          "t": 8.34,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.44
+        }
+      ]
+    },
+    {
+      "arm": "enemy_side",
+      "botName": "kite",
+      "seed": 110,
+      "swaps": [
+        {
+          "t": 2.42,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.84
+        },
+        {
+          "t": 3.92,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.42
+        },
+        {
+          "t": 7.72,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "haul",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 7.86,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "haul",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 9,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "home",
+          "to": "haul",
+          "delta": 0.09
+        }
+      ]
+    },
+    {
+      "arm": "enemy_side",
+      "botName": "cover",
+      "seed": 103,
+      "swaps": [
+        {
+          "t": 0.26,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 1.7,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "home",
+          "to": "haul",
+          "delta": 1.12
+        },
+        {
+          "t": 5.06,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.05
+        },
+        {
+          "t": 5.18,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "haul",
+          "to": "screen",
+          "delta": 0.24
+        },
+        {
+          "t": 6.7,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 7.72,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "haul",
+          "to": "home",
+          "delta": 0
+        }
+      ]
+    },
+    {
+      "arm": "enemy_side",
+      "botName": "slash",
+      "seed": 112,
+      "swaps": [
+        {
+          "t": 0.26,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 0.98,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "home",
+          "to": "screen",
+          "delta": 0.02
+        },
+        {
+          "t": 1.34,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.72
+        },
+        {
+          "t": 4.3,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.58
+        },
+        {
+          "t": 5.44,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "haul",
+          "to": "screen",
+          "delta": 0.05
+        },
+        {
+          "t": 11.46,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "haul",
+          "to": "home",
+          "delta": 0
+        }
+      ]
+    },
+    {
+      "arm": "enemy_side",
+      "botName": "feint",
+      "seed": 104,
+      "swaps": [
+        {
+          "t": 0.26,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 0.98,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "home",
+          "to": "screen",
+          "delta": 0.03
+        },
+        {
+          "t": 1.76,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "screen",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 2.12,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "home",
+          "to": "haul",
+          "delta": 0.01
+        },
+        {
+          "t": 3.56,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "haul",
+          "to": "home",
+          "delta": 0
+        },
+        {
+          "t": 3.92,
+          "shipId": 4,
+          "rank": "minion",
+          "from": "home",
+          "to": "haul",
+          "delta": 1.2
+        },
+        {
+          "t": 5,
+          "shipId": 3,
+          "rank": "minion",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.35
+        },
+        {
+          "t": 5.16,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "haul",
+          "to": "screen",
+          "delta": 0.29
+        },
+        {
+          "t": 7.44,
+          "shipId": 1,
+          "rank": "rival",
+          "from": "screen",
+          "to": "haul",
+          "delta": 0.89
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+shoal fear 0    circle  40%  702 k13.4  rush  90% 1863 k15.9  kite   0%  157 k12.5  cover  30%  710 k13.5  slash  30%  728 k15.3  mix  40%  783 k10.6
+shoal fear 0.5  circle  80%  844 k7.0  rush  90% 1958 k18.4  kite   0%  145 k9.7  cover  10%  424 k12.7  slash  20%  438 k14.5  mix  30%  801 k16.1
+shoal fear 2    circle  70%  673 k5.8  rush 100% 1822 k18.4  kite   0%   65 k8.1  cover  30%  591 k12.9  slash   0%  237 k9.0  mix  20%  569 k13.4
+shoal fear 8    circle  90%  823 k9.9  rush  90% 1346 k16.7  kite   0%   78 k7.7  cover  20%  532 k15.5  slash  40%  352 k10.3  mix  50%  686 k9.4
+shoal fear 30   circle  70%  581 k7.0  rush  90% 1436 k16.0  kite   0%   92 k8.8  cover  50%  516 k8.2  slash   0%  212 k8.5  mix  20%  575 k12.4

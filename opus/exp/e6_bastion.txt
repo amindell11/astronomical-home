@@ -1,0 +1,5 @@
+bastion win% | damage taken per min ± sem | kills per min | mean distance to nearest while hero gun is out / ready
+none     mash  56%  613±62  k9.7 d16/16   steady  50%  616±70  k10.6 d-/16   fitful  19%  773±61  k6.3 d-/15   bluff  50%  730±96  k11.5 d-/15
+cheat    mash  31%  687±60  k6.9 d15/16   steady  50%  616±70  k10.6 d-/16   fitful  19%  773±61  k6.3 d-/15   bluff  50%  730±96  k11.5 d-/15
+rhythm   mash  50%  695±59  k9.4 d15/15   steady  50%  683±53  k12.3 d-/15   fitful  25%  734±94  k7.2 d-/16   bluff  75%  589±56  k11.4 d-/15
+shifted  mash  31%  703±78  k7.0 d16/15   steady  56%  661±86  k10.5 d-/16   fitful  44%  722±80  k6.7 d-/15   bluff  56%  696±93  k12.8 d-/15

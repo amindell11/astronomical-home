@@ -1,0 +1,6 @@
+bastion today     circle  50%  649±60   rush  69%  704±83   kite 100%  203±24   cover 100%  287±37   slash  19% 1001±236   | all 569
+bastion line      circle  44%  675±92   rush  63%  980±137   kite 100%  111±12   cover 100%  265±24   slash  38%  643±172   | all 535
+bastion hold      circle  44%  735±93   rush  31%  990±84   kite 100%   89±13   cover 100%  312±30   slash  13%  845±148   | all 594
+bastion book      circle  63%  622±64   rush  75%  850±91   kite  94%   89±17   cover 100%  237±36   slash  25%  764±139   | all 513
+bastion lever     circle  50%  661±85   rush  56% 1024±140   kite 100%  137±21   cover 100%  287±40   slash   6%  754±131   | all 572
+bastion stranger  circle  63%  621±81   rush  38% 1135±134   kite 100%  143±25   cover 100%  315±44   slash  13%  787±181   | all 600

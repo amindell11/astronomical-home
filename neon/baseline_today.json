@@ -1,0 +1,188 @@
+{
+  "shoal": {
+    "circle": {
+      "heroWinRate": 0.4,
+      "heroDeathRate": 0.6,
+      "meanTaken": 151.4,
+      "meanTime": 11.2,
+      "meanKills": 2,
+      "bdCrossfire": 0.446,
+      "bdBurst": 0.329,
+      "rockDmgToHero": 0
+    },
+    "rush": {
+      "heroWinRate": 0.5,
+      "heroDeathRate": 0.5,
+      "meanTaken": 142.2,
+      "meanTime": 10,
+      "meanKills": 3.2,
+      "bdCrossfire": 0.41,
+      "bdBurst": 0.422,
+      "rockDmgToHero": 0
+    },
+    "kite": {
+      "heroWinRate": 1,
+      "heroDeathRate": 0,
+      "meanTaken": 55.4,
+      "meanTime": 16.4,
+      "meanKills": 4,
+      "bdCrossfire": 0.211,
+      "bdBurst": 0.511,
+      "rockDmgToHero": 0
+    },
+    "cover": {
+      "heroWinRate": 0.7,
+      "heroDeathRate": 0.3,
+      "meanTaken": 123.3,
+      "meanTime": 13.6,
+      "meanKills": 3.2,
+      "bdCrossfire": 0.338,
+      "bdBurst": 0.408,
+      "rockDmgToHero": 0
+    },
+    "slash": {
+      "heroWinRate": 0.7,
+      "heroDeathRate": 0.2,
+      "meanTaken": 149.9,
+      "meanTime": 26.8,
+      "meanKills": 3.7,
+      "bdCrossfire": 0.468,
+      "bdBurst": 0.596,
+      "rockDmgToHero": 0
+    },
+    "feint": {
+      "heroWinRate": 0.8,
+      "heroDeathRate": 0.2,
+      "meanTaken": 123.2,
+      "meanTime": 10.6,
+      "meanKills": 3.3,
+      "bdCrossfire": 0.305,
+      "bdBurst": 0.381,
+      "rockDmgToHero": 9
+    }
+  },
+  "bastion": {
+    "circle": {
+      "heroWinRate": 0,
+      "heroDeathRate": 1,
+      "meanTaken": 167.8,
+      "meanTime": 12.1,
+      "meanKills": 1.4,
+      "bdCrossfire": 0.247,
+      "bdBurst": 0.3,
+      "rockDmgToHero": 0
+    },
+    "rush": {
+      "heroWinRate": 0.9,
+      "heroDeathRate": 0.1,
+      "meanTaken": 137.8,
+      "meanTime": 11.2,
+      "meanKills": 3.9,
+      "bdCrossfire": 0.316,
+      "bdBurst": 0.47,
+      "rockDmgToHero": 0
+    },
+    "kite": {
+      "heroWinRate": 1,
+      "heroDeathRate": 0,
+      "meanTaken": 65.5,
+      "meanTime": 16.3,
+      "meanKills": 4,
+      "bdCrossfire": 0.04,
+      "bdBurst": 0.458,
+      "rockDmgToHero": 0
+    },
+    "cover": {
+      "heroWinRate": 0.8,
+      "heroDeathRate": 0.2,
+      "meanTaken": 85.7,
+      "meanTime": 13,
+      "meanKills": 3.4,
+      "bdCrossfire": 0.185,
+      "bdBurst": 0.342,
+      "rockDmgToHero": 0
+    },
+    "slash": {
+      "heroWinRate": 0.2,
+      "heroDeathRate": 0.6,
+      "meanTaken": 173.7,
+      "meanTime": 25.3,
+      "meanKills": 1.8,
+      "bdCrossfire": 0.354,
+      "bdBurst": 0.515,
+      "rockDmgToHero": 0
+    },
+    "feint": {
+      "heroWinRate": 0.9,
+      "heroDeathRate": 0.1,
+      "meanTaken": 83.8,
+      "meanTime": 12.4,
+      "meanKills": 3.9,
+      "bdCrossfire": 0.127,
+      "bdBurst": 0.412,
+      "rockDmgToHero": 9
+    }
+  },
+  "veil": {
+    "circle": {
+      "heroWinRate": 1,
+      "heroDeathRate": 0,
+      "meanTaken": 68.1,
+      "meanTime": 10.4,
+      "meanKills": 4,
+      "bdCrossfire": 0.276,
+      "bdBurst": 0.571,
+      "rockDmgToHero": 0
+    },
+    "rush": {
+      "heroWinRate": 0.7,
+      "heroDeathRate": 0.3,
+      "meanTaken": 106.3,
+      "meanTime": 13.1,
+      "meanKills": 3.7,
+      "bdCrossfire": 0.476,
+      "bdBurst": 0.697,
+      "rockDmgToHero": 0
+    },
+    "kite": {
+      "heroWinRate": 1,
+      "heroDeathRate": 0,
+      "meanTaken": 22.6,
+      "meanTime": 12.7,
+      "meanKills": 4,
+      "bdCrossfire": 0.272,
+      "bdBurst": 0.685,
+      "rockDmgToHero": 0
+    },
+    "cover": {
+      "heroWinRate": 1,
+      "heroDeathRate": 0,
+      "meanTaken": 43.5,
+      "meanTime": 10.7,
+      "meanKills": 4,
+      "bdCrossfire": 0.267,
+      "bdBurst": 0.619,
+      "rockDmgToHero": 0
+    },
+    "slash": {
+      "heroWinRate": 0.9,
+      "heroDeathRate": 0,
+      "meanTaken": 67.4,
+      "meanTime": 24.9,
+      "meanKills": 3.9,
+      "bdCrossfire": 0.453,
+      "bdBurst": 0.738,
+      "rockDmgToHero": 0
+    },
+    "feint": {
+      "heroWinRate": 0.9,
+      "heroDeathRate": 0.1,
+      "meanTaken": 77.6,
+      "meanTime": 10.2,
+      "meanKills": 3.9,
+      "bdCrossfire": 0.275,
+      "bdBurst": 0.579,
+      "rockDmgToHero": 8.6
+    }
+  }
+}

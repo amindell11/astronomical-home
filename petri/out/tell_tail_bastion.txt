@@ -1,0 +1,1 @@
+tail bastion     circle  50% | rush  14% | kite 100% | cover  86% | slash  64% | 

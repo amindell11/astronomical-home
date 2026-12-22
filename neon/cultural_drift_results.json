@@ -1,0 +1,972 @@
+{
+  "habitResults": {
+    "circle": {
+      "naiveArchive": {
+        "heroDied": 0.46,
+        "heroWon": 0.492,
+        "taken": 135.9
+      },
+      "veil": [
+        {
+          "heroDied": 0.627,
+          "heroWon": 0.28,
+          "taken": 153.2
+        },
+        {
+          "heroDied": 0.578,
+          "heroWon": 0.36,
+          "taken": 149.5
+        },
+        {
+          "heroDied": 0.58,
+          "heroWon": 0.372,
+          "taken": 136.4
+        },
+        {
+          "heroDied": 0.53,
+          "heroWon": 0.407,
+          "taken": 134
+        },
+        {
+          "heroDied": 0.588,
+          "heroWon": 0.37,
+          "taken": 137.8
+        },
+        {
+          "heroDied": 0.652,
+          "heroWon": 0.302,
+          "taken": 143.3
+        },
+        {
+          "heroDied": 0.68,
+          "heroWon": 0.282,
+          "taken": 145.1
+        },
+        {
+          "heroDied": 0.72,
+          "heroWon": 0.245,
+          "taken": 148.1
+        }
+      ],
+      "shoal": [
+        {
+          "heroDied": 0.627,
+          "heroWon": 0.28,
+          "taken": 153.2
+        },
+        {
+          "heroDied": 0.578,
+          "heroWon": 0.35,
+          "taken": 152.3
+        },
+        {
+          "heroDied": 0.575,
+          "heroWon": 0.36,
+          "taken": 142.5
+        },
+        {
+          "heroDied": 0.49,
+          "heroWon": 0.445,
+          "taken": 136.5
+        },
+        {
+          "heroDied": 0.535,
+          "heroWon": 0.41,
+          "taken": 133.4
+        },
+        {
+          "heroDied": 0.532,
+          "heroWon": 0.407,
+          "taken": 134.7
+        },
+        {
+          "heroDied": 0.525,
+          "heroWon": 0.42,
+          "taken": 135.1
+        },
+        {
+          "heroDied": 0.57,
+          "heroWon": 0.393,
+          "taken": 136.4
+        }
+      ]
+    },
+    "rush": {
+      "naiveArchive": {
+        "heroDied": 0.608,
+        "heroWon": 0.393,
+        "taken": 145.7
+      },
+      "veil": [
+        {
+          "heroDied": 0.882,
+          "heroWon": 0.117,
+          "taken": 160.8
+        },
+        {
+          "heroDied": 0.897,
+          "heroWon": 0.102,
+          "taken": 164
+        },
+        {
+          "heroDied": 0.86,
+          "heroWon": 0.14,
+          "taken": 155.2
+        },
+        {
+          "heroDied": 0.797,
+          "heroWon": 0.203,
+          "taken": 151.5
+        },
+        {
+          "heroDied": 0.835,
+          "heroWon": 0.165,
+          "taken": 150.9
+        },
+        {
+          "heroDied": 0.877,
+          "heroWon": 0.122,
+          "taken": 154.1
+        },
+        {
+          "heroDied": 0.873,
+          "heroWon": 0.128,
+          "taken": 154.1
+        },
+        {
+          "heroDied": 0.882,
+          "heroWon": 0.117,
+          "taken": 154.2
+        }
+      ],
+      "shoal": [
+        {
+          "heroDied": 0.882,
+          "heroWon": 0.117,
+          "taken": 160.8
+        },
+        {
+          "heroDied": 0.892,
+          "heroWon": 0.107,
+          "taken": 163.9
+        },
+        {
+          "heroDied": 0.863,
+          "heroWon": 0.138,
+          "taken": 157.3
+        },
+        {
+          "heroDied": 0.805,
+          "heroWon": 0.195,
+          "taken": 153.7
+        },
+        {
+          "heroDied": 0.807,
+          "heroWon": 0.193,
+          "taken": 152.2
+        },
+        {
+          "heroDied": 0.848,
+          "heroWon": 0.152,
+          "taken": 155.3
+        },
+        {
+          "heroDied": 0.853,
+          "heroWon": 0.147,
+          "taken": 154.2
+        },
+        {
+          "heroDied": 0.863,
+          "heroWon": 0.138,
+          "taken": 154.8
+        }
+      ]
+    },
+    "kite": {
+      "naiveArchive": {
+        "heroDied": 0,
+        "heroWon": 1,
+        "taken": 13.6
+      },
+      "veil": [
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 18.9
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 7.3
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 12.5
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 44.1
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 33.9
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 37.5
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 39.6
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 40.4
+        }
+      ],
+      "shoal": [
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 18.9
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 18.8
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 19
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 18.6
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 18.6
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 19.1
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 18.4
+        },
+        {
+          "heroDied": 0,
+          "heroWon": 1,
+          "taken": 19.8
+        }
+      ]
+    },
+    "cover": {
+      "naiveArchive": {
+        "heroDied": 0.188,
+        "heroWon": 0.745,
+        "taken": 91.2
+      },
+      "veil": [
+        {
+          "heroDied": 0.302,
+          "heroWon": 0.665,
+          "taken": 97.6
+        },
+        {
+          "heroDied": 0.247,
+          "heroWon": 0.685,
+          "taken": 99.9
+        },
+        {
+          "heroDied": 0.335,
+          "heroWon": 0.603,
+          "taken": 114.5
+        },
+        {
+          "heroDied": 0.297,
+          "heroWon": 0.642,
+          "taken": 123.4
+        },
+        {
+          "heroDied": 0.357,
+          "heroWon": 0.6,
+          "taken": 126.7
+        },
+        {
+          "heroDied": 0.362,
+          "heroWon": 0.598,
+          "taken": 127.7
+        },
+        {
+          "heroDied": 0.375,
+          "heroWon": 0.608,
+          "taken": 130.2
+        },
+        {
+          "heroDied": 0.355,
+          "heroWon": 0.618,
+          "taken": 130.2
+        }
+      ],
+      "shoal": [
+        {
+          "heroDied": 0.302,
+          "heroWon": 0.665,
+          "taken": 97.6
+        },
+        {
+          "heroDied": 0.287,
+          "heroWon": 0.662,
+          "taken": 99.1
+        },
+        {
+          "heroDied": 0.265,
+          "heroWon": 0.672,
+          "taken": 101.3
+        },
+        {
+          "heroDied": 0.217,
+          "heroWon": 0.735,
+          "taken": 103.2
+        },
+        {
+          "heroDied": 0.268,
+          "heroWon": 0.685,
+          "taken": 106
+        },
+        {
+          "heroDied": 0.315,
+          "heroWon": 0.598,
+          "taken": 108.8
+        },
+        {
+          "heroDied": 0.275,
+          "heroWon": 0.667,
+          "taken": 112.2
+        },
+        {
+          "heroDied": 0.233,
+          "heroWon": 0.693,
+          "taken": 114.3
+        }
+      ]
+    },
+    "slash": {
+      "naiveArchive": {
+        "heroDied": 0.195,
+        "heroWon": 0.615,
+        "taken": 134.5
+      },
+      "veil": [
+        {
+          "heroDied": 0.453,
+          "heroWon": 0.295,
+          "taken": 135.6
+        },
+        {
+          "heroDied": 0.335,
+          "heroWon": 0.487,
+          "taken": 137.3
+        },
+        {
+          "heroDied": 0.168,
+          "heroWon": 0.735,
+          "taken": 127.3
+        },
+        {
+          "heroDied": 0.138,
+          "heroWon": 0.733,
+          "taken": 125.3
+        },
+        {
+          "heroDied": 0.185,
+          "heroWon": 0.688,
+          "taken": 127.9
+        },
+        {
+          "heroDied": 0.19,
+          "heroWon": 0.642,
+          "taken": 133
+        },
+        {
+          "heroDied": 0.247,
+          "heroWon": 0.6,
+          "taken": 136.9
+        },
+        {
+          "heroDied": 0.27,
+          "heroWon": 0.57,
+          "taken": 138.7
+        }
+      ],
+      "shoal": [
+        {
+          "heroDied": 0.453,
+          "heroWon": 0.295,
+          "taken": 135.6
+        },
+        {
+          "heroDied": 0.4,
+          "heroWon": 0.378,
+          "taken": 134.2
+        },
+        {
+          "heroDied": 0.33,
+          "heroWon": 0.502,
+          "taken": 134.7
+        },
+        {
+          "heroDied": 0.237,
+          "heroWon": 0.605,
+          "taken": 134.1
+        },
+        {
+          "heroDied": 0.22,
+          "heroWon": 0.637,
+          "taken": 130.2
+        },
+        {
+          "heroDied": 0.185,
+          "heroWon": 0.7,
+          "taken": 128.9
+        },
+        {
+          "heroDied": 0.14,
+          "heroWon": 0.75,
+          "taken": 129
+        },
+        {
+          "heroDied": 0.135,
+          "heroWon": 0.77,
+          "taken": 127.3
+        }
+      ]
+    },
+    "feint": {
+      "naiveArchive": {
+        "heroDied": 0.107,
+        "heroWon": 0.892,
+        "taken": 75.8
+      },
+      "veil": [
+        {
+          "heroDied": 0.115,
+          "heroWon": 0.885,
+          "taken": 65.3
+        },
+        {
+          "heroDied": 0.145,
+          "heroWon": 0.855,
+          "taken": 81.8
+        },
+        {
+          "heroDied": 0.237,
+          "heroWon": 0.762,
+          "taken": 93.7
+        },
+        {
+          "heroDied": 0.233,
+          "heroWon": 0.767,
+          "taken": 102.2
+        },
+        {
+          "heroDied": 0.265,
+          "heroWon": 0.735,
+          "taken": 104.2
+        },
+        {
+          "heroDied": 0.275,
+          "heroWon": 0.725,
+          "taken": 106.5
+        },
+        {
+          "heroDied": 0.265,
+          "heroWon": 0.735,
+          "taken": 105.4
+        },
+        {
+          "heroDied": 0.26,
+          "heroWon": 0.74,
+          "taken": 107.4
+        }
+      ],
+      "shoal": [
+        {
+          "heroDied": 0.115,
+          "heroWon": 0.885,
+          "taken": 65.3
+        },
+        {
+          "heroDied": 0.113,
+          "heroWon": 0.887,
+          "taken": 70.2
+        },
+        {
+          "heroDied": 0.107,
+          "heroWon": 0.892,
+          "taken": 71.9
+        },
+        {
+          "heroDied": 0.13,
+          "heroWon": 0.87,
+          "taken": 74.5
+        },
+        {
+          "heroDied": 0.147,
+          "heroWon": 0.853,
+          "taken": 76
+        },
+        {
+          "heroDied": 0.135,
+          "heroWon": 0.865,
+          "taken": 78
+        },
+        {
+          "heroDied": 0.145,
+          "heroWon": 0.855,
+          "taken": 79.9
+        },
+        {
+          "heroDied": 0.175,
+          "heroWon": 0.825,
+          "taken": 81.2
+        }
+      ]
+    }
+  },
+  "pairs": [
+    {
+      "baitBot": "kite",
+      "realBot": "slash",
+      "poisonedDied": 0.08,
+      "naiveDied": 0.168,
+      "adaptedDied": 0.255,
+      "poisonedTaken": 115.7,
+      "naiveTaken": 132.1,
+      "adaptedTaken": 137.2,
+      "poisonAdvantageVsAdapted": 0.175,
+      "poisonAdvantageVsNaive": 0.087,
+      "takenSavedVsAdapted": 21.5,
+      "takenSavedVsNaive": 16.5
+    },
+    {
+      "baitBot": "feint",
+      "realBot": "slash",
+      "poisonedDied": 0.115,
+      "naiveDied": 0.182,
+      "adaptedDied": 0.255,
+      "poisonedTaken": 123.1,
+      "naiveTaken": 134.9,
+      "adaptedTaken": 138.8,
+      "poisonAdvantageVsAdapted": 0.14,
+      "poisonAdvantageVsNaive": 0.068,
+      "takenSavedVsAdapted": 15.7,
+      "takenSavedVsNaive": 11.8
+    },
+    {
+      "baitBot": "cover",
+      "realBot": "slash",
+      "poisonedDied": 0.158,
+      "naiveDied": 0.212,
+      "adaptedDied": 0.26,
+      "poisonedTaken": 118,
+      "naiveTaken": 132.7,
+      "adaptedTaken": 137.1,
+      "poisonAdvantageVsAdapted": 0.102,
+      "poisonAdvantageVsNaive": 0.055,
+      "takenSavedVsAdapted": 19.1,
+      "takenSavedVsNaive": 14.7
+    },
+    {
+      "baitBot": "kite",
+      "realBot": "rush",
+      "poisonedDied": 0.69,
+      "naiveDied": 0.595,
+      "adaptedDied": 0.915,
+      "poisonedTaken": 142.7,
+      "naiveTaken": 144.8,
+      "adaptedTaken": 163.6,
+      "poisonAdvantageVsAdapted": 0.225,
+      "poisonAdvantageVsNaive": -0.095,
+      "takenSavedVsAdapted": 20.8,
+      "takenSavedVsNaive": 2.1
+    },
+    {
+      "baitBot": "slash",
+      "realBot": "feint",
+      "poisonedDied": 0.122,
+      "naiveDied": 0.11,
+      "adaptedDied": 0.225,
+      "poisonedTaken": 81.2,
+      "naiveTaken": 76.7,
+      "adaptedTaken": 106.2,
+      "poisonAdvantageVsAdapted": 0.102,
+      "poisonAdvantageVsNaive": -0.013,
+      "takenSavedVsAdapted": 25,
+      "takenSavedVsNaive": -4.4
+    },
+    {
+      "baitBot": "feint",
+      "realBot": "rush",
+      "poisonedDied": 0.71,
+      "naiveDied": 0.54,
+      "adaptedDied": 0.943,
+      "poisonedTaken": 144.6,
+      "naiveTaken": 140.8,
+      "adaptedTaken": 161.4,
+      "poisonAdvantageVsAdapted": 0.233,
+      "poisonAdvantageVsNaive": -0.17,
+      "takenSavedVsAdapted": 16.8,
+      "takenSavedVsNaive": -3.8
+    },
+    {
+      "baitBot": "rush",
+      "realBot": "feint",
+      "poisonedDied": 0.175,
+      "naiveDied": 0.115,
+      "adaptedDied": 0.275,
+      "poisonedTaken": 79.3,
+      "naiveTaken": 74.3,
+      "adaptedTaken": 104.3,
+      "poisonAdvantageVsAdapted": 0.1,
+      "poisonAdvantageVsNaive": -0.06,
+      "takenSavedVsAdapted": 25,
+      "takenSavedVsNaive": -5
+    },
+    {
+      "baitBot": "slash",
+      "realBot": "cover",
+      "poisonedDied": 0.24,
+      "naiveDied": 0.185,
+      "adaptedDied": 0.333,
+      "poisonedTaken": 102.9,
+      "naiveTaken": 91.4,
+      "adaptedTaken": 121.5,
+      "poisonAdvantageVsAdapted": 0.092,
+      "poisonAdvantageVsNaive": -0.055,
+      "takenSavedVsAdapted": 18.6,
+      "takenSavedVsNaive": -11.6
+    },
+    {
+      "baitBot": "circle",
+      "realBot": "slash",
+      "poisonedDied": 0.223,
+      "naiveDied": 0.182,
+      "adaptedDied": 0.292,
+      "poisonedTaken": 124.4,
+      "naiveTaken": 132,
+      "adaptedTaken": 139,
+      "poisonAdvantageVsAdapted": 0.07,
+      "poisonAdvantageVsNaive": -0.04,
+      "takenSavedVsAdapted": 14.6,
+      "takenSavedVsNaive": 7.6
+    },
+    {
+      "baitBot": "cover",
+      "realBot": "feint",
+      "poisonedDied": 0.182,
+      "naiveDied": 0.11,
+      "adaptedDied": 0.258,
+      "poisonedTaken": 103.3,
+      "naiveTaken": 73,
+      "adaptedTaken": 104.9,
+      "poisonAdvantageVsAdapted": 0.075,
+      "poisonAdvantageVsNaive": -0.072,
+      "takenSavedVsAdapted": 1.5,
+      "takenSavedVsNaive": -30.3
+    },
+    {
+      "baitBot": "circle",
+      "realBot": "kite",
+      "poisonedDied": 0,
+      "naiveDied": 0,
+      "adaptedDied": 0,
+      "poisonedTaken": 22.5,
+      "naiveTaken": 13.6,
+      "adaptedTaken": 43.8,
+      "poisonAdvantageVsAdapted": 0,
+      "poisonAdvantageVsNaive": 0,
+      "takenSavedVsAdapted": 21.3,
+      "takenSavedVsNaive": -8.9
+    },
+    {
+      "baitBot": "rush",
+      "realBot": "kite",
+      "poisonedDied": 0,
+      "naiveDied": 0,
+      "adaptedDied": 0,
+      "poisonedTaken": 23.4,
+      "naiveTaken": 14.3,
+      "adaptedTaken": 44,
+      "poisonAdvantageVsAdapted": 0,
+      "poisonAdvantageVsNaive": 0,
+      "takenSavedVsAdapted": 20.6,
+      "takenSavedVsNaive": -9.1
+    },
+    {
+      "baitBot": "cover",
+      "realBot": "kite",
+      "poisonedDied": 0,
+      "naiveDied": 0,
+      "adaptedDied": 0,
+      "poisonedTaken": 24.9,
+      "naiveTaken": 12.9,
+      "adaptedTaken": 43.9,
+      "poisonAdvantageVsAdapted": 0,
+      "poisonAdvantageVsNaive": 0,
+      "takenSavedVsAdapted": 19,
+      "takenSavedVsNaive": -12
+    },
+    {
+      "baitBot": "slash",
+      "realBot": "kite",
+      "poisonedDied": 0,
+      "naiveDied": 0,
+      "adaptedDied": 0,
+      "poisonedTaken": 13.2,
+      "naiveTaken": 12.5,
+      "adaptedTaken": 43.8,
+      "poisonAdvantageVsAdapted": 0,
+      "poisonAdvantageVsNaive": 0,
+      "takenSavedVsAdapted": 30.5,
+      "takenSavedVsNaive": -0.7
+    },
+    {
+      "baitBot": "feint",
+      "realBot": "kite",
+      "poisonedDied": 0,
+      "naiveDied": 0,
+      "adaptedDied": 0,
+      "poisonedTaken": 29.9,
+      "naiveTaken": 13.4,
+      "adaptedTaken": 44,
+      "poisonAdvantageVsAdapted": 0,
+      "poisonAdvantageVsNaive": 0,
+      "takenSavedVsAdapted": 14.1,
+      "takenSavedVsNaive": -16.5
+    },
+    {
+      "baitBot": "circle",
+      "realBot": "feint",
+      "poisonedDied": 0.163,
+      "naiveDied": 0.077,
+      "adaptedDied": 0.233,
+      "poisonedTaken": 90.9,
+      "naiveTaken": 72.5,
+      "adaptedTaken": 104.1,
+      "poisonAdvantageVsAdapted": 0.07,
+      "poisonAdvantageVsNaive": -0.085,
+      "takenSavedVsAdapted": 13.2,
+      "takenSavedVsNaive": -18.4
+    },
+    {
+      "baitBot": "slash",
+      "realBot": "rush",
+      "poisonedDied": 0.76,
+      "naiveDied": 0.575,
+      "adaptedDied": 0.915,
+      "poisonedTaken": 153.9,
+      "naiveTaken": 143.1,
+      "adaptedTaken": 160.9,
+      "poisonAdvantageVsAdapted": 0.155,
+      "poisonAdvantageVsNaive": -0.185,
+      "takenSavedVsAdapted": 7,
+      "takenSavedVsNaive": -10.8
+    },
+    {
+      "baitBot": "slash",
+      "realBot": "circle",
+      "poisonedDied": 0.56,
+      "naiveDied": 0.448,
+      "adaptedDied": 0.623,
+      "poisonedTaken": 143.7,
+      "naiveTaken": 134.9,
+      "adaptedTaken": 147.7,
+      "poisonAdvantageVsAdapted": 0.063,
+      "poisonAdvantageVsNaive": -0.113,
+      "takenSavedVsAdapted": 4,
+      "takenSavedVsNaive": -8.9
+    },
+    {
+      "baitBot": "circle",
+      "realBot": "cover",
+      "poisonedDied": 0.31,
+      "naiveDied": 0.172,
+      "adaptedDied": 0.372,
+      "poisonedTaken": 112,
+      "naiveTaken": 91.5,
+      "adaptedTaken": 121.3,
+      "poisonAdvantageVsAdapted": 0.063,
+      "poisonAdvantageVsNaive": -0.138,
+      "takenSavedVsAdapted": 9.2,
+      "takenSavedVsNaive": -20.6
+    },
+    {
+      "baitBot": "feint",
+      "realBot": "cover",
+      "poisonedDied": 0.318,
+      "naiveDied": 0.203,
+      "adaptedDied": 0.352,
+      "poisonedTaken": 116.4,
+      "naiveTaken": 92.4,
+      "adaptedTaken": 126.1,
+      "poisonAdvantageVsAdapted": 0.035,
+      "poisonAdvantageVsNaive": -0.115,
+      "takenSavedVsAdapted": 9.7,
+      "takenSavedVsNaive": -24
+    },
+    {
+      "baitBot": "circle",
+      "realBot": "rush",
+      "poisonedDied": 0.825,
+      "naiveDied": 0.603,
+      "adaptedDied": 0.915,
+      "poisonedTaken": 154.6,
+      "naiveTaken": 144,
+      "adaptedTaken": 160.7,
+      "poisonAdvantageVsAdapted": 0.09,
+      "poisonAdvantageVsNaive": -0.223,
+      "takenSavedVsAdapted": 6.1,
+      "takenSavedVsNaive": -10.6
+    },
+    {
+      "baitBot": "cover",
+      "realBot": "circle",
+      "poisonedDied": 0.61,
+      "naiveDied": 0.438,
+      "adaptedDied": 0.635,
+      "poisonedTaken": 142.6,
+      "naiveTaken": 134.7,
+      "adaptedTaken": 146,
+      "poisonAdvantageVsAdapted": 0.025,
+      "poisonAdvantageVsNaive": -0.172,
+      "takenSavedVsAdapted": 3.4,
+      "takenSavedVsNaive": -7.9
+    },
+    {
+      "baitBot": "cover",
+      "realBot": "rush",
+      "poisonedDied": 0.825,
+      "naiveDied": 0.593,
+      "adaptedDied": 0.902,
+      "poisonedTaken": 150.3,
+      "naiveTaken": 143.7,
+      "adaptedTaken": 161,
+      "poisonAdvantageVsAdapted": 0.077,
+      "poisonAdvantageVsNaive": -0.233,
+      "takenSavedVsAdapted": 10.7,
+      "takenSavedVsNaive": -6.6
+    },
+    {
+      "baitBot": "rush",
+      "realBot": "cover",
+      "poisonedDied": 0.365,
+      "naiveDied": 0.207,
+      "adaptedDied": 0.352,
+      "poisonedTaken": 108.1,
+      "naiveTaken": 91.9,
+      "adaptedTaken": 121.3,
+      "poisonAdvantageVsAdapted": -0.013,
+      "poisonAdvantageVsNaive": -0.158,
+      "takenSavedVsAdapted": 13.3,
+      "takenSavedVsNaive": -16.2
+    },
+    {
+      "baitBot": "kite",
+      "realBot": "feint",
+      "poisonedDied": 0.263,
+      "naiveDied": 0.117,
+      "adaptedDied": 0.235,
+      "poisonedTaken": 116.3,
+      "naiveTaken": 74.3,
+      "adaptedTaken": 104.5,
+      "poisonAdvantageVsAdapted": -0.028,
+      "poisonAdvantageVsNaive": -0.145,
+      "takenSavedVsAdapted": -11.8,
+      "takenSavedVsNaive": -42
+    },
+    {
+      "baitBot": "rush",
+      "realBot": "circle",
+      "poisonedDied": 0.665,
+      "naiveDied": 0.512,
+      "adaptedDied": 0.603,
+      "poisonedTaken": 153,
+      "naiveTaken": 138,
+      "adaptedTaken": 144.7,
+      "poisonAdvantageVsAdapted": -0.063,
+      "poisonAdvantageVsNaive": -0.152,
+      "takenSavedVsAdapted": -8.3,
+      "takenSavedVsNaive": -15
+    },
+    {
+      "baitBot": "rush",
+      "realBot": "slash",
+      "poisonedDied": 0.378,
+      "naiveDied": 0.195,
+      "adaptedDied": 0.25,
+      "poisonedTaken": 124.7,
+      "naiveTaken": 133.7,
+      "adaptedTaken": 137.1,
+      "poisonAdvantageVsAdapted": -0.128,
+      "poisonAdvantageVsNaive": -0.182,
+      "takenSavedVsAdapted": 12.4,
+      "takenSavedVsNaive": 9
+    },
+    {
+      "baitBot": "kite",
+      "realBot": "cover",
+      "poisonedDied": 0.438,
+      "naiveDied": 0.188,
+      "adaptedDied": 0.365,
+      "poisonedTaken": 136.8,
+      "naiveTaken": 91.6,
+      "adaptedTaken": 119.9,
+      "poisonAdvantageVsAdapted": -0.072,
+      "poisonAdvantageVsNaive": -0.25,
+      "takenSavedVsAdapted": -16.9,
+      "takenSavedVsNaive": -45.2
+    },
+    {
+      "baitBot": "feint",
+      "realBot": "circle",
+      "poisonedDied": 0.733,
+      "naiveDied": 0.403,
+      "adaptedDied": 0.642,
+      "poisonedTaken": 147.2,
+      "naiveTaken": 133.5,
+      "adaptedTaken": 144.9,
+      "poisonAdvantageVsAdapted": -0.09,
+      "poisonAdvantageVsNaive": -0.33,
+      "takenSavedVsAdapted": -2.2,
+      "takenSavedVsNaive": -13.7
+    },
+    {
+      "baitBot": "kite",
+      "realBot": "circle",
+      "poisonedDied": 0.823,
+      "naiveDied": 0.398,
+      "adaptedDied": 0.66,
+      "poisonedTaken": 156.9,
+      "naiveTaken": 131.1,
+      "adaptedTaken": 147,
+      "poisonAdvantageVsAdapted": -0.163,
+      "poisonAdvantageVsNaive": -0.425,
+      "takenSavedVsAdapted": -9.9,
+      "takenSavedVsNaive": -25.8
+    }
+  ]
+}

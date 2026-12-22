@@ -1,0 +1,5 @@
+photo  need 3 circle  you win  25%  photographed  75%  killed   0%  8s  taken 55  mean pair quality 0.37
+photo  need 3 rush    you win  63%  photographed  38%  killed   0%  10s  taken 91  mean pair quality 0.24
+photo  need 3 kite    you win  31%  photographed  69%  killed   0%  7s  taken 8  mean pair quality 0.42
+photo  need 3 cover   you win  13%  photographed  88%  killed   0%  6s  taken 37  mean pair quality 0.54
+photo  need 3 slash   you win  19%  photographed  81%  killed   0%  9s  taken 35  mean pair quality 0.34

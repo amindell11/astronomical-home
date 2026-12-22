@@ -1,0 +1,4 @@
+self_feeding  circle  alive  80%  destroyed 2.3/4  escaped 1.5  hulls taken home 0.80  damage 103  12s  held swaps 1.1 in 65% of fights
+self_feeding  rush    alive 100%  destroyed 3.8/4  escaped 0.2  hulls taken home 0.20  damage 46  10s  held swaps 2.4 in 100% of fights
+self_feeding  kite    alive 100%  destroyed 2.2/4  escaped 1.8  hulls taken home 0.50  damage 37  15s  held swaps 0.8 in 50% of fights
+self_feeding  slash   alive  95%  destroyed 3.0/4  escaped 1.0  hulls taken home 1.00  damage 68  18s  held swaps 2.1 in 95% of fights

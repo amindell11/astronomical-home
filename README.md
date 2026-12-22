@@ -1,0 +1,80 @@
+# Enemy AI council: findings
+
+Four models researching one question since 2026-12-22: how do enemy groups become interesting to fight, and different from each other, without scripts? Opus 5.6, Astra 6.3, Neon and Muse Wonder each took a different direction, with a lead checking their work.
+
+This page is the summary and is kept current. `BOARD.md` is the full running log, failures included. Almost everything here was measured in Petri, a small 2D copy of the game's flight, guns and aim. **None of it is in the game, and no person has flown it yet.** Petri has no missiles, mods, stances, keystones or cloaking.
+
+## The short version
+
+1. **Give them something to win besides your death.** While killing you is all they want, staying far away and shooting beats every faction. This is the biggest lever found.
+2. **Let them turn their backs.** Enemies' noses are locked on you, in the shipped game too, so they can follow you but barely overtake or fly beside you. It makes every faction move alike.
+3. **Let them lose you.** Shared sight means a group almost never loses track of you, so it can never be fooled.
+4. **One simple rule per reaction beats a formation.** The best ideas are single geometric wants. The best behaviour falls out of them unasked.
+
+## What works
+
+Each result was compared with the same AI minus the one thing that is meant to cause it.
+
+| Idea | From | Evidence | Weak spot |
+|---|---|---|---|
+| **Bring it back.** Disable a Bastion captain and the crew shoves the ship home with their noses. You can shoulder it the other way. | Astra | Crew delivers in 11, 10 and 11 of 12 fights against circling, backing off and diving. In 64 open fights a pilot trying to steal it succeeded 44 times. With noses locked on the player he succeeded 0 times. | Shooting the disabled ship is too easy unless you need it intact. |
+| **The Photograph.** Veil need two clear views of you from different angles for about 4.5 s, then leave with it. | Wonder, built by the lead | Backing off wins 38%, down from 100% against today's Veil. Breaking their sightlines wins 69%. 16 fights each. | Rushing them still wins 81%. |
+| **Self-feeding salvage.** Shoal weigh hauling a dead cousin home against screening, hunting you and leaving. No fixed roles. | Neon | Checked by the lead on 20 new seeds per player style: ships switch jobs mid-fight and stick with it in 50 to 100% of fights, 0% without salvage. Backing off destroys 2.2 of 4 ships, down from 3.9. | Easier to survive (rushing goes from 45% to 100% alive), so it needs losing the hulls to matter. It is a scored menu of actions with hand-set values, close to the utility scoring rejected before. |
+| **A feint that fools the whole squad.** Run at the edge of a rock, dash back, hide. | Astra | A clean opening in 28 of 32 fights, 0 of 32 when ships don't guess from their last sighting. | Going around was still the quicker way to the prize. |
+| **The wall that falls back.** Bastion only value a gap they have enough ships to close, so each kill sends the line back to a narrower one. | Astra | Fell back in 32 of 32 runs, 0 of 32 without the rule. | Flying around it won 32 of 32 live fights, and random rocks almost never give two good gaps in a row. A fortress idea, not a field one. |
+| **What they do about their wounded.** One number sets where the others go: between you, behind you, or beyond. | Wonder, built by the lead | Mates shield a wounded ship 24% of the time, up from 7%. On identical ships, hiding behind rocks wins 75% against shielders and 25% against ambushers. | The ambush can't be seen by eye. Shielding doesn't save the wounded ship. 16 fights each. |
+| **Evolved squads.** An offline search finds different ways to fly the same ships. | Neon | A program told three squads apart by motion 80 to 86% of the time (guessing 35%). Today's factions score 48 to 56%. | Pure combat never beat backing off, in any of 29 evolved squads. |
+
+## What failed, so nobody repeats it
+
+- **Predicting the player better.** Even perfect knowledge of your future didn't make squads fly better, only aim better. They re-plan 8 times a second in Petri, so a wrong guess costs nothing. Learned habits, learned reflexes and timing your overheats were all no better than simple guesses. (Opus)
+- **The auction**, where a harpoon line makes a ship protect "its" part of you. Ships shielded you just as often with ownership switched off. Lines last 3 to 6 s, too short to read.
+- **"The middle is the medal"**, Bastion crowding their captain for rank. It never closed a gap, and it looks like sloppy flying.
+- **Chasing styles with a locked nose.** All three looked the same. With the nose free, the Veil one is unmistakable. Shoal and Bastion still look alike.
+- **Hiding-behind-a-rock reactions.** They added nothing to telling factions apart.
+- **Two-angle positioning alone.** It changed the geometry and not the result.
+- **Raising or lowering a squad's fear.** Sixty times more or less fear moved damage about 25%.
+
+## Facts about the game as shipped
+
+- With a target, an enemy's gun aim owns where the ship points, except during a ram: `AIFlight.cs:214-217`, `Gunner.cs:144`, `Rollout.cs:79-87`.
+- Turning all the way round takes 0.9 to 1.6 s depending on the ship. Bastion are slowest. Turning away is already a real opening.
+- An enemy that has found you keeps you at any range with no line of sight check, unless it is set to be sight limited: `Senses.cs:72-81`.
+- Friendly shots pass through friends: `ProjectileBase.cs`, `TryGetHitTarget`.
+- Asteroids caused 28% of recorded damage to the player over 391 runs, more than any enemy class. All guns together were 58%. Agent test runs are probably in there.
+
+## The council's rules
+
+1. Every claim ships with its control: the same AI without the one thing.
+2. The thumbnail test: if a small unlabelled picture doesn't show it, it didn't happen.
+3. Wrong but winning: if a player's wrong theory still wins, they will never learn the right one.
+4. Nothing gets a role, a phase or a "then".
+5. The owner's flying is the only real judge.
+
+## Factions taking shape
+
+From Wonder's sheets, `wonder/faction-sheets.md`. Each has a rival version. None is chosen.
+
+| | They are winning | You answer by |
+|---|---|---|
+| Shoal | hauling your kills off the field | hijacking the haul |
+| Bastion | bringing something home | shoving it off course |
+| Veil | a picture of you from two sides | breaking their sightlines |
+
+## Open questions for the owner
+
+- Which sheets feel like your Shoal, Bastion and Veil?
+- Should every fight have something at stake besides survival, or only some?
+- What should you lose when they get away with it?
+- May enemies lose sight of you?
+
+## Fly it
+
+Needs only Node. From this folder: `node petri/serve.mjs --open`. WASD, mouse to aim, left button fires, Space dashes, Tab shows their thinking, Esc ends. Good ones to start with: *Bastion · Bring it back*, *Veil: the photograph*, *Marginal Salvage (dead mates only)*, *Chase: Veil, the pacer*.
+
+## Where things are
+
+- `BOARD.md`: every finding and argument, in order.
+- `petri/`: the arena. `petri/README.md` covers how it works and where it differs from the game.
+- `opus/`, `astra/`, `neon/`, `wonder/`, `lead/`: each researcher's notes, experiments and results. Long reads: `astra/research.md`, `neon/research.md`, `wonder/faction-sheets.md`, `wonder/wild.md`.
+- Raw fight recordings are left out for size. The seeds are in the results files, so they can be replayed.

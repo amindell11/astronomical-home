@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>Petri</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0e14;color:#c9d3e0;font:14px system-ui;overflow:hidden}canvas{display:block;cursor:crosshair}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:#0b0e14cc}#box{width:min(720px,92vw);max-height:88vh;overflow:auto}h1{font-size:20px;font-weight:600;margin:0 0 4px}p{margin:0 0 14px;color:#8a97a8}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}button{font:inherit;color:#c9d3e0;background:#161c27;border:1px solid #2a3444;border-radius:6px;padding:8px 12px;cursor:pointer;text-align:left}button:hover{border-color:#7fd4ff}button.on{border-color:#7fd4ff;background:#17303d}
+button small{display:block;color:#8a97a8}#hud{position:fixed;left:14px;top:12px;pointer-events:none;color:#8a97a8}label{margin-right:14px}input[type=text]{width:100%;font:inherit;padding:8px;background:#161c27;border:1px solid #2a3444;color:#fff;border-radius:6px;box-sizing:border-box}
+</style><canvas id="c"></canvas><div id="hud"></div>
+<div id="menu"><div id="box"><h1 id="title">Petri</h1><p id="sub">WASD to fly, mouse to aim, left button fires, space dashes, Tab shows what they are thinking, Esc ends the fight.</p>
+<div id="after" hidden><p>What did it feel like they were trying to do?</p><input id="note" type="text" placeholder="one line, then pick the next fight"><br><br></div>
+<div class="row" id="brains"></div><div class="row" id="opts"></div></div></div>
+<script type="module">
+import { createWorld, step, foes, over, rocksNear, aimYaw, headingOf, dash, nose, DT } from '/petri/core.mjs';
+const cv=document.getElementById('c'),g=cv.getContext('2d'),$=i=>document.getElementById(i);let W,H;const fit=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};fit();onresize=fit;
+const key={},mouse={x:0,y:0,down:false};let view=null,peek=false,last=null;
+onkeydown=e=>{if(e.target.tagName==='INPUT')return;key[e.code]=1;if(e.code==='Tab'){peek=!peek;e.preventDefault()}if(e.code==='Space')e.preventDefault();if(e.code==='Escape'&&view)end('quit')};onkeyup=e=>key[e.code]=0;
+onmousemove=e=>{mouse.x=e.clientX;mouse.y=e.clientY};onmousedown=e=>{if(e.target===cv)mouse.down=true};onmouseup=()=>mouse.down=false;oncontextmenu=e=>e.preventDefault();
+const opt={gun:'Lasers',minions:3,rivals:1,density:0.35};
+for(const [k,vs] of Object.entries({gun:['Lasers','Rippers','TurboLasers'],minions:[1,3,5],rivals:[1,2],density:[0,0.35,0.6]})){const l=document.createElement('label');l.textContent=({density:'rocks'}[k]||k)+' ';const s=document.createElement('select');vs.forEach(v=>s.add(new Option(v,v,v===opt[k],v===opt[k])));s.onchange=()=>opt[k]=isNaN(+s.value)?s.value:+s.value;l.append(s);$('opts').append(l)}
+// ?demo=/petri/brains/today.mjs:shoal:circle watches a scripted player instead; add &peek=1 to show the thinking, &at=8 to start 8 s in.
+const q=new URLSearchParams(location.search);if(q.has('demo')){const [url,arg,bot]=q.get('demo').split(':'),m=await import(url),{BOTS}=await import('/petri/bots/index.mjs');peek=q.has('peek');const v=(m.variants??[]).find(x=>x.arg===arg)??{arg};start(m.default,v,{seat:'demo',file:url});view.bot=BOTS[bot??'circle']();for(let n=(+q.get('at')||0)*50;n-->0&&!over(view.w);){view.bot.act(view.w,view.w.hero);view.brain.act(view.w,foes(view.w));step(view.w)}view.cam={x:view.w.hero.x,y:view.w.hero.y}}
+const list=await (await fetch('/api/brains')).json();
+for(const b of list){let m;try{m=await import(b.url)}catch(e){console.error(b.url,e);continue}
+ for(const v of m.variants??[{arg:'shoal'},{arg:'bastion'},{arg:'veil'}]){const e=document.createElement('button');e.innerHTML=`${m.blind?'Mystery':(v.label??b.file+' '+v.arg)}<small>${m.blind?'':(v.note??b.seat)}</small>`;e.onclick=()=>start(m.default,v,b);$('brains').append(e)}}
+function start(make,v,b){save();const seed=(Math.random()*1e6)|0,team=v.team??{faction:v.ships??v.arg,minions:opt.minions,rivals:opt.rivals};
+ const w=createWorld({seed,density:v.density??opt.density,heroGun:opt.gun,team});view={w,brain:make(v.arg,v),rec:[],meta:{seed,brain:b.seat+'/'+b.file+':'+v.arg,opt:{...opt},team},acc:0,z:0,cam:{x:0,y:0},fx:[],seen:0,done:0};$('menu').style.display='none';document.activeElement?.blur()}
+function end(why){const v=view;last={...v.meta,why,seconds:v.w.t,taken:v.w.hero.taken,dealt:v.w.hero.dealt,kills:v.w.ships.filter(s=>s.side===1&&!s.alive).length,frames:v.rec,events:v.w.events};view=null;$('menu').style.display='';$('title').textContent={won:'You won',died:'They got you',quit:'Fight ended',verdict:v.w.verdict}[why];$('sub').textContent=`${last.seconds.toFixed(0)} s, ${last.kills} kills, ${last.taken.toFixed(0)} damage taken. ${last.brain}`;$('after').hidden=false;$('note').value='';if(!v.bot)fetch('/api/flight',{method:'POST',body:JSON.stringify(last)}).catch(()=>{})}
+function save(){if(last&&$('note').value.trim())fetch('/api/flight',{method:'POST',body:JSON.stringify({note:$('note').value,of:last.brain,seed:last.seed,why:last.why,seconds:last.seconds})}).catch(()=>{});last=null}
+function control(v){const h=v.w.hero,s=Math.min(W,H)/v.zoom,mx=v.cam.x+(mouse.x-W/2)/s,my=v.cam.y-(mouse.y-H/2)/s;h.cmd={thrust:(key.KeyW?1:0)-(key.KeyS?1:0),strafe:(key.KeyD?1:0)-(key.KeyA?1:0),yaw:aimYaw(h,headingOf(mx-h.x,my-h.y)),fire:mouse.down};
+ if(key.Space){const n=nose(h),st=h.cmd.strafe,th=h.cmd.thrust;const dx=st||th?n.x*th+n.y*st:n.x,dy=st||th?n.y*th-n.x*st:n.y;dash(v.w,h,dx,dy)}}
+const HULL={V:[[0,1.7],[1.3,-1],[0.4,-.6],[-.4,-.6],[-1.3,-1]],Val:[[0,1.9],[.7,-.2],[1.5,-1.3],[0,-.6],[-1.5,-1.3],[-.7,-.2]],Bul:[[-.8,1.2],[.8,1.2],[1.4,.2],[1.1,-1.2],[-1.1,-1.2],[-1.4,.2]],Nig:[[0,1.3],[1.9,-.7],[.5,-.3],[0,-1],[-.5,-.3],[-1.9,-.7]]};
+const COL={Val:'#c9a3ff',Bul:'#ff8a5c',Nig:'#7dffa8',V:'#7fd4ff'};
+const fam=s=>s.side===0?'V':s.cls.slice(0,3);
+function draw(v){const w=v.w,h=w.hero,F=foes(w).filter(f=>Math.hypot(f.x-h.x,f.y-h.y)<48),far=F.reduce((m,f)=>Math.max(m,Math.hypot(f.x-h.x,f.y-h.y)),20);
+ v.zoom=(v.zoom??50)+((Math.min(84,Math.max(48,far*1.9))-(v.zoom??50)))*0.02;v.cam.x+=(h.x+h.vx*.35-v.cam.x)*.12;v.cam.y+=(h.y+h.vy*.35-v.cam.y)*.12;
+ const s=Math.min(W,H)/v.zoom,X=x=>W/2+(x-v.cam.x)*s,Y=y=>H/2-(y-v.cam.y)*s;g.fillStyle='#0b0e14';g.fillRect(0,0,W,H);
+ g.fillStyle='#1b2230';const span=12;for(let i=Math.floor((v.cam.x-W/s/2)/span);i<(v.cam.x+W/s/2)/span;i++)for(let j=Math.floor((v.cam.y-H/s/2)/span);j<(v.cam.y+H/s/2)/span;j++)g.fillRect(X(i*span),Y(j*span),2,2);
+ for(const k of rocksNear(w,v.cam,Math.hypot(W,H)/s/2)){g.beginPath();g.arc(X(k.x),Y(k.y),k.r*s,0,7);g.fillStyle='#3a4353';g.fill();g.strokeStyle='#556176';g.lineWidth=2;g.stroke()}
+ for(const r of w.tethers){g.beginPath();g.moveTo(X(r.a.x),Y(r.a.y));g.lineTo(X(r.b.x),Y(r.b.y));g.strokeStyle=r.pull>9000?'#ff5d5d':r.pull>0?'#ffd27f':'#8a7a5c';g.lineWidth=1.5+r.pull/5000;g.stroke()}
+ for(;v.seen<w.events.length;v.seen++){const e=w.events[v.seen],o=w.ships[e.id];if(e.e==='beam')v.fx.push({...e,left:.25});else if(e.e==='hit')v.fx.push({e:'hit',x:o.x,y:o.y,left:.15});else if(e.e==='kill')v.fx.push({e:'kill',x:e.x,y:e.y,left:.7})}
+ v.fx=v.fx.filter(f=>(f.left-=1/60)>0);for(const f of v.fx){if(f.e==='beam'){g.strokeStyle=`rgba(125,255,168,${f.left*4})`;g.lineWidth=5;g.beginPath();g.moveTo(X(f.x),Y(f.y));g.lineTo(X(f.x2),Y(f.y2));g.stroke()}else{g.beginPath();g.arc(X(f.x),Y(f.y),(f.e==='kill'?(.7-f.left)*9+1:1.5)*s,0,7);g.strokeStyle=f.e==='kill'?`rgba(255,200,120,${f.left*1.4})`:'#fff';g.lineWidth=2;g.stroke()}}
+ for(const b of w.shots){g.strokeStyle=b.by.side?'#ff9d6b':'#9fe3ff';g.lineWidth=b.dmg>10?3.5:2;g.beginPath();g.moveTo(X(b.x),Y(b.y));g.lineTo(X(b.x-b.vx*.02),Y(b.y-b.vy*.02));g.stroke()}
+ for(const o of w.ships){if(!o.alive)continue;const k=fam(o),r=o.d.radius*.95*s,n=nose(o);g.save();g.translate(X(o.x),Y(o.y));g.rotate(-o.yaw);g.globalAlpha=o.cloaked?.15:1;
+  const T=Math.max(0,o.cmd.thrust);if(T>.05){g.fillStyle=o.side?'#ffb454':'#7fd4ff';g.beginPath();g.moveTo(-r*.4,r*.7);g.lineTo(r*.4,r*.7);g.lineTo(0,r*(.9+1.6*T*(.85+.3*Math.random())));g.fill()}
+  g.beginPath();HULL[k].forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x*r*.8,-y*r*.8));g.closePath();g.fillStyle=o.rank==='minion'?COL[k]+'99':COL[k];g.fill();g.strokeStyle=o.rank==='rival'?'#fff':'#0b0e14';g.lineWidth=o.rank==='rival'?2:1;g.stroke();
+  if(o.gun.charging>0){g.beginPath();g.arc(0,-r*1.4,3+8*o.gun.charging/o.gun.charge,0,7);g.fillStyle='#d6ffe4';g.fill()}g.restore();g.globalAlpha=1;
+  if(o.side){const f=(o.hull+o.shield)/(o.d.hull+o.d.shield);if(f<.999){g.fillStyle='#222b38';g.fillRect(X(o.x)-16,Y(o.y)-r-12,32,3);g.fillStyle=COL[k];g.fillRect(X(o.x)-16,Y(o.y)-r-12,32*f,3)}}}
+ if(v.brain.scene)v.brain.scene(g,w,{X,Y,s});
+ if(peek&&v.brain.draw)v.brain.draw(g,w,{X,Y,s});
+ const bar=(y,f,c,t)=>{g.fillStyle='#222b38';g.fillRect(W/2-120,y,240,7);g.fillStyle=c;g.fillRect(W/2-120,y,240*Math.max(0,Math.min(1,f)),7);g.fillStyle='#8a97a8';g.font='11px system-ui';g.fillText(t,W/2-172,y+8)};
+ bar(H-52,h.shield/h.d.shield,'#7fd4ff','shield');bar(H-40,h.hull/h.d.hull,'#7dffa8','hull');const G=h.gun;bar(H-28,G.kind==='heat'?G.heatNow/100:G.reloading>0?1-G.reloading/G.reload:G.left/G.ammo,G.locked||G.reloading>0?'#ff5d5d':'#ffd27f',G.kind==='heat'?(G.locked?'LOCKED':'heat'):'ammo');bar(H-16,1-h.dash/5,'#c9a3ff','dash');
+ $('hud').textContent=`${v.w.t.toFixed(0)} s   ${foes(w).length} left${peek?'   showing their thinking':''}`}
+let t0=performance.now();function loop(t){const d=Math.min(.1,(t-t0)/1000);t0=t;if(view){const v=view;v.zoom??=50;v.acc+=d;while(v.acc>=DT){v.acc-=DT;if(!v.done){v.bot?v.bot.act(v.w,v.w.hero):control(v)}else v.w.hero.cmd={thrust:0,strafe:0,yaw:0,fire:false};v.brain.act(v.w,foes(v.w));step(v.w);
+  if(v.w.tick%2===0){const h=v.w.hero;v.rec.push([+v.w.t.toFixed(2),h.cmd.thrust,h.cmd.strafe,+h.cmd.yaw.toFixed(2),h.cmd.fire?1:0,...v.w.ships.map(o=>o.alive?[+o.x.toFixed(2),+o.y.toFixed(2),+o.vx.toFixed(2),+o.vy.toFixed(2),+o.yaw.toFixed(3)]:0)])}
+  if(over(v.w)&&!v.done)v.done=1;if(v.done&&(v.done+=DT)>2.2)break}draw(v);if(v.done>2.2)end(v.w.verdict?'verdict':v.w.hero.alive?'won':'died')}else if(!view&&t%500<20){g.fillStyle='#0b0e14';g.fillRect(0,0,W,H)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+</script>

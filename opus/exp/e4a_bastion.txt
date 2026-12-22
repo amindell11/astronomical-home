@@ -1,0 +1,5 @@
+bastion fear 0    circle  50%  760 k8.7  rush  50%  870 k18.4  kite   0%  181 k13.3  cover   0%  327 k17.8  slash  80%  815 k4.5  mix  30%  522 k12.8
+bastion fear 0.5  circle  60%  634 k9.0  rush  60%  988 k17.8  kite   0%  141 k10.2  cover   0%  253 k15.0  slash  60%  522 k7.9  mix  20%  588 k13.8
+bastion fear 2    circle  70%  523 k5.6  rush  50% 1113 k15.9  kite   0%  173 k11.2  cover   0%  248 k14.5  slash  50%  719 k8.3  mix  30%  511 k10.8
+bastion fear 8    circle  60%  486 k5.0  rush  70% 1081 k11.9  kite   0%  146 k8.3  cover   0%  239 k13.1  slash  40%  626 k5.5  mix  50%  582 k10.9
+bastion fear 30   circle 100%  646 k3.5  rush  30%  668 k16.8  kite   0%  109 k9.5  cover   0%  191 k14.0  slash  50%  892 k10.3  mix  20%  632 k10.9

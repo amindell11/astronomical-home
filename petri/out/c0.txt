@@ -1,0 +1,4 @@
+control          w0 circle  win  58% t 13s taken 158 | screened 7.0% of wounded time | mates' centre to wounded 19.1u | your hits that land on someone else 60% | wounded lives 4.5s
+control          w0 kite    win 100% t 18s taken 80 | screened 6.1% of wounded time | mates' centre to wounded 27.0u | your hits that land on someone else 62% | wounded lives 5.8s
+control          w0 slash   win  83% t 28s taken 160 | screened 7.4% of wounded time | mates' centre to wounded 16.8u | your hits that land on someone else 40% | wounded lives 5.4s
+control          w0 rush    win  17% t 12s taken 170 | screened 1.1% of wounded time | mates' centre to wounded 17.4u | your hits that land on someone else 17% | wounded lives 1.7s

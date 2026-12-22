@@ -1,0 +1,2 @@
+photo  need 3 eclipse you win  44%  photographed  56%  killed   0%  8s  taken 42  mean pair quality 0.38
+photo  need 4.5 eclipse you win  69%  photographed  31%  killed   0%  11s  taken 63  mean pair quality 0.35

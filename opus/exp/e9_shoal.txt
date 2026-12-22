@@ -1,0 +1,5 @@
+shoal density 0.5  win% | taken/min ± sem | share of ships wrong by > 6 u | share of time two ships disagree by > 8 u
+pool     circle  75%  636±72  wrong 0% split 0%   cover  94%  438±34  wrong 2% split 0%   kite 100%  185±26  wrong 1% split 0%   ghost  69%  873±112 wrong 0% split 0%
+none     circle  44%  723±87  wrong 3% split 7%   cover  88%  542±42  wrong 2% split 5%   kite 100%  192±38  wrong 9% split 17%   ghost  94%  712±45  wrong 1% split 0%
+earshot  circle  88%  709±81  wrong 2% split 1%   cover  75%  549±59  wrong 1% split 2%   kite 100%  194±20  wrong 2% split 5%   ghost  88%  701±62  wrong 6% split 4%
+captain  circle  69%  786±94  wrong 0% split 1%   cover  88%  527±66  wrong 4% split 7%   kite  94%  216±42  wrong 2% split 4%   ghost  63%  860±102 wrong 6% split 13%

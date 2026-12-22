@@ -1,0 +1,4 @@
+control_4     circle  alive  60%  destroyed 3.0/4  escaped 0.0  hulls taken home 0.00  damage 143  12s  held swaps 0.0 in 0% of fights
+control_4     rush    alive  45%  destroyed 3.3/4  escaped 0.0  hulls taken home 0.00  damage 153  8s  held swaps 0.0 in 0% of fights
+control_4     kite    alive  95%  destroyed 3.9/4  escaped 0.0  hulls taken home 0.00  damage 81  18s  held swaps 0.0 in 0% of fights
+control_4     slash   alive  70%  destroyed 3.6/4  escaped 0.0  hulls taken home 0.00  damage 125  24s  held swaps 0.0 in 0% of fights

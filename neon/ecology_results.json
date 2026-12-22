@@ -1,0 +1,68 @@
+{
+  "circle": {
+    "heroAliveRate": 1,
+    "stoppedAllLootRate": 0.4,
+    "wrecksStolenMean": 0.7,
+    "crewKilledMean": 2.1,
+    "crewEscapedMean": 1.9,
+    "rescuedMatesTotal": 8,
+    "heroHarpoonsMean": 1,
+    "meanTaken": 10.67,
+    "meanTime": 6.92
+  },
+  "rush": {
+    "heroAliveRate": 1,
+    "stoppedAllLootRate": 0.6,
+    "wrecksStolenMean": 0.5,
+    "crewKilledMean": 2.7,
+    "crewEscapedMean": 1.3,
+    "rescuedMatesTotal": 2,
+    "heroHarpoonsMean": 1,
+    "meanTaken": 19.58,
+    "meanTime": 6.29
+  },
+  "kite": {
+    "heroAliveRate": 1,
+    "stoppedAllLootRate": 0.4,
+    "wrecksStolenMean": 0.9,
+    "crewKilledMean": 1.4,
+    "crewEscapedMean": 2.6,
+    "rescuedMatesTotal": 13,
+    "heroHarpoonsMean": 0.6,
+    "meanTaken": 7.4,
+    "meanTime": 7.74
+  },
+  "cover": {
+    "heroAliveRate": 1,
+    "stoppedAllLootRate": 0.6,
+    "wrecksStolenMean": 0.6,
+    "crewKilledMean": 1.8,
+    "crewEscapedMean": 2.2,
+    "rescuedMatesTotal": 8,
+    "heroHarpoonsMean": 1,
+    "meanTaken": 16.35,
+    "meanTime": 6.69
+  },
+  "slash": {
+    "heroAliveRate": 1,
+    "stoppedAllLootRate": 0.4,
+    "wrecksStolenMean": 0.7,
+    "crewKilledMean": 2.3,
+    "crewEscapedMean": 1.7,
+    "rescuedMatesTotal": 4,
+    "heroHarpoonsMean": 0.9,
+    "meanTaken": 27.98,
+    "meanTime": 7.03
+  },
+  "feint": {
+    "heroAliveRate": 1,
+    "stoppedAllLootRate": 0.5,
+    "wrecksStolenMean": 0.6,
+    "crewKilledMean": 1.9,
+    "crewEscapedMean": 2.1,
+    "rescuedMatesTotal": 6,
+    "heroHarpoonsMean": 1.2,
+    "meanTaken": 13.87,
+    "meanTime": 8.08
+  }
+}

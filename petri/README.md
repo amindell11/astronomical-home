@@ -1,0 +1,51 @@
+# Petri
+
+A deterministic top-down fight sandbox with the game's flight integrator, yaw servo, guns, shields, harpoon rope and an endless rock field. 50 Hz fixed step. No dependencies. Same code runs headless in Node and in the browser.
+
+```
+node run.mjs --brain today:shoal --bot circle,rush,kite,cover,slash --seeds 16 --trace out/x.json
+python plot.py out/x.png out/x.circle.json --window 6        # trails, 4 time slices; --blind hides labels and ranks
+node serve.mjs --open                                        # fly it: http://localhost:4517, picks up every seat's brains
+```
+
+## Write a brain
+
+`<seat>/brains/<name>.mjs`, default export `(arg, opts) => ({ name, act(w, team), draw?(ctx, w, {X, Y, s}) })`. `act` runs every tick with the living enemies and sets each ship's `cmd` = `{thrust, strafe, yaw, fire}` in [-1, 1]. Optional `export const variants = [{ arg, label, note, ships: 'shoal', team, density }]` names the menu entries. `draw` is shown when the player presses Tab: draw the group's thinking, it is the curtain test made visible. Run yours headless with `--brain ../opus/brains/x.mjs:shoal --ships shoal`.
+
+The useful parts of `core.mjs`:
+
+- `makePlanner({samples, steps, dt, ...}).solve(w, ship, cost, face)`: the same shape as the game's planner. `cost(s, k, t, u)` scores predicted state `s` at step `k`. An idea that fits here ports to the game as one cost term. `face(s, t)` is the heading the nose holds in the prediction. Returns `path`, which is what you share with wingmen.
+- `safety(s, k, ship, rocks, mates)`: rocks and wingmen, add it to your cost.
+- `perceive(w, ship)`: the hero as that ship last saw them, late by its reaction delay, extrapolated, with `age`. Honest behind rocks. Use it, never `w.hero`, for anything a ship knows.
+- `gunner(w, ship, {hold, faceOnly})`: aims with the pilot's wander and fires when lined up and clear. Call it after setting thrust and strafe.
+- `tether(w, a, b, opts)`: hook a rope between two ships. `clearLine`, `rocksNear`, `lead`, `dash`, `foes`.
+
+`brains/today.mjs` is the shipped squad planner's cost terms with the shipped faction weights. Copy it to start.
+
+## Calibration, and what it does not claim
+
+Enemy aim wander is scaled by 1.8, because at 1.0 the circling autopilot lost almost every fight and the owner reports that circling wins most of theirs. At 1.8 it still loses more than it should to Bastion (see the table), so Petri is harsher than the game there. Real players also have missiles, mods and better judgement. Rocks do not drift or break. Stances, limping, cloak timing, Bastion's ram and enemy keystones are not modelled. `today` has no stances. Trust comparisons between brains here, not absolute win rates.
+
+## Baseline, 16 seeds each, 1 rival and 3 minions
+
+| player policy | vs shoal | vs bastion | vs veil |
+|---|---|---|---|
+| circle | 50% | 31% | 94% |
+| rush | 44% | 75% | 94% |
+| **kite** | **100%** | **100%** | **100%** |
+| cover | 75% | 100% | 100% |
+| slash | 88% | 38% | 94% |
+
+One policy, stay long and back away from whoever is nearest, beats all three. By the different answer test, today's factions are costumes. That is the number to change.
+
+## Scenery
+
+A brain may also return `scene(ctx, w, {X, Y, s})`. The page always draws it, unlike `draw`, which only shows while Tab is on. Anything the player must be able to see (wrecks, cargo, a finish line) goes in `scene`.
+
+## Telling factions apart
+
+`lead/tell_apart.mjs` and `.py`: every faction flies the same hulls, a linear classifier guesses which is which from motion alone, tested on unseen maps and on an unseen player style. Guessing is 33%.
+
+## Winning without killing
+
+A brain may set `w.verdict = 'They got away with the wreck'`. The fight ends there and counts as a loss for the player.

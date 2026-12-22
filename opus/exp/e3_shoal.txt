@@ -1,0 +1,6 @@
+shoal today     circle  69%  666±42   rush  56%  875±73   kite 100%  169±18   cover  94%  538±44   slash  75%  394±59   | all 528
+shoal line      circle  31%  585±61   rush   0% 1861±164   kite 100%   87±11   cover  69%  506±81   slash  69%  502±91   | all 708
+shoal hold      circle  31%  865±126   rush   0% 2018±101   kite 100%  103±16   cover  75%  548±86   slash  50%  637±90   | all 834
+shoal book      circle  38%  712±95   rush   0% 1879±134   kite 100%   77±13   cover  94%  548±68   slash  69%  490±101   | all 741
+shoal lever     circle  13%  863±110   rush  13% 1713±154   kite 100%  118±15   cover  69%  646±114   slash  63%  515±68   | all 771
+shoal stranger  circle  31%  907±120   rush   0% 1829±166   kite 100%   91±12   cover 100%  481±42   slash  75%  415±70   | all 745

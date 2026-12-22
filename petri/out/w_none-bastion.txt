@@ -1,0 +1,1 @@
+none-bastion    circle   6% behind 16%  | rush  38% behind 20%  | kite 100% behind  0%  | cover  81% behind 13%  | slash   6% behind 14%  | 

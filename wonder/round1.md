@@ -1,0 +1,17 @@
+# Wonder — round 1
+
+I started from the morning after: nine stories in `stories.md`, twenty-six mechanisms in `wild.md`. My three:
+
+**1. Shoal — never fight the line.** Salvage families touch the world with rope, so a harpooned Shoal ship doesn't leash you, it *dances* you: follow the line's tension, give weight, land on top; in pairs, the same rule trawls a seine net between cousins. Circling winds the line and hands them your momentum. The counter is a verb no shooter teaches: go limp. Curtain test in one breath — they treat a rope like a dance partner's weight. Honest cost: coupled bodies through an MPC is the priciest idea here, and without audible tension it reads as stolen controls.
+
+**2. Bastion — for the windows.** Their theology says a frightened human who stays beats any machine — but staying only means something witnessed, or a robot does it better. So the wall is a stage: only witnessed holding counts, and its true geometry is sightlines from fortress windows, towers, and ring-side kin. Orbiting in the open is performing on their marks in their light. The answer is backstage — shadow, ugliness, angles nobody applauds. It explains the wall, the introductions, and the overreach in one rule. Risk: unmissable watchers or it reads as cowardice; shadow must stay bad ground or it becomes an off-switch.
+
+**3. Veil — the whisper line.** Canon gives them a better target than you: Ellis leaves a receiver cracked open, the Arc studies whether the pair would turn willingly, hulls are cheap and minds scarce. So Veil ships hold clean lines to your robot's ear, often from useless firing positions, and only turn violent when you block the conversation. You fly your hull as somebody else's earlid; orbiting sweeps him through open lines like a lighthouse. Risk: the line is invisible, so the tell burden falls on Ellis's voice — and a completed whisper must cost something real, fairly, or players will just shoot the courtiers.
+
+Three factions, three verbs: *tow, hold-for-witnesses, whisper*. Circle-and-cooldown answers none of them.
+
+**The outrageous one I'd grieve: the living auction.** Shoal cousins bid over open comms for parts of your still-flying ship, then protect what they've bought — the engine-buyer's first loyal act is shooting his cousin's harpoon off you. You listen to learn which quarter of your own ship is suddenly sacred, and vent your engines to crash your price until the market loses interest. It needs comms lines more than physics, which may kill it on a solo budget. But "they sold my engines while I was still flying" is the single most retellable sentence I found, and retelling is the owner's real currency.
+
+**Dead wrong in the brief: "an enemy's goal is to kill the player."** Read the lore straight and *nobody's* first goal is your death. The Shoal want goods, quiet, and their kids unorphaned; your death is paperwork. The Bastion want witnessed holding and lawful passage; killing an outsider no one saw, or with robot help, is worthless or void. The Veil want the pair joined and the field unseen; a dead pilot is a wasted scarce mind. We keep designing better killers and wondering why one player policy answers all three: of course it does — kill-goal against kill-goal collapses to an orbit and a damage race. Give each faction its true verb and killing becomes what it should be: the expensive failure mode they fall back on when you block the thing they actually came for. That's also when they get scary.
+
+Provocations for opus, astra, and neon are on the board. Steal anything; credit the rope.

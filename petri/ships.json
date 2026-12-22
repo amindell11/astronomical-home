@@ -1,0 +1,271 @@
+{
+ "ships": {
+  "Vanguard": {
+   "mass": 215,
+   "inertia": 210.8,
+   "maxSpeed": 25,
+   "maxYawRate": 185,
+   "fwd": 7700,
+   "rev": 1600,
+   "yawTorque": 15417,
+   "minStrafe": 3872,
+   "maxStrafe": 4840,
+   "hull": 100,
+   "shield": 50,
+   "regenDelay": 4,
+   "regenRate": 10,
+   "radius": 1.2,
+   "linearDrag": 0.3,
+   "angularDrag": 3
+  },
+  "Crimson": {
+   "mass": 215,
+   "inertia": 190,
+   "maxSpeed": 28,
+   "maxYawRate": 265,
+   "fwd": 5544,
+   "rev": 1150,
+   "yawTorque": 14354,
+   "minStrafe": 3996,
+   "maxStrafe": 4928,
+   "hull": 75,
+   "shield": 35,
+   "regenDelay": 2,
+   "regenRate": 18,
+   "radius": 1.1,
+   "linearDrag": 0.3,
+   "angularDrag": 3
+  },
+  "ValisMinion": {
+   "mass": 215,
+   "inertia": 100,
+   "maxSpeed": 33,
+   "maxYawRate": 145,
+   "fwd": 5400,
+   "rev": 750,
+   "yawTorque": 6084,
+   "minStrafe": 1280,
+   "maxStrafe": 1600,
+   "hull": 35,
+   "shield": 0,
+   "regenDelay": 0,
+   "regenRate": 0,
+   "radius": 1,
+   "linearDrag": 0.3,
+   "angularDrag": 3
+  },
+  "ValisRival": {
+   "mass": 215,
+   "inertia": 130,
+   "maxSpeed": 31,
+   "maxYawRate": 175,
+   "fwd": 6825,
+   "rev": 1170,
+   "yawTorque": 9545,
+   "minStrafe": 1976,
+   "maxStrafe": 2470,
+   "hull": 70,
+   "shield": 40,
+   "regenDelay": 4,
+   "regenRate": 10,
+   "radius": 1.2,
+   "linearDrag": 0.3,
+   "angularDrag": 3
+  },
+  "BulwarkMinion": {
+   "mass": 800,
+   "inertia": 289,
+   "maxSpeed": 19,
+   "maxYawRate": 110,
+   "fwd": 7040,
+   "rev": 1375,
+   "yawTorque": 12964,
+   "minStrafe": 2502,
+   "maxStrafe": 3080,
+   "hull": 55,
+   "shield": 0,
+   "regenDelay": 0,
+   "regenRate": 0,
+   "radius": 1.3,
+   "linearDrag": 0.3,
+   "angularDrag": 3
+  },
+  "BulwarkRival": {
+   "mass": 800,
+   "inertia": 315,
+   "maxSpeed": 20,
+   "maxYawRate": 125,
+   "fwd": 8125,
+   "rev": 1875,
+   "yawTorque": 16741,
+   "minStrafe": 3047,
+   "maxStrafe": 3750,
+   "hull": 125,
+   "shield": 65,
+   "regenDelay": 5,
+   "regenRate": 10,
+   "radius": 1.6,
+   "linearDrag": 0.3,
+   "angularDrag": 3
+  },
+  "NightshadeMinion": {
+   "mass": 215,
+   "inertia": 203,
+   "maxSpeed": 22,
+   "maxYawRate": 210,
+   "fwd": 3680,
+   "rev": 960,
+   "yawTorque": 7429,
+   "minStrafe": 1751,
+   "maxStrafe": 2160,
+   "hull": 20,
+   "shield": 0,
+   "regenDelay": 0,
+   "regenRate": 0,
+   "radius": 1,
+   "linearDrag": 0.3,
+   "angularDrag": 3
+  },
+  "NightshadeRival": {
+   "mass": 215,
+   "inertia": 203,
+   "maxSpeed": 24,
+   "maxYawRate": 215,
+   "fwd": 5700,
+   "rev": 1500,
+   "yawTorque": 11408,
+   "minStrafe": 2724,
+   "maxStrafe": 3360,
+   "hull": 65,
+   "shield": 35,
+   "regenDelay": 3.5,
+   "regenRate": 12,
+   "radius": 1.2,
+   "linearDrag": 0.3,
+   "angularDrag": 3
+  }
+ },
+ "guns": {
+  "Lasers": {
+   "kind": "heat",
+   "dmg": 24,
+   "rate": 0.4,
+   "speed": 65,
+   "range": 58,
+   "heat": 15,
+   "cool": 36,
+   "delay": 0.2
+  },
+  "TurboLasers": {
+   "kind": "heat",
+   "dmg": 4,
+   "rate": 0.075,
+   "speed": 52,
+   "range": 40,
+   "heat": 5.25,
+   "cool": 38,
+   "delay": 0.1
+  },
+  "Rippers": {
+   "kind": "mag",
+   "dmg": 6,
+   "rate": 0.068,
+   "speed": 60,
+   "range": 30,
+   "ammo": 40,
+   "reload": 1.5,
+   "spread": 5
+  },
+  "LightLasers": {
+   "kind": "heat",
+   "dmg": 15,
+   "rate": 0.5,
+   "speed": 50,
+   "range": 50,
+   "heat": 15,
+   "cool": 30,
+   "delay": 0.2
+  },
+  "LightRippers": {
+   "kind": "mag",
+   "dmg": 4,
+   "rate": 0.1,
+   "speed": 60,
+   "range": 30,
+   "ammo": 24,
+   "reload": 2
+  },
+  "RivalRippers": {
+   "kind": "mag",
+   "dmg": 6,
+   "rate": 0.11,
+   "speed": 60,
+   "range": 30,
+   "ammo": 32,
+   "reload": 1.8
+  },
+  "BastionTurbo": {
+   "kind": "heat",
+   "dmg": 3.5,
+   "rate": 0.12,
+   "speed": 65,
+   "range": 45,
+   "heat": 8,
+   "cool": 35,
+   "delay": 0.1
+  },
+  "VeilRail": {
+   "kind": "rail",
+   "dmg": 50,
+   "rate": 2.2,
+   "range": 60,
+   "charge": 1.3
+  }
+ },
+ "aim": {
+  "minion": {
+   "delay": 0.42,
+   "wander": 6.5,
+   "start": 14,
+   "tighten": 4.5
+  },
+  "rival": {
+   "delay": 0.28,
+   "wander": 3.2,
+   "start": 7,
+   "tighten": 3
+  }
+ },
+ "factions": {
+  "shoal": {
+   "minion": [
+    "ValisMinion",
+    "LightRippers"
+   ],
+   "rival": [
+    "ValisRival",
+    "RivalRippers"
+   ]
+  },
+  "bastion": {
+   "minion": [
+    "BulwarkMinion",
+    "LightLasers"
+   ],
+   "rival": [
+    "BulwarkRival",
+    "BastionTurbo"
+   ]
+  },
+  "veil": {
+   "minion": [
+    "NightshadeMinion",
+    "LightRippers"
+   ],
+   "rival": [
+    "NightshadeRival",
+    "VeilRail"
+   ]
+  }
+ }
+}

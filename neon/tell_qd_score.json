@@ -1,0 +1,63 @@
+{
+  "trio": [
+    {
+      "name": "qd_a",
+      "key": "1,1",
+      "cf": 0.354,
+      "range": 0.274,
+      "hasHarpoon": true
+    },
+    {
+      "name": "qd_b",
+      "key": "1,0",
+      "cf": 0.503,
+      "range": 0.166,
+      "hasHarpoon": true
+    },
+    {
+      "name": "qd_c",
+      "key": "1,2",
+      "cf": 0.339,
+      "range": 0.458,
+      "hasHarpoon": true
+    }
+  ],
+  "new_maps_acc": 0.7952,
+  "new_player_style_acc": 0.7476,
+  "guessing_mean": 0.3463,
+  "guessing_std": 0.0355,
+  "confusion_maps": [
+    [
+      54,
+      8,
+      8
+    ],
+    [
+      8,
+      56,
+      6
+    ],
+    [
+      5,
+      8,
+      57
+    ]
+  ],
+  "confusion_style": [
+    [
+      48,
+      13,
+      9
+    ],
+    [
+      6,
+      59,
+      5
+    ],
+    [
+      11,
+      9,
+      50
+    ]
+  ]
+}

@@ -1,0 +1,18 @@
+damage per minute to an unkillable hero on rails; move belief / aim belief; mean ± sem over 8 seeds
+opus/exp/lib.mjs:30
+  const p = perceive(w, s), back = Math.round(s.aim.delay / DT), i = w.heroTrail.length - 1 - back, h1 = w.heroTrail[i], h0 = w.heroTrail[i - 8];
+                                                                                 ^
+
+TypeError: Cannot read properties of undefined (reading 'length')
+    at holdEstimate (opus/exp/lib.mjs:30:82)
+    at know (opus/exp/e1_ceiling.mjs:20:97)
+    at replay (opus/exp/e1_ceiling.mjs:22:134)
+    at opus/exp/e1_ceiling.mjs:36:96
+    at Array.map (<anonymous>)
+    at opus/exp/e1_ceiling.mjs:36:81
+    at Array.map (<anonymous>)
+    at opus/exp/e1_ceiling.mjs:36:49
+    at ModuleJob.run (node:internal/modules/esm/module_job:413:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:660:26)
+
+Node.js v24.13.0

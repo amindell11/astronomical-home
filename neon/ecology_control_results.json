@@ -1,0 +1,160 @@
+{
+  "salvage_hybrid": {
+    "circle": {
+      "heroAlive": 1,
+      "heroDied": 0,
+      "wonObjective": 0.5,
+      "wrecksStolen": 0.58,
+      "crewKilled": 1.92,
+      "crewEscaped": 2.08,
+      "rescuedTotal": 11,
+      "harpoons": 1.17,
+      "taken": 52.58
+    },
+    "rush": {
+      "heroAlive": 1,
+      "heroDied": 0,
+      "wonObjective": 1,
+      "wrecksStolen": 0,
+      "crewKilled": 2.92,
+      "crewEscaped": 1.08,
+      "rescuedTotal": 3,
+      "harpoons": 0.58,
+      "taken": 44.04
+    },
+    "kite": {
+      "heroAlive": 1,
+      "heroDied": 0,
+      "wonObjective": 0.58,
+      "wrecksStolen": 0.67,
+      "crewKilled": 1.58,
+      "crewEscaped": 2.42,
+      "rescuedTotal": 10,
+      "harpoons": 0.42,
+      "taken": 17.83
+    },
+    "cover": {
+      "heroAlive": 0.92,
+      "heroDied": 0.08,
+      "wonObjective": 0.67,
+      "wrecksStolen": 0.33,
+      "crewKilled": 2.25,
+      "crewEscaped": 1.42,
+      "rescuedTotal": 7,
+      "harpoons": 0.92,
+      "taken": 61.06
+    },
+    "slash": {
+      "heroAlive": 1,
+      "heroDied": 0,
+      "wonObjective": 0.83,
+      "wrecksStolen": 0.17,
+      "crewKilled": 2.92,
+      "crewEscaped": 1.08,
+      "rescuedTotal": 2,
+      "harpoons": 0.58,
+      "taken": 44.37
+    },
+    "feint": {
+      "heroAlive": 1,
+      "heroDied": 0,
+      "wonObjective": 0.58,
+      "wrecksStolen": 0.5,
+      "crewKilled": 2.33,
+      "crewEscaped": 1.67,
+      "rescuedTotal": 5,
+      "harpoons": 0.17,
+      "taken": 42.52
+    },
+    "cut_tow": {
+      "heroAlive": 1,
+      "heroDied": 0,
+      "wonObjective": 0.83,
+      "wrecksStolen": 0.17,
+      "crewKilled": 2.83,
+      "crewEscaped": 1.17,
+      "rescuedTotal": 2,
+      "harpoons": 0.75,
+      "taken": 50.89
+    }
+  },
+  "control_no_salvage": {
+    "circle": {
+      "heroAlive": 0.17,
+      "heroDied": 0.83,
+      "wonObjective": 0.17,
+      "wrecksStolen": 0,
+      "crewKilled": 1.83,
+      "crewEscaped": 0,
+      "rescuedTotal": 0,
+      "harpoons": 2.67,
+      "taken": 161.65
+    },
+    "rush": {
+      "heroAlive": 0.5,
+      "heroDied": 0.5,
+      "wonObjective": 0.5,
+      "wrecksStolen": 0,
+      "crewKilled": 3.5,
+      "crewEscaped": 0,
+      "rescuedTotal": 0,
+      "harpoons": 1.5,
+      "taken": 150.63
+    },
+    "kite": {
+      "heroAlive": 0.92,
+      "heroDied": 0.08,
+      "wonObjective": 0.92,
+      "wrecksStolen": 0,
+      "crewKilled": 3.75,
+      "crewEscaped": 0,
+      "rescuedTotal": 0,
+      "harpoons": 1.25,
+      "taken": 86.28
+    },
+    "cover": {
+      "heroAlive": 0.58,
+      "heroDied": 0.42,
+      "wonObjective": 0.58,
+      "wrecksStolen": 0,
+      "crewKilled": 2.67,
+      "crewEscaped": 0,
+      "rescuedTotal": 0,
+      "harpoons": 3,
+      "taken": 134.97
+    },
+    "slash": {
+      "heroAlive": 0.42,
+      "heroDied": 0.58,
+      "wonObjective": 0.42,
+      "wrecksStolen": 0,
+      "crewKilled": 3.25,
+      "crewEscaped": 0,
+      "rescuedTotal": 0,
+      "harpoons": 2.42,
+      "taken": 149.97
+    },
+    "feint": {
+      "heroAlive": 0.67,
+      "heroDied": 0.33,
+      "wonObjective": 0.67,
+      "wrecksStolen": 0,
+      "crewKilled": 2.92,
+      "crewEscaped": 0,
+      "rescuedTotal": 0,
+      "harpoons": 1.25,
+      "taken": 120.65
+    },
+    "cut_tow": {
+      "heroAlive": 0.5,
+      "heroDied": 0.5,
+      "wonObjective": 0.5,
+      "wrecksStolen": 0,
+      "crewKilled": 2.42,
+      "crewEscaped": 0,
+      "rescuedTotal": 0,
+      "harpoons": 1.67,
+      "taken": 133.77
+    }
+  }
+}
