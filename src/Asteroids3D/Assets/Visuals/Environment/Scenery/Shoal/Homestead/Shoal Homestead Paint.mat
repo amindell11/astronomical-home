@@ -66,7 +66,7 @@ Material:
     - _ContourMaskWrite: 0
     - _DamageFlash: 0
     - _DebrisVisibility: 1
-    - _EmissionStrength: 1
+    - _EmissionStrength: 0.65
     - _InkFadeRadius: 0
     - _LightDrivenPaint: 0
     - _LineSoftness: 0.08
@@ -87,7 +87,7 @@ Material:
     - _SpecularStrength: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmissionColor: {r: 1, g: 0.7294118, b: 0.4117647, a: 1}
+    - _EmissionColor: {r: 1, g: 0.6, b: 0.12156863, a: 1}
     - _PaintInkColor: {r: 0.13725491, g: 0.11764706, b: 0.11372549, a: 1}
     - _PaintLightColor: {r: 0.7490196, g: 0.68235296, b: 0.5568628, a: 1}
     - _PaintRegionColor0: {r: 0, g: 0, b: 0, a: 1}
