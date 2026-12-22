@@ -99,3 +99,10 @@
 {"total":"rack","when":"leave","deaf":"","seed":527511,"ok":false,"dead":true,"stops":0,"t":10.9,"taken":140,"far":0.11,"used":0}
 {"total":1,"when":"first","deaf":"","seed":527512,"ok":false,"dead":false,"stops":1,"t":150,"taken":71,"far":0,"used":1}
 {"total":2,"when":"first","deaf":"","seed":527512,"ok":false,"dead":true,"stops":2,"t":78.7,"taken":259,"far":0.01,"used":2}
+{"total":"rack","when":"first","deaf":"","seed":527512,"ok":true,"dead":false,"stops":3,"t":88.7,"taken":165,"far":0.05,"used":10}
+{"total":1,"when":"stuck","deaf":"","seed":527512,"ok":false,"dead":false,"stops":2,"t":150,"taken":121,"far":0.03,"used":1}
+{"total":2,"when":"stuck","deaf":"","seed":527512,"ok":false,"dead":true,"stops":1,"t":51.1,"taken":258,"far":0.08,"used":2}
+{"total":"rack","when":"stuck","deaf":"","seed":527512,"ok":true,"dead":false,"stops":3,"t":80.6,"taken":122,"far":0.18,"used":8}
+{"total":1,"when":"leave","deaf":"","seed":527512,"ok":true,"dead":false,"stops":3,"t":44.9,"taken":124,"far":0.01,"used":1}
+{"total":2,"when":"leave","deaf":"","seed":527512,"ok":true,"dead":false,"stops":3,"t":44.9,"taken":124,"far":0.01,"used":1}
+{"total":"rack","when":"leave","deaf":"","seed":527512,"ok":true,"dead":false,"stops":3,"t":44.9,"taken":124,"far":0.01,"used":1}

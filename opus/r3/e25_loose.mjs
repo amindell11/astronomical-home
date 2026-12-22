@@ -1,6 +1,10 @@
-// E25. Does it survive a clumsy pilot, and does it hang on my two numbers? 48 maps, 524001..524048. Not a pass or fail: a description, except (r).
-// slip5 / slip3 / slip1: the missile pilot, but brushing a key every 5 / 3 / 1.5 s while drifting. memory 1 / 4 s (I used 2) and calm 2 / 8 m (I used 4), missile pilot and barging pilot.
-// (r) KILL RULE for the arrival rule, a repeat of E21's rule 5 on 96 fresh maps 524101..524196: missile pilot, squads land where the picture is worst minus where you are, out alive, 95% interval above 0.
-import { appendFileSync, writeFileSync } from 'node:fs'; import { run } from './e21_job.mjs';
-const [seeds, base, what] = process.argv.slice(2), f = `e25_${what}_${base}.jsonl`; writeFileSync(f, ''); const put = (s, ...a) => appendFileSync(f, JSON.stringify(run(s, ...a)) + '\n');
-for (let i = 0; i < +seeds; i++) { const s = +base + i; if (what === 'land') { put(s, 'veil', 'lure'); put(s, 'veil', 'lure', { onYou: true }); continue; } for (const p of ['lure', 'slip5', 'slip3', 'slip1', 'loud']) put(s, 'veil', p); for (const [tag, brain] of [['-mem1', { memory: 1 }], ['-mem4', { memory: 4 }], ['-calm2', { calm: 2 }], ['-calm8', { calm: 8 }]]) for (const p of ['lure', 'loud']) put(s, 'veil', p, { brain, tag }); }
+// E25. Does it survive a clumsy pilot, and does it hang on my two numbers? A description, not a pass or fail. 32 maps, 524001..524032. Real missile rack.
+// slip5 / slip3 / slip1: the missile pilot, brushing a key every 5 / 3 / 1.5 s while drifting. memory 1 / 4 s (I used 2) and calm 2 / 8 m (I used 4), missile pilot and burning pilot.
+// (The landing-rule repeat, 524101..524196, was run from an earlier version of this file with the free-ammo pilot: e25_land.txt.)
+import { appendFileSync, writeFileSync } from 'node:fs'; import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
+import { createWorld, step, foes, dist } from '../../petri/core.mjs'; import veil, { atWork, eyes, flyFlares, job } from '../brains/veil.mjs'; import { late, worker } from './pilots.mjs'; import { few } from './few.mjs';
+const [seeds = 32, base = 524001] = process.argv.slice(2), F = `e25_loose_${base}.jsonl`; writeFileSync(F, '');
+const ARMS = [['rack', 0, {}, 'as built'], ['rack', 5, {}, 'slip every 5 s'], ['rack', 3, {}, 'slip every 3 s'], ['rack', 1.5, {}, 'slip every 1.5 s'], ['burn', 0, {}, 'as built'], ...[['memory 1 s', { memory: 1 }], ['memory 4 s', { memory: 4 }], ['calm 2 m', { calm: 2 }], ['calm 8 m', { calm: 8 }]].flatMap(([n, o]) => [['rack', 0, o, n], ['burn', 0, o, n]])];
+for (let i = 0; i < +seeds; i++) for (const [pilot, twitch, brain, what] of ARMS) { const seed = +base + i, w = createWorld({ seed, density: 0.5, team: { faction: 'veil', minions: 2, rivals: 1 } }), h = w.hero, b = veil('veil', brain), u = atWork(w), J = job(w, u), inner = worker(J.goal, { hush: pilot === 'rack' ? 6 : 0, twitch }), f = pilot === 'rack' ? few(inner, J) : inner, p = late(f), more = eyes(w, b, { every: 16 }); h.gun.dmg *= 0.35;
+  while (w.t < 150 && h.alive) { more(); p.act(w, h); b.act(w, foes(w)); step(w); flyFlares(w); if (J.tick(h)) break; }
+  appendFileSync(F, JSON.stringify({ pilot, what, seed, ok: J.done !== null, dead: !h.alive, t: +w.t.toFixed(1), taken: Math.round(h.taken), used: f.used ?? 0 }) + '\n'); }

@@ -1,0 +1,76 @@
+{
+  "name": "held",
+  "base": 427651,
+  "count": 48,
+  "plan": {
+    "carry": {
+      "pilotTow": true
+    },
+    "carryNo": {
+      "pilotTow": true,
+      "noAssist": true
+    },
+    "carryNorth": {
+      "pilotTow": true,
+      "north": true
+    },
+    "no": {
+      "pilotTow": true,
+      "brain": "off"
+    },
+    "one": {},
+    "oneNo": {
+      "noAssist": true
+    },
+    "two": {
+      "throwX": 0,
+      "aimBoat": true
+    },
+    "many": {
+      "hold": 7,
+      "gap": 14
+    },
+    "manyNo": {
+      "hold": 7,
+      "gap": 14,
+      "noAssist": true
+    },
+    "jitter": {
+      "jitter": 0.35,
+      "delay": 0.55,
+      "error": 10
+    },
+    "jitterNo": {
+      "jitter": 0.35,
+      "delay": 0.55,
+      "error": 10,
+      "noAssist": true
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 32,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "pass",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": false,
+    "lethal": true,
+    "burn": 1,
+    "edge": 0,
+    "trawl": true
+  }
+}

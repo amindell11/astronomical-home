@@ -44,3 +44,5 @@
 {"f":"veil","kind":"today","p":"throw","seed":29518,"ok":true,"dead":false,"stops":3,"t":22.2,"taken":112,"far":0.03,"used":0,"thrown":2,"kills":0}
 {"f":"veil","kind":"today","p":"noseaway","seed":29518,"ok":false,"dead":true,"stops":2,"t":19.2,"taken":150,"far":0.04,"used":0,"thrown":0,"kills":0}
 {"f":"veil","kind":"today","p":"shoot","seed":29518,"ok":true,"dead":false,"stops":3,"t":27.3,"taken":182,"far":0.02,"used":0,"thrown":0,"kills":5}
+{"f":"veil","kind":"today","p":"backoff","seed":29518,"ok":false,"dead":true,"stops":1,"t":67.3,"taken":230,"far":0.24,"used":0,"thrown":0,"kills":8}
+{"f":"veil","kind":"today","p":"behind","seed":29518,"ok":true,"dead":false,"stops":3,"t":69.6,"taken":186,"far":0.41,"used":0,"thrown":0,"kills":12}

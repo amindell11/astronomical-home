@@ -1,0 +1,110 @@
+{
+  "block": "R5-shared_scene_probe",
+  "seeds": [
+    49851,
+    49866
+  ],
+  "n": 16,
+  "results": {
+    "shoal": {
+      "burn_through": {
+        "n": 16,
+        "wonPct": 100,
+        "jobPct": 100,
+        "clearPct": 0,
+        "alivePct": 100,
+        "meanDmg": 54
+      },
+      "coast": {
+        "n": 16,
+        "wonPct": 56.3,
+        "jobPct": 56.3,
+        "clearPct": 0,
+        "alivePct": 56.3,
+        "meanDmg": 102.4
+      },
+      "waste_shot": {
+        "n": 16,
+        "wonPct": 0,
+        "jobPct": 0,
+        "clearPct": 0,
+        "alivePct": 0,
+        "meanDmg": 151
+      },
+      "trawl_divert": {
+        "n": 16,
+        "wonPct": 87.5,
+        "jobPct": 87.5,
+        "clearPct": 0,
+        "alivePct": 87.5,
+        "meanDmg": 61.8
+      },
+      "kite49": {
+        "n": 16,
+        "wonPct": 31.3,
+        "jobPct": 0,
+        "clearPct": 31.3,
+        "alivePct": 100,
+        "meanDmg": 8.9
+      },
+      "flank_behind": {
+        "n": 16,
+        "wonPct": 100,
+        "jobPct": 0,
+        "clearPct": 100,
+        "alivePct": 100,
+        "meanDmg": 48.1
+      }
+    },
+    "today": {
+      "burn_through": {
+        "n": 16,
+        "wonPct": 87.5,
+        "jobPct": 87.5,
+        "clearPct": 0,
+        "alivePct": 87.5,
+        "meanDmg": 101.4
+      },
+      "coast": {
+        "n": 16,
+        "wonPct": 0,
+        "jobPct": 0,
+        "clearPct": 0,
+        "alivePct": 0,
+        "meanDmg": 153
+      },
+      "waste_shot": {
+        "n": 16,
+        "wonPct": 6.3,
+        "jobPct": 6.3,
+        "clearPct": 0,
+        "alivePct": 6.3,
+        "meanDmg": 151.3
+      },
+      "trawl_divert": {
+        "n": 16,
+        "wonPct": 75,
+        "jobPct": 75,
+        "clearPct": 0,
+        "alivePct": 75,
+        "meanDmg": 98.5
+      },
+      "kite49": {
+        "n": 16,
+        "wonPct": 100,
+        "jobPct": 0,
+        "clearPct": 100,
+        "alivePct": 100,
+        "meanDmg": 27.4
+      },
+      "flank_behind": {
+        "n": 16,
+        "wonPct": 100,
+        "jobPct": 0,
+        "clearPct": 100,
+        "alivePct": 100,
+        "meanDmg": 72
+      }
+    }
+  }
+}

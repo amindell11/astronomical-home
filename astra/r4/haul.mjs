@@ -13,10 +13,10 @@ export function haul(w,c){
   let command={head:h.yaw,thrust:0,strafe:0},requested=false;
   function issue(k){
     const t=k*DT,noise=c.error*rad*R.gauss(),a=Math.cos(noise),b=Math.sin(noise);
-    const shoot=k===0,fire=u.cable&&!requested&&(t>=c.throwAt||p.x>=c.throwX);
+    const hookNow=k===0,fire=u.cable&&!requested&&(t>=c.throwAt||p.x>=c.throwX);
     if(fire)requested=true;
     let head=c.crab?Math.PI:-Math.PI/2,thrust=0,strafe=0,cursor=null;
-    if(shoot||fire){
+    if(hookNow||fire){
       let x=p.x,y=p.y;
       if(fire){
         x=c.toX??15;y=c.toY??0;

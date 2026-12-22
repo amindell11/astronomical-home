@@ -17,6 +17,24 @@ def paint(r,blank=True):
         for y in np.arange(-30,32,4):dot((X(x),Y(y)),.78,'#4C5965')
     raw=Image.frombytes('RGBA',(w,h),zlib.decompress(base64.b64decode(r['layer'])))
     p.pic.paste(raw.resize(p.pic.size,Image.Resampling.BILINEAR),(0,0),raw.getchannel('A').resize(p.pic.size,Image.Resampling.BILINEAR))
+    if not blank:
+        for side in [-1,1]:
+            x,y=X(15+side*3.2),Y(2.7)
+            for v in np.arange(2.7,-15.9,-1):line((x,Y(v)),(x,Y(v-.48)),'#79CDF7',1.1)
+            line((x,y),(x-side*z*1.25,y),hero,2.3);line((x,y),(x,y+z*1.4),hero,2.3)
+        line((X(-6),Y(0)),(X(6),Y(0)),'#374455',5)
+        for a in range(10):dot((X((a-4.5)*1.2),Y(0)),3,'#A7C1C8','#09131A',.6)
+        if r.get('rope'):
+            u,v=[next(o for o in r['rows']if o.get('id')==k) for k in [0,r['rope']]]
+            line((X(u['x']),Y(u['y'])),(X(v['x']),Y(v['y'])),hero,2.4)
+    if 'trails' in r:
+        hist=r['trails']
+        for j,(before,after) in enumerate(zip(hist,hist[1:])):
+            for i,x,y in after:
+                a=next((s for s in before if s[0]==i),None)
+                if a:
+                    c=p.blend('#1D2734',white if i==6 else '#F39B62',.22+.72*(j+1)/len(hist))
+                    line((X(a[1]),Y(a[2])),(X(x),Y(y)),c,2.4 if i==6 else 1.8)
     for b in r['rows']:
         x,y=X(b['x']),Y(b['y']);R=b['r']*z
         if b['kind']=='rock':
@@ -27,8 +45,10 @@ def paint(r,blank=True):
         else:
             k=b['kind'];isBlue=b.get('id')==0;color=hero if isBlue else '#FF9868'
             if k in ['lifeboat','disabled']:
-                dot((x,y),R,'#152D36','#73EDD6',2)
-                for j in [1,-1]:line((x+j*R*.5,y),(x,y+.6*R),'#60DCC3',1.8)
+                level=b.get('sun') or 0
+                color='#78F3CA' if level<.1 else '#FFCB65' if level<.45 else '#FF795B'
+                dot((x,y),R,'#0D2433',white,1.5);dot((x,y),R+3.5,None,color,1.85)
+                p.d.polygon([pp((x+R*.51*cos(a*pi/2),y+R*.51*sin(a*pi/2))) for a in range(4)],fill=white if k=='lifeboat' else '#FFB671')
                 continue
             if k=='deck':dot((x,y),R,'#192536','#B9BAC7',1.4);continue
             if k=='wreck':dot((x,y),R,'#765549','#B29476',1.5);continue

@@ -2,7 +2,7 @@
 
 ```js
 import veil, { fireFlare } from '../opus/brains/veil.mjs';
-const b = veil('veil', { centre: { x: 0, y: 0 } });   // centre: the middle of the patch they look after (52 u across the radius)
+const b = veil('veil', { centre: { x: 0, y: 0 } });   // centre: the middle of the patch they look after (they look after 52 u around it)
 // every tick, before step(w):
 b.act(w, foes(w));
 ```

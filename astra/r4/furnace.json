@@ -1,0 +1,48 @@
+{
+  "name": "furnace",
+  "base": 427601,
+  "count": 24,
+  "plan": {
+    "hand": {},
+    "handsOff": {
+      "noAssist": true
+    },
+    "gone": {
+      "brain": "off"
+    },
+    "live": {
+      "lethal": true,
+      "gun": 1
+    },
+    "mortality": {
+      "lethal": true
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 108,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "pass",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": false,
+    "lethal": false,
+    "burn": 1,
+    "edge": 0,
+    "trawl": true,
+    "combat": 11
+  }
+}

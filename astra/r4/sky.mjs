@@ -48,7 +48,7 @@ export function cast(rows){
 }
 
 export function sky(g,w,X,Y,s,rows){
-  const size=5,W=300,H=240;
+  const size=3,W=180,H=144;
   if(!w.glare){
     const layer=g.canvas.ownerDocument.createElement('canvas');layer.width=W;layer.height=H;
     const ctx=layer.getContext('2d');

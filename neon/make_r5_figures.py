@@ -200,11 +200,18 @@ def make_summary_chart():
         ('today', 'Today Shoal', '#64748b'),
     ]):
         vals = [(b1[arm].get(p, {}).get('boss3_180Pct') or 0) for p in pls]
-        ax.bar(x + (idx - 1.5) * w, vals, w, label=lbl, color=col, alpha=0.92)
+        bars = ax.bar(x + (idx - 1.5) * w, vals, w, label=lbl, color=col, alpha=0.92)
+        if arm == 'shoal':
+            for bar, v in zip(bars, vals):
+                if v > 0:
+                    ax.text(bar.get_x() + bar.get_width() / 2, v + 1.5, f'{v:.0f}%', ha='center', va='bottom', fontsize=7, fontweight='bold', color='#ffb454')
+    # Reference dashes for Round 4 fixed-weight haul-out (31001..31032: 3.1% kite49, 9.4% kite38, 0% circle/human)
+    for xi, rv in [(0, 3.1), (1, 9.4)]:
+        ax.plot([xi - 0.38, xi + 0.38], [rv, rv], color='#ff7b72', ls='--', lw=1.2, label='R4 fixed wHome' if xi == 0 else None)
     ax.set_xticks(x); ax.set_xticklabels(['kite49', 'kite38', 'circle', 'human'], fontsize=8)
     ax.set_ylabel('3-hull boss by 180 s (%)'); ax.set_ylim(0, 88)
     ax.set_title('A. Endless fights (47001 to 47024): greed preserves bosses', fontsize=9.2, fontweight='bold')
-    ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper right', ncol=2)
+    ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.2, loc='upper right', ncol=2)
 
     # Panel B: Non-Wipe Verbs & Break Tests (48001..48032)
     ax = axes[0, 1]

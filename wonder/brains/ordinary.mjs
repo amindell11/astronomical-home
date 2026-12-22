@@ -1,4 +1,9 @@
-﻿// Ordinary days, round 12. Each faction is already busy; the player is an interruption.
+﻿// Ordinary days, round 14. Each faction is already busy; the player is an interruption.
+// Round 14: "being shot" is attributed, not any damage: an HP drop on a tick where nothing was
+// touching that ship (no rock, wreck, mate or intruder in contact) counts as shot; contact
+// scrapes from the work itself do not. Shoal additionally cannot fire while roped to a wreck
+// or moving faster than 5 u/s: to shoot, a ship must drop its rope (released when the intruder
+// gets properly inside the work, wider than the fire footprint) and stop. Nose (stare) unchanged.
 // One continuous business term on today's flying per faction. With {mind:true}, one more continuous
 // term per faction describes not liking the intruder being there, weighted by how close the intruder
 // is to the work. No states, no timers, no thresholds: arrival changes the numbers only.
@@ -78,10 +83,10 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
     }
     return 1;
   };
+  const dmgQ = w => clamp(0.7 * clamp(1 - (w.t - (state.lastShotT ?? -99)) / 3, 0, 1) + 0.8 * clamp(state.shotLost ?? 0, 0, 1), 0, 1);
   const noseFn = mind ? (w, s, p) => {
     const C = sitePoint(); if (!C) return null;
-    const mates = w.ships.filter(o => o.side === 1 && o.alive);
-    const hurt = clamp(0.7 * Math.max(0, ...mates.map(o => clamp(1 - o.sinceHit / 3, 0, 1))) + 0.8 * (state.teamHP0 ? clamp(1 - mates.reduce((a, o) => a + Math.max(0, o.hull) + o.shield, 0) / state.teamHP0, 0, 1) : 0), 0, 1);
+    const hurt = dmgQ(w);
     const mw = clamp(Math.max(clamp((62 - Math.hypot(p.x - s.x, p.y - s.y)) / 17, 0, 1) * clamp(1 - (p.age ?? 0) / 1.5, 0, 1), clamp(hurt * 1.6, 0, 1)), 0, 1) * discount(w, p);
     const wx = C.x - s.x, wy = C.y - s.y, wm = Math.hypot(wx, wy) || 1;
     const Lp = lead(s, p, s.gun.speed);
@@ -94,8 +99,7 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
     nose: noseFn,
     extra: (w, s, team, p) => {
       if (!state.init) return null;
-      const teamLostE = state.teamHP0 ? clamp(1 - team.reduce((a, o) => a + Math.max(0, o.hull) + o.shield, 0) / state.teamHP0, 0, 1) : 0;
-      const surv = clamp(0.7 * Math.max(...team.map(o => clamp(1 - o.sinceHit / 3, 0, 1))) + 0.8 * teamLostE, 0, 1);
+      const surv = dmgQ(w);
       const pressW = 22 * surv ** 1.5;
       const press = (q, t, ex, ey) => mind ? pressW * Math.min(((Math.hypot(q.x - ex, q.y - ey) - Math.min(s.gun.range * 0.55, 18)) / 20) ** 2, 4) : 0;
       const workScale = mind ? 1 - 0.85 * surv : 1;
@@ -189,6 +193,29 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
     name: 'wonder:' + arg + (mind ? ':mind' : '') + (help ? ':help' : ''), state,
     act(w, team) {
       if (!state.init) init(w);
+      if (state.teamHP0 === undefined && team.length) state.teamHP0 = team.reduce((a, o) => a + o.d.hull + o.d.shield, 0);
+      { // Attributed being-shot: HP lost on a tick with nothing touching that ship.
+        state.prevHP = state.prevHP ?? new Map(); state.lastShotT = state.lastShotT ?? -99; state.shotLost = state.shotLost ?? 0;
+        for (const o of team) {
+          const hp = Math.max(0, o.hull) + o.shield, prev = state.prevHP.get(o.id);
+          if (prev !== undefined && prev - hp > 0.01) {
+            const touching = rocksNear(w, o, o.d.radius + 2).some(k => Math.hypot(o.x - k.x, o.y - k.y) < k.r + o.d.radius + 0.6)
+              || w.ships.some(x => x !== o && x.alive && Math.hypot(o.x - x.x, o.y - x.y) < o.d.radius + x.d.radius + 0.6);
+            if (!touching) { state.lastShotT = w.t; state.shotLost += (prev - hp) / (state.teamHP0 || 1); }
+          }
+          state.prevHP.set(o.id, hp);
+        }
+      }
+      if (mind && arg === 'shoal-day') { // Drop the rope when the intruder is properly inside the work (wider than the fire footprint).
+        const P = state.pile;
+        w.tethers = w.tethers.filter(r => {
+          if (!state.wrecks.includes(r.b) || !r.a.seesFoe) return true;
+          const p = perceive(w, r.a); if ((p.age ?? 0) > 1.5) return true;
+          const rel = Math.max(clamp((22 - Math.hypot(p.x - P.x, p.y - P.y)) / 8, 0, 1), clamp((12 - Math.hypot(p.x - r.b.x, p.y - r.b.y)) / 8, 0, 1), dmgQ(w));
+          if (rel > 0.5) { state.cd = state.cd ?? new Map(); state.cd.set(r.a.id, w.t + 1.5); return false; }
+          return true;
+        });
+      }
       for (const v of state.wrecks) v.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
       if (arg === 'shoal-day') {
         const P = state.pile;
@@ -204,8 +231,6 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
       if (state.teamHP0 === undefined && team.length) state.teamHP0 = team.reduce((a, o) => a + o.d.hull + o.d.shield, 0);
       base.act(w, team);
       if (mind) {
-        const teamLost = state.teamHP0 ? clamp(1 - team.reduce((a, o) => a + Math.max(0, o.hull) + o.shield, 0) / state.teamHP0, 0, 1) : 0;
-        const teamRecent = team.length ? Math.max(...team.map(o => clamp(1 - o.sinceHit / 3, 0, 1))) : 0;
         for (const s of team) {
           const p = perceive(w, s), g = s.gun;
           const L = lead(s, p, g.speed), head = headingOf(L.x - s.x, L.y - s.y);
@@ -227,9 +252,10 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
             gFoot = clamp(((state.S.rock?.r ?? 3) + 16 - Math.hypot(p.x - state.S.x, p.y - state.S.y)) / 12, 0, 1);
             for (const o of team) if (o !== s && seg(p, o, state.S).d < 2) gFoot = 1;
           }
-          const dmg = clamp(0.7 * teamRecent + 0.8 * teamLost, 0, 1);
+          const dmg = dmgQ(w);
           const gate = tolerate ? clamp(gFoot + dmg, 0, 1) * discount(w, p) + dmg * 0.5 : clamp(gFoot + dmg, 0, 1);
-          s.cmd.fire = s.seesFoe && D < g.range * 0.95 && Math.abs(wrap(head - s.yaw)) < Math.max(3 * Math.PI / 180, Math.atan(1.6 / Math.max(1, D))) && gate > 0.5;
+          const handsFree = arg !== 'shoal-day' || (!w.tethers.some(r => r.a === s && state.wrecks.includes(r.b)) && Math.hypot(s.vx, s.vy) < 5 + 25 * dmg);
+          s.cmd.fire = s.seesFoe && D < g.range * 0.95 && Math.abs(wrap(head - s.yaw)) < Math.max(3 * Math.PI / 180, Math.atan(1.6 / Math.max(1, D))) && gate > 0.5 && handsFree;
         }
       }
     },

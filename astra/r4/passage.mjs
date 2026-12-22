@@ -88,12 +88,15 @@ export function passage(seed,options={},save=0){
       z.release=t;z.rx=p.x;z.ry=p.y;z.rv=p.vx;z.coast=p.x+p.vx/p.d.linearDrag;
       if(c.noAssist)c.law='self';
     }
+    if(k===400&&c.ignoreBarrel)c.gunWeight=0;
+    if(k===400&&c.silence)c.mute=true;
     const pre=prepare(w,c,(w,team)=>mind.act(w,team));
+    if(c.truce)h.cmd.fire=false;
     step(w);finish(w,pre,c);
     if(w.log.arrivals>launched){
       arrivals.push(t);launched=w.log.arrivals;
     }
-    if(c.combat&&k===4900)z.kills90=w.log.kills;
+    if((c.combat||c.audit)&&k===4900)z.kills90=w.log.kills;
     if(k<0)continue;
     const B=blockers(w),d=light(w,p,[...B,h]);
     const shadow=light(w,p,[w.piers[1]]);
@@ -122,7 +125,7 @@ export function passage(seed,options={},save=0){
     if(c.early&&z.rest>=0)break;
   }
   z.arrivalsAfter=w.log.arrivals-z.arrivalsAfter;
-  if(c.combat){z.kills90??=w.log.kills;z.firstWave=arrivals[0]??-1;z.beforeDock=arrivals.filter(t=>z.rest<0||t<z.rest).length;}
+  if(c.combat||c.audit){z.kills90??=w.log.kills;z.firstWave=arrivals[0]??-1;z.beforeDock=arrivals.filter(t=>z.rest<0||t<z.rest).length;}
   if(z.release>=0)z.assistDist=p.x-z.coast;
   z.alive=+(p.alive&&h.alive);z.died=+!h.alive;z.lost=+!p.alive;
   z.finish=+(z.rest>=0);z.cold=+(z.rest>=0&&z.peak<(c.limit??.4));
@@ -134,6 +137,23 @@ export function passage(seed,options={},save=0){
     const u=w.trawl;
     Object.assign(z,{hooked:+(u.id===p.id),miss:+!!u.failed,timeout:+(u.reason==='time'),fired:+(u.reason==='throw'),
       snap:+(u.reason==='stretch'),dv:u.change,launchSpeed:u.launched,line:u.initial,reeled:u.lastLength,started:u.start,hookId:u.id});
+  }
+  if(c.audit){
+    const q={gunBlue:0,gunGuard:0,solarLoss:0,bump:0,bodyBlue:0,bodyGuard:0,deathBy:null,lateBy:null,
+      lateBlue:0,lateGuard:0,lateSun:0,lateBodies:0,endedDock:null};
+    for(const e of w.events)if(e.e==='hit'&&e.id===p.id){
+      const gun=e.by>=0&&e.dmg===w.ships[e.by].gun.dmg;
+      const who=e.by<0?(e.dmg===1?3:4):gun?(e.by===0?1:2):e.by===0?5:6;
+      q[['','gunBlue','gunGuard','solarLoss','bump','bodyBlue','bodyGuard'][who]]+=e.dmg;
+      if(z.rest>=0&&e.t>z.rest+c.warm){
+        q[['','lateBlue','lateGuard','lateSun','lateBodies','lateBodies','lateBodies'][who]]+=e.dmg;
+        q.lateBy=who;
+      }
+      q.deathBy=who;
+    }
+    if(!z.lost)q.deathBy=null;
+    if(Math.abs(q.gunBlue+q.gunGuard+q.solarLoss+q.bump+q.bodyBlue+q.bodyGuard-p.taken)>1e-5)throw Error('Damage mismatch');
+    Object.assign(z,q);
   }
   const row={...z,...w.log};
   return save?{seed,c,row,frames,losses:w.losses}:row;

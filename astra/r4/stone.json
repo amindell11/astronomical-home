@@ -1,0 +1,119 @@
+{
+  "name": "stone",
+  "base": 427751,
+  "count": 48,
+  "plan": {
+    "right": {
+      "side": 1
+    },
+    "rightStill": {
+      "side": 1,
+      "inertRock": true
+    },
+    "rightBlind": {
+      "side": 1,
+      "ignoreStone": true
+    },
+    "rightPark": {
+      "place": true,
+      "slabMass": 1000000000000,
+      "slabX": 4,
+      "slab": 3.25,
+      "side": 1
+    },
+    "rightParkBlind": {
+      "place": true,
+      "slabMass": 1000000000000,
+      "slabX": 4,
+      "slab": 3.25,
+      "side": 1,
+      "ignoreStone": true
+    },
+    "rightLost": {
+      "place": true,
+      "slabMass": 1000000000000,
+      "slabX": 4,
+      "slab": 3.25,
+      "side": 1,
+      "drop": 2
+    },
+    "rightLostBlind": {
+      "place": true,
+      "slabMass": 1000000000000,
+      "slabX": 4,
+      "slab": 3.25,
+      "side": 1,
+      "drop": 2,
+      "ignoreStone": true
+    },
+    "left": {
+      "side": -1
+    },
+    "leftStill": {
+      "side": -1,
+      "inertRock": true
+    },
+    "leftBlind": {
+      "side": -1,
+      "ignoreStone": true
+    },
+    "leftPark": {
+      "place": true,
+      "slabMass": 1000000000000,
+      "slabX": -4,
+      "slab": 3.25,
+      "side": -1
+    },
+    "leftParkBlind": {
+      "place": true,
+      "slabMass": 1000000000000,
+      "slabX": -4,
+      "slab": 3.25,
+      "side": -1,
+      "ignoreStone": true
+    },
+    "leftLost": {
+      "place": true,
+      "slabMass": 1000000000000,
+      "slabX": -4,
+      "slab": 3.25,
+      "side": -1,
+      "drop": 2
+    },
+    "leftLostBlind": {
+      "place": true,
+      "slabMass": 1000000000000,
+      "slabX": -4,
+      "slab": 3.25,
+      "side": -1,
+      "drop": 2,
+      "ignoreStone": true
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 0,
+    "after": 16,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "ballast",
+    "slab": 2.75,
+    "slabX": 0,
+    "slabY": 13,
+    "salvo": 1.4,
+    "aimStart": true,
+    "fireY": 13,
+    "slabMass": 800,
+    "reserve": true
+  }
+}

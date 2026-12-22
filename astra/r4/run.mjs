@@ -6,7 +6,8 @@ import {make} from './shield.mjs';
 
 const rad=Math.PI/180;
 export function sample(w,t,c){
-  return {t:+t.toFixed(3),s:w.ships.filter(s=>s.alive).map(s=>[s.id,s.x,s.y,s.yaw,s.rank,+s.cmd.fire,s.mark?.x,s.mark?.y,s.mark?.body?.id,s.threat,s.vx,s.vy]),heat:w.heat};
+  return {t:+t.toFixed(3),s:w.ships.filter(s=>s.alive).map(s=>[s.id,s.x,s.y,s.yaw,s.rank,+s.cmd.fire,s.mark?.x,s.mark?.y,s.mark?.body?.id,s.threat,s.vx,s.vy,s.d.radius,s.side,s.sun,s.hull,s.shield]),
+    heat:w.heat,rope:w.trawl?.cable?.b.id??w.tethers[0]?.b.id,shot:w.shots.map(q=>[q.x,q.y,q.by.side]),hook:w.trawl?.flight?{...w.trawl.flight}:null};
 }
 export function player(w,c){
   const h=w.hero,R=rng(w.seed*719+37);

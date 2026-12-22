@@ -1,0 +1,47 @@
+{
+  "name": "casualty",
+  "base": 427601,
+  "count": 24,
+  "plan": {
+    "fight": {},
+    "cease": {
+      "truce": true
+    },
+    "leave": {
+      "combat": 0
+    },
+    "arrive": {
+      "combat": 0,
+      "hold": 7,
+      "gap": 14
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 108,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "predict": 1,
+    "cooling": 0.1,
+    "flare": 8,
+    "study": "pass",
+    "bot": "coast",
+    "podM": 800,
+    "podR": 1.6,
+    "crab": false,
+    "lethal": false,
+    "burn": 1,
+    "edge": 0,
+    "trawl": true,
+    "combat": 11,
+    "audit": true
+  }
+}

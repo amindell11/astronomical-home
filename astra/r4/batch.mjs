@@ -12,14 +12,16 @@ const old=[[426001,426128],[427001,427128],[428001,428064],[429001,429096],[4292
 if(base<425201||base+count>430000||!count||old.some(([a,b])=>base+count>a&&base<=b))throw Error('Range');
 fs.writeFileSync(name+'.json',JSON.stringify({name,base,count,plan,common},null,2)+'\n',{flag:'wx'});
 const f=fs.openSync(name+'.csv','wx');
-let header=false;
+let header=null;
 const fmt=v=>typeof v==='number'?+v.toFixed(6):v??'';
 for(const [variant,options] of Object.entries(plan)){
   const stats=[];
   for(let i=0;i<count;i++){
     const evaluate=common.study==='cuts'?cuts:common.study==='natural'?natural:common.study==='ballast'?ballast:common.study==='hole'?hole:common.study==='life'?life:common.study==='pass'?passage:test;
     const z={variant,...evaluate(base+i,{...common,...options})};
-    if(!header){fs.writeSync(f,Object.keys(z).join(',')+'\n');header=true;}
+    const keys=Object.keys(z).join(',');
+    if(!header){fs.writeSync(f,keys+'\n');header=keys;}
+    if(keys!==header)throw Error('Inconsistent flight fields in '+variant);
     fs.writeSync(f,Object.values(z).map(fmt).join(',')+'\n');stats.push(z);
   }
   const avg=fn=>+(stats.reduce((t,z)=>t+fn(z),0)/stats.length).toFixed(2);

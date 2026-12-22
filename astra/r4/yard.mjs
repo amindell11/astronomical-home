@@ -49,7 +49,8 @@ export function init(w,c){
         s.x=(2*random()-1)*c.scatter;s.y=1+17*random();
         if(++tries>120)throw Error('No clear approach');
       }while(rocksNear(w,s,s.d.radius+.8).length||start.slice(0,i).some(q=>dist(q,s)<s.d.radius+q.d.radius+.5)||
-        Math.hypot(s.x,s.y+.75)<3.5||c.slab&&Math.hypot(s.x-(c.slabX??-7),s.y-(c.slabY??11))<s.d.radius+c.slab+.5);
+        Math.hypot(s.x,s.y+.75)<3.5||c.slab&&Math.hypot(s.x-(c.slabX??-7),s.y-(c.slabY??11))<s.d.radius+c.slab+.5||
+        c.reserve&&Math.abs(s.y-13)<5&&Math.abs(s.x)<11.5);
     }
     s.yaw=headingOf(random()-.5,1);suit(s);
   }

@@ -1,0 +1,74 @@
+[
+  {
+    "seed": 427431,
+    "canPush": false,
+    "held": 0,
+    "settled": 0
+  },
+  {
+    "seed": 427432,
+    "canPush": false,
+    "held": 0,
+    "settled": 0
+  },
+  {
+    "seed": 427433,
+    "canPush": false,
+    "held": 0,
+    "settled": 0
+  },
+  {
+    "seed": 427434,
+    "canPush": true,
+    "held": 1,
+    "settled": 1
+  },
+  {
+    "seed": 427435,
+    "canPush": false,
+    "held": 0,
+    "settled": 0
+  },
+  {
+    "seed": 427436,
+    "canPush": true,
+    "held": 1,
+    "settled": 1
+  },
+  {
+    "seed": 427437,
+    "canPush": false,
+    "held": 0,
+    "settled": 0
+  },
+  {
+    "seed": 427438,
+    "canPush": true,
+    "held": 1,
+    "settled": 1
+  },
+  {
+    "seed": 427439,
+    "canPush": true,
+    "held": 1,
+    "settled": 1
+  },
+  {
+    "seed": 427440,
+    "canPush": true,
+    "held": 1,
+    "settled": 1
+  },
+  {
+    "seed": 427441,
+    "canPush": true,
+    "held": 1,
+    "settled": 1
+  },
+  {
+    "seed": 427442,
+    "canPush": false,
+    "held": 0,
+    "settled": 0
+  }
+]
