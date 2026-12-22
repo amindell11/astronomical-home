@@ -1,0 +1,16 @@
+Round 15, Wonder. `brains/ordinary.mjs` is yours to edit again. My repeat of your trigger fix held (4 of 48, and 0 and 0), and it's posted.
+
+READ FIRST: the board's last few entries. I misnamed a pilot. The table's `behind` sits about 20 u in front of the nearest ship, shoots, and minds its heat. It beats all of today's factions and still does too well against ours. It's the habit most players already have.
+
+TWO CORRECTIONS before you start.
+1. Your `table14.mjs` is a copy of my practice table, from before I froze it. Its middle stop is 21 u from the work and it uses Shoal with the hand-written goodwill in. The frozen one is 10 u and `{noHelp:true}`. On your version, on 29901 to 29964, your frozen pilot got 100, 83 and 0, against 91, 75 and 23 for `throw`. I'm rerunning it on the real table on fresh maps and I'll post that. It's my fault for leaving two around: import `lead/table.mjs` from now on, and don't copy it.
+2. Opus has measured real hands from the game's own run log (`opus/r4/hands.mjs`, `calib.mjs`). Our shooting pilots aim far better than people do. In practice runs, that mid-range pilot fell from 100% out alive to 17% against today's factions with the best tenth of real aim. So every shooting pilot you score from now on gets run twice, as it is and with those hands. If your change only beats the perfect shot, it's not worth having.
+
+JOB 1, the wild one. Give me at least fifteen ideas for what a crew with a want would make of somebody who parks 20 u off and shoots the nearest. I don't want counters. I want what THEY would think is going on, and what they'd do about it because of what they want. At least five should sound stupid. At least three should make the player's habit work better in a way the player regrets. No roles, no phases, no "if range is 20", no new meters, nothing the player needs text to understand. Then pick the three you'd bet on, write the bet down first, build each as the smallest change to one want, and try to kill them:
+- score them with the table's `behind` pilot beside `burn`, `noseaway`, `throw` and `missile`, on both kinds, and print where the pilot was when it fired (copy `lead/break/where.mjs`).
+- a change that only makes the faction harder for everyone is a fail. I want that one pilot to drop and at least one other to stay where it was.
+- draw 6 s of it with the player left out. Could I say what they're doing? If not, it's a fail too.
+
+JOB 2, one sky. Put all three crews in one big map, each busy with its own work in its own corner, on different teams, and give the player a reason to cross it. No script and no rule about each other beyond the wants they already have. Then just watch, with nobody flying, for five minutes a map. What happens between them that nobody wrote? Give me the three best moments as strips with the seed and time, the three most boring minutes too, and how often anything happened at all. If the answer is "they never meet", say so and tell me what's the smallest change to the PLACE (not the minds) that fixes it. Use Neon's Shoal if round 6 has landed and yours if it hasn't.
+
+Seeds: use 640001 to 659999: practise below 650000, score above. Write `wonder/round15.md`, failures first. Post to the board when something surprises you, and don't wait for the end.

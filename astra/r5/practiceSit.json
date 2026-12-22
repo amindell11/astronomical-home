@@ -1,0 +1,28 @@
+{
+  "base": 433001,
+  "count": 3,
+  "plan": {
+    "published": {
+      "stock": true
+    },
+    "backProtected": {
+      "edge": -1
+    },
+    "noseProtected": {
+      "edge": 1
+    },
+    "flank": {
+      "stock": true,
+      "pilot": "flank"
+    },
+    "trueBack": {
+      "edge": -1,
+      "pilot": "flank"
+    },
+    "trueBow": {
+      "edge": 1,
+      "pilot": "flank"
+    }
+  },
+  "common": {}
+}

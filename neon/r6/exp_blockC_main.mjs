@@ -10,6 +10,8 @@ import today from '../../petri/brains/today.mjs';
 import ablate from '../../lead/neon5/shoal_ablate.mjs';
 import shoalR6 from '../brains/shoal_r6.mjs';
 import { getR5Player, flyTo } from '../r5_harness.mjs';
+import { ring26 } from '../../opus/r4/hands.mjs';
+import { HANDS, brush } from '../../opus/r4/why.mjs';
 import { newcombe, pct, mean, median } from './stats.mjs';
 
 const SEEDS48 = Array.from({ length: 48 }, (_, i) => 623001 + i);
@@ -43,7 +45,10 @@ function run1v4(seeds, mkBrain, pilotName, dur = 90) {
   for (const seed of seeds) {
     const w = createWorld({ seed, density: 0.35, aimLoose: 1.8, heals: true, team: { faction: 'shoal', minions: 3, rivals: 1 } });
     const b = mkBrain();
-    const p = pilotName === 'punt_leave' ? mkPunt(false, b) : getR5Player(pilotName, b);
+    const p = pilotName === 'punt_leave' ? mkPunt(false, b)
+      : pilotName === 'flank_best10' ? brush(ring26(w, { hands: HANDS.best10 }), 5)
+        : pilotName === 'flank_typical' ? brush(ring26(w, { hands: HANDS.typical }), 5)
+          : getR5Player(pilotName, b);
     while (w.t < dur && w.hero.alive && (foes(w).length || dur <= 45)) {
       p.act(w, w.hero);
       b.act(w, foes(w));
@@ -125,8 +130,8 @@ const arms = [
   ['today', () => today('shoal')],
 ];
 const pilots = [
-  ['kite49', 90], ['kite38', 90], ['flank_behind', 90], ['orbit14lag', 90],
-  ['circle', 90], ['rush', 90], ['deny_tow', 90],
+  ['kite49', 90], ['kite38', 90], ['flank_behind', 90], ['flank_best10', 90], ['flank_typical', 90],
+  ['orbit14lag', 90], ['circle', 90], ['rush', 90], ['deny_tow', 90],
   ['quiet_pass', 35], ['shove_help', 35], ['quiet_intrude', 35], ['punt_leave', 35],
 ];
 if (part === 'all' || part.startsWith('c1_')) {

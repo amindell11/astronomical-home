@@ -39,7 +39,7 @@ function runArm(seeds, armName, mkBrain) {
   const modes = ['clock', 'passby', 'park', 'slow'];
   const out = {};
   for (const mode of modes) {
-    let hit = 0, shot = 0;
+    let hit = 0, foeHit = 0, shot = 0;
     const shotTs = [], nose30 = [], decoy30 = [], minDs = [];
     for (let i = 0; i < seeds.length; i++) {
       const seed = seeds[i];
@@ -51,7 +51,7 @@ function runArm(seeds, armName, mkBrain) {
       const start = mode === 'passby' ? { x: C.x - dir.x * 70 - dir.y * 45, y: C.y - dir.y * 70 + dir.x * 45 }
         : mode === 'park' ? { x: C.x + dir.x * 35, y: C.y + dir.y * 35 }
           : { x: C.x + dir.x * 65, y: C.y + dir.y * 65 };
-      h.x = start.x; h.y = start.y; h.vx = 0; h.vy = 0; h.taken = 0;
+      h.x = start.x; h.y = start.y; h.vx = 0; h.vy = 0; h.taken = 0; w.events.length = 0;
       for (let j = 0; rocksNear(w, h, 4).length && j < 40; j++) h.y -= 1;
       const plan = makePlanner({ samples: 36 });
       let ctl = { thrust: 0, strafe: 0 }, didShot = false, sampled = false, minD = 1e9;
@@ -92,11 +92,12 @@ function runArm(seeds, armName, mkBrain) {
         }
       }
       if (h.taken > 0) hit++;
+      if (w.events.some(e => e.e === 'hit' && e.id === h.id && e.by > 0)) foeHit++;
       if (didShot) shot++;
       minDs.push(minD);
     }
     out[mode] = {
-      n: seeds.length, hit, hitPct: pct(hit, seeds.length), shot, shotPct: pct(shot, seeds.length),
+      n: seeds.length, hit, hitPct: pct(hit, seeds.length), foeHit, foeHitPct: pct(foeHit, seeds.length), shot, shotPct: pct(shot, seeds.length),
       medShotT: median(shotTs), medMinD: median(minDs),
       ...(mode === 'slow' ? { medNose30Deg: median(nose30), medDecoy30Deg: median(decoy30) } : {}),
     };

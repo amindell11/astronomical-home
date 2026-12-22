@@ -1,0 +1,2 @@
+// With its switches off, is veil4.mjs still veil.mjs? Same maps, same rows.
+import { run } from './why.mjs'; import v4 from '../brains/veil4.mjs'; for (const p of ['quiet', 'as is']) for (const s of [530003, 530004]) { const a = run(s, 'veil', 'new', p), b = run(s, 'veil', 'new', p, { brain: () => v4('veil', { dodge: false }) }); console.log(p, s, JSON.stringify(a) === JSON.stringify(b) ? 'same' : 'DIFFERENT'); }

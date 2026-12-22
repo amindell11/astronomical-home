@@ -166,10 +166,11 @@ def render_summary_chart():
         p = os.path.join(R6, n)
         return json.load(open(p)) if os.path.exists(p) else None
 
-    b_r6 = jload('blockB_shoal_r6.json') or jload('blockB_all.json')
-    b_r5 = jload('blockB_shoal_r5.json') or b_r6
-    b_w  = jload('blockB_wonder_r13.json') or b_r6
-    b_td = jload('blockB_today.json') or b_r6
+    b_r6 = jload('blockB_shoal_r6,sheet.json') or jload('blockB_shoal_r6.json') or jload('blockB_all.json')
+    b_ctrl = jload('blockB_shoal_r5,wonder_r13,today.json') or b_r6
+    b_r5 = jload('blockB_shoal_r5.json') or b_ctrl
+    b_w  = jload('blockB_wonder_r13.json') or b_ctrl
+    b_td = jload('blockB_today.json') or b_ctrl
     c1_r6 = (jload('blockC_c1_shoal_r6.json') or jload('blockC_all.json') or {}).get('c1_1v4', {}).get('shoal_r6')
     c1_r5 = (jload('blockC_c1_shoal_r5_nohelp.json') or jload('blockC_all.json') or {}).get('c1_1v4', {}).get('shoal_r5_nohelp')
     dq1 = (jload('blockD_q1.json') or jload('blockD_all.json') or {}).get('q1')

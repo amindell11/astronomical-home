@@ -3,7 +3,7 @@
 //   "What I deleted | Lines | What broke"
 import fs from 'node:fs';
 import { createWorld, step, foes, dist, dash, clearLine } from '../../petri/core.mjs';
-import shoalR5 from '../brains/shoal.mjs';
+import shoalR5 from './shoal_r5_orig.mjs';
 import ablateR5 from '../../lead/neon5/shoal_ablate.mjs';
 import shoalR6 from '../brains/shoal_r6.mjs';
 import { getR5Player, flyTo } from '../r5_harness.mjs';
@@ -71,7 +71,7 @@ function runPilot(seeds, mkBrain, pil, dur) {
   return { clrPct: pct(clr, n), bankPct: pct(bank, n), unfPct: pct(unf, n), alivePct: pct(n - died, n), hitPct: pct(hit, n), dmg: mean(dmgs), sort: mean(sorts) };
 }
 
-const r5Lines = fs.readFileSync(new URL('../brains/shoal.mjs', import.meta.url), 'utf8').split('\n').length;
+const r5Lines = fs.readFileSync(new URL('./shoal_r5_orig.mjs', import.meta.url), 'utf8').split('\n').length;
 const r6Lines = fs.readFileSync(new URL('../brains/shoal_r6.mjs', import.meta.url), 'utf8').split('\n').length;
 
 const steps = [

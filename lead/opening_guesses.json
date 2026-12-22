@@ -1,0 +1,11 @@
+{"written_before_key": true,
+ "warning": "I am not clean on this one. While reading Opus's folder I had already seen opening_held.txt, which names three crews (this Veil, whatever moves, today's Veil) and says what each does on average. It has no rows in it.",
+ "A": "They care about the blue ship. They spread out round it, keep every nose on it and shoot it, and they never look at the pink one going past.",
+ "B": "They care about whoever has their engine lit. They glance at the hull, ignore blue sitting there, and leave as soon as the pink ship flies through.",
+ "C": "They care about anything that isn't a rock. They shoot at the drifting hull straight away, somebody goes to look at blue, somebody chases pink, and two are still staring at the hull at the end.",
+ "D": "Same as A. All about blue, from every side. Pink flies through the middle of them and nobody turns.",
+ "E": "Same as B. They wait, ignoring blue and the hull, then all turn on the pink ship, kill it and follow it out.",
+ "F": "Same as C. They crowd the drifting hull and shoot it, and half go after pink when it comes.",
+ "same_crew": [["A","D"],["B","E"],["C","F"]],
+ "which_is_which": {"today": ["A","D"], "this Veil": ["B","E"], "whatever moves": ["C","F"]},
+ "would_a_new_player_say_it": "For B and E I'd say 'they went after the one that was flying'. I would NOT get to 'so I should cut my engine' from the picture alone, because blue is never shown moving first. The lesson needs a before: blue flying, then blue drifting."}

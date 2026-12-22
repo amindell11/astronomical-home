@@ -215,10 +215,16 @@ export default function shoal(arg = 'shoal', opts = {}) {
 
     if (!w.hero.alive) { pileAlarm = 0; theftHold = 0; lastHostility = 0; return; }
     const h = w.hero;
-    const dPile = pile ? dist(h, pile) : 999;
-    // Pile-footprint alarm: <0.03 at 25 u (0 shots on 5 s turnbacks), ramps fast inside 17 u & decays in ~4.0 s.
-    const rawIntr = Math.exp(-Math.max(0, dPile - 12.0) / 3.4);
-    pileAlarm = clamp(pileAlarm * Math.exp(-DT / 4.0) + rawIntr * DT * 2.6, 0, 1);
+    // Guard actual resting hulls inside the pile (not an empty coordinate and not outer wrecks being pushed inward).
+    let hullIntr = 0;
+    if (pile) {
+      for (const c of hulls) {
+        if (!c.alive || !c.sorted) continue;
+        hullIntr += 0.65 * Math.exp(-Math.max(0, dist(h, c) - 8.5) / 2.6);
+      }
+    }
+    const rawIntr = clamp(hullIntr, 0, 1);
+    pileAlarm = clamp(pileAlarm * Math.exp(-DT / 2.8) + rawIntr * DT * 3.5, 0, 1);
 
     let theft = 0;
     if (useTheft && pile) {
@@ -386,12 +392,11 @@ export default function shoal(arg = 'shoal', opts = {}) {
     // Leave at the pile when the single-cost planner itself stays in the pile ring.
     // Laden ships bank their bolted hulls; when under fire with the pile finished and nothing loose,
     // unladen ships can also leave with what they already gathered (zero timers, zero mode switches).
-    const activeLoose = hulls.filter(c => c.alive && (c.armed || !c.sorted)).length;
     const sortedNow = hulls.filter(c => !c.armed && c.sorted).length;
     if (pile && bankScale > 0) {
       for (const s of team) {
         const nw = s.welds?.length ?? 0;
-        const canLeaveEmpty = useEmptyLeave && nw === 0 && activeLoose === 0 && sortedNow > 0 && everAttacked;
+        const canLeaveEmpty = useEmptyLeave && nw === 0 && sortedNow > 0 && everAttacked;
         const isTowing = w.tethers.some(r => r.a === s && r.b.rank === 'salvage');
         if (s.alive && (nw > 0 || canLeaveEmpty) && !isTowing && dist(s, pile) <= pile.r) {
           const m = minds.get(s.id), endPt = m?.path?.[m.path.length - 1];
@@ -449,10 +454,11 @@ export default function shoal(arg = 'shoal', opts = {}) {
       const activeFire = (myTowHull || !gunAllowed || !heroAlive) ? 0 : 0.65 * fireAt(q.x, q.y, ex, ey, effRange, spreadOk, gunMult);
       const myFire = reachP + activeFire;
 
-      let eLoose = 0, bestLooseP = 0;
+      let eLoose = 0, bestLooseP = 0, bestAnyP = 0;
       for (const c of activeHulls) {
         const towedByMe = myTowHull === c, mateHauler = mateTowByHull.get(c.id) ?? null;
-        const canTake = !c.armed || slotsOpen;
+        const heroTowingC = heroAlive && w.tethers.some(r => r.a === w.hero && r.b === c);
+        const canTake = !heroTowingC && (!c.armed || slotsOpen);
         const cSp = Math.hypot(c.vx, c.vy);
         let cx = c.x + c.vx * t, cy = c.y + c.vy * t, estTowed = c.towedDist;
         if (towedByMe) {
@@ -464,35 +470,31 @@ export default function shoal(arg = 'shoal', opts = {}) {
           if (gp) { cx = 0.55 * c.x + 0.45 * gp.x; cy = 0.55 * c.y + 0.45 * gp.y; }
         }
         const dHeroC = heroAlive ? Math.hypot(ex - cx, ey - cy) : 999;
-        let tReach = 0;
+        let pCatch = 1.0;
         if (towedByMe) {
           const ax = (!c.armed || !heroAlive) && pile ? (pile.x - cx) : (cx - ex);
           const ay = (!c.armed || !heroAlive) && pile ? (pile.y - cy) : (cy - ey);
           const aL = Math.hypot(ax, ay) || 1, qx = q.x - cx, qy = q.y - cy, qL = Math.hypot(qx, qy) || 1;
-          tReach = 0.26 * (1 - (ax * qx + ay * qy) / (aL * qL));
+          pCatch = Math.exp(-0.26 * (1 - (ax * qx + ay * qy) / (aL * qL)));
         } else if (!mateHauler) {
-          // Boltzmann soft-min (strictly >= 0, never clamps): stationary hulls pull 1 hauler; fast hulls pull multiple interceptors.
-          const tau = 5.0 + 1.45 * cSp;
+          // Poisson team catch probability: stationary hulls (cSp~0, beta=3.2) saturate with 1 hauler;
+          // fast escaping hulls (cSp~25-30, tauFree>>14, beta~0.55) need forward-thrust pursuit across 3-4 ships.
+          const tauFree = 16 + 1.25 * cSp, tauMe = gunAllowed ? 14 : tauFree;
+          const beta = 3.2 / (1 + cSp / 6.0);
           const tx = cx + c.vx * 0.45, ty = cy + c.vy * 0.45;
-          let num = 0, den = 0;
-          if (canTake) {
-            const d0 = Math.hypot(q.x - tx, q.y - ty), w0 = Math.exp(-d0 / tau);
-            num += d0 * w0; den += w0;
-          }
+          let rate = canTake ? Math.exp(-Math.hypot(q.x - tx, q.y - ty) / tauMe) : 0;
           for (const om of mates) if (!om.towing && (!c.armed || om.slotsOpen)) {
             const gp = om.path[Math.min(k, om.path.length - 1)];
-            const dm = Math.hypot(gp.x - tx, gp.y - ty), wm = Math.exp(-dm / tau);
-            num += dm * wm; den += wm;
+            rate += Math.exp(-Math.hypot(gp.x - tx, gp.y - ty) / (om.noseFree ? tauFree : 14));
           }
-          tReach = (den > 1e-12 ? num / den : 60) / 25;
+          pCatch = 1 - Math.exp(-beta * rate);
         }
 
-        // Haul distance evaluated where an escaping hull will actually be at intercept time (tReach).
         let dHaul = 0;
         if (!c.armed && pile) {
           const exC = cx + ((!towedByMe && !mateHauler) ? c.vx * 1.0 : 0);
           const eyC = cy + ((!towedByMe && !mateHauler) ? c.vy * 1.0 : 0);
-          dHaul = Math.max(0, Math.hypot(exC - pile.x, eyC - pile.y) - (pile.r - 2));
+          dHaul = Math.max(0, Math.hypot(exC - pile.x, eyC - pile.y) - (pile.r - 1.5));
         } else {
           const remPull = Math.max(0, (heroAlive ? TOW_DIST : 4.0) - estTowed);
           const remClear = heroAlive ? Math.max(0, CLEAR_R - dHeroC) : 0;
@@ -510,17 +512,17 @@ export default function shoal(arg = 'shoal', opts = {}) {
         // Only screen haulers against a foe actually firing at the pack; against non-firing intruders, sprint to recover hulls!
         const haulThreat = clamp(packHarm / 18, 0, 1);
         const lambdaC = haulThreat * THREAT_LAMBDA * Math.exp(-dHeroC / 28) / (1 + 1.65 * (mateFireSum + activeFire * interpose + escort));
-        // Separate haul-distance survival (gentle rational decay so distant thrown wrecks keep a strong gradient)
-        // from intercept-time urgency (steeper for moving hulls that escape if nobody chases them right now).
-        const haulFrac = 1 / (1 + (BASE_DECAY + lambdaC) * (dHaul / 18));
-        const catchRate = (!towedByMe && !mateHauler) ? (0.55 + 0.025 * cSp + lambdaC) : (BASE_DECAY + lambdaC);
-        const pDeliver = haulFrac * Math.exp(-catchRate * tReach);
+        const haulFrac = 1 / (1 + (BASE_DECAY + lambdaC) * (dHaul / 16));
+        const pDeliver = haulFrac * pCatch;
         eLoose += c.value * HULL_VAL_SCALE * pDeliver;
-        if (c.armed && slotsOpen && !mateHauler) bestLooseP = Math.max(bestLooseP, pDeliver);
+        if (!mateHauler) {
+          bestAnyP = Math.max(bestAnyP, pDeliver);
+          if (c.armed && slotsOpen) bestLooseP = Math.max(bestLooseP, pDeliver);
+        }
       }
 
       const dHeroPile = (heroAlive && pile) ? Math.hypot(ex - pile.x, ey - pile.y) : 0;
-      const heroHullVal = 1.9 * Math.exp(-Math.max(0, dHeroPile - 45) / 120);
+      const heroHullVal = 2.4 * Math.exp(-Math.max(0, dHeroPile - 45) / 120);
       const pKillHero = heroAlive ? (1 - Math.exp(-0.58 * (mateFireSum + myFire))) : 0;
       const eHero = host * heroHullVal * pKillHero;
 
@@ -537,11 +539,12 @@ export default function shoal(arg = 'shoal', opts = {}) {
         let bankAdv = 0;
         if (nWelds > 0) {
           bankAdv = Math.max(0, carriedVal - (slotsOpen ? (carriedVal + 1.0) * pMore : 0));
-        } else if (useEmptyLeave && !activeHulls.length && sortedNow > 0 && everAttacked) {
-          // Only leave empty when the foe stays outside gun range (evaluated symmetrically across both planners!).
+        } else if (useEmptyLeave && sortedNow > 0 && everAttacked) {
+          // Leave with the gathered pile when the foe stays outside gun range and no easy loose hull remains.
           const share = sortedNow / Math.max(1, activeTeam.length);
+          const pMoreAny = heroAlive ? clamp(hpFrac * Math.max(bestAnyP, host * pKillHero * 1.35), 0, 1) : 0;
           const outOfRange = Math.exp(-Math.max(0, effRange * 1.15 - rH) / 5);
-          bankAdv = Math.max(0, (1.0 + share) * (1 - 1.75 * pMore) * outOfRange);
+          bankAdv = Math.max(0, (1.0 + share) * (1 - 1.75 * pMoreAny) * outOfRange);
         }
         if (bankAdv > 0) {
           const dPile = Math.hypot(q.x - pile.x, q.y - pile.y);
@@ -556,8 +559,13 @@ export default function shoal(arg = 'shoal', opts = {}) {
       let heroAvoid = 0;
       if (heroAlive && s.seesFoe) {
         const gH = rH - (s.d.radius + w.hero.d.radius);
-        if (gH < 2.4) heroAvoid = 250;
-        else if (gH < 9.0) heroAvoid = 55 * ((9.0 - gH) / 6.6) ** 2;
+        if (host < 0.28) {
+          if (gH < 2.4) heroAvoid = 250;
+          else if (gH < 9.0) heroAvoid = 55 * ((9.0 - gH) / 6.6) ** 2;
+        } else {
+          if (gH < 1.4) heroAvoid = 180;
+          else if (gH < 3.5) heroAvoid = 4.5 * (3.5 - gH) / 2.1;
+        }
       }
       return -6.0 * (eLoose + eHero + eSelf + eBank + eIdle) + safety(q, k, s, rocks, mates) + heroAvoid;
     };
@@ -609,8 +617,8 @@ export default function shoal(arg = 'shoal', opts = {}) {
         // Wonder's sight-stare weight: saturates to 1.0 by 50 u once sighted (accounting for 0.42 s reaction delay).
         const dSP = Math.hypot(p.x - s.x, p.y - s.y);
         const fresh = clamp(1 - Math.max(0, (p.age ?? 0) - 0.50) / 1.2, 0, 1);
-        const stareW = (useStare && heroAlive) ? clamp((68 - dSP) / 18, 0, 1) * fresh : 0;
-        const calmFactor = clamp(1 - (lastHostility - 0.15) / 0.25, 0, 1);
+        const stareW = (useStare && heroAlive) ? clamp((72 - dSP) / 14, 0, 1) * fresh : 0;
+        const calmFactor = clamp(1 - (lastHostility - 0.30) / 0.20, 0, 1);
         const freeStare = stareW * calmFactor;
 
         if ((w.tick + s.id * 2) % 6 === 0) {

@@ -1,0 +1,33 @@
+{
+  "base": 437001,
+  "count": 32,
+  "plan": {
+    "hunterbest10": {
+      "pilot": "behind",
+      "hands": "best10"
+    },
+    "flankbest10": {
+      "pilot": "flank",
+      "hands": "best10"
+    },
+    "mirrorbest10": {
+      "pilot": "mirror",
+      "hands": "best10"
+    },
+    "huntertypical": {
+      "pilot": "behind",
+      "hands": "typical"
+    },
+    "flanktypical": {
+      "pilot": "flank",
+      "hands": "typical"
+    },
+    "mirrortypical": {
+      "pilot": "mirror",
+      "hands": "typical"
+    }
+  },
+  "common": {
+    "fast": true
+  }
+}

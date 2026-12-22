@@ -31,7 +31,7 @@ const seg = (q, A, B) => {
 const cross = (ax, ay, bx, by) => { const c = ax * by - ay * bx; return c * c / ((ax * ax + ay * ay) * (bx * bx + by * by) || 1); };
 const mindW = dSiteHero => Math.exp(-Math.max(0, dSiteHero - 12) / 16);
 
-export default function ordinary(arg = 'shoal-day', { mind = false, help = false, tolerate = false } = {}) {
+export default function ordinary(arg = 'shoal-day', { mind = false, help = false, tolerate = false, funeral = false, relay = false, survey = false } = {}) {
   const faction = arg.split('-')[0];
   const state = { init: false, wrecks: [], pile: null, A: null, B: null, S: null, C: null, R: 20 };
   function init(w) {
@@ -138,7 +138,9 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
             screen = mw * 7 * (seg(q, L1, L2).d / 9) ** 2;
             if (s.seesFoe) { fw = clamp((30 - dSH) / 10, 0, 1); for (const v of state.wrecks) fw = Math.max(fw, clamp((16 - Math.hypot(ex - v.x, ey - v.y)) / 10, 0, 1)); }
           }
-          return (J * (1 - 0.85 * fw) + screen) * workScale + press(q, t, ex, ey);
+          let funeralTerm = 0;
+          if (funeral && mind) { let victim = null, vt = -9; for (const o of team) { const at = state.shotAt?.get(o.id) ?? -99; if (o !== s && at > vt) { vt = at; victim = o; } } if (victim && w.t - vt < 3) { const vx = victim.x + victim.vx * t, vy = victim.y + victim.vy * t; const L1 = { x: ex + (vx - ex) * 0.75, y: ey + (vy - ey) * 0.75 }, L2 = { x: ex + (vx - ex) * 0.95, y: ey + (vy - ey) * 0.95 }; funeralTerm = dmgQ(w) * 8 * (seg(q, L1, L2).d / 8) ** 2; } }
+          return (J * (1 - 0.85 * fw) + screen) * workScale + press(q, t, ex, ey) + funeralTerm;
         };
       }
       if (arg === 'bastion-day') {
@@ -160,19 +162,22 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
             const px = -hy / hm, py = hx / hm;
             J = (1 - mw) * J + mw * lineCost({ x: W.x - px * 21, y: W.y - py * 21 }, { x: W.x + px * 21, y: W.y + py * 21 });
           }
-          return J * workScale + press(q, t, ex, ey);
+          let lee = 0;
+          if (relay && mind) { const dq = dmgQ(w); if (dq > 0) { for (const o of mates) { const dx = q.x - ex, dy = q.y - ey, L = dx * dx + dy * dy || 1e-9, u = ((o.x - ex) * dx + (o.y - ey) * dy) / L; if (u > 0.1 && u < 0.9) { const d = Math.hypot(o.x - ex - dx * u, o.y - ey - dy * u); lee = Math.max(lee, Math.exp(-0.5 * (d / 3) ** 2)); } } lee *= -18 * dq; } }
+          return J * workScale + press(q, t, ex, ey) + lee;
         };
       }
       if (arg === 'veil-day') {
         const S = state.S, mates = team.filter(o => o !== s);
         return (q, k, t, ex, ey) => {
-          const rx = q.x - S.x, ry = q.y - S.y, r = Math.hypot(rx, ry) || 1e-6;
+          const dq = survey && mind ? dmgQ(w) : 0, Sub = dq ? { x: S.x + dq * (ex - S.x), y: S.y + dq * (ey - S.y) } : S;
+          const rx = q.x - Sub.x, ry = q.y - Sub.y, r = Math.hypot(rx, ry) || 1e-6;
           let pay = 0;
-          for (const o of mates) if (Math.hypot(o.x - S.x, o.y - S.y) < 48 && r < 48) pay = Math.max(pay, cross(rx, ry, o.x - S.x, o.y - S.y));
-          let J = -7 * pay + 2 * ((r - 26) / 9) ** 2;
+          for (const o of mates) if (Math.hypot(o.x - Sub.x, o.y - Sub.y) < 48 && r < 48) pay = Math.max(pay, cross(rx, ry, o.x - Sub.x, o.y - Sub.y));
+          let J = (-7 * pay + 2 * ((r - 26) / 9) ** 2) * (survey ? 1 + 2 * dq : 1);
           if (mind && S.rock) {
             const Roc = S.rock, hx = Roc.x - ex, hy = Roc.y - ey, hm = Math.hypot(hx, hy) || 1;
-            const mw = mindW(Math.hypot(ex - S.x, ey - S.y)) * (1 - surv);
+            const mw = mindW(Math.hypot(ex - S.x, ey - S.y)) * (1 - surv) * (1 - dq);
             const bx = Roc.x + hx / hm * (Roc.r + 4), by = Roc.y + hy / hm * (Roc.r + 4);
             const px = -hy / hm, py = hx / hm;
             let sum = 0;
@@ -192,7 +197,7 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
     },
   });
   return {
-    name: 'wonder:' + arg + (mind ? ':mind' : '') + (help ? ':help' : ''), state,
+    name: 'wonder:' + arg + (mind ? ':mind' : '') + (help ? ':help' : '') + (funeral ? ':funeral' : '') + (relay ? ':relay' : '') + (survey ? ':survey' : ''), state,
     act(w, team) {
       if (!state.init) init(w);
       if (state.teamHP0 === undefined && team.length) state.teamHP0 = team.reduce((a, o) => a + o.d.hull + o.d.shield, 0);
@@ -203,7 +208,7 @@ export default function ordinary(arg = 'shoal-day', { mind = false, help = false
           if (prev !== undefined && prev - hp > 0.01) {
             const touching = rocksNear(w, o, o.d.radius + 2).some(k => Math.hypot(o.x - k.x, o.y - k.y) < k.r + o.d.radius + 0.6)
               || w.ships.some(x => x !== o && x.alive && Math.hypot(o.x - x.x, o.y - x.y) < o.d.radius + x.d.radius + 0.6);
-            if (!touching) { state.lastShotT = w.t; state.shotLost += (prev - hp) / (state.teamHP0 || 1); }
+            if (!touching) { state.lastShotT = w.t; state.shotLost += (prev - hp) / (state.teamHP0 || 1); (state.shotAt ??= new Map()).set(o.id, w.t); }
           }
           state.prevHP.set(o.id, hp);
         }

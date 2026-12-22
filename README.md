@@ -10,20 +10,24 @@ Tracked in [#2259](https://github.com/amindell11/astronomical-home/issues/2259).
 
 ![The same pilots against today's factions and the new ones](lead/table_chart.png)
 
-- **Bastion:** go in with your nose turned away. 100% get out, and they keep 83% of their hull. Going fast nose first gets 92% out, with 51%.
-- **Shoal:** go fast and throw their wrecks around with the harpoon. 53%, against 39% for just going fast.
+- **Bastion:** go in with your nose turned away. 100% get out, on 128 maps now, having taken 27 damage. Going fast nose first gets 92% out and costs 70.
+- **Shoal:** go in fast. Turning your nose away slows you down and costs 17 points here ([5, 29], 128 maps). Throwing their wrecks around looked like the answer in this chart (53% against 39%), and on 64 more maps it added nothing (59% each).
 - **Veil:** cut your engines when they look at you and waste a missile. 86%. Going fast gets 6%. Sitting at mid range and shooting still works too, as it does today.
 
 Picking the right pilot for each faction gets 89% out, against 64% for the best single pilot, scored on maps that weren't used for picking (25 points, [18, 32]). For today's factions that's worth nothing. The lead's written guess beforehand was that Bastion and Shoal would turn out the same, and it was wrong.
+
+**Wonder then spent a round trying to break this** by finding one tactic that beats all three, and tried 34. The best was "throw a wreck out of the way, come in from far out, nose turned away". On 64 maps nobody had used it got 100% against Bastion, 38% against Shoal (going fast got 59%) and 0% against Veil. An easier version of the same job, with the middle stop 21 u from their work and not 10, did let that one tactic cover both Bastion and Shoal (100% and 83%). So those two are only different when the job takes you right into the middle.
 
 **Then two more jobs, with the predictions written down first, and the result got smaller:**
 
 - **Stay 8 s in the middle of their work.** Sitting at mid range and killing them works about as well as anything against all three (98%, 29% and 96%). By the lead's own rule that means the first result was partly about the job. Pilots who don't shoot still need a different answer for each faction (28 points, [17, 39]), and so does anybody who cares how much hull they have left: against Bastion, killing them all from mid range costs 155 damage and 96 s, and backing in costs 31 and 20 s. Shoal have no good answer here. Throwing wrecks gets 15% out.
 - **Just get to the other side.** Everything works against everybody. The factions only differ when you want something in the middle of theirs.
 
-So Bastion and Veil really are different. Shoal's answer is weak. **And "sit at mid range and shoot the nearest" is still a master key.** That's the next thing to fix. These are all simulated pilots.
+So Bastion and Veil really are different. Shoal's answer is only "be quick". **And "sit at mid range and shoot the nearest" is still a master key.** That's the next thing to fix. These are all simulated pilots.
 
-**Correction, 2026-12-22.** Until today this page called that tactic "get behind them". It was the wrong name. Astra read the pilot's code: it only tries to get behind a ship with wrecks bolted on. Against everyone else it keeps its distance, picks the nearest, and stops shooting before the gun overheats. The lead measured where it is when it fires, over 12 maps each: right in front of today's crews 94 to 95% of the time, and behind them 1 to 2%. The scores haven't changed. What they mean has, and it's worse news, because this is the habit most players already have. Whether really getting behind them pays is being tested now.
+**Correction, 2026-12-22.** Until today this page called that tactic "get behind them". It was the wrong name. Astra read the pilot's code: it only tries to get behind a ship with wrecks bolted on. Against everyone else it keeps its distance, picks the nearest, and stops shooting before the gun overheats. The lead measured where it is when it fires, over 12 maps each: right in front of today's crews 94 to 95% of the time, and behind them 1 to 2%. The scores haven't changed. What they mean has, because this is an ordinary habit and needs no cleverness. **Really getting behind them is a bad idea**, at least against the new Bastion: at the same range, 3 of 32 got out from behind and 24 of 32 from in front (Astra, not repeated yet).
+
+**Simulated pilots shoot better than people.** The game's own run log has a middling run landing 12 laser hits a minute and the best tenth 23 (Opus; the log can't separate the owner's flights from test runs by agents). So every claim on this page about a pilot who shoots is being checked again with hands that clumsy. Claims about pilots who don't shoot aren't affected.
 
 ## The short version
 
@@ -95,6 +99,10 @@ One way it goes wrong: chase the guards about without shooting, and 20 of 24 lif
 ![You burn, you drift, you send off a missile](opus/veil.png)
 
 On the game's real missile rack, 64 more maps (Opus): coast only 36%, one missile 41%, two 52%, everything the rack gives you 70%. The gain from one or two could be luck. The gain from the full rack isn't (31 points, [16, 47]). It holds with nine ships on the field. It needs steady hands: brush a key every 3 s while drifting and it drops from 66% to 28%. Full report: `opus/round3.md`.
+
+**They can explain themselves in ten seconds, with no text** (Opus). You drift in with your engine off. A dead hull coasts through the middle of them and they let it go. Then somebody else's ship flies through with its engine lit, no closer than the hull was, and they turn, shoot it down and follow it out. That comes off on 29 of 40 maps. It never does with today's Veil, who only care about you, or with a crew that looks at anything moving. The lead matched all six unlabelled strips to the right crew, but had already read a summary of the three crews, so it needs a fresh pair of eyes. It doesn't teach you to cut your own engine yet, because you never see them react to yours.
+
+![The same ten seconds with the new Veil and with today's](lead/opening_two.png)
 
 **You can tell when they're looking at you**, because the nose is the eye: the lead called 21 of 24 frozen moments right, and caught all 7 real ones. **Correction:** an earlier 84% here came from a pilot who reloaded faster than the game allows. On the real rack, in the shared job at the top of this page, it's 86%, using a median of 5 missiles in 54 s. ![Are they looking at you? You are the blue dot](lead/veil_point/seen.png)
 

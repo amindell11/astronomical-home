@@ -16,7 +16,7 @@ for (const r of aRows) {
 }
 
 console.log('\n=== BLOCK B: Noses & Trigger Pass Mark (622001..622048, n=48) ===');
-const bMerged = Object.assign({}, ...['blockB_shoal_r6.json', 'blockB_shoal_r5.json', 'blockB_wonder_r13.json', 'blockB_today.json', 'blockB_all.json'].map(load).filter(Boolean));
+const bMerged = Object.assign({}, ...['blockB_shoal_r6,sheet.json', 'blockB_shoal_r5,wonder_r13,today.json', 'blockB_shoal_r6.json', 'blockB_shoal_r5.json', 'blockB_wonder_r13.json', 'blockB_today.json', 'blockB_all.json'].map(load).filter(Boolean));
 for (const k of ['shoal_r6', 'shoal_r5', 'wonder_r13', 'today']) {
   if (!bMerged[k]) continue;
   const x = bMerged[k];
@@ -68,3 +68,23 @@ if (eSupp) for (const k of ['both_quiet_freeCable', 'both_live_freeCable', 'ctrl
   console.log(`  E1 ${k.padEnd(20)} firstP=${r.firstPile}/${r.n} firstS=${r.firstShade}/${r.n} endP=${r.endPile} endS=${r.endShade} lost=${r.endLost} pull=${r.meanPullS}s push=${r.meanPushS}s ovl=${r.meanOverlapS}s Bdead=${r.meanBDead} Sdead=${r.meanSDead}`);
 }
 if (eMain?.trawl) for (const [k, r] of Object.entries(eMain.trawl)) console.log(`  E2 ${k.padEnd(20)} firstP=${r.firstPile}/${r.n} firstS=${r.firstShade}/${r.n} swaps=${r.meanSwaps} endP=${r.endPile} endS=${r.endShade} lost=${r.endLost} hurt=${r.meanHurt}`);
+
+console.log('\n=== BLOCK F: Lead 3-Stop & Sit Jobs (626001..626048, n=48) ===');
+const fMerged = {};
+for (const fn of ['blockF_all.json', 'blockF_shoal_r6.json', 'blockF_shoal_r5_nohelp,today.json', 'blockF_shoal_r5_nohelp.json', 'blockF_today.json']) {
+  const d = load(fn);
+  if (d?.rows) Object.assign(fMerged, d.rows);
+}
+for (const [arm, jobs] of Object.entries(fMerged)) {
+  for (const [job, pils] of Object.entries(jobs)) {
+    for (const [pil, r] of Object.entries(pils)) {
+      console.log(`  ${arm.padEnd(16)} ${job.padEnd(6)} ${pil.padEnd(9)} ok=${r.okPct}% (${r.ok}/${r.n}) hull=${r.hullLeft} dmg=${r.dmg} thr=${r.thrown}`);
+    }
+  }
+}
+if (fMerged.shoal_r6) {
+  const r6 = fMerged.shoal_r6;
+  if (r6['3stop']?.throw && r6['3stop']?.burn) console.log('  3stop throw vs burn CI     :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].burn.ok, 48));
+  if (r6['3stop']?.throw && r6['3stop']?.noseaway) console.log('  3stop throw vs noseaway CI :', newcombe(r6['3stop'].throw.ok, 48, r6['3stop'].noseaway.ok, 48));
+  if (r6.sit?.throw && r6.sit?.burn) console.log('  sit   throw vs burn CI     :', newcombe(r6.sit.throw.ok, 48, r6.sit.burn.ok, 48));
+}

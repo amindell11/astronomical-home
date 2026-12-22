@@ -1,0 +1,33 @@
+{
+  "base": 437001,
+  "count": 32,
+  "plan": {
+    "back": {
+      "pilot": "back",
+      "hands": null
+    },
+    "front": {
+      "pilot": "front",
+      "hands": null
+    },
+    "backbest10": {
+      "pilot": "back",
+      "hands": "best10"
+    },
+    "frontbest10": {
+      "pilot": "front",
+      "hands": "best10"
+    },
+    "backtypical": {
+      "pilot": "back",
+      "hands": "typical"
+    },
+    "fronttypical": {
+      "pilot": "front",
+      "hands": "typical"
+    }
+  },
+  "common": {
+    "fast": true
+  }
+}

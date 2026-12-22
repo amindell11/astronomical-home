@@ -1,0 +1,24 @@
+{
+  "base": 437001,
+  "count": 32,
+  "plan": {
+    "hunter": {},
+    "flank": {
+      "pilot": "flank"
+    },
+    "mirror": {
+      "pilot": "mirror"
+    },
+    "back": {
+      "pilot": "back"
+    },
+    "front": {
+      "pilot": "front"
+    }
+  },
+  "common": {
+    "fast": true,
+    "hands": "typical",
+    "fullGun": true
+  }
+}

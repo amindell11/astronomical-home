@@ -1,0 +1,4 @@
+// Sets the clumsy hands from real play. Today's three factions, the gun at the game's own damage (the table halves it), the same pilot at different wander. Match: real players land 12 laser hits a minute (middle run), 23 (best tenth), and shoot down 3.2 to 3.4 ships a minute.
+// Real minutes include time when the enemy is far away, so matching them makes these hands a little too clumsy rather than too good.
+import { appendFileSync, writeFileSync } from 'node:fs'; import { run } from './why.mjs';
+const [f, N = 4, base = 530101] = process.argv.slice(2), F = `calib_${f}.jsonl`; writeFileSync(F, ''); for (let i = 0; i < +N; i++) for (const wander of [0, 4, 8, 12, 18, 26]) appendFileSync(F, JSON.stringify({ wander, ...run(+base + i, f, 'today', 'as is', { gun: 2, max: 90, hands: wander ? { see: 0.3, wander, start: 2 * wander, tighten: 2, lose: 0.7 } : null }) }) + '\n');

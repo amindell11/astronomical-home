@@ -2,6 +2,7 @@ import {DT,step,aimYaw,nose,dist,headingOf,dash,rng,lead,wrap,clamp} from '../..
 import {create,live,prepare,finish,blockers,seeing,defaults} from '../r4/yard.mjs';
 import {drive} from '../r3/aim.mjs';
 import {make} from './shield.mjs';
+import {ferryMind} from './backs.mjs';
 import {light} from '../r4/rays.mjs';
 import {sample} from '../r4/run.mjs';
 import {haul} from '../r4/haul.mjs';
@@ -71,7 +72,7 @@ export function passage(seed,options={},save=0){
     c.podM*=1+(2*spread()-1)*.18*j;
     c.rock+=(2*spread()-1)*.6*j;
   }
-  const w=create(seed,c),h=w.hero,p=w.boat,act=c.trawl?haul(w,c):pilot(w,c),mind=make(c);
+  const w=create(seed,c),h=w.hero,p=w.boat,act=c.trawl?haul(w,c):pilot(w,c),mind=c.useOriginal||c.edgeSign?ferryMind(c):make(c);
   if(!c.trawl&&c.crab)h.yaw=c.north?0:Math.PI;
   if(c.podCap)p.d={...p.d,maxSpeed:c.podCap};
   const z={seed,press:0,assistDist:null,arrivalsAfter:0,release:-1,rx:null,ry:null,rv:null,coast:null,push:0,first:-1,rest:-1,dose:0,peak:0,temp:0,

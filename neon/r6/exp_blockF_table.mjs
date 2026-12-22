@@ -5,6 +5,8 @@ import { createWorld, step, foes, dist, rng, makeShip, FACTIONS, headingOf, aimY
 import today from '../../petri/brains/today.mjs';
 import ablateR5 from '../../lead/neon5/shoal_ablate.mjs';
 import { late, worker } from '../../opus/r3/pilots.mjs';
+import { ring26 } from '../../opus/r4/hands.mjs';
+import { HANDS, brush } from '../../opus/r4/why.mjs';
 import { webThrow } from '../../astra/r4/trawl.mjs';
 import shoalR6 from '../brains/shoal_r6.mjs';
 import { newcombe, pct, mean } from './stats.mjs';
@@ -117,12 +119,22 @@ function thrower(S, inner) {
   };
 }
 
+function fighter(S, hands) {
+  const g = ring26(S.w, { hands }), j = worker(S.J.goal, {});
+  return { act(w, h) { (foes(w).some(f => dist(f, h) < 60) ? g : j).act(w, h); } };
+}
+
 function runCell(seeds, mkBrain, jobKind, pilName) {
   let ok = 0, dead = 0; const hullsLeft = [], dmgs = [], ts = [], thrown = [];
   for (const seed of seeds) {
     const S = makeScene(seed, mkBrain, jobKind), { w, b, J } = S;
-    const raw = pilName === 'throw' ? thrower(S, worker(J.goal, {})) : pilName === 'noseaway' ? holster(S) : worker(J.goal, {});
-    const p = late(raw);
+    if (pilName === 'behind_best10') w.hero.gun.dmg *= 2;
+    const raw = pilName === 'throw' ? thrower(S, worker(J.goal, {}))
+      : pilName === 'noseaway' ? holster(S)
+        : pilName === 'behind' ? fighter(S, null)
+          : pilName === 'behind_best10' ? fighter(S, HANDS.best10)
+            : worker(J.goal, {});
+    const p = pilName === 'behind_best10' ? brush(late(raw), 5) : late(raw);
     while (w.t < 150 && w.hero.alive) {
       S.land(); p.act(w, w.hero); b.act(w, foes(w)); step(w);
       if (J.tick()) break;
@@ -149,8 +161,8 @@ for (const [armName, mk] of arms) {
   out.rows[armName] = {};
   for (const job of ['3stop', 'sit']) {
     out.rows[armName][job] = {};
-    for (const pil of ['burn', 'throw', 'noseaway']) {
-      if (job === 'sit' && pil === 'noseaway') continue;
+    for (const pil of ['burn', 'throw', 'noseaway', 'behind', 'behind_best10']) {
+      if (job === 'sit' && !['burn', 'throw'].includes(pil)) continue;
       const r = runCell(SEEDS48, mk, job, pil);
       out.rows[armName][job][pil] = r;
       console.log(armName.padEnd(16), job.padEnd(6), pil.padEnd(9), `ok=${String(r.okPct).padStart(5)}% (${r.ok}/48) hull=${String(r.hullLeft).padStart(5)} dmg=${String(r.dmg).padStart(5)} thr=${r.thrown}`);

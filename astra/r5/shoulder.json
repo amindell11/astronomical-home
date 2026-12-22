@@ -1,0 +1,27 @@
+{
+  "base": 437001,
+  "count": 32,
+  "plan": {
+    "hunterRear": {
+      "edge": -1
+    },
+    "hunterBow": {
+      "edge": 1
+    },
+    "flankRear": {
+      "pilot": "flank",
+      "edge": -1
+    },
+    "flankBow": {
+      "pilot": "flank",
+      "edge": 1
+    },
+    "awayRear": {
+      "pilot": "noseaway",
+      "edge": -1
+    }
+  },
+  "common": {
+    "fast": true
+  }
+}

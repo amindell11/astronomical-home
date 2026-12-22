@@ -49,7 +49,8 @@ What I tried, one sentence each, and what killed it:
 
 **Frozen pilot** for the lead's unseen maps (29901–29964 untouched by me): `frozen14` in `wonder/table14.mjs`. One sentence: *"Hook the nearest loose hull and throw it away from your next stop, come at every stop from far outside, and keep your nose turned away from everything they guard."* Practice per row (24 seeds): Bastion 100%, Shoal 92%, Veil 0%. Confirmation on the untouched practice remainder is in the table below. It matches two rows and concedes the third; if it holds on the lead's maps, the table's separation lives or dies on Veil — which is where his own run already puts it.
 
-CONFIRMATION_PENDING
+Confirmation on the untouched practice remainder (611025+, 41–45 per cell, 658 of 720 planned runs — the pool run ended early; cells stated honestly): frozen14 **Bastion 100%, Shoal 82%, Veil 0%**, against noseaway 100/69/0, throw 98/80/11, behind 68/16/91, missile 5/0/77 on the same seeds. The frozen pilot was not a 24-seed fluke on the two rows it wins.
+**Table correction (lead, round-15 brief):** all of the above ran on my copy of his *practice* table, not the frozen one — middle stop 21 u instead of 10 u, and Shoal with the hand-written goodwill still in. His score of the frozen pilot on that same older table, maps 29901–29964: 100/83/0 against throw's 91/75/23. A rerun on the real table is his; expect the absolute rows, especially Shoal, to drop.
 
 ## Job 3: the messenger is a ship
 

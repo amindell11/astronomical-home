@@ -1,0 +1,49 @@
+{
+  "base": 437001,
+  "count": 16,
+  "plan": {
+    "hunterRearbest10": {
+      "hands": "best10",
+      "pilot": "behind",
+      "edge": -1
+    },
+    "hunterBowbest10": {
+      "hands": "best10",
+      "pilot": "behind",
+      "edge": 1
+    },
+    "flankRearbest10": {
+      "hands": "best10",
+      "pilot": "flank",
+      "edge": -1
+    },
+    "flankBowbest10": {
+      "hands": "best10",
+      "pilot": "flank",
+      "edge": 1
+    },
+    "hunterReartypical": {
+      "hands": "typical",
+      "pilot": "behind",
+      "edge": -1
+    },
+    "hunterBowtypical": {
+      "hands": "typical",
+      "pilot": "behind",
+      "edge": 1
+    },
+    "flankReartypical": {
+      "hands": "typical",
+      "pilot": "flank",
+      "edge": -1
+    },
+    "flankBowtypical": {
+      "hands": "typical",
+      "pilot": "flank",
+      "edge": 1
+    }
+  },
+  "common": {
+    "fast": true
+  }
+}

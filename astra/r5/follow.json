@@ -1,0 +1,19 @@
+{
+  "base": 437001,
+  "count": 32,
+  "plan": {
+    "hunter": {},
+    "flank": {
+      "pilot": "flank"
+    },
+    "mirror": {
+      "pilot": "mirror"
+    },
+    "holster": {
+      "pilot": "noseaway"
+    }
+  },
+  "common": {
+    "fast": true
+  }
+}

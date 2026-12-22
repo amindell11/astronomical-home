@@ -52,3 +52,25 @@ The first Trawl move repeats the passed round-four crossing. One hook is followe
 
 No tuning maps overlap the lead's table or the held-out blocks. The comparisons pair steering alternatives within a map. Intervals use 10,000 resamples of whole maps with replacement.
 
+## One unpowered body and two crews
+
+The [scene](sector.mjs) uses the accepted [Bastion controller](../r4/shared.mjs), [Neon's shared Shoal adapter](../../neon/brains/shoal_shared.mjs), and a single Petri integrator. The station's rock at (−15, 9) has radius 5. The pile at (21.5, 0) has radius 10.5. Their near edges are at roughly equal travel distances from the initial hull. Three ships of each kind start in opposite arcs. Both solo controls keep exactly the corresponding positions, ship IDs and aim streams from the joint scene. The one unpowered hull has mass 800 and radius 1.6. It retains momentum and blocks physical shots. There is no phase change or removal on arrival.
+
+A side can see an opposing ship when one of its ships has range and a clear sightline. Petri originally has only one target per crew. I give each crew the closest visible opponent when it needs a new one. It retains that contact until death or loss of sight. Each ship aims from its own delayed samples. Re-selecting the nearest every scan is a control. The same health, thrust, armor and imperfect aim apply in all arms. The inactive player is outside the field and cannot interact with the crews. When present the pilot is another possible target. The controllers and target adapter have no instruction to fight over the wreck.
+
+For the no-interest control, neither planner receives a demand to cover or tow the hull. Since their other motivations can leave them passive, there is a second control with the ordinary enemy combat controllers and the same physical prop. In the quiet version the crews do not respond to one another as hostile shooters. The no-fire check retains perception and movement, suppressing only the trigger. The early free-cable sensitivity allows a Bastion pilot to plan a push while a Shoal rope is attached. The primary version uses the original attached-body interpretation. Physical impacts are always possible.
+
+A shade visit requires less than 10% light through the rock alone. A pile visit requires the center within the salvage radius less 0.8, following Shoal's test. A continuous second of either counts as a claim. A handover requires successive claims by different sides. Re-entering the same home counts as another visit. The loss counter excludes the prize and player. An unclaimed or destroyed hull has no claimant. The mean and median time-to-claim calculations always exclude runs that never earned a claim. A moving hull counts as still only if its entire path over the preceding ten seconds is shorter than its 3.2-unit diameter.
+
+| Maps | Data | Question |
+|---|---|---|
+| 432001, 432011–016 | [First runs](firstPull.csv) | Development and scene check |
+| 436001–032 | [Fragile hull](rivals.csv), [durability repeat](heavy.csv) | What happens before and after destruction would have occurred? |
+| 436101–112 | [Blind tracks](tracks.png) | Two wants or the same ships just fighting? A dot each second, a hollow endpoint for a dead ship. Stop at first claim, destruction or the clock. |
+| 432041–050, 436201–248 | [Practice](firstPlayer.csv), [player test](turn.csv) | Can a player keep a fragile hull alive in the pile? Neither of the two selected maneuvers did it at 60 s. |
+| 436401–432 | [Durable wreck](wreck.csv) | Fresh starts. Use the common table's million-hit-point prop at 60 and 90 s. |
+| 432101–112, 432131–146 | [First passage](snatch.csv), [aligned start](approach.csv) | Practice settings and hook timing |
+| 436501–548 | [Player passage](escape.csv), [guaranteed hook](attached.csv) | Does throwing it at the other side save health or help take the wreck? |
+
+The fresh player enters after seven seconds in the lane of the wreck's observed position. The pilot is 25 units to the south and must pass 32 units beyond it, with a 15-unit tolerance to either side and 14 seconds on the clock. The lane stays fixed on arrival. Trigger when the hull comes within 15 units. The player has 300 ms of lag, 5° aim noise and rounded thrust keys. The Trawl uses the same code as the crossing. The second press is requested six tenths of a second after the hook input and aims at the opposite home. If the hook hits another hull that body is what gets thrown. All launches count. The sham requests the same aim without firing. The retrieval pilot must actually have hooked the prize and get both bodies through. In the additional hook-granted control both pilots start eleven units from the prize. No active player uses the laser in these trials.
+

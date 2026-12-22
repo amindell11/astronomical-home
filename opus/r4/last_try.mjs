@@ -1,0 +1,3 @@
+import v4 from '../brains/veil4.mjs'; import { run } from './why.mjs'; import { writeFileSync, appendFileSync } from 'node:fs';
+const [N = 6, base = 530401, arms = 'r3,last,wrong', probes = 'as is,best10,quiet'] = process.argv.slice(2), B = { r3: {}, last: { last: true }, wrong: { last: 'wrong' }, narrow: { last: true, width: 0.25 }, wide: { last: true, width: 1 }, far: { last: true, bite: 60 }, shy: { last: true, bite: 15 } }, F = `last_try_${base}.jsonl`; writeFileSync(F, '');
+for (let i = 0; i < +N; i++) for (const a of arms.split(',')) for (const p of probes.split(',')) { const r = run(+base + i, 'veil', 'new', p, { brain: () => v4('veil', B[a]) }); r.kind = a; appendFileSync(F, JSON.stringify(r) + '\n'); }
