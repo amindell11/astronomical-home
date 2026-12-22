@@ -9,7 +9,7 @@
       "y": 37.7848,
       "z": 16.3231
     },
-    "triangles": 31760,
+    "triangles": 31640,
     "round1_triangles": 11250
   },
   {
@@ -20,9 +20,9 @@
     "dimensions": {
       "x": 34.43,
       "y": 10.4,
-      "z": 3.1047
+      "z": 3.087
     },
-    "triangles": 8648,
+    "triangles": 8612,
     "round1_triangles": 3652
   },
   {
@@ -35,7 +35,7 @@
       "y": 6.3108,
       "z": 5.2055
     },
-    "triangles": 6424,
+    "triangles": 6400,
     "round1_triangles": 1994
   },
   {
@@ -61,7 +61,7 @@
       "y": 11.509,
       "z": 6.6699
     },
-    "triangles": 9498,
+    "triangles": 9486,
     "round1_triangles": 2612
   },
   {
@@ -85,9 +85,9 @@
     "dimensions": {
       "x": 8.1988,
       "y": 8.375,
-      "z": 1.2692
+      "z": 1.2796
     },
-    "triangles": 12700,
+    "triangles": 12928,
     "round1_triangles": 3504
   },
   {
@@ -100,7 +100,7 @@
       "y": 23.6912,
       "z": 16.6008
     },
-    "triangles": 25222,
+    "triangles": 25198,
     "round1_triangles": 6494
   },
   {
@@ -126,7 +126,7 @@
       "y": 9.4118,
       "z": 8.1573
     },
-    "triangles": 8668,
+    "triangles": 8704,
     "round1_triangles": 2006
   },
   {
@@ -201,10 +201,10 @@
     "group": "ships",
     "dimensions": {
       "x": 2.99,
-      "y": 0.91,
+      "y": 0.84,
       "z": 0.9727
     },
-    "triangles": 1056,
+    "triangles": 1092,
     "round1_triangles": 968
   },
   {
@@ -253,10 +253,10 @@
     "group": "wrecks",
     "dimensions": {
       "x": 2.5171,
-      "y": 1.2913,
+      "y": 1.6811,
       "z": 0.9798
     },
-    "triangles": 204,
+    "triangles": 288,
     "round1_triangles": 76
   },
   {
@@ -318,8 +318,8 @@
     "group": "filler",
     "dimensions": {
       "x": 13.99,
-      "y": 1.0162,
-      "z": 0.8004
+      "y": 1.5891,
+      "z": 0.9429
     },
     "triangles": 1636,
     "round1_triangles": 2324

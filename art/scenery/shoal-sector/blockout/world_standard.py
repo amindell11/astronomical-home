@@ -44,7 +44,7 @@ def home(name,x,y,az,base,l,w,h,kind):
         return Vector((x+u*cos(a)-v*sin(a),y+u*sin(a)+v*cos(a),base+.146))
     with at(x,y,base,az):
         slab("Occupied bench sill",0,0,l-.13,w-.09,-.69,.175,.24,.055,mat=IRON)
-        housing(name,l,w,h,(.23,min(l*.54,2.4)))
+        housing(name,l,w,h,(.23,min(l*.54,2.4)),form={"barrel":"can","stores":"shed","gallery":"lookout","loft":"standard"}[kind])
         if kind=='barrel':
             pressure_bottle(-.24,w*.60,h-.36,l*.78,.43)
             slab("Air transfer box",l*.29,.12,.68,.40,h-.13,h+.19,.105,.045)

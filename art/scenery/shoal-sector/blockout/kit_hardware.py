@@ -46,7 +46,9 @@ def small_bin(x,y,z,l,w,h,mat=HULL):
 def branch_hab(name,x,y,az,z,l,w,h,variant):
     with at(x,y,z,az):
         slab("Bolted bearing sill",0,0,l-.14,w-.10,-.085,.15,.14,.04,mat=IRON)
-        housing(name,l,w,h,(-.04,min(l*.53,2.62)))
+        forms={"Shipboard galley":"shed","Crew stores":"can","Prospector's pressure cabin":"lookout",
+               "Family sleeping wing":"can","Family kitchen and dayroom":"shed","Winding engine control room":"lookout"}
+        housing(name,l,w,h,(-.04,min(l*.53,2.62)),form=forms.get(name,"standard"))
         if variant=='air':
             louvres(l*.30,w*.19,h,.54,min(.36,w*.35),3,90)
             pipe_run("Filter return",[(l*.47,.22,h-.13),(l*.42,w*.44,h+.02),(l*.20,w*.44,h+.02)],.062)

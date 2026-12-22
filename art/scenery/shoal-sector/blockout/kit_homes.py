@@ -31,7 +31,7 @@ def meeting():
     fore=[(13.08,-3.94),(15.44,-3.94),(17.18,-2.18),(17.17,2.24),(15.52,3.88),(13.08,3.88)]
     plate("Housing over forepeak",fore,-.98,.61,.092)
     slab("Fore lock foundation",15.06,.03,1.77,3.99,.58,.74,.10,.038,mat=IRON)
-    with at(15.06,.03,.61,90):housing("End pressure lock",4.16,1.70,1.13,(.21,1.71))
+    with at(15.06,.03,.61,90):housing("End pressure lock",4.16,1.70,1.13,(.21,1.71),form="can")
     for s in [-1,1]:
         for x,l in [(-10.4,3.8),(-4.71,4.11),(2.53,5.06),(9.49,3.10)]:
             slab("Clipped hold shoulder",x,s*4.51,l,1.00,.65,1.22,.24,.071)
@@ -118,7 +118,7 @@ def growers():
 
 
 def play_yard():
-    retain(('Freight collar','Cargo sling mesh','Perimeter net lacing','Sling perimeter binding','Goal made','Goal crossbar','Play tether','Game mark','Cargo lifting tab','Sling lifting eye'))
+    retain(('Freight collar','Cargo sling mesh','Perimeter net lacing','Sling perimeter binding','Play tether','Game mark','Cargo lifting tab','Sling lifting eye'))
     ring=objects('Freight collar')[0];x,y,z=ring.location
     from geometry import arc
     with at(x,y,z):
@@ -126,7 +126,19 @@ def play_yard():
             arc("Replaceable collar shoe",0,0,.17,3.94,3.61,.18,start,end,HULL if start!=177 else PATCH,12)
         with at(0,3.66,.015):
             slab("Loadmaster perch",0,0,2.33,.91,-.05,.26,.15,.042,mat=IRON)
-            with at(0,0,.21):housing("Enclosed net watch",2.17,.86,.74,(.04,1.12),False)
+            with at(0,0,.21):housing("Enclosed net watch",2.17,.86,.74,(.24,.78),False,form="lookout")
+        for side in (-1,1):
+            goal=side*2.30
+            for y in (-.77,.77):
+                beam("Reused goal upright",(goal,y,-.29),(goal,y,.52),.076,.071,PATCH)
+                beam("Scrap backstay",(goal,y,.47),(goal+side*.48,y,-.17),.061,.064,IRON)
+            beam("Pallet-channel crossbar",(goal,-.81,.50),(goal,.81,.50),.085,.075,PATCH)
+            beam("Reused goal back rail",(goal+side*.48,-.77,-.18),(goal+side*.48,.77,-.18),.071,.074,HULL)
+        beam("Tally rail from a sling pin",(-.65,-3.28,.14),(.61,-3.28,.14),.07,.08,HULL)
+        for x in [-.61,.57]:
+            beam("Tally rail clip",(x,-3.47,-.01),(x,-3.28,.14),.08,.085,IRON)
+        for x in [-.38,-.22,.20]:
+            cylinder("Sliding scrap score collar",(x-.047,-3.28,.14),(x+.047,-3.28,.14),.10,PATCH,12)
         for az in [0,180]:
             with at(angle=az):
                 slab("Sling jack bed",3.53,0,.57,.77,.16,.39,.095,.036)

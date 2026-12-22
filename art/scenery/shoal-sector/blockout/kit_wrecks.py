@@ -88,6 +88,9 @@ def hinge_shard():
     beam("Jamb return",(-.99,-.51,-.26),(-.98,.39,.38),.15,.18,PATCH)
     shell_rows("Remaining outer armour lap",[(-.67,-.99,.14,-.22,.14),(-.49,-1.08,.29,-.13,.21),
          (-.28,-1.02,.07,-.06,.17),(-.02,-.90,-.26,.10,.18)],.12,PATCH)
+    girder("Torn transverse hull rib",(-.47,-.40,-.14),(-.55,.76,.21),.21,.22,IRON)
+    girder("Hatch jamb with broken end",(.74,-.04,.03),(.66,.80,.22),.18,.19,PATCH)
+    beam("Hatch frame return",(-.56,.72,.21),(.14,.77,.22),.18,.14,HULL)
     cylinder("Sheared hinge",(-.90,.08,.20),(-.90,.32,.37),.105,IRON,12)
 
 

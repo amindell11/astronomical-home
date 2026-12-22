@@ -54,18 +54,28 @@ def drill_vertical():
     p=pad('Rig working bench cut floor')
     retain(('Drill skid','Skid spreader','Rotary table','Bore casing','Feed mast chord','Raked mast stay',
             'Mast head tie','Drill steel','Core rack floor','Core rack curb','Labelled drill core'),True)
+    from math import radians
+    from mathutils import Matrix
+    along=Matrix.Rotation(radians(17),3,'Z')@X
+    for prefix in ("Feed mast chord","Raked mast stay","Mast head tie"):
+        for obj in objects(prefix):
+            inv=obj.matrix_world.inverted()
+            for vert in obj.data.vertices:
+                q=obj.matrix_world@vert.co;vert.co=inv@(q-along*max(0,q.z-p.z-.16)*.37)
     with at(*p,17):
         with at(.6,.1,0):
-            machinery("Rotary chuck",0,0,.33,.51,.40)
-            slab("Travelling head",-.22,0,.71,1.46,1.61,2.30,.16,.065)
-            slab("Stepped head inspection plate",-.24,.30,.54,.68,2.28,2.42,.092,.035,mat=PATCH)
-            pipe_run("Head to rotary table return",[(-.21,.62,1.75),(.18,.78,1.33),(.29,.76,.70),(.22,.44,.59)],.078,PATCH)
-            for s in [-1,1]:beam("Head guide",(-.29,s*.66,.25),(-.29,s*.66,3.46),.16,.15,IRON)
+            from geometry import arc
+            arc("Open chuck with drill steel",0,0,.51,.48,.22,.23,mat=PATCH,n=32)
+            slab("Travelling head",-.86,0,.67,1.46,1.61,2.30,.16,.065)
+            slab("Stepped head inspection plate",-.88,.30,.54,.68,2.28,2.42,.092,.035,mat=PATCH)
+            pipe_run("Head to rotary table return",[(-.66,.62,1.75),(.18,.78,1.33),(.29,.76,.70),(.22,.44,.59)],.078,PATCH)
+            beam("Rotary feed yoke",(-.76,0,1.89),(0,0,1.89),.18,.19,IRON)
+            for s in [-1,1]:beam("Head guide",(-.29,s*.66,.25),(-1.53,s*.66,3.46),.16,.15,IRON)
         slab("Hydraulic power skid",-1.55,.38,1.67,1.20,.10,.28,.17,.05,mat=IRON)
         pressure_bottle(-1.48,.59,.56,1.42,.32)
         slab("Pump motor cover",-1.43,-.06,1.10,.53,.21,.78,.14,.055)
         louvres(-1.43,-.04,.785,.72,.34,3)
-        pipe_run("Moving pressure loop",[(-.87,.56,.69),(-.53,.79,1.07),(-.25,.81,2.29),(.30,.79,2.28)],.084,PATCH)
+        pipe_run("Moving pressure loop",[(-.87,.56,.69),(-.53,.79,1.07),(-.25,.81,2.29),(-.21,.75,2.16)],.084,PATCH)
 
 
 def drill_lateral():

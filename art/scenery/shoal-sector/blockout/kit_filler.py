@@ -12,14 +12,14 @@ def lamps():
     retain()
     xs=[-6.80,-5.5,-4.0,-2.05,-.25,1.55,3.52,5.25,6.82]
     points=[messenger(x) for x in xs]
-    pipe_run("Tensioned steel messenger",points,.027,IRON)
+    pipe_run("Tensioned steel messenger",points,.067,IRON)
     power=[p+Vector((0,.067,-.064-(.045 if j%2 else 0))) for j,p in enumerate(points)]
     pipe_run("Insulated lighting feeder",power,.021,HULL)
     for j in [1,3,4,6,7]:
         p=points[j];s=1 if j in [1,4,7] else -1
-        q=p+Vector((.06,s*.24,-.22))
-        beam("Lamp suspension yoke",p,q,.034,.044,IRON)
-        with at(*q):
+        q=p+Vector((.06,s*.38,-.29))
+        beam("Lamp suspension yoke",p,q,.066,.074,IRON)
+        with at(*q,scale=2.45):
             slab("Industrial worklight housing",0,0,.26,.16,-.05,.10,.032,.014,mat=HULL)
             # Inclined lens and projecting rear shade remain identifiable in the overhead view.
             pane=[(-.108,-.104,-.045),(.108,-.104,-.045),(.108,-.048,.066),(-.108,-.048,.066)]

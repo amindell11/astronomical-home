@@ -108,7 +108,7 @@ def access(x,y,z,size=.34):
     slab("Flush service cover",x,y,size*1.12,size*.82,z+.018,z+.064,.049,.017,mat=PATCH)
 
 
-def housing(name,length,width,height,windows,door=True,*,grow_glass=False):
+def housing(name,length,width,height,windows,door=True,*,grow_glass=False, form="standard"):
     """Punched faces share the shell vertices. The glazing follows the pitched front shoulder."""
     a,b=length/2,width/2
     foot=.07
@@ -119,14 +119,26 @@ def housing(name,length,width,height,windows,door=True,*,grow_glass=False):
         return [(x,-b*s,.16),(x,-b*s,head),(x,roof_front*s,height-.065),
                 (x,(roof_front+.075)*s,height),(x,b*s-.12,height),(x,b*s,height-.12),
                 (x,b*s,foot),(x,-b*s+.12,foot)]
-    cs=[ring(-a,.78),ring(-a+.28,1),ring(a-.36,1),ring(a,.70)]
+    ends={"standard":(.28,.36,.78,.70),"can":(.15,.18,.91,.94),
+          "shed":(.11,.52,1,.54),"lookout":(.47,.16,.45,.97),"driver":(.16,.23,.62,.45)}
+    lcut,rcut,ls,rs=ends[form]
+    cs=[ring(-a,ls),ring(-a+lcut,1),ring(a-rcut,1),ring(a,rs)]
+    if form in ("can","lookout","driver"):
+        lowering={"can":(.13,.13),"lookout":(.31,0),"driver":(.12,.15)}[form]
+        for end,dz in zip((cs[0],cs[-1]),lowering):
+            for k in (1,2,3,4,5):
+                x,y,z=end[k];end[k]=(x,y,z-dz*min(1,height))
+    if form=="shed":
+        for end in cs:
+            x,y,z=end[5];end[5]=(x,y,z-min(.27,height*.23))
+            x,y,z=end[4];end[4]=(x,y-width*.16,z)
     vs=sum(cs,[]);fs=[tuple(range(7,-1,-1)),tuple(range(24,32))]
     for j in range(3):
         for k in range(8):
             if j==1 and (k in (1,3) or (door and k==0)):continue
             fs.append((j*8+k,j*8+(k+1)%8,(j+1)*8+(k+1)%8,(j+1)*8+k))
     finishes={}
-    left=-a+.28;right=a-.36
+    left=-a+lcut;right=a-rcut
     def recess(k,cx,l,t0,t1,reveal,pane,mullions):
         v0,v1=Vector(cs[1][k]),Vector(cs[1][k+1])
         def p(x,t):
@@ -147,12 +159,18 @@ def housing(name,length,width,height,windows,door=True,*,grow_glass=False):
             x=x0+l*u
             beam("Window frame",p(x,t0)+off*.40,p(x,t1)+off*.40,min(.095,l*.13),.085,HULL)
     cx,l=windows
-    recess(1,cx,l,.07,.94,.055,"Roof glass",
-           [.25,.50,.75] if l>2.1 else ([.34,.67] if l>1.2 else [.50]))
+    divisions={"can":[.16,.84],"shed":[.50],"lookout":[],"driver":[]}
+    bars=divisions.get(form,[.25,.50,.75] if l>2.1 else ([.34,.67] if l>1.2 else [.50]))
+    recess(1,cx,l,.07,.94,.055,"Roof glass",bars)
     roof_span=cs[1][4][1]-cs[1][3][1]
     skylight_width=min(.27,roof_span*.32)
     if grow_glass:
         recess(3,0,length*.92,.07,.88,.055,"Roof glass",[.18,.39,.61,.82])
+    elif form in ("can","shed","lookout","driver"):
+        specifications={"can":(.19,.21,.11,.71,[]),"shed":(-.07,.63,.20,.42,[.22,.72]),
+                        "lookout":(-.09,.34,.09,.65,[.68]),"driver":(.04,.34,.14,.59,[])}
+        pos,span,t0,t1,bars=specifications[form]
+        recess(3,length*pos,length*span,t0,t1,min(.05,width*.052),"Roof glass",bars)
     else:
         recess(3,-length*.14,min(length*.46,1.74),.075,.075+skylight_width/roof_span,.062,"Roof glass",[.51])
     # The eyebrow shields the strip; a thin sill catches light below the recessed panes.

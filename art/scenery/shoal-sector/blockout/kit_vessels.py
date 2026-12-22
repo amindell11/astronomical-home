@@ -74,7 +74,9 @@ def skiff():
         for x,y,z,l,w,h in [(-.62,-.06,.36,.58,.40,.34),(-.15,.10,.40,.68,.38,.40),(.11,-.13,.34,.42,.31,.29)]:
             angular_stone("Loaded ore",x,y,z,l,w,h,7,rng)
         slab("Cab mounting socket",.99,0,.72,.80,-.03,.18,.095,.031,mat=IRON)
-        with at(.99,0,.06,90):housing("One-seat ore carrier cab",.91,.70,.55,(.0,.40),False)
+        with at(.97,0,.07):
+            housing("Offset single driver wedge",.96,.71,.39,(-.05,.35),False,form="driver")
+            slab("Driver harness access",-.26,.10,.24,.21,.35,.398,.048,.017,mat=PATCH)
         beam("Skip latch",(.42,-.38,.18),(.42,.38,.18),.14,.17,IRON)
         slab("Drive inspection cowling",-1.09,0,.35,.64,-.05,.26,.077,.037,mat=PATCH)
 

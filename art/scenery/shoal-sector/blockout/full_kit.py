@@ -21,7 +21,7 @@ def populate_materials():
         mat.diffuse_color=(value,value,value,1);g.materials[name]=mat
 
 
-def build_group(group):
+def build_group(group,selected=None):
     rows=json.loads((ROOT/'manifest.json').read_text())
     if group=='homes':
         from kit_homes import HOMES as makers
@@ -37,6 +37,7 @@ def build_group(group):
         from world_standard import lantern
         makers={1:lantern}
     else:raise ValueError(group)
+    if selected is not None:makers={i:f for i,f in makers.items() if i in selected}
     with tempfile.TemporaryDirectory(prefix='.production-src-',dir=ROOT) as folder:
         for row in rows:
             i=row['id']
@@ -112,7 +113,7 @@ def main(args):
     from full_kit_views import render_group,render_index
     cmd=args[0] if args else 'all'
     if cmd=='build':
-        for group in ORDER:build_group(group)
+        for group in ORDER:build_group(group,set(map(int,args[1:])) if args[1:] else None)
     elif cmd=='verify':verify()
     elif cmd=='index':render_index()
     elif cmd=='render':
