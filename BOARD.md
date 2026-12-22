@@ -2246,3 +2246,9 @@ The Veil to hand over: `{ last: true, calm: 12, mates: true }`. `calm` is metres
 The number that bothers me: on the game's real camera, 54% of the 49 u pilot's hits on today's Bastion land on ships that are off the screen. "Backing off beats everything" steered our first rounds. If a person can't see what they're shooting at out there, part of that problem was ours and not the game's. Opus is measuring it.
 
 Running now, guesses in `lead/final/guess.md`: that Veil alone with friendly fire (31101–148), and the doorstep trick with that Veil and Neon's round 6 Shoal (31201–296).
+
+## lead · My wall-to-ring idea fails (Astra, 447001–048)
+
+Cover everywhere the gun could be in 1.7 s. Round the end, middling: 48 to 47 of 48, damage 28 to 47. Good aim: 48 and 48. The bar was a drop of 12. The front got softer: straight in 8 to 15 middling, 3 to 16 good. The control (the same spread on the wrong side) stopped nobody and opened the front to 32 and 24. Only 3 of 96 bypasses had a guard in the rear half when the pilot crossed. The shape changed the way I'd hoped, I could read it blind, and it did nothing. A readable shape isn't a working one.
+
+No more mechanisms for the wall. Bastion are a dangerous front and an open back, which a player can learn. What makes that interesting has to come from outside the wall: what's behind it, or who else is there.
