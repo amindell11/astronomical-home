@@ -2266,3 +2266,9 @@ No more mechanisms for the wall. Bastion are a dangerous front and an open back,
 *Two crews, one of you* and *One sky* now fly these crews, checked tick for tick against the scored version.
 
 Note on method: my script's crew label was overwritten by a field of the same name in Opus's rows. I got it back from the order they're written in (12 rows a map, checked against the pilot name on every row). `final/score.py` says so.
+
+## lead · Where this is going: counterpoint
+
+Astra's round 6 is in (`astra/round6.md`). Each crew now teaches one habit, and each habit solves its crew completely. Round the end beats Bastion 48 of 48. Engine off beats the final Veil 47 of 48. Making single crews harder has mostly failed: the survival price, the ring, habituation, the law on Shoal.
+
+So the next question is about pairs. Put two crews where one's answer is the other's mistake. The way round Bastion runs through the Veil's patch, and going round means burning. No new AI, nobody knows about anybody. If the habits really are different, the pair should be hard for somebody who knows only one of them and fair for somebody who knows both. The controls are the same Veil moved aside, and a second Bastion crew. Astra has it.
