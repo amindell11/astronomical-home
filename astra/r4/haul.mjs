@@ -1,6 +1,6 @@
-import {DT,aimYaw,headingOf,lead,dist,clamp,rng} from '../../petri/core.mjs';
+import {DT,aimYaw,headingOf,lead,dist,clamp,rng,wrap} from '../../petri/core.mjs';
 import {drive} from '../r3/aim.mjs';
-import {live} from './yard.mjs';
+import {live,seeing} from './yard.mjs';
 import {press} from './trawl.mjs';
 
 const rad=Math.PI/180;
@@ -33,12 +33,28 @@ export function haul(w,c){
       head=headingOf(dx,dy);
     }
     if(t>=start&&t<start+duration-1e-6){thrust=c.crab?0:1;strafe=c.crab?-1:0;}
+    let shoot=false;
     if(u.release!==undefined||u.failed){
       head=-Math.PI/2;
       drive(h,clamp(55-h.x,-13,19),clamp(c.heroY-h.y,-13,13));
+      if(c.combat&&t>=8&&t<98){
+        const q=live(w).filter(o=>seeing(w,h,o)).sort((a,b)=>dist(a,h)-dist(b,h))[0];
+        if(q){
+          const point=lead(h,q,h.gun.speed),D=dist(h,q);
+          head=headingOf(point.x-h.x,point.y-h.y);
+          shoot=D<56&&Math.abs(wrap(head-h.yaw))<.25;
+          const a=clamp(1.4*(D-c.combat),-16,19)/D;
+          drive(h,(q.x-h.x)*a,(q.y-h.y)*a);
+        }else drive(h,clamp(-h.x,-15,15),clamp(-h.y,-15,15));
+      }
       thrust=Math.round(h.cmd.thrust);strafe=Math.round(h.cmd.strafe);
     }
-    orders.push({tick:k+lag,head:head+noise,thrust,strafe,cursor});
+    if(c.pilotTow&&t>=.5){
+      head=c.north?0:Math.PI;
+      drive(h,clamp((c.x-h.x)*1.1,-12,18),clamp((c.heroY-h.y)*1.1,-12,12));
+      thrust=Math.round(h.cmd.thrust);strafe=Math.round(h.cmd.strafe);
+    }
+    orders.push({tick:k+lag,head:head+noise,thrust,strafe,cursor,shoot});
   }
   return k=>{
     h.cloaked=k<0;
@@ -48,7 +64,7 @@ export function haul(w,c){
       command=orders.shift();
       if(command.cursor)press(w,command.cursor);
     }
-    h.cmd={thrust:command.thrust,strafe:command.strafe,yaw:aimYaw(h,command.head),fire:false};
+    h.cmd={thrust:command.thrust,strafe:command.strafe,yaw:aimYaw(h,command.head),fire:!!command.shoot};
   };
 }
 

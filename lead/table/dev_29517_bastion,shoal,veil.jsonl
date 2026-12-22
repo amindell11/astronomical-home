@@ -4,3 +4,14 @@
 {"f":"bastion","kind":"new","p":"throw","seed":29517,"ok":true,"dead":false,"stops":3,"t":22.9,"taken":8,"far":0.06,"used":0,"thrown":2,"kills":0}
 {"f":"bastion","kind":"new","p":"noseaway","seed":29517,"ok":true,"dead":false,"stops":3,"t":27.3,"taken":65,"far":0.09,"used":0,"thrown":0,"kills":0}
 {"f":"bastion","kind":"new","p":"shoot","seed":29517,"ok":true,"dead":false,"stops":3,"t":26.6,"taken":39,"far":0.06,"used":0,"thrown":0,"kills":2}
+{"f":"bastion","kind":"new","p":"backoff","seed":29517,"ok":false,"dead":false,"stops":0,"t":150,"taken":91,"far":0.03,"used":0,"thrown":0,"kills":7}
+{"f":"bastion","kind":"new","p":"behind","seed":29517,"ok":true,"dead":false,"stops":3,"t":93.8,"taken":173,"far":0.25,"used":0,"thrown":0,"kills":14}
+{"f":"bastion","kind":"today","p":"burn","seed":29517,"ok":false,"dead":true,"stops":1,"t":10.2,"taken":158,"far":0.1,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"today","p":"coast","seed":29517,"ok":false,"dead":true,"stops":0,"t":9.9,"taken":165,"far":0.12,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"today","p":"missile","seed":29517,"ok":false,"dead":true,"stops":0,"t":9.9,"taken":165,"far":0.12,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"today","p":"throw","seed":29517,"ok":false,"dead":true,"stops":1,"t":14.4,"taken":158,"far":0.07,"used":0,"thrown":1,"kills":0}
+{"f":"bastion","kind":"today","p":"noseaway","seed":29517,"ok":false,"dead":true,"stops":1,"t":11.4,"taken":157,"far":0.11,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"today","p":"shoot","seed":29517,"ok":false,"dead":true,"stops":1,"t":13,"taken":156,"far":0.08,"used":0,"thrown":0,"kills":0}
+{"f":"bastion","kind":"today","p":"backoff","seed":29517,"ok":false,"dead":false,"stops":0,"t":150,"taken":186,"far":0.13,"used":0,"thrown":0,"kills":11}
+{"f":"bastion","kind":"today","p":"behind","seed":29517,"ok":false,"dead":true,"stops":0,"t":98.8,"taken":468,"far":0.24,"used":0,"thrown":0,"kills":14}
+{"f":"shoal","kind":"new","p":"burn","seed":29517,"ok":true,"dead":false,"stops":3,"t":20.2,"taken":34,"far":0.07,"used":0,"thrown":0,"kills":0}

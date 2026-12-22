@@ -4,3 +4,4 @@
 {"f":"bastion","kind":"new","p":"throw","seed":29514,"ok":true,"dead":false,"stops":3,"t":24.7,"taken":50,"far":0.08,"used":0,"thrown":1,"kills":0}
 {"f":"bastion","kind":"new","p":"noseaway","seed":29514,"ok":true,"dead":false,"stops":3,"t":52.5,"taken":38,"far":0.03,"used":0,"thrown":0,"kills":0}
 {"f":"bastion","kind":"new","p":"shoot","seed":29514,"ok":true,"dead":false,"stops":3,"t":22,"taken":11,"far":0.05,"used":0,"thrown":0,"kills":2}
+{"f":"bastion","kind":"new","p":"backoff","seed":29514,"ok":false,"dead":false,"stops":0,"t":150,"taken":143,"far":0.01,"used":0,"thrown":0,"kills":10}

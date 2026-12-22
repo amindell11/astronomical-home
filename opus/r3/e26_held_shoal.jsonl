@@ -121,3 +121,12 @@
 {"faction":"shoal","rule":"seen","site":"far","seed":526031,"work":[7.8,60],"done":true}
 {"faction":"shoal","rule":"seen","site":"here","seed":526031,"work":[60],"done":true}
 {"faction":"shoal","rule":"today","site":"far","seed":526031,"work":[1.8,0,1.7],"done":true}
+{"faction":"shoal","rule":"today","site":"here","seed":526031,"work":[5.6,1.5,12.4],"done":true}
+{"faction":"shoal","rule":"seen","site":"far","seed":526032,"work":[60],"done":true}
+{"faction":"shoal","rule":"seen","site":"here","seed":526032,"work":[60],"done":true}
+{"faction":"shoal","rule":"today","site":"far","seed":526032,"work":[0,7.4,6.4],"done":true}
+{"faction":"shoal","rule":"today","site":"here","seed":526032,"work":[1.4,1.6,5.8],"done":true}
+{"faction":"shoal","rule":"seen","site":"far","seed":526033,"work":[60],"done":true}
+{"faction":"shoal","rule":"seen","site":"here","seed":526033,"work":[60],"done":true}
+{"faction":"shoal","rule":"today","site":"far","seed":526033,"work":[1.6,7.4,1.9],"done":true}
+{"faction":"shoal","rule":"today","site":"here","seed":526033,"work":[3.1,13,7.5],"done":true}

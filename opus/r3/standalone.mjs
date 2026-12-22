@@ -1,0 +1,12 @@
+// The Veil brain in a world it didn't build: nothing imported from here but the brain itself. No atWork, no job, no landing rule, nobody flying its missiles for it.
+// Checks: it runs with only {act(w, team)}; it works when its patch isn't at the origin; it looks at a hull somebody throws and at a missile somebody fires; it never touches ships it wasn't handed.
+import { createWorld, step, foes, dist, makeShip, wrap, headingOf } from '../../petri/core.mjs'; import veil, { fireFlare, inCone } from '../brains/veil.mjs';
+function scene(seed, at) { const w = createWorld({ seed, density: 0.3, team: { faction: 'veil', minions: 3, rivals: 1 } }), h = w.hero; w.ships.filter(s => s.side === 1).forEach((s, i) => { s.x = at.x + 14 * Math.cos(i * 1.6); s.y = at.y + 14 * Math.sin(i * 1.6); s.known = null; s.seen.length = 0; }); h.x = at.x - 48; h.y = at.y; h.vx = h.vy = 0; h.hull = h.d.hull = 1e6;
+  const c = makeShip(w, 900, 2, 'wreck', 'Vanguard', 'Lasers', at.x + 4, at.y + 24, 0); c.d = { ...c.d, hull: 1e6 }; c.hull = 1e6; w.ships.push(c); return { w, h, c }; }
+/** Share of noses within 35 degrees of p, averaged from t0 to t1. */
+function noses(seed, at, what) { const { w, h, c } = scene(seed, at), b = veil('veil', { centre: at }); let hit = 0, n = 0, far = 0; const outsider = { ...c.cmd };
+  while (w.t < 14) { if (w.tick === 500) { if (what === 'throw') { c.vx = 0; c.vy = 30; } if (what === 'missile') { h.yaw = 0; fireFlare(w, h); } } b.act(w, foes(w)); if (JSON.stringify(c.cmd) !== JSON.stringify(outsider)) throw new Error('gave orders to a hull'); step(w);
+    if (w.t > 10.6 && w.t < 12.6) { const p = what === 'missile' ? w.flares[0] : c; for (const s of foes(w)) { n++; if (Math.abs(wrap(headingOf(p.x - s.x, p.y - s.y) - s.yaw)) < 0.61) hit++; } } for (const s of foes(w)) far = Math.max(far, dist(s, at)); }
+  return { hit: hit / n, far, flew: w.flares?.[0] ? Math.hypot(w.flares[0].x - h.x, w.flares[0].y - h.y) : 0 }; }
+const mean = (f, N = 12) => { const v = Array.from({ length: N }, (_, i) => f(527901 + i)); return Object.fromEntries(Object.keys(v[0]).map(k => [k, +(v.reduce((s, r) => s + r[k], 0) / N).toFixed(2)])); };
+for (const at of [{ x: 0, y: 0 }, { x: 120, y: -80 }]) { console.log(`patch at ${at.x}, ${at.y}`); console.log('  hull left alone  ', mean(s => noses(s, at, 'none'))); console.log('  hull thrown at 30', mean(s => noses(s, at, 'throw'))); console.log('  missile at nobody', mean(s => noses(s, at, 'missile'))); }

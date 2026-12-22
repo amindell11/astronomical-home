@@ -77,7 +77,8 @@ export function passage(seed,options={},save=0){
   const z={seed,press:0,assistDist:null,arrivalsAfter:0,release:-1,rx:null,ry:null,rv:null,coast:null,push:0,first:-1,rest:-1,dose:0,peak:0,temp:0,
     offMark:0,towHits:0,alive:0,park:0,late:0,cruise:0,contacts:0,help:0,onDock:null,atPier:null,earlyDamage:0,nearSide:0,endSide:0};
   const warm=Math.round(c.warm/DT),limit=Math.round(c.after/DT),frames=[];
-  let elapsed=0,rest=0;
+  let elapsed=0,rest=0,launched=0;
+  const arrivals=[];
   for(let k=-warm;k<limit&&h.alive&&p.alive;k++){
     const t=k*DT;
     act(k);
@@ -89,6 +90,10 @@ export function passage(seed,options={},save=0){
     }
     const pre=prepare(w,c,(w,team)=>mind.act(w,team));
     step(w);finish(w,pre,c);
+    if(w.log.arrivals>launched){
+      arrivals.push(t);launched=w.log.arrivals;
+    }
+    if(c.combat&&k===4900)z.kills90=w.log.kills;
     if(k<0)continue;
     const B=blockers(w),d=light(w,p,[...B,h]);
     const shadow=light(w,p,[w.piers[1]]);
@@ -117,6 +122,7 @@ export function passage(seed,options={},save=0){
     if(c.early&&z.rest>=0)break;
   }
   z.arrivalsAfter=w.log.arrivals-z.arrivalsAfter;
+  if(c.combat){z.kills90??=w.log.kills;z.firstWave=arrivals[0]??-1;z.beforeDock=arrivals.filter(t=>z.rest<0||t<z.rest).length;}
   if(z.release>=0)z.assistDist=p.x-z.coast;
   z.alive=+(p.alive&&h.alive);z.died=+!h.alive;z.lost=+!p.alive;
   z.finish=+(z.rest>=0);z.cold=+(z.rest>=0&&z.peak<(c.limit??.4));
