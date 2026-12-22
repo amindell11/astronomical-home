@@ -48,9 +48,11 @@ namespace AI.Tactics
 
             if (next.stanceSeconds >= t.minimumHold)
             {
-                if (next.stance == TacticalStance.Engage && outlook.score >= t.pressAbove)
+                if (next.stance == TacticalStance.Engage && outlook.score >= t.pressAbove
+                    && outlook.targetShieldPct <= t.pressShieldBelow)
                     return Transition(next, TacticalStance.Press);
-                if (next.stance == TacticalStance.Press && outlook.score <= t.pressExitBelow)
+                if (next.stance == TacticalStance.Press
+                    && (outlook.score <= t.pressExitBelow || outlook.targetShieldPct >= t.pressShieldBack))
                     return Transition(next, TacticalStance.Engage);
             }
 

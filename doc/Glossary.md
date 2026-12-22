@@ -1189,7 +1189,8 @@ Format: **term** — definition. *(authority)*
   vitals, target vitals, nearby friendly count, and leader status with decaying shock, weighted by its temper. Only
   local sensors feed it, never wave-director totals. *(FightOutlook, Situation)*
 - **tactical stance**. One of five readable states a squad pilot steps through from *fight outlook*: `Engage`,
-  `Press`, `LastStand`, `Withdraw`, and `JumpOut`. Each stance modulates the MPC sentence through `SquadMod` instead of
+  `Press`, `LastStand`, `Withdraw`, and `JumpOut`. `Press` starts only while the target's shield is down, and
+  ends once that shield is coming back. Each stance modulates the MPC sentence through `SquadMod` instead of
   a scripted velocity law. `Withdraw` is reversible through hysteresis and flips the nose away via zero aim authority
   and negative `Position` repulsion while keeping exposure aversion and asteroid cover active. A rout floor, dwell cap,
   and cumulative withdraw budget guarantee `JumpOut` is always reachable without oscillating, and `JumpOut` drops cover
