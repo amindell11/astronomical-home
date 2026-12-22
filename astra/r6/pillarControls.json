@@ -1,0 +1,148 @@
+{
+  "base": 446201,
+  "count": 48,
+  "arms": {
+    "typical_around_actual": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "typical"
+    },
+    "typical_around_alone": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "typical",
+      "noB": true
+    },
+    "typical_around_silent": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "typical",
+      "mute": true
+    },
+    "typical_around_noWreck": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "typical",
+      "noWreck": true
+    },
+    "typical_straight_actual": {
+      "pilot": "straight",
+      "hands": "typical"
+    },
+    "typical_straight_alone": {
+      "pilot": "straight",
+      "hands": "typical",
+      "noB": true
+    },
+    "typical_straight_silent": {
+      "pilot": "straight",
+      "hands": "typical",
+      "mute": true
+    },
+    "typical_straight_noWreck": {
+      "pilot": "straight",
+      "hands": "typical",
+      "noWreck": true
+    },
+    "typical_stare_actual": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "typical"
+    },
+    "typical_stare_alone": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "typical",
+      "noB": true
+    },
+    "typical_stare_silent": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "typical",
+      "mute": true
+    },
+    "typical_stare_noWreck": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "typical",
+      "noWreck": true
+    },
+    "best10_around_actual": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "best10"
+    },
+    "best10_around_alone": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "best10",
+      "noB": true
+    },
+    "best10_around_silent": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "best10",
+      "mute": true
+    },
+    "best10_around_noWreck": {
+      "pilot": "around",
+      "edge": 15,
+      "hands": "best10",
+      "noWreck": true
+    },
+    "best10_straight_actual": {
+      "pilot": "straight",
+      "hands": "best10"
+    },
+    "best10_straight_alone": {
+      "pilot": "straight",
+      "hands": "best10",
+      "noB": true
+    },
+    "best10_straight_silent": {
+      "pilot": "straight",
+      "hands": "best10",
+      "mute": true
+    },
+    "best10_straight_noWreck": {
+      "pilot": "straight",
+      "hands": "best10",
+      "noWreck": true
+    },
+    "best10_stare_actual": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "best10"
+    },
+    "best10_stare_alone": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "best10",
+      "noB": true
+    },
+    "best10_stare_silent": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "best10",
+      "mute": true
+    },
+    "best10_stare_noWreck": {
+      "pilot": "stare",
+      "stop": 5,
+      "fireAfter": true,
+      "hands": "best10",
+      "noWreck": true
+    }
+  },
+  "config": {
+    "pylon": true,
+    "cap": 90
+  }
+}

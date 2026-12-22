@@ -1,0 +1,119 @@
+{
+  "base": 446101,
+  "count": 48,
+  "arms": {
+    "end_live": {
+      "center": false,
+      "station": true,
+      "slow": false
+    },
+    "end_coast": {
+      "center": false,
+      "station": true,
+      "slow": false,
+      "coast": true
+    },
+    "end_removed": {
+      "center": false,
+      "station": true,
+      "slow": false,
+      "remove": true
+    },
+    "end_mute": {
+      "center": false,
+      "station": true,
+      "slow": false,
+      "mute": true
+    },
+    "end_drift": {
+      "center": false,
+      "station": true,
+      "slow": false,
+      "mute": true,
+      "coast": true
+    },
+    "end_gone": {
+      "center": false,
+      "station": true,
+      "slow": false,
+      "mute": true,
+      "remove": true
+    },
+    "end_empty": {
+      "center": false,
+      "station": true,
+      "slow": false,
+      "free": true,
+      "empty": true
+    },
+    "end_unpriced": {
+      "center": false,
+      "station": true,
+      "slow": false,
+      "lifetime": false
+    },
+    "end_bare": {
+      "center": false,
+      "station": true,
+      "slow": false,
+      "free": true
+    },
+    "mid_live": {
+      "center": true,
+      "station": true,
+      "slow": false
+    },
+    "mid_coast": {
+      "center": true,
+      "station": true,
+      "slow": false,
+      "coast": true
+    },
+    "mid_removed": {
+      "center": true,
+      "station": true,
+      "slow": false,
+      "remove": true
+    },
+    "mid_mute": {
+      "center": true,
+      "station": true,
+      "slow": false,
+      "mute": true
+    },
+    "mid_drift": {
+      "center": true,
+      "station": true,
+      "slow": false,
+      "mute": true,
+      "coast": true
+    },
+    "mid_gone": {
+      "center": true,
+      "station": true,
+      "slow": false,
+      "mute": true,
+      "remove": true
+    },
+    "mid_empty": {
+      "center": true,
+      "station": true,
+      "slow": false,
+      "free": true,
+      "empty": true
+    },
+    "mid_unpriced": {
+      "center": true,
+      "station": true,
+      "slow": false,
+      "lifetime": false
+    },
+    "mid_bare": {
+      "center": true,
+      "station": true,
+      "slow": false,
+      "free": true
+    }
+  },
+  "config": {}
+}

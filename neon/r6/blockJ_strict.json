@@ -1,0 +1,50 @@
+{
+  "boss0_b10_strict": {
+    "n": 48,
+    "won": 47,
+    "wonPct": 97.9,
+    "alivePct": 97.9,
+    "dmg": 35.14,
+    "t": 16.74,
+    "hooksFired": 4.48,
+    "hookMissPct": 26,
+    "rips": 2.46,
+    "rewelds": 0.06,
+    "reweldAnyPct": 6.3,
+    "chasedRippedPct": 93.8,
+    "hm": 19.2,
+    "km": 3.51
+  },
+  "boss0_typ_strict": {
+    "n": 48,
+    "won": 24,
+    "wonPct": 50,
+    "alivePct": 87.5,
+    "dmg": 145.97,
+    "t": 51.72,
+    "hooksFired": 9.85,
+    "hookMissPct": 63.8,
+    "rips": 2.17,
+    "rewelds": 0.42,
+    "reweldAnyPct": 27.1,
+    "chasedRippedPct": 89.6,
+    "hm": 7.4,
+    "km": 0.58
+  },
+  "boss2_b10_strict": {
+    "n": 48,
+    "won": 34,
+    "wonPct": 70.8,
+    "alivePct": 79.2,
+    "dmg": 129.72,
+    "t": 36.58,
+    "hooksFired": 6.44,
+    "hookMissPct": 28.5,
+    "rips": 3.21,
+    "rewelds": 1,
+    "reweldAnyPct": 60.4,
+    "chasedRippedPct": 97.9,
+    "hm": 13.4,
+    "km": 4.03
+  }
+}

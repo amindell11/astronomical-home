@@ -1,0 +1,29 @@
+{
+  "base": 446001,
+  "count": 48,
+  "arms": {
+    "fixedLeft": {
+      "fixed": true
+    },
+    "fixedRight": {
+      "fixed": true,
+      "mirror": true
+    },
+    "fixedAway": {
+      "fixed": true,
+      "away": true
+    },
+    "goneLeft": {
+      "gone": true
+    },
+    "goneRight": {
+      "gone": true,
+      "mirror": true
+    },
+    "goneAway": {
+      "gone": true,
+      "away": true
+    }
+  },
+  "config": {}
+}

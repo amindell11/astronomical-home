@@ -70,12 +70,13 @@ export function makeShip(w, id, side, rank, cls, gun, x, y, yaw) {
 }
 /** team: {faction, minions, rivals} or a list of [rank, shipClass, gun]. The hero is ships[0]. */
 // Rules that match the shipped game, off unless asked for, so old runs repeat exactly. Pass them in, or set PETRI_BUMP=game, PETRI_WRECKS=soft|rock, PETRI_HEALS=all.
+// friends: 'game' (or PETRI_FRIENDS=game): a shot that meets a friend stops there and hurts them, as shipped. AI gunners already hold fire while a friend is in the way.
 const ENV = globalThis.process?.env ?? {};
 /** The game's bump rule (CollisionDamageLaw): 3 damage for every unit of knock past 5. Rocks at 1.2 of closing speed; the hero never loses more than 40 to one rock. */
 const knock = (w, s, dv) => { const d = Math.max(0, dv - 5) * 3; return s === w.hero ? Math.min(40, d) : d; };
-export function createWorld({ seed = 1, density = 0.35, hero = 'Vanguard', heroGun = 'Lasers', team = { faction: 'shoal', minions: 4, rivals: 1 }, range = 45, aimLoose = 1.8, heals = true, hullsStopShots = false, bump = ENV.PETRI_BUMP, wrecks = ENV.PETRI_WRECKS ?? 'soft' } = {}) {
+export function createWorld({ seed = 1, density = 0.35, hero = 'Vanguard', heroGun = 'Lasers', team = { faction: 'shoal', minions: 4, rivals: 1 }, range = 45, aimLoose = 1.8, heals = true, hullsStopShots = false, bump = ENV.PETRI_BUMP, wrecks = ENV.PETRI_WRECKS ?? 'soft', friends = ENV.PETRI_FRIENDS } = {}) {
   if (ENV.PETRI_HEALS) heals = ENV.PETRI_HEALS;
-  const w = { aimLoose, heals, hullsStopShots, bump, wrecks, seed, density, t: 0, tick: 0, rand: rng(seed * 7919 + 13), cells: new Map(), ships: [], shots: [], events: [], tethers: [], shotId: 0 };
+  const w = { aimLoose, heals, hullsStopShots, bump, wrecks, friends, seed, density, t: 0, tick: 0, rand: rng(seed * 7919 + 13), cells: new Map(), ships: [], shots: [], events: [], tethers: [], shotId: 0 };
   w.ships.push(makeShip(w, 0, 0, 'hero', hero, heroGun, 0, 0, 0));
   const list = Array.isArray(team) ? team : [
     ...Array(team.rivals ?? 1).fill(0).map(() => ['rival', ...FACTIONS[team.faction].rival]),
@@ -246,6 +247,7 @@ export function step(w) {
   for (const b of w.shots) {
     const x2 = b.x + b.vx * DT, y2 = b.y + b.vy * DT; let gone = (b.left -= DT) <= 0;
     if (!gone) for (const o of w.ships) if (o.alive && o.side !== b.by.side && segHits(b.x, b.y, x2, y2, { x: o.x, y: o.y, r: o.d.radius })) { hurt(w, o, b.dmg, b.by); gone = true; break; }
+    if (!gone && w.friends === 'game') for (const o of w.ships) if (o.alive && o !== b.by && o.side === b.by.side && segHits(b.x, b.y, x2, y2, { x: o.x, y: o.y, r: o.d.radius })) { hurt(w, o, b.dmg, b.by); gone = true; break; }
     if (!gone && w.hullsStopShots) for (const o of w.ships) if (o.alive && o !== b.by && o.side === b.by.side && segHits(b.x, b.y, x2, y2, { x: o.x, y: o.y, r: o.d.radius })) { gone = true; w.events.push({ t: w.t, e: 'block', id: o.id, by: b.by.id }); break; }
     if (!gone) for (const k of rocksNear(w, { x: x2, y: y2 }, 1)) if (segHits(b.x, b.y, x2, y2, k)) { gone = true; break; }
     b.x = x2; b.y = y2; if (!gone) keep.push(b);

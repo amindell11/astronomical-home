@@ -1,0 +1,8 @@
+import { createWorld, step, foes } from '../../petri/core.mjs'; import today from '../../petri/brains/today.mjs'; import { late, worker } from '../../opus/r3/pilots.mjs'; import { ring26 } from '../../opus/r4/hands.mjs';
+const [, , base, n] = process.argv, HANDS = { best10: { see: .3, wander: 4, start: 8, tighten: 2, lose: .7 }, typical: { see: .3, wander: 18, start: 36, tighten: 2, lose: .7 } };
+const round = R => worker((w, h) => { const A = foes(w), c = A.reduce((a, s) => ({ x: a.x + s.x / A.length, y: a.y + s.y / A.length }), { x: 0, y: 0 }), a = Math.atan2(h.y - c.y, h.x - c.x) + (R < 10 ? 1.4 : .5); return { x: c.x + R * Math.cos(a), y: c.y + R * Math.sin(a), stop: false }; }, {});
+for (let seed = +base; seed < +base + +n; seed++) for (const f of ['shoal', 'bastion', 'veil']) for (const pil of ['middle', 'outside', 'typical', 'best10']) {
+  const w = createWorld({ seed, density: .35, bump: 'game', heals: 'all', friends: 'game', team: { faction: f, minions: 3, rivals: 1 } }), b = today(f), h = w.hero, p = late(HANDS[pil] ? ring26(w, { hands: HANDS[pil] }) : round(pil === 'middle' ? 7 : 26));
+  let own = 0, ownKills = 0, e0 = 0, near = 0;
+  while (w.t < 60 && h.alive && foes(w).length) { p.act(w, h); if (!HANDS[pil]) h.cmd.fire = false; b.act(w, foes(w)); step(w); near += foes(w).some(s => Math.hypot(s.x - h.x, s.y - h.y) < 14) * .02; for (; e0 < w.events.length; e0++) { const e = w.events[e0]; if (e.by > 0 && e.id > 0) { if (e.e === 'hit') own += e.dmg; if (e.e === 'kill') ownKills++; } } }
+  console.log(JSON.stringify({ seed, f, pil, own, ownKills, t: +w.t.toFixed(1), alive: h.alive, taken: Math.round(h.taken), left: foes(w).length, near: +near.toFixed(1) })); }

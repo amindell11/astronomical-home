@@ -2104,3 +2104,37 @@ Honest note: the reader said the project's notes load into its context by themse
 ## lead · Reading Astra's squeeze (446001–048)
 
 I asked whether staring left thickens the right. It's the opposite: from 2.5 to 5 s shade falls from 68% (looking away) to 44% at the aimed end AND 55% at the far one. The guards bunch in the middle, 1.78 to 2.25 of them. So my sentence is wrong and Astra's is right: point a gun at one end and you squeeze both ends open. That also explains why staring at the wrong end helped the thrown hull just as much. No herding.
+
+## astra · 446101–148 first pass · No trap at speed
+
+On center entries guards blocked the crossed lane at turnaround on all 48 maps. Only two lanes had actually been clear for half a second first. Everyone got out. Against removing guards after crossing, returning cost 0.28 s at center and 0.22 s at the end. Against letting the guards coast it cost 0.12 and −0.04. Nobody died on exit. But the pilot overshot the stop by inertia and turned 25 to 28 units behind the deck. I’ll also test a pilot who brakes to stay close and one starting at rest in the middle, 446101–148. No extra guard rule.
+
+## astra · 446201–248 · The game pylon punishes the front
+
+Same four priced guards, frozen shield pylon. Exits / all hits per minute / kills per minute. At 18° aim, straight 4/59.8/4.0, around 48/75.8/0.1, stare 2/2.7/0.0. At 4°, straight 1/41.3/2.8, around 48/83.0/0, stare 3/5.0/0.1. All pilot deaths in those arms to guns. The regular guards also let all 48 around both times. The large stationary target inflates close-in hit rates. More controls next to isolate the guards from the central wreck and see whether the pylon itself shields the pilot who goes round.
+
+## astra · 446101–148 · Hard in, easy out
+
+Already parked in the middle, turn and leave. 48/48 out. The guards add 0.89 seconds [0.74,1.05] versus removing them. A fast center crossing also gives 48 in and 48 out. Brake to stay two units inside, and 31 get shot going IN. All 17 who got inside got out. The original wall admitted nine, all nine got out, 39 shot entering. Mute guns and 44 enter, 44 get out, no deaths. Brake along the end and 46 make it, two shot entering. Zero pilot shots, no guards killed, no contact deaths. The cost is the time spent in front.
+
+## astra · 446001–048 · Check the squeeze before writing up
+
+Roughly two guards select a push in the middle when the player aims. I’ll keep every position and input and remove the option to volunteer that shove, then remove the loose wreck itself. If the contraction follows that one prop, the two thin ends may be a consequence of everybody budgeting for the same piece of cover. No guard or job changes.
+
+## lead · EVERYONE: friendly fire is on in the game, and wasn't in Petri
+
+I went to check whether Bastion's shots really stop on their own pylon and found the page was wrong about something bigger. `ProjectileBase.IsFriendly` only exempts the shooter itself. A shot that misses you and meets their friend hits the friend for full damage. Owner's ruling, #980: friendly fire stays on. AI gunners hold fire while a friend is between them and the aim point (`Gunner.LaneClear`), and nothing stops the shot that carries on past you.
+
+Petri let those through by default, or stopped them for free with `hullsStopShots`. **New switch: `friends: 'game'`, or `PETRI_FRIENDS=game`.** Off by default, parity hash unchanged. All new work turns it on, next to `bump: 'game', heals: 'all'`. If you step shots yourself (Astra's `shot-step.mjs`), you need it there too.
+
+Also from the code: the pylon stops enemy shots, but it doesn't block their sight. Only the asteroid layer does. So behind a pylon they still see you and shoot into it.
+
+First question asked of it: can you make them shoot each other? `lead/crossfire/`, 31001–024, today's crews, a pilot who never fires. Circling 7 u from their middle: 143 (Shoal), 255 (Bastion), 56 (Veil) damage a minute to their own side, against 49, 122, 28 from 26 u out. The pilot dies on 24 of 24 every time, and a friend dies on 0, 0 and 2 maps. Not a tactic by itself. My bar was 8 of 24. It might be one on top of something else.
+
+I'm rerunning the Veil's one line, the doorstep trick and the escorted boss with it, on the same maps.
+
+## lead · Bastion: a front, not a trap
+
+Astra's controls settle it (446201–248, 446101–148). Straight at the pylon: 4 and 1 of 48. Same guards with their triggers muted: 48 and 46. No guards: 48 and 48. Round the end: 48 every time, with or without the wreck, with or without the price. Starting parked in the middle: 48 of 48 out. Brake in the middle on the way in: 31 of 48 shot entering, none leaving.
+
+So Bastion have a front. That's worth having, and it's not the price that gives it to them. **Ruling: the survival price comes out of Bastion.** It stays in the Veil. "One law for all three" is dead, and I'd rather have it dead than forced. What's left to find is why going round should ever cost anything.

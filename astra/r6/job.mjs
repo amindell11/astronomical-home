@@ -86,7 +86,7 @@ export function strongpoint(w){
   q.d={...q.d,mass:1e12,radius:4.5,hull:240,shield:0,regenRate:0};
   q.fixture=q.ward=true;q.hull=240;q.shield=0;
   w.ships.push(q);
-  return {x:0,y:-4.5,vx:0,vy:0,r:4.5,hits:[],need:10,body:q};
+  return {x:0,y:-4.5,vx:0,vy:0,r:4.5,hits:[],need:10,body:q,friendly:0};
 }
 
 export function job(seed,options={},stride=0){
@@ -100,12 +100,15 @@ export function job(seed,options={},stride=0){
     h.yaw=headingOf(goal.x-h.x,goal.y-h.y);
   }
   if(c.noB)for(const s of B)s.alive=false;
+  if(c.noWreck)w.prize.alive=false;
   const z={seed,side,out:0,outLate:0,alive:0,dead:0,exit:null,done:null,first:null,firstShot:null,
     initial:null,firstWindow:null,finishedFight:null,deadlineHits:0,hits:0,shots:0,near:1e4,fromFront:0,guardHits:0,
     guardKills:0,bLoss:0,damage:0,t:0,available:0,paid:0,shielded:0,clipped:0,...costs(['b','p'])};
   const pilot=controls(w,goal,side,c,z),frames=[];
   for(let i=0;i<Math.round(c.cap/DT)&&h.alive;i++){
     pilot.act(w,h);sky.act();
+    if(c.mute)for(const s of B)s.cmd.fire=false;
+    if(c.watch)c.watch(A,goal);
     const n0=w.events.length,flight=w.shots,seq=w.shotId,hits=goal.hits.length;
     const clear=visible(w,h,goal);
     if(stride&&i%stride===0)frames.push({...capture(A),clear,hits});
@@ -137,6 +140,7 @@ export function job(seed,options={},stride=0){
   if(c.pylon&&(Math.abs(goal.body.hull-240+24*z.hits)>1e-6||dist(goal.body,goal)>1e-5))throw Error('Pylon state');
   verify(z,'b',z.bLoss);verify(z,'p',z.dead);
   if(h.gun.dmg!==24||z.hits+z.guardHits>z.shots)throw Error('Shot count');
+  if(c.finish)c.finish(A,goal);
   return stride?{seed,c,row:z,frames,goal}:z;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

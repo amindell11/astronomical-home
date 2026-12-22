@@ -1,0 +1,39 @@
+{
+  "seeds": "628601..628648",
+  "flank_best10_wrong": {
+    "n": 48,
+    "clrPct": 14.6,
+    "bankPct": 85.4,
+    "unfPct": 0,
+    "alivePct": 100,
+    "hitPct": 97.9,
+    "dmg": 58.06,
+    "farPct": 0.9,
+    "hm": 18.99,
+    "km": 6.02
+  },
+  "quiet_pass_live": {
+    "n": 48,
+    "clrPct": 0,
+    "bankPct": 0,
+    "unfPct": 100,
+    "alivePct": 100,
+    "hitPct": 0,
+    "dmg": 0,
+    "farPct": 0,
+    "hm": 0,
+    "km": 0
+  },
+  "shove_help_live": {
+    "n": 48,
+    "clrPct": 0,
+    "bankPct": 0,
+    "unfPct": 81.3,
+    "alivePct": 81.3,
+    "hitPct": 79.2,
+    "dmg": 67.86,
+    "farPct": 0,
+    "hm": 0,
+    "km": 0
+  }
+}

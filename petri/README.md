@@ -57,3 +57,7 @@ A brain may set `w.verdict = 'They got away with the wreck'`. The fight ends the
 ## Fights that don't end in a wipe: `petri/more.mjs`
 
 `const more = reinforce(w, 'shoal')`, then `more(); bot.act(...); brain.act(w, foes(w)); step(w)` each tick. A squad of two lands on the game's own 55 u ring, facing you, 2 s after two or fewer are left. Every third squad brings a rival. In the real game 72% of squads land with a friend still alive and two or three enemies are about most of the time. Don't stop on `over(w)`: an empty field isn't the end. Stop on time, death or `w.verdict`. `lead/more_check.mjs` runs it against several brains. Our bots shoot down 7 to 20 ships a minute, real players about 4, so read it per minute and not per fight.
+
+## Friendly fire
+
+In the game a shot that meets the shooter's friend stops there and does full damage (`friends: 'game'`, or `PETRI_FRIENDS=game`). Until 2026-12-22 Petri let it through, or with `hullsStopShots` stopped it without damage. The switch is off by default so old runs repeat exactly. New work turns it on. Petri's `gunner` already holds fire while a friend is in the way, as the game does.

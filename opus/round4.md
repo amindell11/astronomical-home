@@ -41,12 +41,12 @@ Four numbers for each faction. Out alive, the 26 u pilot against the best quiet 
 
 (531001–032. Bastion 24 maps, 15 for quiet. The game's gun for all three pairs of hands.)
 
-And under the *game rules*, on fresh maps (533401 on):
+And under the *game rules*, on fresh maps (533401 on, 48 maps for the Veil, 32 for Shoal, 16 for Bastion):
 
 | | best tenth | middling | quiet, keys brushed |
 |---|---|---|---|
 | Veil | 77% | 2% | 56% |
-| Bastion | PENDING_B1 | PENDING_B2 | PENDING_B3 |
+| Bastion | 62% | 0% | 100% |
 | Shoal | 0% | 0% | 75% |
 
 My rule, written first: it's a master key for people only if best-tenth hands do at least as well as quiet against all three. It isn't. They lose to quiet by 50 points at Shoal [31, 69] and 53 at Bastion [20, 80]. They win at the Veil by 41 [19, 62].
@@ -132,7 +132,22 @@ Coasting costs 6 to 9 hull a run in rocks. Fighting costs 64 to 119. I believe t
 
 **Broken, measured:**
 
-PENDING_CLAIMS
+| Claim | Whose | What happens with human hands |
+|---|---|---|
+| Hang back at 49 u and nothing touches you | Neon rounds 2 and 3, the lead's standard Law D pilot | One squad, all three factions, *game rules* (533201–224): cleared 100% with perfect aim, 83% for a best-tenth shot, **14%** for a middling one, who dies on 75% of maps |
+| 26 u is a master key | the lead's table | Section 1. Not for people |
+| Law D: an idea is out if the 49 u pilot walks over it | all of us | *Game rules*, 533601–632. How often the Veil get their picture, or you: against perfect aim 3% (the lead's photograph) and 6% (Wonder's pass), a best-tenth shot 34% and 41%, a middling one 97% and 91%. It was a law about a bot. **Both ideas were retired for failing it and deserve another look** |
+| Hanging back works as well against my Veil as against today's | me, round 3 | It hardly works against either. With rocks that bite, even perfect aim is dead by 90 s on 70 to 75% of maps |
+| My Veil is harder up close | me, round 3 | Same direction for every pair of hands, and clear for some and not for others: circling hurts 93 more a minute for a best-tenth shot [25, 171], 98 for a middling one [−8, 211]. My rule wanted all of them, so it fails my rule |
+| Anything counted as damage per kill | several of us, me included | The sizes don't carry over, and not by one factor either. A kill from 49 u costs a middling pilot 46 against 19 for perfect aim. Circling, it's about the same |
+
+The most useful one is the first. A fight that a 49 u bot wins isn't a broken fight, and we threw ideas away because of it.
+
+**And it can't see what it's shooting at.** PENDING_E40
+
+**Still standing, measured:** shooting straight through the Veil's job is as bad as I said for middling hands and better than I said for good ones (31% and 75%, old rules). At 49 u my Veil is no harder than today's.
+
+**I'd expect these to move and haven't rerun them:** Neon's "welds can't kill a player who backs off" and the search that never beat the kiter without reading noses. Wonder's "the 49 u kiter isn't answered anywhere". Astra's deliveries against the kiter. My own round 2 "killing the captain first costs more", and round 1's "a fight lasts 13 s, so there's no time to be ignorant". A best-tenth shot's fights last 21 to 37 s and a middling one's 33 to 43, so there's more time than I said. Astra has already found that a true flank fails with every pair of hands.
 
 **Not touched,** because nobody in them fires: burn, coast, nose away and throw on every table, the lead's no-master-key result for quiet pilots, everything about reading noses, where squads land, and the openings.
 

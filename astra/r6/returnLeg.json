@@ -1,0 +1,83 @@
+{
+  "base": 446101,
+  "count": 48,
+  "arms": {
+    "end_live": {
+      "center": false
+    },
+    "end_coast": {
+      "center": false,
+      "coast": true
+    },
+    "end_removed": {
+      "center": false,
+      "remove": true
+    },
+    "end_mute": {
+      "center": false,
+      "mute": true
+    },
+    "end_drift": {
+      "center": false,
+      "mute": true,
+      "coast": true
+    },
+    "end_gone": {
+      "center": false,
+      "mute": true,
+      "remove": true
+    },
+    "end_empty": {
+      "center": false,
+      "free": true,
+      "empty": true
+    },
+    "end_unpriced": {
+      "center": false,
+      "lifetime": false
+    },
+    "end_bare": {
+      "center": false,
+      "free": true
+    },
+    "mid_live": {
+      "center": true
+    },
+    "mid_coast": {
+      "center": true,
+      "coast": true
+    },
+    "mid_removed": {
+      "center": true,
+      "remove": true
+    },
+    "mid_mute": {
+      "center": true,
+      "mute": true
+    },
+    "mid_drift": {
+      "center": true,
+      "mute": true,
+      "coast": true
+    },
+    "mid_gone": {
+      "center": true,
+      "mute": true,
+      "remove": true
+    },
+    "mid_empty": {
+      "center": true,
+      "free": true,
+      "empty": true
+    },
+    "mid_unpriced": {
+      "center": true,
+      "lifetime": false
+    },
+    "mid_bare": {
+      "center": true,
+      "free": true
+    }
+  },
+  "config": {}
+}

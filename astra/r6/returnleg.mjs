@@ -20,16 +20,20 @@ export function boomerang(seed,options={},stride=0){
   if(c.empty)w.prize.alive=false;
   const z={seed,inside:0,cross:null,x:null,wentThrough:0,entry:null,turn:null,outside:0,exit:null,exitTime:null,
     arrivedX:null,turnedSpeed:null,turnedAt:null,insideToOut:0,blockedAtTurn:0,unblocked:0,closed:0,closeAt:null,held:0,
-    hitBack:0,bumpIn:0,bumpBack:0,inSpeed:null,outSpeed:null,goBack:null,inbound:null,outbound:null,throughIn:null,
+    bumpIn:0,bumpBack:0,inSpeed:null,outSpeed:null,goBack:null,inbound:null,outbound:null,throughIn:null,
     outCap:null,overall:0,inDamage:0,holdDamage:0,outDamage:0,diedIn:0,diedHold:0,diedOut:0,
-    shellMoved:0,guardLost:0,died:0,harm:0,deadOnDeck:0,shots:0,...costs(['p','b'])};
+    shellMoved:0,guardLost:0,died:0,harm:0,shots:0,...costs(['p','b'])};
   let order={yaw:Math.PI,thrust:0,strafe:0},pending=[],streak=0,clear=0,phase=0;
   const frames=[];
+  if(c.station){
+    h.y=0;z.cross=0;z.entry=0;z.inside=1;z.turn=2;z.x=h.x;z.wentThrough=1;z.arrivedX=h.x;
+  }
   for(let k=0;k<2000&&h.alive;k++){
     const returning=z.turn!==null&&w.t>=z.turn-1e-8;
     if(returning&&z.turnedAt===null){z.turnedAt=h.y;z.turnedSpeed=h.vy;}
     if(k%5===0){
-      const v=returning?19:z.inside?clamp(1.2*(-12-h.y),-16,16):clamp(1.25*(-12-h.y),-19,0);
+      const v=returning?(c.slow?8:19):c.station?clamp(-h.y,-6,6):c.slow?clamp(.85*(-2.5-h.y),-8,8):
+        z.inside?clamp(1.2*(-12-h.y),-16,16):clamp(1.25*(-12-h.y),-19,0);
       drive(h,clamp(1.6*(X-h.x),-15,15),v);
       pending.push({yaw:(returning?0:Math.PI)+aim.gauss()*Math.PI/36,due:k+15,
         thrust:Math.round(h.cmd.thrust),strafe:Math.round(h.cmd.strafe)});
@@ -59,7 +63,7 @@ export function boomerang(seed,options={},stride=0){
       z.cross=w.t;z.x=px+(h.x-px)*py/(py-h.y);
       z.wentThrough=+(Math.abs(z.x-X)<=h.d.radius);
     }
-    if(!z.inside&&h.alive&&h.y<=-8){
+    if(!z.inside&&h.alive&&h.y<=(c.slow?-1:-8)){
       z.inside=1;z.entry=w.t;z.arrivedX=h.x;z.turn=w.t+2;z.throughIn=w.t-z.inbound;
     }
     if(z.cross!==null&&!returning){
@@ -86,11 +90,11 @@ export function boomerang(seed,options={},stride=0){
   return stride?{seed,c,row:z,frames}:z;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
-  const [name='returnLeg',base='446101',n='48']=process.argv.slice(2),count=+n;
+  const [name='returnLeg',base='446101',n='48',condition='fast']=process.argv.slice(2),count=+n;
   const variants={live:{},coast:{coast:true},removed:{remove:true},mute:{mute:true},drift:{mute:true,coast:true},
     gone:{mute:true,remove:true},empty:{free:true,empty:true},unpriced:{lifetime:false},bare:{free:true}};
   const arms={};
-  for(const center of [false,true])for(const [mode,opt]of Object.entries(variants))arms[(center?'mid_':'end_')+mode]={center,...opt};
+  for(const center of [false,true])for(const [mode,opt]of Object.entries(variants))arms[(center?'mid_':'end_')+mode]={center,station:condition==='station',slow:condition==='slow',...opt};
   const f=open(name,+base,count,arms);
   for(let i=0;i<count;i++){
     const start={};

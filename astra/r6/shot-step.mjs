@@ -67,7 +67,7 @@ function struck(w,b,target){
   if(t===Infinity)return false;
   for(const q of w.ships)if(q.alive&&q!==b.by&&q!==target.body&&enter(b,q)<=t)return false;
   for(const q of rocksNear(w,b,Math.hypot(b.vx,b.vy)*DT))if(enter(b,q)<=t)return false;
-  if(b.by!==w.hero)return true;
+  if(b.by!==w.hero){target.friendly++;return true;}
   if(target.body)hurt(w,target.body,b.dmg,b.by);
   target.hits.push(w.t+DT);
   return true;

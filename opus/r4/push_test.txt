@@ -1,0 +1,10 @@
+7@0.3            noticed 1, shot at 0, hit 0 of 1, whole shield gone 0 | lost 0 | first hit - s, last - s | nearest Veil at 12 s 16 u
+7@0.6            noticed 1, shot at 1, hit 1 of 1, whole shield gone 0 | lost 8 | first hit 9.1 s, last 9.2 s | nearest Veil at 12 s 8 u
+7@1              noticed 1, shot at 1, hit 1 of 1, whole shield gone 0 | lost 20 | first hit 9 s, last 9.6 s | nearest Veil at 12 s 11 u
+7@1.5            noticed 1, shot at 1, hit 1 of 1, whole shield gone 0 | lost 12 | first hit 9 s, last 9.3 s | nearest Veil at 12 s 9 u
+7@2.5            noticed 1, shot at 1, hit 1 of 1, whole shield gone 0 | lost 36 | first hit 9 s, last 11.9 s | nearest Veil at 12 s 14 u
+7@4              noticed 1, shot at 1, hit 1 of 1, whole shield gone 1 | lost 72 | first hit 9 s, last 13.9 s | nearest Veil at 12 s 4 u
+7@0.6+8.5@0.6    noticed 1, shot at 1, hit 1 of 1, whole shield gone 0 | lost 8 | first hit 9.1 s, last 9.2 s | nearest Veil at 12 s 9 u
+7@0.6+12@0.6     noticed 1, shot at 1, hit 1 of 1, whole shield gone 0 | lost 24 | first hit 9.1 s, last 21.2 s | nearest Veil at 12 s 8 u
+12@0.6           noticed 1, shot at 1, hit 1 of 1, whole shield gone 0 | lost 4 | first hit 13.8 s, last 13.8 s | nearest Veil at 12 s 10 u
+12@1.5           noticed 1, shot at 1, hit 1 of 1, whole shield gone 0 | lost 16 | first hit 13.7 s, last 15.9 s | nearest Veil at 12 s 10 u

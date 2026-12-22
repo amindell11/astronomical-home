@@ -33,6 +33,8 @@ So Bastion and Veil really are different. Shoal's answer is only "be quick". **A
 
 **Correction, 2026-12-22: bumping was wrong in Petri.** In the game, ships that bump each other take no damage unless one is in a live Ram Dash, and hitting a rock costs about (1.2 x speed - 5) x 3. Petri charged for every bump and made rocks more than three times too gentle. Everything on this page where something gets rammed, or hit by a wreck, was measured under the wrong rule. The war below has been run again and holds. The others are next.
 
+**Correction, 2026-12-22: friendly fire was wrong too.** In the game an enemy's stray shot hurts its friends. In Petri it passed through them, or stopped without hurting. Petri has the rule now, and the lead is running the headline results again with it. Getting in the middle so they shoot each other isn't a tactic by itself: against today's crews, a pilot who never fires makes them do 56 to 255 damage a minute to each other from in there, and dies on every map.
+
 ## The most exciting thing: you can start a war with a piece of scrap
 
 Put all three new factions in one map, each busy with its own work, nobody flying, and no rule anywhere about each other. This is Wonder's test, repeated by the lead on 48 new maps:
@@ -182,7 +184,18 @@ It makes little difference in a fight between Bastion and Shoal, where every gua
 | Stare, then shoot through the hole | 42 | 45 |
 | Shoot the guards first | 12 | 30 |
 
-So the hole is real, and nobody needs it. The lead then checked what the new rule costs Bastion, on 48 more maps. A middling pilot flying straight in gets out 40 of 48 times against the old guards and 46 against the new ones, for 82 damage and 51. The new guards hurt you a third to a half less. **Bastion's wall was never much of a wall, and stepping aside for guns makes it softer.** That's now their biggest problem.
+So the hole is real, and nobody needs it. The lead then checked what the new rule costs Bastion, on 48 more maps. A middling pilot flying straight in gets out 40 of 48 times against the old guards and 46 against the new ones, for 82 damage and 51. The new guards hurt you a third to a half less.
+
+**What the wall is good for: it has a front.** That job was too easy to show it. So Astra took the shield pylon from the game's own Strongpoint (240 health, ten hits, solid), put it behind the wall, and fixed that choice before running anything. 48 new maps:
+
+| Destroyed it and got out, of 48 | A middling run's aim | Best tenth of real aim |
+|---|---|---|
+| Straight at it | 4 | 1 |
+| Straight at it, guards there but not shooting | 48 | 46 |
+| Straight at it, no guards | 48 | 48 |
+| Round the end | 48 | 48 |
+
+It's their guns and nothing else. All 91 pilots who died going straight in were shot. Going round works because the pylon itself then hides you from them. So what a player can learn about Bastion is *don't stop in front of them, get round behind the thing they're guarding*. There's no trap: once you're in, you get out. Going round works every time against the old guards too, so it isn't a hard fight yet, and **the "dead guard covers nothing" rule adds nothing here. Astra's advice is to drop it from Bastion, and the lead agrees.** All of this was measured before the friendly fire fix.
 
 One way it goes wrong: chase the guards about without shooting, and 20 of 24 lifeboats get destroyed, 2 of 24 if they can't tell where your gun points (Astra). Full write-up: `astra/round4.md`.
 
@@ -289,7 +302,7 @@ Each result was compared with the same AI minus the one thing that is meant to c
 - With a target, an enemy's gun aim owns where the ship points, except during a ram: `AIFlight.cs:214-217`, `Gunner.cs:144`, `Rollout.cs:79-87`.
 - Turning all the way round takes 0.9 to 1.6 s depending on the ship. Bastion are slowest. Turning away is already a real opening.
 - Waves, patrols, hunts and elite escorts all hunt by their own sight, 70 u with a clear line, and don't share it. A ship loses you 3 s after its own view breaks. During those 3 s it still reads your live position. Then it circles where it lost you, wanders if it has to, and takes you back: `Senses.cs`, `Pilot.cs` (`Roam`), `WaveDirector.cs:758`. The elite itself has no such limit. **An earlier version of this page said enemies never lose you. That was wrong.**
-- Friendly shots pass through friends: `ProjectileBase.cs`, `TryGetHitTarget`.
+- **Enemies can hurt each other.** A shot that misses you and meets their friend hits the friend, for full damage. That's on purpose (#980). AI gunners hold fire while a friend is between them and where they're aiming, and nothing stops a shot that carries on past you: `Gunner.cs` (`LaneClear`), `ProjectileBase.cs`. **An earlier version of this page said friendly shots pass through. That was wrong.**
 - A real squad lasts 36 s at the median, about three times longer than in Petri. Players shoot down about 4 ships a minute, the simulated ones about 18. From 385 recorded runs, agent test runs included. (Opus)
 - Asteroids caused 28% of recorded damage to the player over 391 runs, more than any enemy class. All guns together were 58%. Agent test runs are probably in there.
 
