@@ -11,13 +11,15 @@ import { createWorld, DT, step, rng, dist, makeShip, FACTIONS, headingOf, clearL
 import bastion from './bastion_shared_local.mjs';
 import shoalShared from '../neon/brains/shoal_shared.mjs';
 import veil, { flyFlares } from '../opus/brains/veil.mjs';
+import { late, worker } from '../opus/r3/pilots.mjs';
 
 const [seed = 660201, seconds = 600, tag = 'hoodsmoke', spread = .55, cfg = 'base'] = process.argv.slice(2);
-const HOOD = cfg.includes('hood'), VEILCALM = HOOD || cfg === 'veilcalm', BANK = HOOD || cfg === 'bank', BRICK = cfg.includes('brick');
-const VEILOPTS = cfg.startsWith('hood5') ? { centre: null, patch: 80, calm: 58, stale: .3, memory: .8, deaf: ['wreck'] } : cfg.startsWith('hood4') ? { centre: null, patch: 110, calm: 58, stale: .3, memory: .8, deaf: ['wreck'] } : cfg.startsWith('hood3') ? { centre: null, patch: 110, calm: 58, stale: .3, memory: .8 } : cfg === 'hood2' || cfg === 'hood2brick' ? { centre: null, patch: 110, calm: 45, stale: .3, memory: .8 } : VEILCALM ? { centre: null, patch: 90, calm: 20, stale: .15 } : { centre: null, patch: 55 };
+const HOOD = cfg.includes('hood'), VEILCALM = HOOD || cfg === 'veilcalm', BANK = HOOD || cfg === 'bank' || cfg.startsWith('cross'), BRICK = cfg.includes('brick');
+const CROSS = cfg.startsWith('cross');
+const VEILOPTS = (cfg.startsWith('hood5') || CROSS) ? { centre: null, patch: 80, calm: 58, stale: .3, memory: .8, deaf: ['wreck'] } : cfg.startsWith('hood4') ? { centre: null, patch: 110, calm: 58, stale: .3, memory: .8, deaf: ['wreck'] } : cfg.startsWith('hood3') ? { centre: null, patch: 110, calm: 58, stale: .3, memory: .8 } : cfg === 'hood2' || cfg === 'hood2brick' ? { centre: null, patch: 110, calm: 45, stale: .3, memory: .8 } : VEILCALM ? { centre: null, patch: 90, calm: 20, stale: .15 } : { centre: null, patch: 55 };
 const w = createWorld({ seed: +seed, density: .4, team: [], hullsStopShots: true });
 const R = rng(+seed * 3461 + 933), h = w.hero;
-h.alive = false; h.cloaked = true; h.x = 600; h.y = 600; h.hull = 1e6; h.d = { ...h.d, hull: 1e6 };
+if (CROSS) { h.alive = true; h.cloaked = false; h.x = -71; h.y = -135; h.yaw = 1.57; } else { h.alive = false; h.cloaked = true; h.x = 600; h.y = 600; h.hull = 1e6; h.d = { ...h.d, hull: 1e6 }; }
 w.briefing = { t: -1e4, x: 600, y: 600, vx: 0, vy: 0, yaw: 0, yawRate: 0 };
 const C = { shoal: { x: -130 * +spread, y: -90 * +spread }, bastion: { x: 130 * +spread, y: -90 * +spread }, veil: { x: 0, y: 140 * +spread } };
 for (const c of [...Object.values(C), { x: 0, y: 0 }]) rocksNear(w, c, 90);
@@ -39,6 +41,23 @@ const brains = [
   { name: 'veil', side: 1, team: V, home: C.veil, brain: veil('veil', { ...VEILOPTS, centre: C.veil }) },
 ];
 const jobs = [{ ...C.shoal }, { ...C.bastion }, { ...C.veil }];
+// Job 3 routes, written before running (round 16):
+//  crossShort: shortest lines stop to stop, ordinary worker, nose at the goal.
+//  crossAware: round the outside (waypoints pushed out to a 125 ring), every home approached
+//  from its far side (approach point 28 u out from the stop, away from map centre), worker hush
+//  (engines cold while a nose is on you). Neither pilot ever fires.
+let crossPilot = null, crossState = null;
+if (CROSS) {
+  const stops = jobs.map(p => ({ x: p.x, y: p.y, stop: true, got: 0 }));
+  const exit = { x: 0, y: 175, stop: false };
+  const norm = (x, y) => { const m = Math.hypot(x, y) || 1; return { x: x / m, y: y / m }; };
+  let pts = [];
+  if (cfg === 'crossAware') { let cur = { x: h.x, y: h.y }; for (const st of stops) { const mid = { x: (cur.x + st.x) / 2, y: (cur.y + st.y) / 2 }, o = norm(mid.x, mid.y), so = norm(st.x, st.y); pts.push({ x: o.x * 125, y: o.y * 125, stop: false }, { x: st.x + so.x * 28, y: st.y + so.y * 28, stop: false }, st); cur = st; } pts.push(exit); }
+  else pts = [...stops, exit];
+  crossState = { pts, i: 0, done: false, tDone: null };
+  const goal = (w2, hh) => { const p = crossState.pts[crossState.i]; if (!p) return { x: hh.x, y: hh.y, stop: true }; return { x: p.x, y: p.y, stop: !!p.stop }; };
+  crossPilot = late(worker(goal, cfg === 'crossAware' ? { hush: 6 } : {}));
+}
 const empty = { ...w.briefing, id: -1, alive: false, cloaked: true, cmd: { fire: false }, dealt: 0, side: -1, x: 9999, y: 9999, vx: 0, vy: 0, yaw: 0, yawRate: 0, hull: 1, shield: 0, gun: { range: 1, speed: 1 }, d: { radius: 1 } };
 const seen = [null, null, null];
 const byId = id => w.ships.find(s => s.id === id);
@@ -47,7 +66,8 @@ function acquire(i) {
   if (seen[i]?.alive && own.some(s => dist(s, seen[i]) < 85)) return seen[i]; // retain chosen target until lost (astra's note: retargeting clears sight samples inside the aim delay)
   if (w.tick % 5 !== 0 && seen[i]?.alive) return seen[i];
   let best = 1e9, who = empty;
-  for (const c of brains) { if (c === brains[i]) continue; for (const q of c.team) { if (!q.alive) continue; for (const s of own) { const d = dist(s, q); if (d < 70 && d < best && clearLine(w, s, q)) { best = d; who = q; } } } }
+  const cand = []; for (const c of brains) { if (c === brains[i]) continue; cand.push(...c.team); } if (CROSS && h.alive) cand.push(h);
+  for (const q of cand) { if (!q.alive) continue; for (const s of own) { const d = dist(s, q); if (d < 70 && d < best && clearLine(w, s, q)) { best = d; who = q; } } }
   if (seen[i] !== who) { for (const s of own) { s.seen.length = 0; s.known = null; s.seesFoe = false; } seen[i] = who; }
   return who;
 }
@@ -64,10 +84,13 @@ let e0 = 0, sid = 0; const shotsBy = {};
 const cent = t => { const a = t.filter(s => s.alive); return a.length ? { x: a.reduce((x, s) => x + s.x, 0) / a.length, y: a.reduce((x, s) => x + s.y, 0) / a.length } : null; };
 const ticks = Math.round(+seconds / DT);
 for (let k = 0; k < ticks; k++) {
+  if (crossPilot && h.alive) crossPilot.act(w, h); else h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
+  if (crossPilot) h.cmd.fire = false;
   const targets = [acquire(0), acquire(1), acquire(2)];
   for (let i = 0; i < 3; i++) order(i, targets[i]);
-  h.cmd = { thrust: 0, strafe: 0, yaw: 0, fire: false };
   step(w); flyFlares(w);
+  if (crossState && !crossState.done) { const p = crossState.pts[crossState.i]; if (p) { const d = Math.hypot(h.x - p.x, h.y - p.y); if (p.stop) { if (d < 7) p.got = (p.got ?? 0) + DT; if ((p.got ?? 0) >= 3) crossState.i++; } else if (d < 9) crossState.i++; if (crossState.i >= crossState.pts.length) { crossState.done = true; crossState.tDone = +w.t.toFixed(1); } } if (!h.alive || crossState.done) { /* end promptly below via tick check */ } }
+  if (crossState && (crossState.done || !h.alive)) { /* record a final frame then stop */ if (w.tick % 25 !== 0) frames.push({ t: +w.t.toFixed(1), ships: w.ships.filter(s => s.side > 0).map(s => [s.id, s.side, +s.x.toFixed(1), +s.y.toFixed(1), +s.yaw.toFixed(2), s.alive ? 1 : 0, s.cmd.fire ? 1 : 0]), ropes: [] }); break; }
   for (const q of w.shots) if (q.id >= sid) shotsBy[q.by.side] = (shotsBy[q.by.side] ?? 0) + 1;
   if (w.shots.length) sid = Math.max(sid, w.shots.at(-1).id + 1);
   for (; e0 < w.events.length; e0++) { const e = w.events[e0], q = byId(e.id), a = byId(e.by); if ((e.e === 'hit' || e.e === 'kill') && a && q && a.side !== q.side && a.side > 0 && q.side > 0) events.push({ t: +w.t.toFixed(1), e: e.e, bySide: a.side, idSide: q.side, by: e.by, id: e.id, dmg: e.dmg ?? null }); }
@@ -77,9 +100,9 @@ for (let k = 0; k < ticks; k++) {
     for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { let m = 1e9; for (const a of brains[i].team) for (const b of brains[j].team) if (a.alive && b.alive) m = Math.min(m, dist(a, b)); pair[brains[i].name[0] + brains[j].name[0]] = m === 1e9 ? null : +m.toFixed(0); }
     samples.push({ t: +w.t.toFixed(0), pairMin: pair, stray: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => s.alive && dist(s, b.home) > 80).length])), maxHome: Object.fromEntries(brains.map(b => [b.name, Math.round(Math.max(0, ...b.team.filter(s => s.alive).map(s => dist(s, b.home))))])), alive: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => s.alive).length])), crossTow: w.tethers.filter(t => t.a.side !== t.b.side).map(t => [t.a.side, t.b.side, t.b.id]), mid: midHulks.map(m => [Math.round(m.x), Math.round(m.y), m.alive ? 1 : 0]), veilThings: brains[2].brain.net ? [...brains[2].brain.net.things.keys()] : null, veilDoubtYou: brains[2].brain.doubt ? +brains[2].brain.doubt(w).toFixed(1) : null, brick: brick ? [Math.round(brick.x), Math.round(brick.y), brick.alive ? 1 : 0] : null, banked: brains[1].brain.stats ? brains[1].brain.stats().bankedShips : null });
   }
-  if (w.tick % 25 === 0) frames.push({ t: +w.t.toFixed(1), ships: w.ships.filter(s => s.side > 0).map(s => [s.id, s.side, +s.x.toFixed(1), +s.y.toFixed(1), +s.yaw.toFixed(2), s.alive ? 1 : 0, s.cmd.fire ? 1 : 0]), ropes: w.tethers.map(t => [t.a.id, t.b.id]) });
+  if (w.tick % 25 === 0) frames.push({ t: +w.t.toFixed(1), ships: [...(CROSS ? [[0, 0, +h.x.toFixed(1), +h.y.toFixed(1), +h.yaw.toFixed(2), h.alive ? 1 : 0, 0]] : []), ...w.ships.filter(s => s.side > 0).map(s => [s.id, s.side, +s.x.toFixed(1), +s.y.toFixed(1), +s.yaw.toFixed(2), s.alive ? 1 : 0, s.cmd.fire ? 1 : 0])], ropes: w.tethers.map(t => [t.a.id, t.b.id]) });
 }
-const out = { seed: +seed, seconds: +seconds, spread: +spread, cfg, centres: C, jobs, events, shotsBy, samples, losses: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => !s.alive).length])), aliveEnd: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => s.alive).length])), midEnd: midHulks.map(m => ({ x: Math.round(m.x), y: Math.round(m.y), alive: m.alive, dPile: Math.round(dist(m, pile)), dBastion: Math.round(dist(m, C.bastion)), dVeil: Math.round(dist(m, C.veil)) })), brickEnd: brick ? { x: Math.round(brick.x), y: Math.round(brick.y), alive: brick.alive, dHatch: Math.round(Math.hypot(brick.x - C.bastion.x, brick.y - (C.bastion.y + 10))), dPile: Math.round(dist(brick, pile)) } : null, ownEnd: ownHulks.map(m => Math.round(dist(m, pile))), shoalStats: brains[1].brain.stats ? brains[1].brain.stats() : null };
+const out = { seed: +seed, seconds: +seconds, spread: +spread, cfg, centres: C, jobs, events, shotsBy, samples, losses: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => !s.alive).length])), aliveEnd: Object.fromEntries(brains.map(b => [b.name, b.team.filter(s => s.alive).length])), midEnd: midHulks.map(m => ({ x: Math.round(m.x), y: Math.round(m.y), alive: m.alive, dPile: Math.round(dist(m, pile)), dBastion: Math.round(dist(m, C.bastion)), dVeil: Math.round(dist(m, C.veil)) })), brickEnd: brick ? { x: Math.round(brick.x), y: Math.round(brick.y), alive: brick.alive, dHatch: Math.round(Math.hypot(brick.x - C.bastion.x, brick.y - (C.bastion.y + 10))), dPile: Math.round(dist(brick, pile)) } : null, ownEnd: ownHulks.map(m => Math.round(dist(m, pile))), shoalStats: brains[1].brain.stats ? brains[1].brain.stats() : null, cross: crossState ? { ok: crossState.done && h.alive, done: crossState.done, tDone: crossState.tDone, tEnd: +w.t.toFixed(1), taken: Math.round(h.taken), heroAlive: h.alive, stopsDone: crossState.pts.filter(p => p.stop && (p.got ?? 0) >= 3).length, route: crossState.pts.map(p => [Math.round(p.x), Math.round(p.y), p.stop ? 1 : 0]) } : null };
 fs.mkdirSync(new URL('./onesky/', import.meta.url), { recursive: true });
 fs.writeFileSync(new URL(`./onesky/${tag}.json`, import.meta.url), JSON.stringify(out, null, 1));
 fs.writeFileSync(new URL(`./onesky/${tag}_frames.json`, import.meta.url), JSON.stringify(frames));

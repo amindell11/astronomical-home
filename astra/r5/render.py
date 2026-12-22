@@ -42,7 +42,7 @@ for key,d in [('original',data('return40')|data('free40')),('charged',data('cost
         assert len(m['left'])==48
         n=int(m['retaken'].sum())
         center=int(np.sum(m['stable']*m['left']))
-        anyDeck=int(np.sum(m['anyStable']*m['left']))
+        anyDeck=int(np.sum(np.maximum(m['anyStable'],m['stable'])*m['left']))
         bars.append([title,n,f"{center}  /  {anyDeck}"])
     returns[key]=bars
 story=dict(gates=g,wreck=w,back=back,score=score,returns=returns,**read('routes'))

@@ -67,7 +67,7 @@ console.log('\n=== BLOCK D: Real Harpoons.cs Trawl Q1 & Q3 (624001..624032, n=32
 const dq1 = load('blockD_q1.json') ?? load('blockD_all.json');
 const dq3 = load('blockD_q3.json') ?? load('blockD_all.json');
 if (dq1?.q1) for (const [k, r] of Object.entries(dq1.q1)) console.log(`  Q1 ${k.padEnd(16)} esc=${r.escPct}% alive=${r.alivePct}% dmg=${r.dmg} meanTurned=${r.meanTurned} hist=${JSON.stringify(r.turnHist)}`);
-if (dq3?.q3) for (const [k, r] of Object.entries(dq3.q3)) console.log(`  Q3 ${k.padEnd(24)} won=${r.wonPct}% bossDead=${r.bossDeadPct}% alive=${r.alivePct}% dmg=${r.dmg} blk=${r.shieldBlk}/${r.wreckBlk} rips=${r.rips}`);
+if (dq3?.q3) for (const [k, r] of Object.entries(dq3.q3)) console.log(`  Q3 ${k.padEnd(24)} won=${r.wonPct}% bossDead=${r.bossDeadPct}% alive=${r.alivePct}% dmg=${r.dmg} t=${r.t}s blk=${r.shieldBlk}/${r.wreckBlk} rips=${r.rips} h/m=${r.hitsPerMin} k/m=${r.killsPerMin}`);
 
 console.log('\n=== BLOCK E: Astra sector.mjs One-Hull Two-Crew ===');
 const eMain = load('blockE_sector.json'), eSupp = load('blockE_supp.json');

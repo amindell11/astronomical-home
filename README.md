@@ -50,7 +50,15 @@ That picture is one of the clean ones. Starting a war is dangerous: the pilot li
 What's wrong with it so far:
 - It's a firework. The fight lasts about 19 s, two thirds of the ships in it die, and then the map is usually quiet for good.
 - Each crew is only told about one enemy at a time, the nearest it can see. Astra is fixing that, and it might change the result.
-- Nobody knows yet whether starting a war gets you anything. That's being tested.
+- It's about as good as fighting, and no better. The job was to clear out both crews with realistic aim, on 48 new maps:
+
+| | Best tenth of real aim | A middling run's aim |
+|---|---|---|
+| Just fight them | 27 of 48 | 10 of 48 |
+| Start a war, wait, then fight what's left | 25 | 16 |
+| The same trip and the same wait, no hull | 15 | 8 |
+
+So the war does real work (it beats the same wait without one by 19 points [3, 34]), and the dangerous trip eats what it wins. By the rule set beforehand that's a no: it doesn't beat fighting (+4 [-10, 19]). It may help worse shots more. With middling aim there are 1.6 fewer enemies left at the end [0.5, 2.7], but nobody predicted that, so it needs its own test. If all you need is something in the middle of the Veil's patch, going in quietly is better.
 
 You can fly it: "One sky" on the list, see *Fly it* below.
 

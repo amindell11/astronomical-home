@@ -1,1 +1,6 @@
 {"seed":28708,"hands":"best10","arm":"fight","ok":true,"dead":false,"left":0,"leftAtGo":8,"go":0,"war":false,"t":53,"taken":180,"hits":18}
+{"seed":28708,"hands":"best10","arm":"war","ok":true,"dead":false,"left":0,"leftAtGo":2,"go":43,"war":true,"t":57,"taken":182,"hits":9}
+{"seed":28708,"hands":"best10","arm":"wait","ok":true,"dead":false,"left":0,"leftAtGo":7,"go":34,"war":true,"t":73,"taken":198,"hits":17}
+{"seed":28708,"hands":"typical","arm":"fight","ok":false,"dead":true,"left":8,"leftAtGo":8,"go":0,"war":false,"t":22,"taken":172,"hits":5}
+{"seed":28708,"hands":"typical","arm":"war","ok":true,"dead":false,"left":0,"leftAtGo":2,"go":43,"war":true,"t":71,"taken":198,"hits":16}
+{"seed":28708,"hands":"typical","arm":"wait","ok":false,"dead":true,"left":5,"leftAtGo":7,"go":34,"war":true,"t":61,"taken":210,"hits":4}

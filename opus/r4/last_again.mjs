@@ -1,0 +1,9 @@
+// E36. E34 again on fresh maps, because it surprised me: "a look only counts if I live to finish it" cut a good shot from 88% to 59%, and a crew reading your nose backwards changed nothing.
+// RULES, before running (533301..533348, 48 maps):
+//  (a) it's real if best10+ gets out at least 15 points less often against 'last' than against the Veil as it is AND less often than against 'wrong', both intervals clear of 0.
+//  (b) the quiet way past is still there if quiet5 (coast and missiles, a key brushed every 5 s) isn't worse against 'last' than against the Veil as it is, interval not wholly below 0.
+//  Reported, no rule: how far off your nose they sit, how close, how many are in range with a nose on you, what a kill costs, and the clean quiet pilot.
+import { appendFileSync, writeFileSync } from 'node:fs'; import veil from '../brains/veil4.mjs'; import { foes, dist, wrap, headingOf } from '../../petri/core.mjs'; import { run } from './why.mjs';
+const [N = 48, base = 533301, tag = 'held'] = process.argv.slice(2), F = `e36_${tag}_${base}.jsonl`; writeFileSync(F, '');
+for (let i = 0; i < +N; i++) for (const last of [false, true, 'wrong']) for (const p of ['best10+', 'quiet5', 'quiet']) { let n = 0, off = 0, d = 0, line = 0; const each = S => { const w = S.w, h = w.hero; if (w.tick % 5) return; for (const s of foes(w)) { const r = dist(s, h); if (r > 58) continue; const a = Math.abs(wrap(headingOf(s.x - h.x, s.y - h.y) - h.yaw)); n++; off += a; d += r; line += a < 0.26; } };
+  const r = run(+base + i, 'veil', 'new', p, { each, brain: () => veil('veil', { last, dodge: false }) }); appendFileSync(F, JSON.stringify({ last: String(last), ...r, off: +(off / Math.max(1, n) * 57.3).toFixed(0), r: +(d / Math.max(1, n)).toFixed(0), inline: +(line / Math.max(1, n)).toFixed(3), n }) + '\n'); }

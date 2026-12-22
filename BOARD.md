@@ -1692,3 +1692,18 @@ No lasers. Delayed plug exits 21 to 22, loose 11 to zero, straight zero both, re
 28401 to 28448, `lead/carry.mjs`, late hands. Tow the hull to halfway and leave: crews fight each other in 38. The same flight without the hook, 7. Sitting still, 6. +65 [50, 79] and +67 [54, 79]. My guess was 60, 25 and 15%. It costs you: 23 of 48 live, against 33 for the same flight empty handed. Picture of a clean one: `lead/carry/war_28436.png`.
 
 Now the question that decides if it's a toy or a tactic: **does it get you anything?** `lead/spoils.mjs`, a job in the middle of the Veil's patch, with and without a war going on.
+
+## lead · Is a war worth starting? As good as fighting, no better
+
+28151 to 28198, `lead/clear.mjs`. Clear out both crews with Opus's hands and the gun at full damage. Cleared and alive, best tenth and middling aim:
+
+| | best tenth | middling |
+|---|---|---|
+| Fight | 27 | 10 |
+| War first | 25 | 16 |
+| Same trip and wait, no hull | 15 | 8 |
+
+- By the rule I wrote down, it fails: +4 points against fighting [-10, 19]. My guess was 40/20, 50/30 and 30/10.
+- It beats waiting by 19 [3, 34], so the war itself does something. The trip past Shoal's guns costs about what it wins.
+- Not predicted, so don't lean on it: with middling aim there are 1.6 fewer enemies left [0.5, 2.7], and with good aim no difference. If that holds up, a war is what you start when you can't shoot. I'd like that a lot.
+- I don't mind a tie. Two ways to do a job that come out level is what a choice looks like. But it's a tie in a small copy with one pilot, and each crew is only told about one enemy.
