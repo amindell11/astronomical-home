@@ -1,0 +1,209 @@
+{
+  "part": "p2",
+  "liveMode": "marg",
+  "seeds_job": "628501..628548",
+  "seeds_v4": "628601..628648",
+  "results": {
+    "wrong": {
+      "best10+": {
+        "n": 48,
+        "ok": 18,
+        "okPct": 37.5,
+        "dead": 10,
+        "timeout": 20,
+        "hull": 50.5,
+        "dmg": 290.52,
+        "dmgBy": {
+          "gun": 81.88,
+          "rock": 208.65,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 0,
+          "rock": 10,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 430,
+          "rock": 27,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 33.5,
+        "farPct": 5.4,
+        "hm": 13.03,
+        "km": 4.79
+      },
+      "typical+": {
+        "n": 48,
+        "ok": 4,
+        "okPct": 8.3,
+        "dead": 26,
+        "timeout": 18,
+        "hull": 11.29,
+        "dmg": 304.92,
+        "dmgBy": {
+          "gun": 140.96,
+          "rock": 163.97,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 11,
+          "rock": 15,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 181,
+          "rock": 27,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 41.4,
+        "farPct": 6.2,
+        "hm": 7.47,
+        "km": 2.36
+      },
+      "throw": {
+        "n": 48,
+        "ok": 46,
+        "okPct": 95.8,
+        "dead": 2,
+        "timeout": 0,
+        "hull": 107.4,
+        "dmg": 64.42,
+        "dmgBy": {
+          "gun": 52.42,
+          "rock": 12,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 2,
+          "rock": 0,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 6,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 83.9,
+        "farPct": 4.8,
+        "hm": 0,
+        "km": 0.26
+      },
+      "burn": {
+        "n": 48,
+        "ok": 42,
+        "okPct": 87.5,
+        "dead": 6,
+        "timeout": 0,
+        "hull": 90.25,
+        "dmg": 74.38,
+        "dmgBy": {
+          "gun": 62.21,
+          "rock": 12.17,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 5,
+          "rock": 1,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 1,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 84.4,
+        "farPct": 5.2,
+        "hm": 0,
+        "km": 0.06
+      },
+      "noseaway": {
+        "n": 48,
+        "ok": 25,
+        "okPct": 52.1,
+        "dead": 22,
+        "timeout": 1,
+        "hull": 48.66,
+        "dmg": 121.62,
+        "dmgBy": {
+          "gun": 116.58,
+          "rock": 5.03,
+          "wreck": 0,
+          "hull": 0
+        },
+        "heroDeathsBy": {
+          "gun": 21,
+          "rock": 1,
+          "wreck": 0,
+          "hull": 0
+        },
+        "foeDeathsBy": {
+          "gun": 0,
+          "rock": 0,
+          "wreck": 0,
+          "hull": 0
+        },
+        "offDeg": 129.9,
+        "farPct": 7.8,
+        "hm": 0,
+        "km": 0
+      }
+    }
+  },
+  "v4": {
+    "clock5s_live": {
+      "n": 48,
+      "hit": 0,
+      "hitPct": 0,
+      "gunHit": 0,
+      "shot": 0,
+      "died": 0,
+      "medNose30Deg": 8.36
+    },
+    "flank_best10_live": {
+      "n": 48,
+      "clrPct": 4.2,
+      "bankPct": 87.5,
+      "unfPct": 0,
+      "alivePct": 91.7,
+      "dmg": 118.72,
+      "farPct": 3.2,
+      "hm": 10.47,
+      "km": 3.17
+    },
+    "flank_best10_asis": {
+      "n": 48,
+      "clrPct": 4.2,
+      "bankPct": 89.6,
+      "unfPct": 0,
+      "alivePct": 93.8,
+      "dmg": 91.9,
+      "farPct": 4.2,
+      "hm": 14.96,
+      "km": 4.75
+    },
+    "kite49_live": {
+      "n": 48,
+      "clrPct": 0,
+      "bankPct": 93.8,
+      "unfPct": 2.1,
+      "alivePct": 95.8,
+      "dmg": 36,
+      "farPct": 6.5,
+      "hm": 8.53,
+      "km": 2.24
+    }
+  }
+}

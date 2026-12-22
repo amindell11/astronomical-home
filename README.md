@@ -33,7 +33,18 @@ So Bastion and Veil really are different. Shoal's answer is only "be quick". **A
 
 **Correction, 2026-12-22: bumping was wrong in Petri.** In the game, ships that bump each other take no damage unless one is in a live Ram Dash, and hitting a rock costs about (1.2 x speed - 5) x 3. Petri charged for every bump and made rocks more than three times too gentle. Everything on this page where something gets rammed, or hit by a wreck, was measured under the wrong rule. The war below has been run again and holds. The others are next.
 
-**Correction, 2026-12-22: friendly fire was wrong too.** In the game an enemy's stray shot hurts its friends. In Petri it passed through them, or stopped without hurting. Petri has the rule now, and the lead is running the headline results again with it. Getting in the middle so they shoot each other isn't a tactic by itself: against today's crews, a pilot who never fires makes them do 56 to 255 damage a minute to each other from in there, and dies on every map.
+**Correction, 2026-12-22: friendly fire was wrong too.** In the game an enemy's stray shot hurts its friends. In Petri it passed through them, or stopped without hurting. Petri has the rule now. The lead ran the three headline results again on the same maps, and **all three hold**:
+
+| Same maps, before and after the fix | Before | With friendly fire |
+|---|---|---|
+| Veil: good shot at mid range, without their one rule and with it (of 48) | 36 → 17 | 37 → 20 |
+| Veil: sneaking in, without and with (of 48) | 33 → 34 | 33 → 35 |
+| Doorstep trick, average aim: fight, empty trip, doorstep (of 96) | 15, 15, **42** | 15, 17, **43** |
+| Boss with two friends, good aim: shoot, rip (of 48) | 10, 43 | 10, 35 |
+| The same with average aim | 1, 25 | 2, 18 |
+
+Ripping is the only one that got weaker. Everything else on this page still has the old rule.
+Getting in the middle so they shoot each other isn't a tactic by itself: against today's crews, a pilot who never fires makes them do 56 to 255 damage a minute to each other from in there, and dies on every map.
 
 ## The most exciting thing: you can start a war with a piece of scrap
 

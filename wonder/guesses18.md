@@ -103,3 +103,22 @@ a person, which would matter beyond this pair.
 - If flaredeck fails because Veil look but never come within
   Bastion's 60 u, then BV has no ranged handle at all and someone
   has to be physically delivered.
+
+## Freeze (after practice 700101–700108, before scoring)
+
+Practice ran WITHOUT the friendly-fire rule. Scored runs add
+PETRI_FRIENDS=game (lead's correction; a missed shot that meets a
+friend hurts the friend), everything else identical: same routes,
+same drops, T=150 s, pilot never fires, sim continues after pilot
+death. One harness bug was found and fixed in practice (empty
+twins briefly fell back to sitting still); the frozen twins fly
+the full route.
+
+Practice, 6 full maps: blanketshoal BS war 6/6 both-ways,
+blanketveil BV war 6/6 both-ways, deckdinner 5/6 both-ways,
+flaredeck 0/6 (Veil never within 66 u of Bastion), borrowguard
+hits but no war (1.8 hits/map), borrowveil 5/6 messy.
+Scored arms (48 maps, 705001–705048): sit, deckdinner, deckempty,
+blanketshoal, blanketshoalempty, blanketveil, blanketveilempty,
+flaredeck, flareempty, borrowguard, borrowveil. Flare is scored
+to prove the negative, borrows to price them honestly.

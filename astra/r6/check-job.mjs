@@ -12,7 +12,7 @@ function snapshot(w){
     tow:w.tethers.map(r=>[r.a.id,r.b.id,r.len,r.pull,r.left])};
 }
 for(const seed of [440501,440502,440503]){
-  const run=()=>createWorld({seed,range:15,team:{faction:'veil',rivals:1,minions:2},bump:'game',heals:'all'});
+  const run=()=>createWorld({seed,range:15,team:{faction:'veil',rivals:1,minions:2},bump:'game',heals:'all',friends:'game'});
   const a=run(),b=run(),rand=rng(seed*123);
   for(const w of [a,b]){tether(w,w.ships[1],w.ships[3]);w.hero.hull=500;}
   for(let i=0;i<500;i++){
@@ -25,7 +25,7 @@ for(const seed of [440501,440502,440503]){
   }
 }
 for(const y of [null,-3.5,0,5]){
-  const w=createWorld({seed:440504,team:[],heals:'all',bump:'game',density:0});
+  const w=createWorld({seed:440504,team:[],heals:'all',bump:'game',friends:'game',density:0});
   const h=w.hero;
   h.x=0;h.y=12;h.yaw=Math.PI;h.cmd.fire=true;
   if(y!==null)w.ships.push(makeShip(w,1,1,'minion','BulwarkMinion','LightLasers',0,y,0));
@@ -53,7 +53,7 @@ for(const hands of Object.values(HANDS)){
 console.log('1,500 exact core ticks, four blocker orders, 640 matching aim and trigger decisions.');
 
 for(const friendly of [false,true]){
-  const w=createWorld({seed:440506,team:[],density:0,bump:'game',heals:'all'});
+  const w=createWorld({seed:440506,team:[],density:0,bump:'game',heals:'all',friends:'game'});
   const h=w.hero;h.hull=50;h.x=friendly?50:0;h.y=12;
   const shooter=friendly?makeShip(w,1,1,'minion','Vanguard','Lasers',0,12,Math.PI):h;
   if(friendly)w.ships.push(shooter);
@@ -66,3 +66,14 @@ for(const friendly of [false,true]){
   assert.equal(h.hull,50);
 }
 console.log('Shield pylon takes ten shots, ignores friendly fire and grants no heal.');
+
+for(const integrate of [step,withGoal]){
+  const w=createWorld({seed:440507,team:[],bump:'game',friends:'game',heals:'all',density:0,hullsStopShots:true});
+  w.hero.x=60;
+  const a=makeShip(w,1,1,'minion','Vanguard','Lasers',0,13,Math.PI);
+  const friend=makeShip(w,2,1,'minion','BulwarkMinion','LightLasers',0,5,0);
+  w.ships.push(a,friend);a.cmd.fire=true;
+  for(let i=0;i<15;i++)integrate(w);
+  assert.equal(friend.taken,24);
+}
+console.log('Interposed ally takes full damage in core and deck steps.');

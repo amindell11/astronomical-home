@@ -108,7 +108,7 @@ export function job(seed,options={},stride=0){
   for(let i=0;i<Math.round(c.cap/DT)&&h.alive;i++){
     pilot.act(w,h);sky.act();
     if(c.mute)for(const s of B)s.cmd.fire=false;
-    if(c.watch)c.watch(A,goal);
+    if(c.watch)c.watch(A,goal,sky);
     const n0=w.events.length,flight=w.shots,seq=w.shotId,hits=goal.hits.length;
     const clear=visible(w,h,goal);
     if(stride&&i%stride===0)frames.push({...capture(A),clear,hits});

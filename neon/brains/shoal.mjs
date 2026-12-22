@@ -84,6 +84,7 @@ function drawPoly(ctx, shape, rr, fill, stroke, lw) {
 export default function shoal(arg = 'shoal', opts = {}) {
   const withTrophyStart = arg === 'shoal_trophy' || !!opts.startTrophy;
   const bankScale = opts.bankScale ?? ((opts.allowBank ?? (arg !== 'shoal_nodock')) ? 1.0 : 0.0);
+  const allowRip = !!opts.allowRip;
   const liveMode = opts.live ?? false;
   const hulls = [], weldLog = [], departures = [], knownAliveIds = new Set(), knownTeamIds = new Set(), minds = new Map(), trawlReloads = [], harmBy = new Map();
   let initDone = false, pile = null, lastTick = -1, lastHeroFireT = -99, nextCastT = 0, seenEvents = 0, lastMissT = -99, pendingReq = null;
@@ -156,7 +157,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
     if (req && w.hero.alive) {
       const active = w.tethers.find(r => r.a === w.hero && r.isTrawl);
       if (active) {
-        if (active.b.welds?.length) {
+        if (allowRip && active.b.welds?.length) {
           w.tethers = w.tethers.filter(r => r !== active);
           ripBossPlate(w, active.b, hulls, req);
           harmBy.set(w.hero.id, Math.max(harmBy.get(w.hero.id) ?? 0, 22));
@@ -255,19 +256,18 @@ export default function shoal(arg = 'shoal', opts = {}) {
     for (const b of w.shots) {
       const x2 = b.x + b.vx * DT, y2 = b.y + b.vy * DT;
       let blocked = false;
-      if (b.by.side === 0) {
-        for (const s of team) {
-          if (!s.welds?.length) continue;
-          const tShip = segHitT(b.x, b.y, x2, y2, s.x, s.y, s.d.radius);
-          let bestT = Infinity, hitW = null;
-          for (const wld of s.welds) if (wld.enableShield) {
-            const wp = weldWorldPos(s, wld), tw = segHitT(b.x, b.y, x2, y2, wp.x, wp.y, wld.r);
-            if (tw < bestT) { bestT = tw; hitW = wld; }
-          }
-          if (hitW && bestT <= 1 && bestT <= tShip) {
-            hitW.flash = 0.16; shieldBlocks++; blocked = true;
-            w.events.push({ t: w.t, e: 'weld_block', id: s.id, slot: hitW.slotName }); break;
-          }
+      for (const s of team) {
+        if (!s.welds?.length || b.by === s) continue;
+        if (b.by.side === s.side && w.friends !== 'game') continue;
+        const tShip = segHitT(b.x, b.y, x2, y2, s.x, s.y, s.d.radius);
+        let bestT = Infinity, hitW = null;
+        for (const wld of s.welds) if (wld.enableShield) {
+          const wp = weldWorldPos(s, wld), tw = segHitT(b.x, b.y, x2, y2, wp.x, wp.y, wld.r);
+          if (tw < bestT) { bestT = tw; hitW = wld; }
+        }
+        if (hitW && bestT <= 1 && bestT <= tShip) {
+          hitW.flash = 0.16; shieldBlocks++; blocked = true;
+          w.events.push({ t: w.t, e: 'weld_block', id: s.id, slot: hitW.slotName, friendly: b.by.side === s.side }); break;
         }
       }
       if (!blocked) for (const c of liveH) if (segHitT(b.x, b.y, x2, y2, c.x, c.y, c.d.radius + 0.35) <= 1) {
@@ -734,7 +734,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
         if (!pTow && ready > 0 && w._shoalUi?.cursor) {
           const hov = pickTrawlTarget(w, h, w._shoalUi.cursor, hulls.filter(c => c.alive));
           if (hov) {
-            ctx.strokeStyle = hov.welds?.length ? '#ffd27f' : '#7fd4ff'; ctx.lineWidth = 1.8;
+            ctx.strokeStyle = (allowRip && hov.welds?.length) ? '#ffd27f' : '#7fd4ff'; ctx.lineWidth = 1.8;
             ctx.beginPath(); ctx.arc(X(hov.x), Y(hov.y), ((hov.d?.radius ?? 1.2) + 1.4) * scale, 0, Math.PI * 2); ctx.stroke();
           }
         }

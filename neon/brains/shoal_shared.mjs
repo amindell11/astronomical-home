@@ -428,7 +428,15 @@ export default function shoalShared({
           const aimH = wrap(freeH + wAim * wrap(heroH - freeH));
           s.cmd.yaw = aimYaw(s, aimH);
           const D = dist(s, p), off = Math.abs(wrap(heroH - s.yaw));
-          s.cmd.fire = sHost > 0.28 && s.seesFoe && D < s.gun.range * 0.95 && off < Math.max(3 * Math.PI / 180, Math.atan(1.6 / D));
+          let ok = sHost > 0.28 && s.seesFoe && D < s.gun.range * 0.95 && off < Math.max(3 * Math.PI / 180, Math.atan(1.6 / D));
+          if (ok) {
+            const n = nose(s);
+            for (const o of activeTeam) if (o !== s) {
+              const ox = o.x - s.x, oy = o.y - s.y, al = ox * n.x + oy * n.y;
+              if (al > 0 && al < D && Math.abs(ox * n.y - oy * n.x) < 1.8) { ok = false; break; }
+            }
+          }
+          s.cmd.fire = ok;
         }
 
         if (!holdFire && s.welds?.length && sTargetAlive && sHost > 0.28) {

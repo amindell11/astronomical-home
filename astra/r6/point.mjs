@@ -19,13 +19,14 @@ export function scene(seed,c){
   const x=(random()-.5)*2.5,y=c.range+(random()-.5)*3;
   const A=wall(seed,{noS:true,player:true,from:y,x}),{w,B}=A,h=w.hero;
   physics(w,'game');
+  if(c.friends)w.friends=c.friends;
   w.ships=w.ships.filter(s=>!A.S.includes(s));
   A.S=[h];A.crews=[{name:'bastion',team:B,brain:A.brains[0]}];A.hatches=A.deck;
   if(c.empty)w.prize.alive=false;
   const first=c.mirror?1:-1;
   h.yaw=c.away?0:headingOf(5.4*first-x,-y);
   const bearings=(_w,_s,contacts)=>c.wrong?contacts.map(p=>({...p,yaw:p.yaw+Math.PI})):contacts;
-  const sky=wire(A,'all',{singleTest:true,lifetime:c.lifetime,reversePrice:c.reversePrice,reserve:c.reserve,bearings});
+  const sky=wire(A,'all',{singleTest:true,rockSight:c.rockSight,lifetime:c.lifetime,reversePrice:c.reversePrice,reserve:c.reserve,bearings});
   const randomAim=rng(seed*3967+317),queue=[];
   let command={yaw:h.yaw,thrust:0,strafe:0,side:c.away?0:first};
   const act=k=>{

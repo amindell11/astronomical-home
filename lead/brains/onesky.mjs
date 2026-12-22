@@ -41,6 +41,6 @@ export default function onesky(arg = 'yours', { sharp = false } = {}) { let S = 
       for (const f of w.flares ?? []) if (f.alive) { const v = Math.hypot(f.vx, f.vy) || 1; g.strokeStyle = '#ffb454'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(f.x), Y(f.y)); g.lineTo(X(f.x - f.vx / v * 3), Y(f.y - f.vy / v * 3)); g.stroke(); }
       if (cur && rounds && !rope) { const c = under(w, cur); if (c) { g.strokeStyle = '#8fd3ff'; g.beginPath(); g.arc(X(c.x), Y(c.y), 2.6 * z, 0, 7); g.stroke(); } }
       g.fillStyle = '#8a97a8'; g.fillText(`${note && w.t - note.t < 1 ? note.s + '   ' : ''}harpoon ${'|'.repeat(rounds) || '-'}   missiles ${'|'.repeat(missiles) || '-'}`, X(h.x), Y(h.y) + 3.4 * z); g.restore(); } }; }
-const base = { sharp: true, bump: 'game', heals: 'all', density: .4, team: { faction: 'veil', minions: 3, rivals: 1 } };
+const base = { sharp: true, bump: 'game', heals: 'all', friends: 'game', density: .4, team: { faction: 'veil', minions: 3, rivals: 1 } };
 export const variants = [{ ...base, arg: 'yours', label: 'One sky', note: "Three crews at work. The dead hull beside you is something Shoal want. Three rings, any order, then get out. E hooks, E again throws. F fires a missile at nobody." },
   { ...base, arg: 'war', label: 'Two crews, one of you', note: "Clear out Shoal and the Veil. That's eight ships. Shoal want dead hulls, and there's one beside you. The Veil go for whatever has its engine lit. E hooks, E again throws. F fires a missile at nobody." }];

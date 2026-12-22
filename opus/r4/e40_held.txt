@@ -1,0 +1,8 @@
+kite49       all      nearest enemy on screen 68% of the time (it's 34 u off, screen 25 u up and down) | hits on a ship off the screen 32% of 830 | squad cleared 61 of 72
+kite49       shoal    nearest enemy on screen 93% of the time (it's 23 u off, screen 25 u up and down) | hits on a ship off the screen 3% of 204 | squad cleared 15 of 24
+kite49       bastion  nearest enemy on screen 45% of the time (it's 43 u off, screen 25 u up and down) | hits on a ship off the screen 54% of 414 | squad cleared 23 of 24
+kite49       veil     nearest enemy on screen 76% of the time (it's 34 u off, screen 26 u up and down) | hits on a ship off the screen 18% of 212 | squad cleared 23 of 24
+flank_behind all      nearest enemy on screen 95% of the time (it's 19 u off, screen 24 u up and down) | hits on a ship off the screen 1% of 691 | squad cleared 44 of 72
+flank_behind shoal    nearest enemy on screen 95% of the time (it's 15 u off, screen 24 u up and down) | hits on a ship off the screen 1% of 153 | squad cleared 9 of 24
+flank_behind bastion  nearest enemy on screen 95% of the time (it's 21 u off, screen 24 u up and down) | hits on a ship off the screen 1% of 355 | squad cleared 16 of 24
+flank_behind veil     nearest enemy on screen 94% of the time (it's 20 u off, screen 24 u up and down) | hits on a ship off the screen 1% of 183 | squad cleared 19 of 24

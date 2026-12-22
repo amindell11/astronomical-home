@@ -1,12 +1,12 @@
-// Shoal Scrap Weld — Physical dead-hull welding on a single continuous flight cost.
+// Shoal Scrap Weld: physical dead-hull welding on a single continuous flight cost.
 // No action menu, no role IDs, no morale flags, no craft/wave timers (only a 2 s latch cooldown
 // hCd and a 0.36 s drop debounce dropTimer), no spawn waves, no stat upgrades.
 // When a survivor tows a dead mate 16 u on a live cable and >34 u clear of the player, the dead
 // ship snaps onto the hauler's next mount (powered snap-to-mount prototype approximation):
 //   - Shield: projectile-only directional blocking evaluated before step(w) (core rock/ship radius stays unchanged)
-//   - Gun: the dead ship's own original Ripper fires from its mounted offset with ω × r_com velocity
+//   - Gun: the dead ship's own original Ripper fires from its mounted offset with omega x r_com velocity
 //   - Mass & inertia: adds the dead hull's mass and parallel-axis rotational inertia
-//     (slower acceleration and slower turning — no bonus hull, speed, range, or fire rate)
+//     (slower acceleration and slower turning; no bonus hull, speed, range, or fire rate)
 import {
   DT, GUNS, SHIPS, makePlanner, safety, perceive, gunner, tether, rocksNear, dist, headingOf, aimYaw, clamp, nose, wrap, clearLine, lead
 } from '../../petri/core.mjs';
@@ -118,6 +118,7 @@ export default function scrapWeld(arg = 'weld', opts = {}) {
     const b = shoal('shoal', {
       derelicts: opts.derelicts ?? 1,
       allowBank: false,
+      allowRip: true,
       live: opts.live ?? false,
       onInit(w, team, hulls) {
         const boss = team.find(s => s.rank === 'rival') ?? team[0];
@@ -219,25 +220,24 @@ export default function scrapWeld(arg = 'weld', opts = {}) {
       const x2 = b.x + b.vx * DT, y2 = b.y + b.vy * DT;
       let blocked = false;
 
-      // 1. Check bolted shields on living enemy ships (only stops enemy shots hitting weld BEFORE ship hull!)
-      if (b.by.side === 0) {
-        for (const s of team) {
-          if (!s.welds?.length) continue;
-          const tShip = segHitT(b.x, b.y, x2, y2, s.x, s.y, s.d.radius);
-          let bestWeldT = Infinity, hitWld = null;
-          for (const wld of s.welds) {
-            if (!wld.enableShield) continue;
-            const wp = weldWorldPos(s, wld);
-            const tw = segHitT(b.x, b.y, x2, y2, wp.x, wp.y, wld.r);
-            if (tw < bestWeldT) { bestWeldT = tw; hitWld = wld; }
-          }
-          if (hitWld && bestWeldT <= 1 && bestWeldT <= tShip) {
-            hitWld.flash = 0.16;
-            shieldBlocks++;
-            blocked = true;
-            w.events.push({ t: w.t, e: 'weld_block', id: s.id, slot: hitWld.slotName });
-            break;
-          }
+      // 1. Check bolted shields on living enemy ships (stops enemy shots, plus friendly shots under friends==='game')
+      for (const s of team) {
+        if (!s.welds?.length || b.by === s) continue;
+        if (b.by.side === s.side && w.friends !== 'game') continue;
+        const tShip = segHitT(b.x, b.y, x2, y2, s.x, s.y, s.d.radius);
+        let bestWeldT = Infinity, hitWld = null;
+        for (const wld of s.welds) {
+          if (!wld.enableShield) continue;
+          const wp = weldWorldPos(s, wld);
+          const tw = segHitT(b.x, b.y, x2, y2, wp.x, wp.y, wld.r);
+          if (tw < bestWeldT) { bestWeldT = tw; hitWld = wld; }
+        }
+        if (hitWld && bestWeldT <= 1 && bestWeldT <= tShip) {
+          hitWld.flash = 0.16;
+          shieldBlocks++;
+          blocked = true;
+          w.events.push({ t: w.t, e: 'weld_block', id: s.id, slot: hitWld.slotName, friendly: b.by.side === s.side });
+          break;
         }
       }
 
@@ -374,7 +374,7 @@ export default function scrapWeld(arg = 'weld', opts = {}) {
     }
   }
 
-  // ---------- STALL-FIXED SINGLE CONTINUOUS POTENTIAL Phi(q) — ZERO MENU, NO LEASH ----------
+  // ---------- STALL-FIXED SINGLE CONTINUOUS POTENTIAL Phi(q): ZERO MENU, NO LEASH ----------
   function makeCost(w, s, team, liveCousins, p, rocks, mates, myTowCousin, gunAllowed) {
     const nWelds = s.welds?.length ?? 0;
     const myMass = s.d.mass / MASS_UNIT;

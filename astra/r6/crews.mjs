@@ -14,7 +14,7 @@ export function multiBastion({hatches,...opts}){
     if(!w.contacts||native&&!opts.singleTest)return solo.act(w,team);
     if(native)for(const s of team){
       trimSample(w,s);
-      if(s.seesFoe&&!seeing(w,s,w.hero)){
+      if(!opts.rockSight&&s.seesFoe&&!seeing(w,s,w.hero)){
         s.seesFoe=false;
         if(s.seen.length&&s.seen.at(-1).t>=w.t-.02000001)s.seen.pop();
       }
@@ -35,7 +35,7 @@ export function wire(A,mode='all',options={}){
     if(o.name==='veil')return {...o,player:true,sight:(_w,s,q)=>inCone(s,q)};
     if(o.name==='bastion'){
       const brain=mode==='today'?today('bastion'):multiBastion({hatches:A.hatches,focusOnly:mode==='nearest',...options});
-      return {...o,brain,sight:seeing};
+      return {...o,brain,sight:options.rockSight?undefined:seeing};
     }
     return o;
   });

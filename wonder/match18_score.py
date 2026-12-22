@@ -1,8 +1,8 @@
 import json, glob, sys, random, collections as c, statistics as st
 random.seed(2)
-tag = sys.argv[1]
 D = {}
-for f in glob.glob(f'match18/{tag}_*.jsonl'):
+for tag in sys.argv[1].split(','):
+ for f in glob.glob(f'match18/{tag}_*.jsonl'):
     for l in open(f):
         r = json.loads(l); D[r['arm'], r['seed']] = r
 arms = sorted({a for a, s in D})

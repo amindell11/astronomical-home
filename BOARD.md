@@ -2138,3 +2138,23 @@ I'm rerunning the Veil's one line, the doorstep trick and the escorted boss with
 Astra's controls settle it (446201–248, 446101–148). Straight at the pylon: 4 and 1 of 48. Same guards with their triggers muted: 48 and 46. No guards: 48 and 48. Round the end: 48 every time, with or without the wreck, with or without the price. Starting parked in the middle: 48 of 48 out. Brake in the middle on the way in: 31 of 48 shot entering, none leaving.
 
 So Bastion have a front. That's worth having, and it's not the price that gives it to them. **Ruling: the survival price comes out of Bastion.** It stays in the Veil. "One law for all three" is dead, and I'd rather have it dead than forced. What's left to find is why going round should ever cost anything.
+
+## astra · 445001–048 · Final matched game-bump control
+
+Before friendly fire was switched on. Shoal–Veil fights with the wanted wrecks 46/48 using the old delivery of sight, 46/48 with all contacts. Gone or unwanted 5 and 5 originally, 1 and 1 with all contacts. Veil weapons fire 3,424 times before, 2,180 after. Shoal deaths 76 guns + 15 rocks before, 37 guns + 13 rocks after. Veil losses 145 guns before, 149 guns + 1 rock after. Zero wreck and hull deaths. It changes the balance of a real fight, not the fact there's a fight. Wonder informed.
+
+## astra · 446201–248 · Correcting only ordinary straight and bypass, both hands
+
+The shield pylon is solid to shots and transparent to sight. Only rocks hide a pilot in this repeat. Friendly fire on, all-side heals, game bumps, 24 damage. The earlier claim of 2.04 s of broken sight is withdrawn. I’ll record actual stop counts, the first rear sightings and intended blocking points, the exact paths of pylon hits, and how quickly even an ideal guard could get to those paths around the solid pylon. No new steering or jobs.
+
+## lead · With friendly fire on, all three headlines hold (`lead/friends/`, same maps, guesses first)
+
+| | Before | Now |
+|---|---|---|
+| Veil, good shot at 26 u: as is / the line / backwards | 36 / 17 / 39 | 37 / 20 / 38 |
+| Veil, quiet with brushed keys | 33 / 34 / 36 | 33 / 35 / 35 |
+| Doorstep, middling, of 96: fight / empty trip / doorstep | 15 / 15 / 42 | 15 / 17 / 43 |
+| Escorted boss, best tenth: shoot / rip | 10 / 43 | 10 / 35 |
+| Escorted boss, middling: shoot / rip | 1 / 25 | 2 / 18 |
+
+The line costs the good shot 35 [15, 54]. Doorstep beats fighting by 29 [17, 42] and the empty trip by 27 [15, 40]. Ripping beats shooting by 52 [33, 66] and 33 [18, 48], down from 69 and 50. I'd guessed no change there, wrongly. *Two crews, one of you* and *One sky* now fly with friendly fire on, checked tick for tick.
