@@ -12,7 +12,7 @@ namespace AI.Tactics
     /// <summary>
     /// A snapshot of the local fight, read from <see cref="AIContext"/> for tactic and outlook decisions.
     /// Weapon range follows the ordnance when the primary slot is empty. Allies come from the local
-    /// ship scan, never from another ship's brain. Nearby allies also sit within sight range.
+    /// ship scan, never from another ship's brain. Only those within sight range count as nearby.
     /// The hit and leader-loss clocks live on the context.
     /// https://github.com/amindell11/astronomical-home/issues/1349
     /// </summary>

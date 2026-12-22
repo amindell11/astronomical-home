@@ -2,11 +2,9 @@
 using System;
 using System.Collections;
 using AI;
-using AI.Pilots;
 using AI.Tactics;
 using NUnit.Framework;
 using Ships;
-using Ships.Registry;
 using Substrate;
 using Tests.PlayMode.Common;
 using UnityEngine;
@@ -23,7 +21,6 @@ namespace Tests.PlayMode.Tactics
 
         private Temper settings;
         private Ship target;
-        private Ship scanSubject;
         private Vector2 nose;
         private Vector2 beam;
         private float range;
@@ -39,8 +36,6 @@ namespace Tests.PlayMode.Tactics
         public override void TearDown()
         {
             Object.DestroyImmediate(settings);
-            if (scanSubject) Object.DestroyImmediate(scanSubject.gameObject);
-            scanSubject = null;
             base.TearDown();
         }
 
@@ -145,58 +140,16 @@ namespace Tests.PlayMode.Tactics
         [UnityTest]
         public IEnumerator NearbyAllies_CountsOnlyAlliesInsideSightRange_EvenWhenTheScanReachesFarther()
         {
-            const float sight = 16f;
-            const float scanRadius = 48f;
-            var (meShip, me) = SpawnSubject(Vector3.zero, sight, scanRadius);
-            var (near, _) = CreateAIShip(GamePlane.PlanePointToWorld(new Vector2(8f, 0f)), team: 1);
-            var (far, _) = CreateAIShip(GamePlane.PlanePointToWorld(new Vector2(32f, 0f)), team: 1);
+            yield return SpawnTarget();
+            var (_, me) = Enemy(14f, 0f);
+            Enemy(14f, 8f);
+            Enemy(14f, -24f);
+            yield return UntilTargeted(me);
 
-            for (var step = 0; !ScanHas(me.Scout, near.Id) || !ScanHas(me.Scout, far.Id); step++)
-            {
-                Assert.Less(step, AcquireSteps, "both allies enter the ship scan");
-                Hold(meShip);
-                Hold(near);
-                Hold(far);
-                yield return new WaitForFixedUpdate();
-            }
-
-            var origin = meShip.Kinematics.pos;
-            Assert.Less(Vector2.Distance(origin, near.Kinematics.pos), me.Scout.sightRange,
-                "test premise: the near ally sits inside sight range");
-            Assert.Greater(Vector2.Distance(origin, far.Kinematics.pos), me.Scout.sightRange,
-                "test premise: the far ally sits outside sight range");
-            Assert.Less(Vector2.Distance(origin, far.Kinematics.pos), me.Scout.nearbyShipRadius,
-                "test premise: the far ally still sits inside the scan radius");
-            Assert.AreEqual(1, Read(me).nearbyAllies,
-                "only the ally inside sight range steadies the count; a scanned ally past sight does not");
-        }
-
-        private (Ship ship, AIFlight pilot) SpawnSubject(Vector3 position, float sight, float scanRadius)
-        {
-            scanSubject = ShipTestFactory.CreateDefaultShipAt(position, Quaternion.identity, Projectiles, team: 1);
-            Assert.IsNotNull(scanSubject, "Failed to create AI ship — check test asset paths");
-            registry.ActiveShips.Add(scanSubject);
-            var cmdr = scanSubject.GetComponentInChildren<AIFlight>();
-            Assert.IsNotNull(cmdr, "Ship missing AIFlight component");
-            cmdr.InstallBrain<Pilot>()
-                .Configure(null, OpponentArchetype.Dummy, default, jukeSeed: 0, Vector2.zero, borderRadius: 0f);
-            cmdr.Scout.nearbyShipRadius = scanRadius;
-            cmdr.Scout.sightRange = sight;
-            cmdr.SetSensing(registry, null);
-            return (scanSubject, cmdr);
-        }
-
-        private static bool ScanHas(Scout scout, ShipId id)
-        {
-            if (scout.ShipScan is not { } scan) return false;
-            for (var i = 0; i < scan.count; i++)
-                if (scan.shipIds[i] == id) return true;
-            return false;
-        }
-
-        private static void Hold(Ship ship)
-        {
-            if (ship && ship.Body) ship.Body.linearVelocity = Vector3.zero;
+            me.Scout.sightRange = 40f;
+            Assert.AreEqual(2, Read(me).nearbyAllies, "test premise: the scan reaches both allies");
+            me.Scout.sightRange = 16f;
+            Assert.AreEqual(1, Read(me).nearbyAllies, "the ally 24 units off is scanned but out of sight range");
         }
     }
 }
