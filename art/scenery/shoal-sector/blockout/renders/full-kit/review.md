@@ -51,4 +51,4 @@ The 28 newly authored occupied shells have both horizontal skylights and pitched
 
 13 and 18 match commit 0dc2f4bf2 byte-for-byte. A close attachment check on the locked Chain Ferry measured a 0.012-unit surface gap at one vent blade (about 0.43 game pixels). The approved mesh was preserved.
 
-The review is in Blender. No Unity import or in-engine playtest was requested. See the [round seven working-tree inventory](changed-files.txt) and [superseded PNG list](removed-renders.txt).
+The review is in Blender. No Unity import or in-engine playtest was requested.

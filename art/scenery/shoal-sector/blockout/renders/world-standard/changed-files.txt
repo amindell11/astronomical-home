@@ -1,3 +1,0 @@
-The current working-tree inventory is ../full-kit/changed-files.txt.
-The approved round-six comparison and history sheets are retained in this directory.
-The previous inventory is preserved in commit 0dc2f4bf2.
