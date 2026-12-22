@@ -5,7 +5,7 @@ using Ships.Registry;
 
 namespace AI.Strategy
 {
-    /// <summary>The decision-varying slice of the MPC cost: an intent sentence plus the world-plane move channel. Anchor-bound slots exist only through <see cref="Anchored"/>. Bindings are identity, not kinematics: the host resolves the anchor each tick, so a held decision never steers at a stale anchor.</summary>
+    /// <summary>The decision-varying slice of the MPC cost: an intent sentence plus the world-plane move channel, and an optional arena border. Anchor-bound slots exist only through <see cref="Anchored"/>. Bindings are identity, not kinematics: the host resolves the anchor each tick, so a held decision never steers at a stale anchor.</summary>
     public readonly struct NavObjective
     {
         internal readonly bool hasAnchor;
@@ -14,9 +14,10 @@ namespace AI.Strategy
         internal readonly Vector2 planarVelocity;
         internal readonly IntentSentence sentence;
         internal readonly bool lastSeen;
+        internal readonly Border border;
 
         internal NavObjective(bool hasAnchor, ShipId anchor, bool hasPlanarVelocity,
-            Vector2 planarVelocity, in IntentSentence sentence, bool lastSeen = false)
+            Vector2 planarVelocity, in IntentSentence sentence, bool lastSeen = false, Border border = default)
         {
             this.hasAnchor = hasAnchor;
             this.anchor = anchor;
@@ -24,6 +25,7 @@ namespace AI.Strategy
             this.planarVelocity = planarVelocity;
             this.sentence = sentence;
             this.lastSeen = lastSeen;
+            this.border = border;
         }
 
         /// <summary>No armed channel at all, so the navigator idles and never solves. Distinct from an armed all-weights-0 sentence, which solves on the priors.</summary>
@@ -52,11 +54,14 @@ namespace AI.Strategy
             var next = sentence;
             if (next.aim.armed)
                 next.aim.weight *= scale;
-            return new NavObjective(hasAnchor, anchor, hasPlanarVelocity, planarVelocity, next, lastSeen);
+            return new NavObjective(hasAnchor, anchor, hasPlanarVelocity, planarVelocity, next, lastSeen, border);
         }
 
         internal NavObjective WithPlanar(Vector2 velocity) =>
-            new(hasAnchor, anchor, true, velocity, sentence, lastSeen);
+            new(hasAnchor, anchor, true, velocity, sentence, lastSeen, border);
+
+        internal NavObjective WithBorder(in Border border) =>
+            new(hasAnchor, anchor, hasPlanarVelocity, planarVelocity, sentence, lastSeen, border);
     }
 
     /// <summary>Fluent, allocation-free assembly of an anchored objective's sentence.</summary>
