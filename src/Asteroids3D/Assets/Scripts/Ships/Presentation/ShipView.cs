@@ -27,12 +27,13 @@ namespace Ships.Presentation
         /// <summary>The thrust applied on the last physics step.</summary>
         public readonly Func<AppliedThrust> Thrust;
 
+        public readonly Func<Posture> Posture;
         public readonly StatusEffects Status;
         public readonly CollisionChannel Collisions;
 
         public ShipView(Transform root, IDamageEvents damage, Func<FlightInput> command, LockChannel @lock, bool isPlayer,
             Rigidbody body = null, Func<bool> keystoneLive = null, Func<AppliedThrust> thrust = null,
-            StatusEffects status = null, CollisionChannel collisions = null)
+            StatusEffects status = null, CollisionChannel collisions = null, Func<Posture> posture = null)
         {
             Root = root;
             Damage = damage;
@@ -44,6 +45,7 @@ namespace Ships.Presentation
             Thrust = thrust;
             Status = status;
             Collisions = collisions;
+            Posture = posture;
         }
     }
 }

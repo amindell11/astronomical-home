@@ -22,6 +22,7 @@ namespace AI.Tactics
         public readonly float myRange;
         public readonly bool inMyRange;
         public readonly float targetRange;
+        public readonly bool targetGunLocked;
         /// <summary>Inside the exposure cone off the target's nose, at any distance.</summary>
         public readonly bool inTargetsCone;
         public readonly bool exposed;
@@ -52,13 +53,14 @@ namespace AI.Tactics
             bool mineReady = false, bool mineLive = false, bool targetStalled = false,
             float targetHullPct = 1f, float targetShieldPct = 0f, bool selfHasShield = false,
             bool targetHasShield = false, int nearbyAllies = 0, LeaderState leaderState = LeaderState.None,
-            float secondsSinceLeaderLost = float.PositiveInfinity)
+            float secondsSinceLeaderLost = float.PositiveInfinity, bool targetGunLocked = false)
         {
             this.hasTarget = hasTarget;
             this.distance = distance;
             this.myRange = myRange;
             inMyRange = hasTarget && distance <= myRange;
             this.targetRange = targetRange;
+            this.targetGunLocked = targetGunLocked;
             this.inTargetsCone = inTargetsCone;
             exposed = inTargetsCone && distance <= targetRange;
             this.alliesInLane = alliesInLane;
@@ -121,6 +123,7 @@ namespace AI.Tactics
                 distance: distance,
                 myRange: myRange,
                 targetRange: GunRange(target),
+                targetGunLocked: target.Weapons && target.Weapons.Primary && target.Weapons.Primary.LockedOut,
                 inTargetsCone: Vector2.Angle(them.Forward, -line) <= halfCone,
                 alliesInLane: AlliesInLane(context, me.pos, them.pos, settings.laneWidth),
                 openSide: OpenSide(context, them, distance, -line, halfCone, settings.laneWidth),

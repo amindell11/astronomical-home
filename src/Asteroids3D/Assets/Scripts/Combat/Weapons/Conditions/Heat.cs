@@ -41,6 +41,7 @@ namespace Combat.Weapons.Conditions
         public float HeatPerShot => heatPerShot;
         public float HeatPct => MaxHeat > 0f ? CurrentHeat / MaxHeat : 0f;
         public bool Overheated { get; private set; }
+        internal int OverheatCount { get; private set; }
 
         private float CoolingRate => mods.Apply(WeaponModField.Cooling, coolingRate);
         internal float EffectiveCoolingRate => CoolingRate * (weapon ? weapon.RecoveryScale : 1f);
@@ -112,6 +113,7 @@ namespace Combat.Weapons.Conditions
 
             if (!WouldBeOverheated(CurrentHeat) || Overheated) return;
             Overheated = true;
+            OverheatCount++;
             OnOverheat?.Invoke();
         }
 

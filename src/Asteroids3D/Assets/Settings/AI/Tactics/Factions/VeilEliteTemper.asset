@@ -40,6 +40,9 @@ MonoBehaviour:
   withdrawBudgetSeconds: 6
   maxWithdraws: 2
   escapeAuthority: 5
+  rushesLockout: 1
+  rushReaction: 0.5
+  rushMaxSeconds: 3
   ambushes: 1
   ambushAhead: 15
   ambushHold: 4

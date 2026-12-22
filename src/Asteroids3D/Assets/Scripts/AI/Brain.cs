@@ -4,6 +4,7 @@ using AI.Jobs.Search;
 using AI.Tactics;
 using UnityEngine;
 using AI.Strategy;
+using Ships.Command;
 using Ships.Registry;
 
 namespace AI
@@ -17,6 +18,8 @@ namespace AI
         public Tactic? CurrentTactic { get; protected set; }
 
         public TacticalStance CurrentStance { get; private set; } = TacticalStance.Engage;
+
+        public virtual Posture? CommittedPosture => null;
 
         public event Action<TacticalStance, TacticalStance> StanceChanged;
 

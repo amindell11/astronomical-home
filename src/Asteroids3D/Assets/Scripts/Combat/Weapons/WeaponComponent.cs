@@ -72,6 +72,16 @@ namespace Combat.Weapons
         protected IShooter shooter;
         protected WeaponCondition[] conditions;
         private List<IWeaponReadout> readouts;
+
+        public bool LockedOut => OverheatCycle.HasValue;
+        internal int? OverheatCycle
+        {
+            get
+            {
+                var heat = Condition<Heat>();
+                return heat && heat.Overheated ? heat.OverheatCount : null;
+            }
+        }
         
         public event Action OnFire;
 
