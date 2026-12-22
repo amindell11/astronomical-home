@@ -141,8 +141,7 @@ namespace Substrate.Sectors.Elements
         internal bool SupportsRelays => elite && minionCap > 0 && phases.Length >= RepairRelayRun.Count
             && phases.Take(RepairRelayRun.Count).All(phase => phase.sendsWaves && phase.fewestMinions > 0);
 
-        internal bool SupportsGuardedSites => hunt && elite && minionCap > 0 && phases.Length > 0
-            && phases[^1].sendsWaves && phases[^1].fewestMinions > 0;
+        internal bool SupportsGuardedSites => hunt && elite && phases.Length > 0;
         internal int GuardedSitesCleared { get; private set; }
         internal bool IsGuardedSiteCleared(int index) => guardedSquads != null && guardedSquads[index].Pylon.IsDestroyed;
         internal Ship GuardedElite => elite.Ship;

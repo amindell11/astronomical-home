@@ -126,8 +126,7 @@ namespace Substrate.Sectors.Elements.Elites
             faction.Faction.DressElite(elite, faction.Locale);
             elite.Damage.OnDeath += OnEliteDeath;
             moment = new EliteMoment(sectorIndex, faction.Faction.id, elite.Id);
-            var timerAdds = profile.AddTimer.adds;
-            timerShips = new Ship[timerAdds == null ? 0 : timerAdds.Length];
+            timerShips = new Ship[profile.AddTimer.adds?.Length ?? 0];
             nextTimerAt = Time.time + profile.AddTimer.startSeconds;
             Announced?.Invoke(moment);
         }
@@ -162,7 +161,6 @@ namespace Substrate.Sectors.Elements.Elites
             stack = null;
             nextStep = 0;
             timerShips = null;
-            nextTimerAt = 0f;
             Summoned = false;
             IsBeaten = false;
         }
@@ -182,7 +180,7 @@ namespace Substrate.Sectors.Elements.Elites
             var adds = profile.AddTimer.adds;
             for (var i = 0; i < timerShips.Length; i++)
             {
-                if (timerShips[i] && escorts.Contains(timerShips[i])) continue;
+                if (escorts.Contains(timerShips[i])) continue;
                 timerShips[i] = SpawnAdd(adds[i]);
             }
             nextTimerAt = now + profile.AddTimer.everySeconds;
@@ -209,7 +207,7 @@ namespace Substrate.Sectors.Elements.Elites
             var escort = units.SpawnShip(rank.ship, rank.pilot, team, position, FacingHero(position), field,
                 rank.Loadout);
             faction.Faction.Dress(escort, rank, faction.Locale);
-            var place = FreePlace();
+            var place = WaveDirector.FreePlace(places);
             var flight = (AIFlight)escort.Flight;
             flight.FollowLeader(elite, place);
             flight.HuntBySight(hero);
@@ -237,15 +235,6 @@ namespace Substrate.Sectors.Elements.Elites
         }
 
         private static bool Flying(Ship ship) => ship && ship.gameObject.activeInHierarchy;
-
-        private int FreePlace()
-        {
-            var taken = new List<int>();
-            for (var i = 0; i < escorts.Count; i++)
-                if (Flying(escorts[i]) && !jumped.Contains(escorts[i]))
-                    taken.Add(places[i]);
-            return WaveDirector.FreePlace(taken);
-        }
 
         private void OnEliteDeath(ShipId victim, DamageInfo killingBlow)
         {

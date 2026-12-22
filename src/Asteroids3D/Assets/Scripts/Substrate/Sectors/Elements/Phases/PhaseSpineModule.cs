@@ -175,7 +175,7 @@ namespace Substrate.Sectors.Elements.Phases
 
             if (guardedSites && (repairRelays || !jumpGate || !mods || !director.SupportsGuardedSites || ctx.Bus == null))
                 throw new InvalidOperationException(
-                    $"PhaseSpineModule on '{name}' needs guarded sites as its only route, patrol sight settings, a fixed jump gate, mod stations, and an elite with minion reinforcements.");
+                    $"PhaseSpineModule on '{name}' needs guarded sites as its only route, patrol sight settings, a fixed jump gate, mod stations, a wave phase and an elite.");
 
             sector = ctx.Sector;
             hero = ctx.Hero;
