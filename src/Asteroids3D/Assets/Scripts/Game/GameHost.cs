@@ -205,6 +205,9 @@ namespace Game
         private IDisposable recapStop;
         private InputAction pauseKey;
         private bool pauseRequested;
+        private bool pauseRequestedFromGamepad;
+        private bool playedFromTitle;
+        private bool powerUpNextHangar;
         private bool launchAgain;
         private bool quitRun;
         private bool quitToMainMenu;
@@ -342,7 +345,11 @@ namespace Game
             {
                 pauseKey = new InputAction("Pause", InputActionType.Button, "<Keyboard>/escape");
                 pauseKey.AddBinding("<Gamepad>/start");
-                pauseKey.performed += _ => pauseRequested = true;
+                pauseKey.performed += input =>
+                {
+                    pauseRequestedFromGamepad = input.control.device is Gamepad;
+                    pauseRequested = true;
+                };
                 pauseKey.Enable();
             }
             if (presentation && companionLines && rigInstance && rigInstance.Overlay)
@@ -425,7 +432,9 @@ namespace Game
                         SetMusic(GameMusic.State.Hangar);
                         SetHangarViewVisible(true);
                         pauseRequested = false;
-                        yield return RunHangar(rigInstance, presentation, ui);
+                        var playPowerUp = powerUpNextHangar;
+                        powerUpNextHangar = false;
+                        yield return RunHangar(rigInstance, presentation, ui, playPowerUp);
                         SetHangarViewVisible(false);
                     }
                 }
@@ -882,6 +891,11 @@ namespace Game
                         continue;
                     }
 
+                    if (screen.Choice == TitleScreen.Option.Play && !playedFromTitle && !shutdownRequested)
+                    {
+                        playedFromTitle = true;
+                        powerUpNextHangar = true;
+                    }
                     if (screen.Choice != TitleScreen.Option.Settings) yield break;
                 }
                 finally
@@ -1519,7 +1533,8 @@ namespace Game
         }
 
         /// <summary>Never blocks on a click when not presenting; callable without a session for tests.</summary>
-        internal IEnumerator RunHangar(PlayerRig rig, bool presentationEnabled, Transform uiRoot)
+        internal IEnumerator RunHangar(PlayerRig rig, bool presentationEnabled, Transform uiRoot,
+            bool playPowerUp = false)
         {
             unlocks.Read();
             if (!rig || !rig.Player || rig.Loadout == null || !hangarConsolePrefab || !presentationEnabled)
@@ -1533,18 +1548,19 @@ namespace Game
             console.transform.position = new Vector3(0f, -2000f, 0f);
             var launched = false;
             Action<CommLine> greet = voice ? onto => voice.SpeakNow(new HangarOpened(), onto) : null;
-            console.Show(hangarOffer, rig.Loadout, unlocks.Earned, TutorialSetting.On, greet, () => launched = true);
+            console.Show(hangarOffer, rig.Loadout, unlocks.Earned, TutorialSetting.On, greet, () => launched = true,
+                playPowerUp);
 
             pauseRequested = false;
             while (!launched && !shutdownRequested && !quitToMainMenu)
             {
-                if (pauseRequested && !console.InputLocked)
+                if (pauseRequested && !console.InputLocked && !(console.PoweringUp && pauseRequestedFromGamepad))
                 {
                     console.SetPaused(true, TutorialSetting.On);
                     try { yield return RunPause(runActive: false); }
                     finally
                     {
-                        if (!quitToMainMenu) console.SetPaused(false, TutorialSetting.On);
+                        if (!quitToMainMenu && !shutdownRequested) console.SetPaused(false, TutorialSetting.On);
                     }
                 }
                 pauseRequested = false;

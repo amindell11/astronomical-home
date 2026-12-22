@@ -154,7 +154,7 @@ namespace AI.Navigation.MPC
                 for (var m = 0; m < mateCount; m++)
                 {
                     var row = m * stride;
-                    var matePos = input.squadPlans[row + clampedStep];
+                    var matePos = input.squadPlans[row + clampedStep].xy;
                     var dSq = math.distancesq(s.pos, matePos);
 
                     if (hasSpread)
@@ -181,7 +181,7 @@ namespace AI.Navigation.MPC
 
                     if (canAlign)
                     {
-                        var mDelta = input.squadPlans[row + nextStep] - input.squadPlans[row + prevStep];
+                        var mDelta = input.squadPlans[row + nextStep].xy - input.squadPlans[row + prevStep].xy;
                         var mDeltaSq = math.lengthsq(mDelta);
                         if (mDeltaSq > 1e-4f)
                         {

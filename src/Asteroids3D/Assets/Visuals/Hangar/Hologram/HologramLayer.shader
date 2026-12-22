@@ -16,6 +16,7 @@ Shader "Astronomical/Hangar/Hologram Layer"
         [PerRendererData] _SputterLines ("Sputter Lines", Range(20, 600)) = 220
         [PerRendererData] _EdgeFringe ("Edge Fringe", Range(0, 4)) = 1.2
         [PerRendererData] _FringeColor ("Fringe Color", Color) = (1, 0.886, 0.69, 1)
+        [PerRendererData] _IgnitionScan ("Ignition scan height and strength", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -48,6 +49,7 @@ Shader "Astronomical/Hangar/Hologram Layer"
                 float _SputterLines;
                 float _EdgeFringe;
                 half4 _FringeColor;
+                float4 _IgnitionScan;
             CBUFFER_END
             struct Attributes
             {
@@ -92,6 +94,22 @@ Shader "Astronomical/Hangar/Hologram Layer"
                 c.rgb += _FringeColor.rgb * (_EdgeFringe * c.a * breakUp);
                 half edge = min(min(uv.x, 1 - uv.x), min(uv.y, 1 - uv.y));
                 half fade = _Opacity * smoothstep(0, _EdgeFeather, edge);
+                if (_IgnitionScan.y > 0)
+                {
+                    float noise = Hash(float2(floor(p.x * 17), t));
+                    float distance = (_IgnitionScan.x - uv.y) * _ReachUnits.y +
+                        .044 * sin(row * .8 + t * 2) + .105 * (noise - .5);
+                    float drawn = smoothstep(-.06, .075, distance);
+                    float band = exp(-abs(distance) * 8);
+                    float settle = smoothstep(.02, .52, distance);
+                    float filament = pow(saturate(.5 + .5 * cos((p.x + .04 * p.y) * 108)), 12);
+                    float breaks = step(.5, Hash(float2(row, t + 17)));
+                    float3 light = float3(.28, .78, 1);
+                    float3 ink = lerp(light * (.36 + .48 * filament) * c.a, c.rgb, settle);
+                    ink += light * ((1 + .38 * breaks + .25 * filament) * band * 1.55 * c.a);
+                    float lead = (1 - drawn) * smoothstep(-.35, -.09, distance) * breaks * filament;
+                    c = lerp(c, half4(ink, c.a) * (drawn + lead * .5), _IgnitionScan.y);
+                }
                 return c * fade;
             }
             ENDHLSL

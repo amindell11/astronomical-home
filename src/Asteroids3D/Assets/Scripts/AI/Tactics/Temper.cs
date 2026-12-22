@@ -44,7 +44,7 @@ namespace AI.Tactics
         [Range(0f, 2f)] public float outlookSelfWeight = 0.5f;
         [Tooltip("Weight on the target's vitals. A healthy target pulls the score down; a near-dead target pulls it up. 0 ignores how hurt the target is. Raising it makes a ship stay on a weak target and break off a healthy one. Range 0 to 2.")]
         [Range(0f, 2f)] public float outlookTargetWeight = 0.35f;
-        [Tooltip("Weight on allies this ship's own scan can see. None nearby pulls the score down; each extra ally raises it, capped at +1. 0 ignores the pack. Raising it makes a lone ship break and a packed one stay. Range 0 to 2.")]
+        [Tooltip("Weight on allies within this ship's sight range. None nearby pulls the score down; each extra ally raises it, capped at +1. 0 ignores the pack. Raising it makes a lone ship break and a packed one stay. Range 0 to 2.")]
         [Range(0f, 2f)] public float outlookAllyWeight = 0.35f;
         [Tooltip("Weight on the leader. Alive adds a quarter of this weight. Lost subtracts from a full weight down toward 0.4 as the shock decays. None adds nothing. Raising it makes a lost leader break the ship harder, and an alive leader hold it. Range 0 to 2.")]
         [Range(0f, 2f)] public float outlookLeaderWeight = 0.4f;
