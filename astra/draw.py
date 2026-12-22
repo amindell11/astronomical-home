@@ -18,7 +18,8 @@ def save(name):
     pic.resize((pic.width//S,pic.height//S),Image.Resampling.LANCZOS).save(name)
 def label(x,y,txt,size=18,color=white,bold=False,anchor='la'):
     f='seguisb' if bold else 'segoeui'
-    font=ImageFont.truetype('C:/Windows/Fonts/'+f+'.ttf',S*size)
+    try: font=ImageFont.truetype(f+'.ttf',S*size)
+    except OSError: font=ImageFont.truetype('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf',S*size)
     d.text(pp((x,y)),str(txt),font=font,fill=color,anchor=anchor)
 def line(a,b,color,w=1):
     d.line((pp(a),pp(b)),fill=color,width=max(1,round(w*S)))

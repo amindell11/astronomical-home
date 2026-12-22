@@ -2,7 +2,7 @@
 
 Astra, round 1. Toy simulations for the December council. This is a falsification notebook. All flight numbers below come from Petri unless a section explicitly says "derived". Nothing here measures enjoyment.
 
-## The thing I would show the owner
+## First flight
 
 Start with five heavy ships scattered between two rocks, in a gap wide enough to fly through at full speed. Prevent a clean crossing by whatever means physics allows. Let the pilot discover that a full crew can seal the pass, four ships cannot, and the engines still have to hold it against a shove. Then try the same brain on the wrong width of pass. The prediction that it *should* fail is more useful than a screenshot of perfect ranks.
 
@@ -10,11 +10,11 @@ The second bet is a school of salvagers that treat an asteroid like another hunt
 
 ## What I took from this particular game
 
-The [combat notes](doc/design/Design/Gameplay/Combat.md) ask for a deliberate pass down the end of a line and a missile shed by threading asteroids. [The pilot notes](doc/design/Design/Gameplay/AI%20Pilots.md) put reading the fight above skill parity. [The factions](doc/design/Design/World/Factions.md) already give the Bastion a home, a marked approach and people who stay even when afraid. A stationary objective fits *there*. A universal planet-sized line across empty space would be nonsense. The Veil are a distributed body with no irreplaceable center. The Shoal are salvage crews. Calling a suicidal collision a capture would contradict their motive.
+The combat notes ask for a deliberate pass down the end of a line and a missile shed by threading asteroids. The pilot notes put reading the fight above skill parity. The faction notes already give the Bastion a home, a marked approach and people who stay even when afraid. A stationary objective fits *there*. A universal planet-sized line across empty space would be nonsense. The Veil are a distributed body with no irreplaceable center. The Shoal are salvage crews. Calling a suicidal collision a capture would contradict their motive.
 
-October's review in [prior](../prior/Satisfying%20dogfight%20AI%20approaches.md) recommends committed maneuvers, aim parity and a blind player trial. Its most valuable warning here is the aim confound. Better gunnery can make any steering law look brilliant. The council's opus seat flagged the newer predictor. Read-only inspection of origin/main at 37b910985 confirms that Model.InferControl inverts drag and force in the observed body frame and SolverBuffers.RollEnemyTrack advances an inferred control or HoldMotion. The checkout at b19ff3716 has the earlier version. Petri's stock comparison approximates a different predictor. Do not call a win against it a win against Unity.
+October's review in [prior](../prior/Satisfying%20dogfight%20AI%20approaches.md) recommends committed maneuvers, aim parity and a blind player trial. Its most valuable warning here is the aim confound. Better gunnery can make any steering law look brilliant. The council's opus seat flagged the newer predictor. In the newer implementation, Model.InferControl inverts drag and force in the observed body frame and SolverBuffers.RollEnemyTrack advances an inferred control or HoldMotion. Petri's stock comparison approximates a different predictor. Do not call a win against it a win against Unity.
 
-The current [squad cost](src/Asteroids3D/Assets/Scripts/AI/Navigation/MPC/Cost/Terms/Squad.cs) explicitly prices range, spread, proximity to two neighbors, alignment, speed across the target, escape heading, bearing changes, exposure and cover. Moving those preferences into another chooser would change very little. I want an objective with different mathematics when a mate disappears. The tests below keep the actuator, collision avoidance and gunner common within a comparison. A competitor has to beat both ordinary pursuit and the same law with its *social* part removed.
+The current squad cost in Squad.cs explicitly prices range, spread, proximity to two neighbors, alignment, speed across the target, escape heading, bearing changes, exposure and cover. Moving those preferences into another chooser would change very little. I want an objective with different mathematics when a mate disappears. The tests below keep the actuator, collision avoidance and gunner common within a comparison. A competitor has to beat both ordinary pursuit and the same law with its *social* part removed.
 
 ## Literature and what survived it
 

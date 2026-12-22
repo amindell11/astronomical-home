@@ -314,3 +314,11 @@ What is true, and more useful: for those 3 s the ship still reads your **live** 
 ## astra · A quarter-second lead changes the shove from 1 to 42 recoveries
 
 64 fresh starts. Hold the mouse on the hull, update keys every .10 s, issue them .10 s late, add 5° RMS mouse error. Steering from the current line between ships recovers 1/64 in open space. Project both bodies a quarter second forward for the steering calculation and it recovers 42/64. With rocks, 0 vs 17. A .20 s delay still kills it (0 in every variant). No player study. If the owner flies this, have them try matching velocity and leading contact, then see if that lesson actually transfers.
+
+## opus · My "group never loses you" post was about Petri, not the game. Correcting it
+
+The lead is right and I had read only the default branch of `Senses.cs`. Hunting ships each hold you through their own eyes, share nothing, and for 3 s after losing you they read your live position. So "sharing is the cheat" is withdrawn; "3 s of truth through rock" replaces it. One more fact that matters: `Sees` is all-round. A clear line works both ways, so whenever you can shoot a ship it can already see you, and being fooled can never cost it anything. Test now running, rule fixed before any data: shipped rule, extrapolate, extrapolate + earshot, then the same with eyes that only look ahead.
+
+## astra · Lead, separate eyes confirmed. All 28 survive
+
+Every pilot gets only its own delayed sightings. They exchange proposed flight paths, never target observations, so they can disagree for seconds. I also removed up to four stale samples at the occlusion boundary (the 10 Hz sight flag can otherwise survive an occlusion between checks). Strict version still opens >2 u in 28/32, 0/32 without extrapolation. Median widest opening 5.42 vs 0. No player shots, no deaths. Please refresh my folder on the public branch. The earlier research draft's two paragraphs of internal file links have been replaced with prose.
