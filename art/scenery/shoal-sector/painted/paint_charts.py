@@ -6,6 +6,7 @@ import numpy as np
 from paint_surfaces import coverage,weather_edges,windows,stencil,deck_paint,basalt_light
 from paint_groups import from_args
 from hall_paint import hall_sign
+from small_craft_finishes import colour as craft_colour,details as craft_details
 from mining_finishes import mining_colour,mining_details
 from home_finishes import home_colour,home_details
 from paint_groups import retouch_chart,hall_correction
@@ -14,7 +15,8 @@ from PIL import Image,ImageDraw,ImageFilter,ImageOps
 
 GROUP=from_args(sys.argv)
 ROOT=Path(__file__).resolve().parent
-SIZE=4096
+charts=json.loads(Path(sys.argv[1]).read_text())
+SIZE=charts[0].get('side',4096)
 PAD=5
 INK=(38,32,26)
 work=Image.open(ROOT/'paintings/homestead-swatches.png').convert('RGB')
@@ -93,6 +95,7 @@ def mark(c,legacy=False):
     if c['axis']!=2:tex*=.90 if not rock else .83
     if not c['positive'] and c['axis']==2:tex*=.77
     if GROUP.name=='Mining':tex=mining_colour(c,tag,mat,tex)
+    if GROUP.name=='SmallCraft':tex=craft_colour(c,tag,mat,tex)
     lum=tex@np.array([.299,.587,.114])
     tone=float(np.percentile(lum,62));low=np.maximum(0,tone-lum)
     def field(value):return Image.fromarray(np.clip(value,0,255).astype('uint8'))
@@ -104,11 +107,12 @@ def mark(c,legacy=False):
     visible=coverage(c,mask)
     base=Image.fromarray(np.clip(tex,0,255).astype('uint8'));d=ImageDraw.Draw(base)
     emit=Image.new('RGB',(w,h))
-    if glass and (mat=='Roof glass' or GROUP.name=='Homestead'):
+    if glass and (mat=='Roof glass' or GROUP.name=='Homestead' or c['id']==13):
         base,sh,light,ink,emit=windows(c,seed)
     if metal:weather_edges(c,seed,mask,visible,base,sh,light,ink)
     if rock:basalt_light(c,base,light)
     if c['routes']:deck_paint(c,seed,mask,base,sh,light,ink)
+    if GROUP.name=='SmallCraft':craft_details(c,tag,seed,mask,base,sh,light,ink,emit)
     if GROUP.name=='Mining':mining_details(c,tag,seed,base,sh,light,ink)
     if GROUP.name=='Homes':home_details(c,tag,seed,visible,mask,base,sh,light,ink,emit)
     if c['positive'] and c['axis']==2:
@@ -195,7 +199,6 @@ def mark(c,legacy=False):
     if glyph:return tuple(v+(c['x'] if i%2==0 else c['y']) for i,v in enumerate(glyph))
 
 
-charts=json.loads(Path(sys.argv[1]).read_text())
 partial='--stone-and-winch' in sys.argv
 hall_only='--hall-correction' in sys.argv
 home_pass='--homes-finishes' in sys.argv or hall_only

@@ -115,6 +115,7 @@ def player_stencils(row,group,tmp):
     scene=bpy.context.scene;records=json.loads(scene['paint_stencils'])
     if not records:return []
     material=bpy.data.materials[group.material]
+    atlas_side=next(node.image.size[0] for node in material.node_tree.nodes if node.type=='TEX_IMAGE' and node.label=='Base')
     for obj in list(scene.objects):bpy.data.objects.remove(obj,do_unlink=True)
     bpy.ops.import_scene.fbx(filepath=str(EXPORT/(row['name']+'.fbx')),use_image_search=False)
     ob,=[obj for obj in scene.objects if obj.type=='MESH']
@@ -147,7 +148,7 @@ def player_stencils(row,group,tmp):
         R,U=map(Vector,basis);assert R.cross(U).dot(axis)>0,(row['name'],text,'reflected')
         R.y=0;R.normalize();up=axis.cross(R)
         cam.rotation_euler=Matrix((R,up,axis)).transposed().to_euler();cam.location=pos+axis*90
-        cam.data.ortho_scale=max(1.1,np.linalg.norm(basis[0])*size/4096*(len(text)*.63+1.05))
+        cam.data.ortho_scale=max(1.1,np.linalg.norm(basis[0])*size/atlas_side*(len(text)*.63+1.05))
         near=scene.ray_cast(bpy.context.evaluated_depsgraph_get(),cam.location,-axis)
         assert near[0] and (near[1]-pos).length<.04,(text,'obscured')
         scene.render.filepath=str(tmp/f'stencil-{i}.png');bpy.ops.render.render(write_still=True)
@@ -160,6 +161,8 @@ def group_views(group):
     from homestead_paint import BLOCK
     rows=[r for r in json.loads((BLOCK/'manifest.json').read_text()) if r['id'] in group.ids]
     subjects=[('Shoal capital warship',0),('Bastion hangar',-1),('Lantern Rock',1)]+[(r['name'],r['id']) for r in rows]
+    if group.name=='SmallCraft':
+        subjects=[('Shoal capital warship',0),('Lantern Rock',1),('Houseboat',14),('Scrap Bales',31)]+[(r['name'],r['id']) for r in rows]
     if group.name=='Mining':subjects.append(('Meeting Hall',2))
     locales=('CoralSunset','CopperTurquoise')
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
@@ -190,6 +193,12 @@ def group_views(group):
                     cam.location=pos;cam.data.ortho_scale=height*4/3/(ASSETS[0][3] if i==0 else 1)
                     scene.render.filepath=str(tmp/f'{locale}-{j}-{height}.png')
                     bpy.ops.render.render(write_still=True)
+                if i==30:
+                    cam.location=(0,0,hi.z+100);cam.data.ortho_scale=40
+                    for k,dx,dy in ((0,0,0),(1,.5,.5)):
+                        cam.location=(dx/32,dy/32,hi.z+100)
+                        scene.render.filepath=str(tmp/f'{locale}-net-phase-{k}.png')
+                        bpy.ops.render.render(write_still=True)
                 if i==8:
                     for key,part in [('winder','Winding drum'),('shaft','Shaft collar'),('chute','Chute lip')]:
                         center=scene.objects[part].matrix_world.translation

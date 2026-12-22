@@ -125,10 +125,11 @@ def stencil(c,visible,base,records=None):
         else:j=np.argmin((xx-target[0])**2+(yy-target[1])**2)
         pos=(int(xx[j])-gw//2-l,int(yy[j])-gh//2-t)
         faded=(131,126,100) if c['letter']=='C2' else (165,152,118)
-        if household or c['letter'] in ('S2','42'):faded=(61,52,39)
+        if household or c['letter'] in ('S2','42','N4'):faded=(56,48,38) if c['letter']=='N4' else (61,52,39)
+        if c['letter']=='C':faded=(198,180,133)
         ImageDraw.Draw(base).text(pos,c['letter'],font=font,fill=faded)
-        record=[c['id'],c['obj'],c['letter'],(c['x']+(xx[j]+.5)/ss)/4096,
-                1-(c['y']+(yy[j]+.5)/ss)/4096,size/ss]
+        record=[c['id'],c['obj'],c['letter'],(c['x']+(xx[j]+.5)/ss)/c.get('side',4096),
+                1-(c['y']+(yy[j]+.5)/ss)/c.get('side',4096),size/ss]
         print('STENCIL',json.dumps(record))
         if records is not None:records.append(record)
         return (int(np.floor((pos[0]+l)/ss))-4,int(np.floor((pos[1]+t)/ss))-4,

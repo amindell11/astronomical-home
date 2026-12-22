@@ -6,22 +6,24 @@ sys.dont_write_bytecode=True
 from paint_groups import from_args
 out=Path(__file__).resolve().parent/'renders';src=Path(sys.argv[1])
 def group_sheets(group):
-    dest=out/group.name.lower();dest.mkdir(parents=True,exist_ok=True)
+    dest=out/group.folder;dest.mkdir(parents=True,exist_ok=True)
     rows=json.loads((out.parents[1]/'blockout/manifest.json').read_text())
     subjects=[('Shoal capital warship','REFERENCE'),('Bastion hangar','REFERENCE'),('Lantern Rock','REFERENCE')]
     subjects.extend((r['name'],f"{max(r['dimensions'].values()):.1f} u") for r in rows if r['id'] in group.ids)
+    if group.name=='SmallCraft':
+        subjects=[('Shoal capital warship','REFERENCE'),('Lantern Rock','REFERENCE'),('Houseboat','REFERENCE'),('Scrap Bales','REFERENCE')]+subjects[3:]
     if group.name=='Mining':subjects.append(('Meeting Hall  /  deck correction','34.4 u'))
-    w,h=800,600;pad=14
+    w,h=800,600;pad=14;cols=4 if group.name=='SmallCraft' else 3
     for locale in ('CoralSunset','CopperTurquoise'):
         backing=Image.fromarray(np.load(src/(locale+'.npy')))
         sky=ImageOps.fit(backing.crop((214,239,524,482)),(w,h)).convert('RGBA')
         title='Coral Sunset' if locale=='CoralSunset' else 'Copper Turquoise'
         for height in (30,9):
-            sheet=Image.new('RGB',(3*(w+pad)+pad,93+(h+48)*((len(subjects)+2)//3)),(27,31,34))
+            sheet=Image.new('RGB',(cols*(w+pad)+pad,93+(h+48)*((len(subjects)+cols-1)//cols)),(27,31,34))
             draw=ImageDraw.Draw(sheet)
-            draw.text((pad,17),f'Shoal {group.name}   /   {title}   /   {height}-unit field',font=ImageFont.truetype('segoeuib.ttf',39),fill=(233,228,211))
+            draw.text((pad,17),f'Shoal {group.display_name}   /   {title}   /   {height}-unit field',font=ImageFont.truetype('segoeuib.ttf',39),fill=(233,228,211))
             for j,(name,info) in enumerate(subjects):
-                x=pad+(j%3)*(w+pad);y=82+j//3*(h+48)
+                x=pad+(j%cols)*(w+pad);y=82+j//cols*(h+48)
                 with Image.open(src/f'{locale}-{j}-{height}.png') as frame:
                     tile=Image.alpha_composite(sky,frame.convert('RGBA').resize((w,h),Image.Resampling.LANCZOS))
                 sheet.paste(tile,(x,y))
@@ -29,6 +31,31 @@ def group_sheets(group):
                 draw.text((x+w,y+h+8),info,font=ImageFont.truetype('consola.ttf',17),anchor='ra',fill=(183,185,169))
             sheet.save(dest/f'{locale}-{height}u.png')
 
+    if group.name=='SmallCraft':
+        native=Image.new('RGB',(4*375+12,2*284+70),(27,31,34));d=ImageDraw.Draw(native)
+        d.text((12,12),'Small craft   /   native detail crops',font=ImageFont.truetype('segoeuib.ttf',26),fill=(234,229,215))
+        for k,(locale,fx,fy) in enumerate([('CoralSunset',.51,.5),('CopperTurquoise',.61,.51),('CoralSunset',.5,.5),('CopperTurquoise',.63,.5),
+                                            ('CoralSunset',.5,.5),('CopperTurquoise',.5,.5),('CoralSunset',.54,.5),('CopperTurquoise',.5,.5)]):
+            with Image.open(src/f'{locale}-{k+4}-9.png') as frame:
+                bg=ImageOps.fit(Image.fromarray(np.load(src/(locale+'.npy'))).crop((214,239,524,482)),frame.size).convert('RGBA')
+                left=round(frame.width*fx-181);top=round(frame.height*fy-118)
+                tile=Image.alpha_composite(bg,frame).crop((left,top,left+362,top+236))
+            x=12+k%4*375;y=60+k//4*284;native.paste(tile,(x,y))
+            d.text((x,y+242),subjects[k+4][0],font=ImageFont.truetype('segoeui.ttf',18),fill=(230,225,210))
+        native.save(dest/'native-details.png')
+        proof=Image.new('RGB',(1198,623),(27,31,34));d=ImageDraw.Draw(proof)
+        d.text((12,12),'30-unit field   /   native pixels',font=ImageFont.truetype('segoeuib.ttf',27),fill=(234,229,215))
+        for j,locale in enumerate(('CoralSunset','CopperTurquoise')):
+            for k,(file,title) in enumerate(((f'{locale}-7-30.png','Lamp string'),(f'{locale}-net-phase-0.png','Cargo net'),(f'{locale}-net-phase-1.png','Cargo net  /  half-pixel camera offset'))):
+                with Image.open(src/file) as frame:
+                    bg=ImageOps.fit(Image.fromarray(np.load(src/(locale+'.npy'))).crop((214,239,524,482)),frame.size).convert('RGBA')
+                    tile=Image.alpha_composite(bg,frame)
+                    ww=510 if k==0 else 318;l=(tile.width-ww)//2;top=(tile.height-209)//2
+                    tile=tile.crop((l,top,l+ww,top+209))
+                x=[12,536,866][k];y=71+j*275;proof.paste(tile,(x,y))
+                d.text((x,y+214),title,font=ImageFont.truetype('segoeui.ttf',17),fill=(230,225,210))
+                if k==0:d.text((x,y+236),locale,font=ImageFont.truetype('consola.ttf',16),fill=(184,188,174))
+        proof.save(dest/'game-detail.png')
     if group.name=='Mining':
         detail=Image.new('RGB',(3*610+14,2*510+74),(27,31,34));draw=ImageDraw.Draw(detail)
         draw.text((14,10),'Headframe Rock   /   9-unit field',font=ImageFont.truetype('segoeuib.ttf',34),fill=(234,229,215))

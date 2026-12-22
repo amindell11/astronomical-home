@@ -1,4 +1,4 @@
-"""Blender background entry point for the three mining excavations. Planning uses system Python/Shapely."""
+"""Clip coincident scenery skins in place. Use --small-craft for the eight ship and filler sources."""
 from pathlib import Path
 import json,sys,tempfile,subprocess,shutil
 import numpy as np
@@ -8,7 +8,7 @@ BLOCK=ROOT.parent/'blockout'
 DRESSING={'Drill-and-split socket','Split basalt spoil','Sheared bench nose'}
 
 
-def cut_plan(rocks):
+def cut_plan(rocks,include_internal=False):
     import shapely
     from shapely import STRtree,Polygon
     owners=[];faces=[];verts=[];tri=[]
@@ -27,8 +27,12 @@ def cut_plan(rocks):
         use=(np.sum(n[A]*n[B],axis=1)>.99994)&(gap<.0025);a,b,A,B=a[use],b[use],A[use],B[use]
         ar=shapely.area(shapely.intersection(poly[a],poly[b]))
         for j in np.where(ar>1.e-8)[0]:
-            if owners[A[j]]==owners[B[j]]:continue
-            cuts.setdefault(int(B[j]),[]).append(poly[a[j]])
+            k,l=int(A[j]),int(B[j])
+            if owners[k]==owners[l] and (not include_internal or faces[k]==faces[l]):continue
+            behind,cover=l,poly[a[j]]
+            if include_internal and np.dot(tri[l].mean(0)-tri[k].mean(0),n[k])>.00001:
+                behind,cover=k,poly[b[j]]
+            cuts.setdefault(behind,[]).append(cover)
             count+=int(ar[j]>.00005)
     plan={};area=0
     for k,over in cuts.items():
@@ -47,19 +51,19 @@ def cut_plan(rocks):
     return {'pairs':count,'area':area,'plan':plan}
 
 
-def rock_data(scene):
+def rock_data(scene,all_meshes=False):
     out={}
     for ob in scene.objects:
-        if not ob.name.startswith('Exposed Shoal basalt'):continue
+        if not all_meshes and not ob.name.startswith('Exposed Shoal basalt'):continue
         m=ob.data;m.calc_loop_triangles()
         out[ob.name]={'v':[tuple(ob.matrix_world@v.co) for v in m.vertices],
                       't':[[t.polygon_index,*t.vertices] for t in m.loop_triangles]}
     return out
 
 
-def plan_for(scene,folder):
-    src=folder/'cut.json';src.write_text(json.dumps(rock_data(scene)))
-    subprocess.run([shutil.which('python'),str(Path(__file__).resolve()),'--plan',str(src)],check=True)
+def plan_for(scene,folder,all_meshes=False):
+    src=folder/'cut.json';src.write_text(json.dumps(rock_data(scene,all_meshes)))
+    subprocess.run([shutil.which('python'),str(Path(__file__).resolve()),'--plan',str(src)]+(['--all-meshes'] if all_meshes else []),check=True)
     return json.loads(src.read_text())
 
 
@@ -69,11 +73,12 @@ def trim_mesh(ob,plan):
     pts=[v.co[:] for v in old.vertices];keys={tuple(np.round(v,6)):i for i,v in enumerate(pts)}
     tris={}
     for t in old.loop_triangles:tris.setdefault(t.polygon_index,[]).append(t)
-    polygons=[];mats=[];smooth=[]
+    polygons=[];mats=[];smooth=[];normals=[]
     for f in old.polygons:
         edits={tuple(ix):new for ix,new in plan.get(str(f.index),[])}
         out=[]
-        if not edits:out.append(f.vertices[:])
+        if not edits:
+            out.append(f.vertices[:]);normals.extend([old.corner_normals[i].vector[:] for i in f.loop_indices])
         else:
             for t in tris[f.index]:
                 p=np.array([pts[i] for i in t.vertices])
@@ -83,12 +88,16 @@ def trim_mesh(ob,plan):
                         key=tuple(np.round(v,6))
                         if key not in keys:keys[key]=len(pts);pts.append(v.tolist())
                         face.append(keys[key])
-                    if len(set(face))==3:out.append(face)
+                    if len(set(face))==3:
+                        out.append(face);corners=np.array([old.corner_normals[i].vector[:] for i in t.loops])
+                        mixed=np.asarray(weights)@corners
+                        normals.extend(mixed/np.maximum(np.linalg.norm(mixed,axis=1,keepdims=True),1.e-15))
         polygons.extend(out);mats.extend([f.material_index]*len(out));smooth.extend([f.use_smooth]*len(out))
     used=sorted(set(i for f in polygons for i in f));index={v:i for i,v in enumerate(used)}
     m=bpy.data.meshes.new(old.name+' cut');m.from_pydata([pts[i] for i in used],[],[[index[i] for i in f] for f in polygons])
     for mat in old.materials:m.materials.append(mat)
     m.polygons.foreach_set('material_index',np.array(mats,'i'));m.polygons.foreach_set('use_smooth',np.array(smooth,bool))
+    m.normals_split_custom_set(normals)
     name=old.name;ob.data=m;bpy.data.meshes.remove(old);m.name=name;m.update()
 
 
@@ -96,20 +105,22 @@ def clean():
     import bpy
     from collections import Counter
     manifest=BLOCK/'manifest.json';rows=json.loads(manifest.read_text())
+    small='--small-craft' in sys.argv
+    ids=(13,15,16,26,27,28,29,30) if small else (8,10,11)
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         folder=Path(d);staged=[]
         for r in rows:
-            if r['id'] not in (8,10,11):continue
+            if r['id'] not in ids:continue
             src=BLOCK/r['file'];bpy.ops.wm.open_mainfile(filepath=str(src));sc=bpy.context.scene
-            data=plan_for(sc,folder);removed=Counter();tri=Counter()
+            data=plan_for(sc,folder,small);removed=Counter();tri=Counter()
             for ob in list(sc.objects):
                 tag=ob.name.split('.')[0]
                 if tag in DRESSING:
                     ob.data.calc_loop_triangles();removed[tag]+=1;tri[tag]+=len(ob.data.loop_triangles)
                     bpy.data.objects.remove(ob,do_unlink=True)
                 elif ob.name in data['plan']:trim_mesh(ob,data['plan'][ob.name])
-            if not removed and not data['plan']:continue
-            post=plan_for(sc,folder);assert post['pairs']==0,(r['name'],post['pairs'])
+            if not removed and not data['pairs']:continue
+            post=plan_for(sc,folder,small);assert post['pairs']==0,(r['name'],post['pairs'])
             total=0;pts=[]
             for ob in sc.objects:
                 ob.data.calc_loop_triangles();total+=len(ob.data.loop_triangles)
@@ -125,5 +136,5 @@ def clean():
 
 if __name__=='__main__':
     if '--plan' in sys.argv:
-        path=Path(sys.argv[-1]);path.write_text(json.dumps(cut_plan(json.loads(path.read_text()))))
+        path=Path(sys.argv[sys.argv.index('--plan')+1]);path.write_text(json.dumps(cut_plan(json.loads(path.read_text()),'--all-meshes' in sys.argv)))
     else:clean()

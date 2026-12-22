@@ -11,7 +11,13 @@ class PaintGroup:
     def prefix(self):return 'Shoal_'+self.name
 
     @property
-    def material(self):return 'Shoal '+self.name+' Paint'
+    def display_name(self):return 'Small Craft' if self.name=='SmallCraft' else self.name
+
+    @property
+    def material(self):return 'Shoal '+self.display_name+' Paint'
+
+    @property
+    def folder(self):return self.display_name.lower().replace(' ','-')
 
 
 GROUPS={g.name.lower():g for g in (
