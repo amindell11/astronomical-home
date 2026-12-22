@@ -9,7 +9,7 @@
       "y": 37.7848,
       "z": 16.3231
     },
-    "triangles": 37800,
+    "triangles": 58146,
     "round1_triangles": 11250
   },
   {
@@ -162,10 +162,10 @@
     "group": "ships",
     "dimensions": {
       "x": 8.0,
-      "y": 4.3842,
-      "z": 2.1461
+      "y": 2.275,
+      "z": 1.587
     },
-    "triangles": 6480,
+    "triangles": 5644,
     "round1_triangles": 2604
   },
   {
@@ -175,10 +175,10 @@
     "group": "ships",
     "dimensions": {
       "x": 7.0,
-      "y": 5.6896,
-      "z": 3.2355
+      "y": 1.688,
+      "z": 1.257
     },
-    "triangles": 4922,
+    "triangles": 5986,
     "round1_triangles": 1416
   },
   {
@@ -188,10 +188,10 @@
     "group": "ships",
     "dimensions": {
       "x": 4.5,
-      "y": 3.6741,
-      "z": 1.5433
+      "y": 2.03,
+      "z": 1.177
     },
-    "triangles": 4028,
+    "triangles": 4212,
     "round1_triangles": 1212
   },
   {

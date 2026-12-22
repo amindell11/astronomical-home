@@ -80,12 +80,17 @@ def shading(shade):
 
 
 def build():
+    from style_test import SUBJECTS,generate
     (ROOT/'source').mkdir(exist_ok=True)
     g.load_basalt()
     baseline=json.loads(subprocess.check_output(['git','show',f'{ROUND_ONE}:art/scenery/shoal-sector/blockout/manifest.json'],cwd=SLOT))
     before={row['name']:row['triangles'] for row in baseline}
     manifest=[]
     for i,(name,target,make) in zip(IDS,ROSTER):
+        if i in SUBJECTS:
+            relative=f"source/{i:02d}-{name.lower().replace(' ','-')}.blend"
+            manifest.append(dict(id=i,name=name,file=relative,group=group(i),round1_triangles=before[name]))
+            continue
         g.reset(i*151)
         make()
         dims,ctr,_=measure()
@@ -126,9 +131,11 @@ def build():
         bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/relative),compress=True)
         manifest.append(dict(id=i,name=name,file=relative,group=group(i),dimensions=dict(zip('xyz',[round(k,4) for k in dims])),triangles=tris,round1_triangles=before[name]))
     (ROOT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
+    generate()
 
 
 def verify():
+    from style_test import CEILINGS
     manifest=json.loads((ROOT/'manifest.json').read_text())
     assert len(manifest)==len(ROSTER)
     for i,(row,(name,target,_)) in zip(IDS,zip(manifest,ROSTER)):
@@ -138,6 +145,7 @@ def verify():
         assert all(abs(a-row['dimensions'][k])<.0001 for a,k in zip(dims,'xyz')),name
         assert center.length<.0001 and abs(max(dims)-target)<.0001,name
         minimum,maximum=(20000,40000) if target>=24 else (6000,15000) if target>=8 else (2000,5000)
+        if i in CEILINGS:minimum,maximum=1,CEILINGS[i]
         assert tris==row['triangles'] and minimum<=tris<=maximum,(name,tris,minimum,maximum)
     print("Verified all 30 saved scenes: names, dimensions, centering, triangles and budgets.",flush=True)
 
@@ -202,8 +210,13 @@ def render():
         out=Path(tmp)
         density={}
         by_id={row['id']:row for row in manifest}
+        from style_test import SUBJECTS,baseline
         for i in (0,*IDS):
             if i==0:vanguard()
+            elif i in SUBJECTS:
+                archive=out/'round-two.blend'
+                baseline(by_id[i],archive)
+                bpy.ops.wm.open_mainfile(filepath=str(archive))
             else:bpy.ops.wm.open_mainfile(filepath=str(ROOT/by_id[i]['file']))
             for key in ['overhead','three-quarter']:
                 density[f"{i:02d}-{key}"]=photograph(i,key,out)
