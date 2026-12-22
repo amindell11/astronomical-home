@@ -46,6 +46,7 @@ namespace AI
         protected internal IntentSentence sentence;
         internal AimReference costAimReference;
         private Border border;
+        private readonly MissileWatch missileWatch = new();
         private YawHandover handover;
 
         protected FlightInput currentCommand;
@@ -92,6 +93,7 @@ namespace AI
             currentCommand = default;
             LastResult = default;
             lastSolveFixedTime = double.NaN;
+            missileWatch.Reset();
             hadShield = false;
             mpc?.Dispose();
             mpc = new Mpc(mpcSettings, dynamics, navScope.Derive(MpcSamplerStream).ToUint());
@@ -135,6 +137,11 @@ namespace AI
                     new Vector2(enemyPos.x, enemyPos.y));
             }
 
+            var now = Time.fixedTimeAsDouble;
+            var tickSeconds = Time.fixedDeltaTime;
+            var missile = missileWatch.Observe(in kin, context.TrackingMissiles, now,
+                mpcSettings.wMissile > 0f && effectiveSentence.AnyArmed, out var newThreat);
+
             handover.UpdateAuthority(effectiveSentence.aim.armed ? effectiveSentence.aim.weight : 0f);
             var forcedAim = servoForced && aim.live;
             if (ShouldIdle())
@@ -148,8 +155,6 @@ namespace AI
             var scan = AvoidanceExempt.IsValid ? scout.ObstacleScanWithout(AvoidanceExempt) : scout.ObstacleScan;
 
             // Whole ticks off the double clock, so absolute session time never perturbs the float dt.
-            var now = Time.fixedTimeAsDouble;
-            var tickSeconds = Time.fixedDeltaTime;
             var ticksSinceSolve = double.IsNaN(lastSolveFixedTime)
                 ? 1
                 : Math.Max(1, (int)Math.Round((now - lastSolveFixedTime) / tickSeconds));
@@ -191,11 +196,12 @@ namespace AI
                 enableObstacleAvoidance = enableObstacleAvoidance,
                 actuators = actuators,
                 tether = TetherOn(context.Id, context.LiveTethers),
+                missile = missile,
                 border = border,
                 enemyAnchorId = enemyAnchorId,
             };
 
-            var replan = ShouldReplan(in kin, scan, enemyAnchorId);
+            var replan = newThreat || ShouldReplan(in kin, scan, enemyAnchorId);
 #if UNITY_EDITOR
             var sw = System.Diagnostics.Stopwatch.StartNew();
 #endif

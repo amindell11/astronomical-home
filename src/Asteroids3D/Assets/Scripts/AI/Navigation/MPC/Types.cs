@@ -96,6 +96,7 @@ namespace AI.Navigation.MPC
 
         public float wVelTrack;
 
+        public float wMissile;
         public float wBorder;
         public float borderMargin;
 
@@ -205,6 +206,7 @@ namespace AI.Navigation.MPC
 
         /// <summary>A tether this ship is an end of; inactive by default.</summary>
         public TetherPull tether;
+        public MissileThreat missile;
 
         /// <summary>The decision's arena border; inactive by default.</summary>
         public Border border;
@@ -295,6 +297,7 @@ namespace AI.Navigation.MPC
         public float smoothness;
         public float actuatorPayoff;
         public float border;
+        public float missile;
         public float total;
 
         public void Add(CostBreakdown other)
@@ -313,6 +316,7 @@ namespace AI.Navigation.MPC
             smoothness += other.smoothness;
             actuatorPayoff += other.actuatorPayoff;
             border += other.border;
+            missile += other.missile;
             total += other.total;
         }
     }

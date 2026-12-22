@@ -129,18 +129,13 @@ namespace AI.Navigation.MPC
 
         private static bool CountsRounds(ResourceKind kind) => kind == ResourceKind.Magazine || RegeneratesRounds(kind);
 
-        // What the pack does not let a plan choose: a live charge keeps firing, a forced keystone goes now.
+        // The weapon owns the release of a live charge.
         internal static void KeepCommitments(ref CandidateAction action, in ActuatorPack pack)
         {
             if (CommittedToLiveCharge(in pack))
             {
                 action.primaryFire = 1;
                 action.primaryStep = 0;
-            }
-            if (pack.keystone.active != 0 && pack.keystone.forceTrigger != 0)
-            {
-                action.keystoneFire = 1;
-                action.keystoneStep = 0;
             }
         }
 
@@ -278,10 +273,9 @@ namespace AI.Navigation.MPC
             var stealthCharge = pack.keystone.active != 0 && pack.keystone.exposureScale < 0.05f
                 && pack.primary.active != 0 && pack.primary.chargeTime > 0f && pack.primary.needsLos != 0;
             var scheduledKey = action.keystoneFire != 0 && (stealthCharge ? step >= action.keystoneStep : step == action.keystoneStep);
-            var forceKey = pack.keystone.forceTrigger != 0 && step == 0;
-            var wantsKeystoneTrigger = hasEnemy && pack.keystone.active != 0 && (scheduledKey || forceKey)
+            var wantsKeystoneTrigger = hasEnemy && pack.keystone.active != 0 && scheduledKey
                 && rs.keystoneCd <= 0f && rs.keystoneActive <= 0f && rs.keystoneCharge <= 0f && rs.keystoneLaunchImmediate == 0;
-            if (wantsKeystoneTrigger && stealthCharge && !forceKey)
+            if (wantsKeystoneTrigger && stealthCharge)
                 wantsKeystoneTrigger = CanCloakForCharge(in current, ePos, in pack, in baseDynamics, in input, stepTime);
             // On a Stealth activation step, hold concealment-breaking fire so the ship cloaks silently instead of firing then cloaking.
             // A charge-up reveals only when it discharges, so it may start or keep charging as the ship cloaks.

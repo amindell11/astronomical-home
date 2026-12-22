@@ -19,6 +19,7 @@ namespace AI.Navigation.MPC
         private readonly CandidateAction action;
         private Actuators.RolloutState actuators;
         private float tetherLength;
+        private MissileThreat.RolloutState missile;
 
         public static bool Coupled(in Config cfg, in ActuatorPack pack) => cfg.wActuatorPayoff > 0f && pack.AnyActive;
 
@@ -32,6 +33,7 @@ namespace AI.Navigation.MPC
             this.action = action;
             actuators = coupled ? Actuators.InitRollout(in input.actuators, input.enemyPos, input.enemyVel) : default;
             tetherLength = input.tether.length;
+            missile = cfg.wMissile > 0f && input.missile.active != 0 ? input.missile.Begin() : default;
         }
 
         /// <summary>Advances one step and returns its cost. Uncoupled, a live aim servo rewrites <paramref name="u"/>'s yaw; that rewritten control is what the tape keeps.</summary>
@@ -41,6 +43,8 @@ namespace AI.Navigation.MPC
             var payoff = Transition(ref u, step, stepDt, in input, in cfg, in dynamics, false,
                 out var next, out var stepApplied, out var effects);
             var cost = payoff + Cost.Evaluate(state, stepApplied, applied, in input, in cfg, step, Time, in effects);
+            if (missile.alive != 0)
+                cost += AdvanceMissile(next, stepApplied, in input, in cfg, step, stepDt, effects.concealed, cfg.wMissile);
             Commit(next, stepApplied, stepDt);
             return cost;
         }
@@ -49,7 +53,9 @@ namespace AI.Navigation.MPC
         public void Advance(Control u, int step, in CostInput input, in Config cfg, in Dynamics dynamics)
         {
             var stepDt = cfg.StepDt(step);
-            Transition(ref u, step, stepDt, in input, in cfg, in dynamics, true, out var next, out var stepApplied, out _);
+            Transition(ref u, step, stepDt, in input, in cfg, in dynamics, true, out var next, out var stepApplied, out var effects);
+            if (missile.alive != 0)
+                AdvanceMissile(next, stepApplied, in input, in cfg, step, stepDt, effects.concealed, 0f);
             Commit(next, stepApplied, stepDt);
         }
 
@@ -61,7 +67,9 @@ namespace AI.Navigation.MPC
                 out var next, out var stepApplied, out var effects);
             var terms = Cost.EvaluateBreakdown(state, stepApplied, applied, in input, in cfg, step, Time, in effects);
             terms.actuatorPayoff = payoff;
-            terms.total = payoff + terms.total;
+            if (missile.alive != 0)
+                terms.missile = AdvanceMissile(next, stepApplied, in input, in cfg, step, stepDt, effects.concealed, cfg.wMissile);
+            terms.total = payoff + terms.total + terms.missile;
             Commit(next, stepApplied, stepDt);
             return terms;
         }
@@ -89,6 +97,14 @@ namespace AI.Navigation.MPC
             stepApplied = u;
             next = Model.Step(state, u, dynamics, stepDt, pull);
             return 0f;
+        }
+
+        private float AdvanceMissile(State next, Control stepApplied, in CostInput input, in Config cfg,
+            int step, float stepDt, bool concealed, float weight)
+        {
+            var hullRadius = cfg.shipRadius * Cost.BankProfileScale(stepApplied.strafe, in cfg);
+            return input.missile.Advance(ref missile, in state, in next, hullRadius, in input, Time,
+                stepDt, concealed, step == cfg.horizon - 1, weight);
         }
 
         private void Commit(State next, Control stepApplied, float stepDt)

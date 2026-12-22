@@ -49,6 +49,7 @@ namespace Tests.EditMode
 
         private sealed class StubMissile : ITrackingMissile
         {
+            public Homing Homing => default;
             public StubMissile(Vector2 pos, Vector2 vel) => Kinematics = new Kinematics(pos, vel, 0f, 0f, 0f);
 
             public Kinematics Kinematics { get; }
@@ -232,22 +233,6 @@ namespace Tests.EditMode
             }
         }
 
-        [TestCase(0f, 3f, 180f, 1f, TestName = "EscapeSide_Moving_BreaksToTheVelocitySideOverTheNose")]
-        [TestCase(0f, 0f, 0f, 1f, TestName = "EscapeSide_AtRest_BreaksToTheNoseSide")]
-        [TestCase(0f, 0f, 180f, -1f, TestName = "EscapeSide_AtRestNoseReversed_BreaksToTheOtherSide")]
-        public void EscapeHeading_IsSquareToTheApproachOnTheChosenSide(float velX, float velY, float yaw,
-            float expectedY)
-        {
-            var self = new Kinematics(Vector2.zero, new Vector2(velX, velY), yaw, 0f, 0f);
-            var missilePos = new Vector2(10f, 0f);
-
-            var side = ArchetypeLaws.EscapeSide(in self, missilePos);
-            var heading = ArchetypeLaws.EscapeHeading(self.pos, missilePos, side);
-
-            Assert.AreEqual(0f, heading.x, 1e-5f, "square to the missile's approach");
-            Assert.AreEqual(expectedY, heading.y, 1e-5f);
-        }
-
         [Test]
         public void MostUrgentTracker_PopulatedList_AllocatesNothingAfterWarmup()
         {
@@ -261,7 +246,7 @@ namespace Tests.EditMode
             var timeToImpact = 0f;
             Action measure = () =>
             {
-                picked = ArchetypeLaws.MostUrgentTracker(in self, trackers, 15f, out timeToImpact);
+                picked = AI.Navigation.MissileWatch.MostUrgentTracker(in self, trackers, out timeToImpact);
             };
             measure();
             Assert.AreSame(slowNear, picked);

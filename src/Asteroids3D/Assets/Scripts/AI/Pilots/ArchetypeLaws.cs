@@ -1,18 +1,12 @@
-using System.Collections.Generic;
-using Combat.Targeting;
 using Movement;
 using UnityEngine;
 
 namespace AI.Pilots
 {
-    /// <summary>The pure archetype laws: the hold-range velocity law and the missile-evasion laws the brain blends over it.</summary>
     internal static class ArchetypeLaws
     {
         private const float RangeGain = 0.6f;
         private const float RangeDamping = 0.5f;
-        // Sideways speed (u/s) below which the nose, not the drift, picks the escape side.
-        private const float RestSpeed = 0.5f;
-
         /// <summary>The pure hold-range velocity law (close, hold, damp along the LOS).</summary>
         internal static Vector2 HoldRangeVelocity(in Kinematics self, in Kinematics enemy, float desiredRange, float maxSpeed)
         {
@@ -22,53 +16,6 @@ namespace AI.Pilots
             var closing = RangeGain * (r - desiredRange) * losHat;
             var damping = RangeDamping * Vector2.Dot(self.vel, losHat) * losHat;
             return Vector2.ClampMagnitude(closing - damping, maxSpeed);
-        }
-
-        /// <summary>Closing speed is floored so a slow-starting missile doesn't read as far away.</summary>
-        internal static float TimeToImpact(in Kinematics self, in Kinematics missile, float speedFloor)
-        {
-            var los = self.pos - missile.pos;
-            var range = los.magnitude;
-            var closing = range > 1e-4f ? Vector2.Dot(missile.vel - self.vel, los / range) : 0f;
-            return range / Mathf.Max(closing, speedFloor);
-        }
-
-        internal static ITrackingMissile MostUrgentTracker(in Kinematics self, IReadOnlyList<ITrackingMissile> trackers,
-            float speedFloor, out float timeToImpact)
-        {
-            ITrackingMissile mostUrgent = null;
-            timeToImpact = float.PositiveInfinity;
-            for (var i = 0; i < trackers.Count; i++)
-            {
-                var missile = trackers[i];
-                var t = TimeToImpact(in self, missile.Kinematics, speedFloor);
-                if (t >= timeToImpact) continue;
-                timeToImpact = t;
-                mostUrgent = missile;
-            }
-            return mostUrgent;
-        }
-
-        internal static int EscapeSide(in Kinematics self, Vector2 missilePos)
-        {
-            var perp = LeftOfApproach(self.pos, missilePos);
-            var lean = Vector2.Dot(perp, self.vel);
-            if (Mathf.Abs(lean) < RestSpeed) lean = Vector2.Dot(perp, self.Forward);
-            return lean >= 0f ? 1 : -1;
-        }
-
-        internal static Vector2 EscapeHeading(Vector2 selfPos, Vector2 missilePos, int side) =>
-            side * LeftOfApproach(selfPos, missilePos);
-
-        internal static Vector2 EvasionVelocity(Vector2 lawVelocity, Vector2 escapeHeading, float escapeSpeed,
-            float urgency) =>
-            Vector2.Lerp(lawVelocity, escapeSpeed * escapeHeading, urgency);
-
-        private static Vector2 LeftOfApproach(Vector2 selfPos, Vector2 missilePos)
-        {
-            var approach = selfPos - missilePos;
-            var approachHat = approach.sqrMagnitude > 1e-8f ? approach.normalized : Vector2.up;
-            return new Vector2(-approachHat.y, approachHat.x);
         }
     }
 }

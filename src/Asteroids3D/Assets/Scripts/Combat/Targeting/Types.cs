@@ -31,6 +31,32 @@ namespace Combat.Targeting
     public interface ITrackingMissile
     {
         Kinematics Kinematics { get; }
+        Homing Homing { get; }
+    }
+
+    public readonly struct Homing
+    {
+        public readonly float topSpeed;
+        public readonly float acceleration;
+        public readonly float turnRateRad;
+        public readonly float halfConeRad;
+        public readonly float hitRadius;
+        public readonly float secondsLeft;
+        public readonly float navGain;
+        public readonly Vector2 previousLos;
+
+        public Homing(float topSpeed, float acceleration, float turnRateRad, float halfConeRad,
+            float hitRadius, float secondsLeft, float navGain, Vector2 previousLos)
+        {
+            this.topSpeed = topSpeed;
+            this.acceleration = acceleration;
+            this.turnRateRad = turnRateRad;
+            this.halfConeRad = halfConeRad;
+            this.hitRadius = hitRadius;
+            this.secondsLeft = secondsLeft;
+            this.navGain = navGain;
+            this.previousLos = previousLos;
+        }
     }
 
     public interface ICarriedCharge

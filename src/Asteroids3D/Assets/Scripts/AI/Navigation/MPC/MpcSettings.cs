@@ -204,6 +204,10 @@ namespace AI.Navigation.MPC
         public float actuatorShadowScale = 0.68f;
 
         [Header("Arena Border")]
+        [Min(0f)]
+        [Tooltip("Cost per predicted missile hit in solver cost units (0 disables, positive values prioritize dodging). Raising makes the ship give up more of its fight to avoid a hit; lowering keeps it on its combat plan.")]
+        public float wMissile = 0f;
+
         [Tooltip("Weight on the arena-edge cost. Zero while the ship is inside radius minus borderMargin; past that the cost is this weight times the squared depth through the margin, and it keeps growing past the edge with no cap. 0 disables. Default 8; 3 to 30 is useful. Raising holds a chasing ship inside against its target and the rocks; lowering lets it drift nearer the edge.")]
         [Min(0f)]
         public float wBorder = 8f;
@@ -266,6 +270,7 @@ namespace AI.Navigation.MPC
                 wVelTrack = wVelTrack,
                 wBorder = wBorder,
                 borderMargin = borderMargin,
+                wMissile = wMissile,
             };
         }
     }

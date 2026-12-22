@@ -49,17 +49,6 @@ namespace AI.Strategy
         /// <summary>A zero reference is a commanded stop and an armed weight-0 slot is a live "nothing matters", so the armed channels — not their values — decide idleness.</summary>
         internal bool IsIdle => !hasPlanarVelocity && !sentence.AnyArmed;
 
-        internal NavObjective WithAimScale(float scale)
-        {
-            var next = sentence;
-            if (next.aim.armed)
-                next.aim.weight *= scale;
-            return new NavObjective(hasAnchor, anchor, hasPlanarVelocity, planarVelocity, next, lastSeen, border);
-        }
-
-        internal NavObjective WithPlanar(Vector2 velocity) =>
-            new(hasAnchor, anchor, true, velocity, sentence, lastSeen, border);
-
         internal NavObjective WithBorder(in Border border) =>
             new(hasAnchor, anchor, hasPlanarVelocity, planarVelocity, sentence, lastSeen, border);
     }

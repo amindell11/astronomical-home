@@ -222,8 +222,8 @@ namespace AI
 
             var navResult = Navigator.LastResult;
             var mpcOwnsActuators = navResult.actuatorControlled != 0;
-            command.keystone = canUseKeystone && (keystoneUse == KeystoneUse.Press
-                || keystoneUse == KeystoneUse.OnSight && OnSightFires(keystone, in pack, in navResult)) ? 1f : 0f;
+            command.keystone = canUseKeystone && keystoneUse == KeystoneUse.OnSight
+                && OnSightFires(keystone, in pack, in navResult) ? 1f : 0f;
             if (limpingShip.Limping && command.thrust > 0f) command.thrust *= LimpScale;
             control.Thrusters.Drive(command);
 

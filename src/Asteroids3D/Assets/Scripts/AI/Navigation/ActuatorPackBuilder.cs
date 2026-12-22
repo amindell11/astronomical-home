@@ -67,7 +67,7 @@ namespace AI.Navigation
                 var allowFreshTrigger = canUseKeystone && keystoneUse != KeystoneUse.Hold;
                 if (allowFreshTrigger || keystone.Active || keystone.HoldsThrottle)
                 {
-                    var spec = DescribeKeystone(keystone, allowFreshTrigger, allowFreshTrigger && keystoneUse == KeystoneUse.Press);
+                    var spec = DescribeKeystone(keystone, allowFreshTrigger);
                     pack.keystone = spec;
                     // A live ram scales its hull's mass, not the thrust the navigator reads.
                     var thrustScale = spec.seeksContact != 0 ? 1f : spec.activeThrustScale;
@@ -334,10 +334,9 @@ namespace AI.Navigation
             }
         }
 
-        private static ActuatorSpec DescribeKeystone(Keystone keystone, bool allowFreshTrigger, bool forceTrigger)
+        private static ActuatorSpec DescribeKeystone(Keystone keystone, bool allowFreshTrigger)
         {
             var spec = BaseSpec(allowFreshTrigger && keystone.Ready);
-            spec.forceTrigger = forceTrigger && keystone.Ready ? (byte)1 : (byte)0;
             spec.isActiveNow = keystone.Active ? (byte)1 : (byte)0;
             spec.resourceStress = keystone.CooldownPct;
             spec.stressPerUse = 1f;

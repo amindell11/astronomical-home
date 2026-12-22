@@ -18,7 +18,7 @@ using AI.Strategy;
 
 namespace Tests.EditMode
 {
-    /// <summary>Pins when the flight presses the ship's keystone: on the brain's own press, or by sight while engaged, after the first-engagement hold and never past the decision that asked.</summary>
+    /// <summary>Pins when the flight presses the ship's keystone: by sight while engaged, after the first-engagement hold and never past the decision that asked.</summary>
     [Category("AI")]
     public class AIFlightAbilityLaneEditModeTests
     {
@@ -92,12 +92,12 @@ namespace Tests.EditMode
             if (createdSettings) Object.DestroyImmediate(createdSettings);
         }
 
-        private static KeystoneUse Use(bool press) => press ? KeystoneUse.Press : KeystoneUse.OnSight;
+        private static KeystoneUse Use(bool armed) => armed ? KeystoneUse.OnSight : KeystoneUse.Hold;
 
         private static BrainDecision Drifting(bool keystone) =>
             new(NavObjective.Planar(Vector2.zero), keystone: Use(keystone));
 
-        private static BrainDecision Anchored(bool engage = false, bool keystone = false) =>
+        private static BrainDecision Anchored(bool engage = false, bool keystone = true) =>
             new(NavObjective.Anchored(AnchorId).Facing(0f, 1f), engagePrimary: engage, keystone: Use(keystone));
 
         [TestCase(true, true, 1f)]
@@ -109,13 +109,6 @@ namespace Tests.EditMode
             Assert.AreEqual(press, StepBoost(anchored
                 ? Anchored(engage: engaged)
                 : new BrainDecision(NavObjective.Planar(Vector2.zero), engagePrimary: engaged)));
-        }
-
-        [Test]
-        public void KeystoneSight_NeverVetoesTheBrain()
-        {
-            kit.sight = false;
-            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, keystone: true)), "an escape dash passes whatever the sight says");
         }
 
         [Test]
@@ -167,11 +160,11 @@ namespace Tests.EditMode
         [Test]
         public void AbilityLane_DoesNotLatchAcrossDecisions()
         {
-            StepBoost(Drifting(keystone: true));
-            Assert.AreEqual(0f, StepBoost(Drifting(keystone: false)),
-                "a later decision without a press must drop the prior one");
-            StepBoost(Drifting(keystone: true));
-            Assert.AreEqual(0f, StepBoost(null), "so must having no decision at all");
+            kit.sight = true;
+            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, keystone: true)));
+            Assert.AreEqual(0f, StepBoost(Anchored(engage: true, keystone: false)));
+            Assert.AreEqual(1f, StepBoost(Anchored(engage: true, keystone: true)));
+            Assert.AreEqual(0f, StepBoost(null));
         }
 
         [Test]

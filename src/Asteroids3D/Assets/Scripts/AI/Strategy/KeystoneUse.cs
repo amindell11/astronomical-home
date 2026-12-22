@@ -6,6 +6,5 @@ namespace AI.Strategy
         Hold,
         // When the solver triggers a kit it models, or any other kit's sight fires on an engaged anchor.
         OnSight,
-        Press,
     }
 }

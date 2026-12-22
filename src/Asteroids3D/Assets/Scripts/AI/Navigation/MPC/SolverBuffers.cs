@@ -98,6 +98,7 @@ namespace AI.Navigation.MPC
             coverAsteroidCount = CoverAsteroidCount,
             actuators = inputs.actuators,
             tether = inputs.tether,
+            missile = inputs.missile,
             border = inputs.border,
         };
 
@@ -235,7 +236,6 @@ namespace AI.Navigation.MPC
             var primaryIsCharge = pack.primary.active != 0 && pack.primary.chargeTime > 0f;
             var stealthKit = pack.keystone.active != 0 && pack.keystone.exposureScale < 0.05f;
             var currentlyConcealed = stealthKit && pack.keystone.isActiveNow != 0;
-            var forceKey = pack.keystone.active != 0 && pack.keystone.forceTrigger != 0;
 
             void TryAction(CandidateAction trial)
             {
@@ -251,7 +251,7 @@ namespace AI.Navigation.MPC
                 }
             }
 
-            // 1. Clean baseline with no one-shot trigger (or forced keystone) on the winning raw flight tape.
+            // 1. Clean baseline with no one-shot trigger on the winning raw flight tape.
             var baseline = new CandidateAction
             {
                 primaryFire = (byte)(pack.primary.active != 0 && !primaryIsCharge && !currentlyConcealed ? 1 : 0),
@@ -274,7 +274,7 @@ namespace AI.Navigation.MPC
             }
 
             // 3. Ready keystone counterfactual: commit at step 0 vs hold on the same raw flight tape.
-            if (!forceKey && pack.keystone.active != 0 && pack.keystone.canTriggerNow != 0)
+            if (pack.keystone.active != 0 && pack.keystone.canTriggerNow != 0)
             {
                 var commitKey = baseline;
                 commitKey.keystoneFire = 1;

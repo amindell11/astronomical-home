@@ -74,6 +74,7 @@ namespace Tests.PlayMode.Audio
 
         private sealed class FakeMissile : ITrackingMissile
         {
+            public Homing Homing => default;
             public Kinematics Kinematics => default;
         }
 

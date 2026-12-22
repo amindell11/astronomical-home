@@ -339,6 +339,7 @@ namespace Tests.PlayMode.PlayerState
 
         private sealed class FakeTracker : MonoBehaviour, ITrackingMissile
         {
+            public Homing Homing => default;
             public Vector2 At;
             public Kinematics Kinematics => new(At, Vector2.zero, 0f, 0f, 0f);
         }

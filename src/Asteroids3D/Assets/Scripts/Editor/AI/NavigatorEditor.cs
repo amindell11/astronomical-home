@@ -128,6 +128,7 @@ namespace AI
             DrawCostBar("Effort", breakdown.effort, s.wEffort, total, Color.gray);
             DrawCostBar("Smoothness", breakdown.smoothness, 0f, total, Color.white);
             DrawCostBar("Actuator Payoff", breakdown.actuatorPayoff, s.wActuatorPayoff, total, new Color(1f, 0.5f, 0f));
+            DrawCostBar("Missile", breakdown.missile, s.wMissile, total, new Color(0.9f, 0.3f, 0.35f));
             DrawCostBar("Border", breakdown.border, s.wBorder, total, new Color(1f, 0.6f, 0.2f));
         }
 

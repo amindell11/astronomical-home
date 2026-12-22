@@ -72,7 +72,7 @@ whole-file sweeps belong in dedicated hygiene PRs.
 | **authority** | strafe/lateral authority (physics) · design authority (which doc rules) · merge authority (who may merge) | Always qualified. |
 | **churn** | command churn (facing) · anti-churn gate (diff size) · define churn (Sentis, retired) · churn-discard (bloat) · sort-churn | Always qualified. |
 | **smoke** | `Smoke` NUnit category · `-ScopeType Smoke` | Qualify. Smoke is a **ScopeType, never a Mode**. |
-| **floor** | characterization floor · radius floor · speed floor (missile evasion's closing-speed floor, `Pilot.ClosingSpeedFloor`) | Always qualified. |
+| **floor** | characterization floor · radius floor · speed floor (missile evasion's closing-speed floor, `MissileWatch.ClosingSpeedFloor`) | Always qualified. |
 | **mirror** | mirrored second `EpisodeRunner` · yaml branch-tip mirror · name mirror (§2 → *Art pipeline*) · Blender Mirror modifier | Always qualified. |
 | **lock** | geometry lock (§2 → *Art pipeline*) · pool locks (slot lock, merge-turn lock) · two-tier lock · "design locked" (pr-prep, §2 → *locked / frozen*) · missile lock (`LockOnSensor`) | Always qualified. |
 | **driver** | Python drivers (`training/rl/`) · `EpisodeLoopDriver` | Qualify. "Driver:" is retired as a doc-header word. The interactive game's driver is a *host* (`GameHost`), not a driver. |
@@ -870,12 +870,10 @@ Format: **term** — definition. *(authority)*
   target's lock channel lists it from launch until it loses track or leaves play,
   and again when it re-acquires.
   *(`Missile.IsTracking`, `LockChannel.Trackers`, `IShipStatus.TrackingMissiles`)*
-- **missile evasion** — a scripted pilot leaning away from a tracking missile and
-  firing its keystone to escape it. Only missiles tracking its own ship count: a lost track ends
-  it, and a missile lock before launch draws none (dodging the lock-on cone would deny
-  every missile lock). *(`Pilot.evadeMissiles`)*
-- **evasion urgency** — 0 to 1, how hard missile evasion leans, from the missile's
-  time to impact. *(`ArchetypeLaws.EvasionUrgency`, `ArchetypeLaws.TimeToImpact`)*
+- **missile evasion.** A fighting ship's flight plan accounts for the most
+  urgent missile tracking it after a 0.4 s reaction delay. It weighs predicted
+  hits against its combat plan, momentum and nearby cover. The delay starts
+  when the first missile starts tracking the ship. *(`MissileWatch`, `MissileThreat`)*
 - **swept hit test** — each physics step a projectile tests the whole path it is
   about to cover, so a fast shot can't pass through a thin target between steps
   (tunneling). Its trigger collider callback still catches anything already

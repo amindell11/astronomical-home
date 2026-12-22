@@ -55,6 +55,10 @@ namespace Combat.Projectiles
 
         public Kinematics Kinematics => kinematicsPoller.Kinematics;
 
+        public Homing Homing => new(homingSpeed, acceleration, homingTurnRate * Mathf.Deg2Rad,
+            seekerConeAngle * 0.5f * Mathf.Deg2Rad, hitboxRadius, maxLifetime - aliveTime, NavGain,
+            hasLos ? prevLosDir : Vector2.zero);
+
         public event Action TrackingChanged;
 
         public void SetTarget(ITargetable tgt, float holdFor)

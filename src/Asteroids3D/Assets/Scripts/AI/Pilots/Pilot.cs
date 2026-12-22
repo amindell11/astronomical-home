@@ -2,7 +2,6 @@ using System;
 using AI;
 using AI.Context;
 using AI.Tactics;
-using Combat.Targeting;
 using Movement;
 using Ships;
 using Ships.Command;
@@ -18,20 +17,13 @@ namespace AI.Pilots
     /// On losing a target, it searches or roams around the last live position until recall.
     /// With a temper, <see cref="FightOutlook"/> and <see cref="StanceRules"/> pick a stance and
     /// <see cref="SquadMod"/> scales the squad ring to it; withdrawal and jump-out use repulsion.
-    /// Without one, it holds the weapon's range on the line of sight. Missile evasion wraps both.
+    /// Without one, it holds the weapon's range on the line of sight.
     /// Fighting, withdrawing and roaming carry the arena border on the nav objective; jumping out,
     /// the last-seen search, a dummy and an owner's route carry none.
     /// An owner's route (<see cref="SteerTo"/>) overrides every decision.</summary>
     public sealed class Pilot : Brain
     {
         private const int RecomputeIntervalTicks = 10;
-        internal const float ReactionDelay = 0.4f;
-        // A missile in its slow start must not read as far away.
-        private const float ClosingSpeedFloor = 15f;
-        private const float UrgencyFarTime = 2f;
-        private const float UrgencyNearTime = 0.5f;
-        private const float EvadeKeystoneUrgency = 0.5f;
-        private const float EvadeKeystoneAlignment = 30f;
         private const float RoamLaps = 2f;
 
         [Tooltip("Track the context's enemy, resetting the pilot whenever it changes; off flies the Configure-pinned target.")]
@@ -39,9 +31,6 @@ namespace AI.Pilots
 
         [Tooltip("This pilot's temper: outlook weights, stance thresholds, and how it roams. Empty flies the untempered hold-range law.")]
         [SerializeField] private Temper tactics;
-
-        [Tooltip("Lean away from and fire the keystone clear of missiles tracking this ship. Off flies the stance or hold-range law alone. The Dummy never evades.")]
-        [SerializeField] private bool evadeMissiles;
 
         // The matrix lane's Configure sets these; an authored pilot flies the defaults.
         private OpponentArchetype archetype = OpponentArchetype.Aggressor;
@@ -64,9 +53,6 @@ namespace AI.Pilots
         private int tickCounter;
         private BrainDecision? cachedDecision;
 
-        private int threatSeenTick = -1;
-        private ITrackingMissile evadedMissile;
-        private int escapeSide;
 
         // Outlives ResetState: the live-target change that resets the brain is when roaming begins.
         private Vector2? wreck;
@@ -140,8 +126,6 @@ namespace AI.Pilots
         {
             tickCounter = 0;
             cachedDecision = null;
-            threatSeenTick = -1;
-            evadedMissile = null;
             roaming = false;
             sawHiding = false;
             if (!stanceInitialized) return;
@@ -268,8 +252,8 @@ namespace AI.Pilots
                 .Planar(ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, gunRange,
                     shape.speedFraction * ctx.Self.Dynamics.maxSpeed))
                 .Facing(0f, 1f);
-            return Reflexes(ctx.Self, new BrainDecision(nav.WithBorder(ArenaBorder()),
-                engagePrimary: true, engageSecondary: true));
+            return new BrainDecision(nav.WithBorder(ArenaBorder()),
+                engagePrimary: true, engageSecondary: true);
         }
 
         private BrainDecision FlySquadStance(AIContext ctx, in Kinematics self)
@@ -303,11 +287,11 @@ namespace AI.Pilots
                 ? nav.Position(0f, 0f, 0f, -tactics.escapeAuthority).Facing(0f, 0f)
                 : nav.Facing(0f, FreeNose(ctx) ? 0f : 1f);
             if (stance != TacticalStance.JumpOut) travel = travel.WithBorder(ArenaBorder());
-            return Reflexes(ctx.Self, breaksOff
+            return breaksOff
                 ? new BrainDecision(travel, keystone: KeystoneUse.Hold,
                     jump: stance == TacticalStance.JumpOut
                         && Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond)
-                : new BrainDecision(travel, engagePrimary: true, engageSecondary: true));
+                : new BrainDecision(travel, engagePrimary: true, engageSecondary: true);
         }
 
         private Border ArenaBorder() => new()
@@ -316,51 +300,6 @@ namespace AI.Pilots
             center = new float2(arenaCenter.x, arenaCenter.y),
             radius = borderRadius,
         };
-
-        // Reflex overrides preserve the intended position and squad costs.
-        private BrainDecision Reflexes(IShipStatus status, in BrainDecision job)
-        {
-            var self = status.Kinematics;
-            var urgency = Evade(status, out var escapeHeading);
-            var nav = job.nav.WithAimScale(1f - urgency);
-            if (nav.hasPlanarVelocity || urgency > 0.05f)
-            {
-                var velocity = nav.hasPlanarVelocity ? nav.planarVelocity : self.vel;
-                nav = nav.WithPlanar(ArchetypeLaws.EvasionVelocity(velocity, escapeHeading, status.Dynamics.maxSpeed, urgency));
-            }
-
-            var evade = urgency > 0f && urgency >= EvadeKeystoneUrgency
-                && Vector2.Angle(self.Forward, escapeHeading) <= EvadeKeystoneAlignment;
-            return new BrainDecision(nav, job.engagePrimary, job.engageSecondary, evade ? KeystoneUse.Press : job.keystone, job.jump,
-                job.recall);
-        }
-
-        private float Evade(IShipStatus status, out Vector2 escapeHeading)
-        {
-            escapeHeading = Vector2.zero;
-            var trackers = status.TrackingMissiles;
-            if (!evadeMissiles || trackers.Count == 0)
-            {
-                threatSeenTick = -1;
-                evadedMissile = null;
-                return 0f;
-            }
-
-            if (threatSeenTick < 0) threatSeenTick = tickCounter;
-            if ((tickCounter - threatSeenTick) * Time.fixedDeltaTime < ReactionDelay) return 0f;
-
-            var self = status.Kinematics;
-            var missile = ArchetypeLaws.MostUrgentTracker(in self, trackers, ClosingSpeedFloor, out var timeToImpact);
-            var missilePos = missile.Kinematics.pos;
-            if (missile != evadedMissile)
-            {
-                evadedMissile = missile;
-                escapeSide = ArchetypeLaws.EscapeSide(in self, missilePos);
-            }
-
-            escapeHeading = ArchetypeLaws.EscapeHeading(self.pos, missilePos, escapeSide);
-            return Mathf.InverseLerp(UrgencyFarTime, UrgencyNearTime, timeToImpact);
-        }
 
         // A gunless rear-drop mine layer has nothing to point at, so it flies nose-first along its trail.
         private static bool FreeNose(AIContext ctx)

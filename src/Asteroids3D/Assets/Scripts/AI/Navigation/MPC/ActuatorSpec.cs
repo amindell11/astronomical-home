@@ -23,7 +23,6 @@ namespace AI.Navigation.MPC
         public ResourceKind resourceKind;
         public byte active;
         public byte canTriggerNow;
-        public byte forceTrigger;
         public byte isChargingNow;
         public byte launchesNextStep;
         public byte isActiveNow;
