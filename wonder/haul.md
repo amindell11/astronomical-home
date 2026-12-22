@@ -39,3 +39,41 @@ does not exist yet, because the holder never re-prices. Both
 fixes belong to round 21: the holder keeps pricing while
 towing, and capture prices deliverability so a healthy
 passer-by is mostly left alone.
+
+## v2 (round 21): both fixes built, both fail practice
+
+Built as specified: the holder re-prices visible loose hulls
+against the prize on its rope and lets go for a better one
+(switch event logged), and capture is multiplied by a
+deliverability factor from the hero's damage and speed away
+from the pile. Ten practice maps (716901–910), keep-flying
+baseline, judged against kill criteria written before the
+runs in guesses_haul2.md. It dies on two of three:
+
+- **Healthy pilots are still hooked 10/10.** Deliverability
+  pricing stops the *chase* but not the hook: the tow block
+  hooks anything in reach opportunistically, and a crossing
+  that passes the pile puts the hero in reach of ships who
+  are there for other reasons (intrusion hostility brings
+  them close to shoot; the hook is free). Pricing governs
+  where the planner flies, not whether a ship already beside
+  you takes the rope. To fix that, the hook itself would
+  have to be priced — a gate, which is a phase wearing a
+  price tag.
+- **The dull offer frees as often as the wanted one**
+  (out 7/10 each; switches happen in both). The holder does
+  let go for a better hull now — the mechanism works — but
+  "better" includes their own wreck at the pile and the dull
+  lump you threw, because any loose hull at close range
+  prices above a fighting prize. So the release is real and
+  the *offer* still isn't about the want: throwing mass at
+  the tug buys freedom whether or not anyone wants the mass.
+
+What did work, for the record: the switch itself (holder
+released for another hull in 7/10 bait-hurt practice runs),
+and hurt pilots are hooked and hauled at least as much as
+fresh ones (9/10 hooked, 4 stripped of 10) — the finisher's
+*shape* is there, its gate isn't. Per the brief and my own
+written criteria: haul is dead here. The scored 48 were not
+run. Files: shoal_kidnap2.mjs, haul2.mjs (from the lead's
+copy), guesses_haul2.md, practice rows haul2/q1_*.jsonl.

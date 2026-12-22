@@ -39,7 +39,7 @@ Tow what one crew wants to another crew's home, without firing a shot. They come
 
 ### 4. Leave them on the doorstep
 
-Lead Shoal to the edge of the Veil's patch, throw them the hull, and cut your engine. The Veil go for whoever's still burning. With an average player's aim that clears both crews 39 times in 96, against 12 for just fighting them. Of everything here, this pays best for knowing your enemy.
+Lead Shoal to the edge of the Veil's patch, throw them the hull, and cut your engine. The Veil go for whoever's still burning. With an average player's aim that clears both crews 39 times in 96, against 12 for just fighting them. It's a good shot's trick too: 71 of 96 against 53.
 
 ### 5. Pull the boss's armour off
 
