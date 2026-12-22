@@ -8,8 +8,8 @@ function runner(style) { const plan = makePlanner({ samples: 36 }); let out = { 
   if (w.tick % 5 === 0) { const R = rocksNear(w, h, 40); out = plan.solve(w, h, (q, k) => ((q.vx - Math.cos(a) * want) ** 2 + (q.vy - Math.sin(a) * want) ** 2) / 60 + safety(q, k, h, R, []), () => headingOf(Math.cos(a), Math.sin(a))); }
   h.cmd = { thrust: out.thrust, strafe: out.strafe, yaw: 0, fire: false }; h.yaw = headingOf(Math.cos(a), Math.sin(a)); } }; }
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
-const N = +(process.argv[2] ?? 16), seed0 = +(process.argv[3] ?? 601), out = {};
-for (const arg of ['trailer2', 'shoulder2']) {
+const N = +(process.argv[2] ?? 16), seed0 = +(process.argv[3] ?? 601), variants = (process.argv[4] ?? 'trailer2,shoulder2').split(','), out = {};
+for (const arg of variants) {
   out[arg] = {};
   for (const style of ['straight', 'weave', 'stopgo']) {
     const ships = [];
@@ -33,4 +33,4 @@ for (const arg of ['trailer2', 'shoulder2']) {
     console.log(arg, style, JSON.stringify(out[arg][style]));
   }
 }
-fs.writeFileSync(new URL('./chase2_score.json', import.meta.url), JSON.stringify({ meta: { seeds: `${seed0}-${seed0 + N - 1}`, ships: '3 shoal minions, same base shoal both variants', seconds: 14 }, out }, null, 1));
+fs.writeFileSync(new URL(process.argv[4] ? './chase8_score.json' : './chase2_score.json', import.meta.url), JSON.stringify({ meta: { seeds: `${seed0}-${seed0 + N - 1}`, ships: '3 shoal minions, same base shoal all variants', seconds: 14 }, out }, null, 1));

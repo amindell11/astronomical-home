@@ -1,10 +1,12 @@
 import { dist, foes, clamp } from '../../petri/core.mjs';
 import { scatter, flow, installGoal } from '../dipole.mjs';
+import { install, resolve } from '../collar.mjs';
 import { prepare, payload } from '../narrows.mjs';
 
 const team={faction:'bastion',rivals:1,minions:4};
 export const variants=[
   {arg:'haul',label:'Bastion · Bring it back',note:'Push the gold ship into the blue dock before they reach orange. Keep it intact.',team},
+  {arg:'rim',label:'Bastion · Rescue collar',note:'The same rescue with a grippy outer rim. Push gently. Shots still hit only the ship inside.',team,density:0},
   {arg:'passes',label:'Bastion · The melt yard',note:'Fly north to touch the green relic before it reaches the furnace. Tab shows the spans.',team,density:0},
 ];
 
@@ -30,14 +32,16 @@ function segment(g,v,a,b,color,width=1.5) {
   g.strokeStyle=color;g.lineWidth=width;g.beginPath();
   g.moveTo(v.X(a.x),v.Y(a.y));g.lineTo(v.X(b.x),v.Y(b.y));g.stroke();
 }
-function haul(opts){
+function haul(opts,rim){
+  const collar={shape:'disk',depth:3,mu:.25};
   const brain=flow({strict:true,speed:9,face:'thrust',method:opts.method??'bounded'});
   return {name:'Bastion · Bring it back',
     act(w,team) {
       if(!w.cargo) {
         scatter(w,opts);
         w.recovery=installGoal(w,-50);
-      }
+        if(rim)install(w,collar);
+      } else if(rim&&!w.verdict) resolve(w,collar);
       if(!w.verdict && w.hero.alive){
         if(!w.cargo.alive)w.verdict='The disabled ship broke apart';
         else if(dist(w.cargo,w.home)<=w.home.r)w.verdict='Bastion took it home';
@@ -49,7 +53,16 @@ function haul(opts){
       if(!w.cargo)return;
       marker(g,v,w.recovery,'YOUR DOCK',blue,5);
       marker(g,v,w.home,'BASTION',orange,5);
-      marker(g,v,w.cargo,'DISABLED',gold,w.cargo.d.radius+1);
+      if(rim){
+        const c=w.cargo;
+        g.save();g.strokeStyle=gold;g.lineWidth=Math.max(1,v.s*.28);
+        for(let i=0;i<16;i++){
+          const a=-c.yaw+i*Math.PI/8;
+          g.beginPath();g.arc(v.X(c.x),v.Y(c.y),v.s*2.87,a,a+.27);g.stroke();
+        }
+        g.restore();
+      }
+      marker(g,v,w.cargo,'DISABLED',gold,rim?3:w.cargo.d.radius+1);
     },
     draw(g,w,v) {
       for(const a of foes(w)) {
@@ -115,6 +128,6 @@ function passes(o){
     }};
 }
 export default function make(arg='haul',opts={}) {
-  return arg==='haul'?haul(opts):passes(opts);
+  return arg==='passes'?passes(opts):haul(opts,arg==='rim');
 }
 

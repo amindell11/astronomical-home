@@ -1,6 +1,8 @@
 import { rng, createWorld, foes, step, dist, DT, aimYaw, headingOf, clearLine, clamp, lead, wrap, dash } from '../petri/core.mjs';
 import { BOTS } from '../petri/bots/index.mjs';
 import { scatter, flow, installGoal } from './dipole.mjs';
+import {resolveFork} from './fork.mjs';
+import { install,resolve } from './collar.mjs';
 import { retrieve } from './reclaim.mjs';
 import { shootAt,throttle } from './narrows.mjs';
 import { writeFileSync,appendFileSync } from 'node:fs';
@@ -32,7 +34,16 @@ function shadow(w,bot,state) {
 export function runTow(cfg) {
   const {seed=1,N=5,density=0,seconds=24,bot='watch',trace=false,aimLoose=1.8}=cfg;
   const w=createWorld({seed,density,team:{faction:'bastion',minions:N-1},aimLoose});
+  if(cfg.hullRadius){
+    const cargo=w.ships[1],r=cfg.hullRadius;
+    cargo.d={...cargo.d,radius:r,inertia:cargo.d.inertia*(r/cargo.d.radius)**2};
+  }
+  const original=w.ships[1].d;
+  if(cfg.spawnRadius)w.ships[1].d={...original,radius:cfg.spawnRadius};
   scatter(w,{...cfg,bot});const h=w.hero,c=w.cargo;
+  c.d=original;
+  if(cfg.shape)install(w,cfg);
+  if(cfg.fork)w.fork={impulses:0,maxSpin:0,peak:0,hero:0,any:0};
   if(cfg.contest)w.recovery=installGoal(w,-(cfg.length??50));
   if(cfg.drag!=null||cfg.cap!=null)for(const s of w.ships)s.d={...s.d,linearDrag:cfg.drag??s.d.linearDrag,maxSpeed:(cfg.cap??1)*s.d.maxSpeed};
   w.home.r=cfg.radius??5;
@@ -40,7 +51,7 @@ export function runTow(cfg) {
   const state={},commands=[],noise=rng(seed*773+2),frames=[],pushed=new Set(),handovers=[];
   let sideHits=0,body=0,gear=0,speed=0,double=0,start=null,near=1e5,rear=0,rebounds=0,front=0,touched=0;
   const counts=new Map();
-  let recent=-1,far=0,samples=0,maxRange=0,crewSeconds=0;
+  let recent=-1,far=0,samples=0,maxRange=0;
   const capture=()=>frames.push({t:w.t,s:w.ships.map(s=>s.alive?[s.x,s.y,s.yaw,+s.cmd.fire,s.hull,s.shield,s.vx,s.vy]:null)});
   const max=Math.round(seconds/DT);
   let cause='timeout';
@@ -62,12 +73,14 @@ export function runTow(cfg) {
         h.cmd.thrust=Math.round(h.cmd.thrust);h.cmd.strafe=Math.round(h.cmd.strafe);
       }
     }
+    if(i>=Math.round((cfg.release??Infinity)/DT))h.cmd={yaw:0,thrust:0,strafe:0,fire:false};
     const team=foes(w),e0=w.events.length;
     brain.act(w,team);
     const flip=cfg.order==='reverse'||(cfg.order==='alternate'&&i%2);
     if(flip)w.ships.reverse();
     step(w);
     if(flip)w.ships.reverse();
+    const tips=cfg.shape?resolve(w,cfg):cfg.fork?resolveFork(w,cfg):null;
     speed=Math.max(speed,Math.hypot(c.vx,c.vy));near=Math.min(near,dist(c,w.home));
     for(const a of team)if(a!==c){
       const radius=dist(a,c);
@@ -75,7 +88,7 @@ export function runTow(cfg) {
       maxRange=Math.max(maxRange,radius);
       samples++;
     }
-    const hit=team.filter(s=>s!==c&&dist(s,c)<=s.d.radius+c.d.radius+.005);
+    const hit=team.filter(s=>s!==c&&(tips?.has(s.id)||dist(s,c)<=s.d.radius+c.d.radius+.005));
     if(hit.length) {
       start??=w.t;touched+=DT;
       if(hit.length>1)double+=DT;
@@ -100,8 +113,8 @@ export function runTow(cfg) {
   }
   if(trace)capture();
   const row={...cfg,bot,N,density,seconds,aimLoose,seed,cause,recovered:cause==='recovered',arrived:cause==='home',denied:cause==='wreck',dead:!h.alive,
-    t:w.t,near,final:dist(c,w.home),y:c.y,x:c.x,speed,touched,double,sideHits,rebounds,gear,body,
-    far:far/samples,maxRange,holders:pushed.size,switches:handovers.length,start,rear,front,taken:h.taken,kills:N-foes(w).length,counts:Object.fromEntries(counts)};
+    t:w.t,near,final:dist(c,w.home),endY:c.y,endX:c.x,peakSpeed:speed,touched,double,sideHits,rebounds,gear,body,
+    forkStats:w.fork,collar:w.collar,far:far/samples,maxRange,holders:pushed.size,switches:handovers.length,firstTouch:start,rear,front,taken:h.taken,kills:N-foes(w).length,counts:Object.fromEntries(counts)};
   return {row,trace:{row,frames,home:w.home,recovery:w.recovery,rocks:[...w.cells.values()].flat(),events:w.events,radii:w.ships.map(s=>s.d.radius),handovers}};
 }
 

@@ -1,0 +1,86 @@
+{
+  "seeds": [
+    7201,
+    7202,
+    7203,
+    7204,
+    7205,
+    7206,
+    7207,
+    7208,
+    7209,
+    7210,
+    7211,
+    7212,
+    7213,
+    7214,
+    7215,
+    7216,
+    7217,
+    7218,
+    7219,
+    7220
+  ],
+  "out": {
+    "lead:photograph": {
+      "kite (R=38u)": {
+        "heroWin": 0.35,
+        "photographed": 0.65,
+        "died": 0,
+        "taken": 22.6,
+        "t": 9.8
+      },
+      "eclipse": {
+        "heroWin": 0.9,
+        "photographed": 0.1,
+        "died": 0,
+        "taken": 38.8,
+        "t": 10.8
+      },
+      "rush": {
+        "heroWin": 0.6,
+        "photographed": 0.3,
+        "died": 0.1,
+        "taken": 92,
+        "t": 12.9
+      },
+      "long_kite (R=49u)": {
+        "heroWin": 0.95,
+        "photographed": 0.05,
+        "died": 0,
+        "taken": 30.2,
+        "t": 11.9
+      }
+    },
+    "wonder:pass": {
+      "kite (R=38u)": {
+        "heroWin": 0.25,
+        "photographed": 0.75,
+        "died": 0,
+        "taken": 20,
+        "t": 8
+      },
+      "eclipse": {
+        "heroWin": 0.55,
+        "photographed": 0.45,
+        "died": 0,
+        "taken": 43.5,
+        "t": 8.7
+      },
+      "rush": {
+        "heroWin": 0.35,
+        "photographed": 0.6,
+        "died": 0.05,
+        "taken": 62,
+        "t": 8.7
+      },
+      "long_kite (R=49u)": {
+        "heroWin": 0.8,
+        "photographed": 0.2,
+        "died": 0,
+        "taken": 31,
+        "t": 11.5
+      }
+    }
+  }
+}

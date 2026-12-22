@@ -45,7 +45,10 @@ def points(t,bounds,x0,y0,width,h,tick,tail=4,profile='haul',blind=False):
         if not f['s'][i]:continue
         p=samples[-1];x,y=xy(*p[:2])
         radius=max(4,t['radii'][i]*scale*.88)
-        if color==yellow:ring((x,y),radius+3.2,color)
+        if color==yellow:
+            if profile=='rim':
+                ring((x,y),scale*3,blend(color,panel,.18),True)
+            else: ring((x,y),radius+3.2,color)
         dot((x,y),radius,color,panel,.8)
         if color not in (yellow,white):line((x,y),(x-radius*.83*sin(p[2]),y-radius*.83*cos(p[2])),panel,1.7)
     if not blind:
@@ -82,6 +85,6 @@ if __name__=='__main__':
         'Blue dashes backwards behind the right rock. Every defender has the same sensors and gun in both runs. No pilot shots.',
         [('feint_live-coast-803.json','Guess which side the pilot is on from their last velocity',[2.52,5.52,8.52]),
          ('feint_live-last-803.json','Control   /   use the side of the last actual sighting',[2.52,5.52,8.52])],
-         (-21,52,-4,59),'feint','The crew splits as some ships see the pilot again. The center of the pilot’s ship stayed at least 2.69 units short of the first line.',
-         'Petri seed 803. The first opening reached 4.37 units beyond a clean fit. The pilots sell the mistake by having to turn back.',3.6,342)
+         (-21,52,-4,59),'feint','Some defenders see the pilot again before others. The pilot stayed at least 2.69 units short of the first line.',
+         'Petri seed 803. The first opening reached 4.37 units beyond a clean fit. Both crews had to turn under their own power.',3.6,342)
 

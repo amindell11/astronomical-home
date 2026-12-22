@@ -23,5 +23,7 @@ export default function doubt(faction = 'shoal', { share = 'gaze', eyes = 'ahead
       const a = s.yaw + 1.7; m.sweep = { x: s.x - Math.sin(a) * 30, y: s.y + Math.cos(a) * 30 }; }
     if (w.tick % 5 === 0 && w.t > 3) for (const s of team) log.knows.push(perceive(w, s).age < 1 ? 1 : 0);
     inner.act(w, team);
-  }, draw(ctx, w) { for (const s of foes(w)) { const p = perceive(w, s), m = mind(s); ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = m.gone ? '#888' : p.age > 1 ? '#fa3' : '#4cf'; ctx.lineWidth = 0.15; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ctx.restore(); } } };
+  }, draw(g, w, { X, Y, s: z }) { for (const s of foes(w)) { const p = perceive(w, s), m = mind(s), c = m.gone ? '#8a97a8' : p.age > 0.7 ? '#ffb454' : '#7fd4ff'; g.save(); g.globalAlpha = 0.7; g.strokeStyle = c; g.lineWidth = 1.5; g.setLineDash(p.age > 0.7 ? [5, 5] : []); g.beginPath(); g.moveTo(X(s.x), Y(s.y)); g.lineTo(X(p.x), Y(p.y)); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(X(p.x), Y(p.y), 1.6 * z, 0, 7); g.stroke(); g.restore(); } } };
 }
+const NOW = { share: 'live', eyes: 'round' }, NEW = { share: 'gaze', eyes: 'ahead' };
+export const variants = ['Veil', 'Shoal', 'Bastion'].flatMap(f => [{ arg: f.toLowerCase(), density: 0.6, ...NEW, label: f + ': looks where its mates look', note: 'They only see ahead. Get behind a rock and come out the other side. Tab shows where each one thinks you are.' }, { arg: f.toLowerCase(), density: 0.6, ...NOW, label: f + ': the same, with the eyes they have today', note: 'The comparison. All-round sight, and 3 s of your true position after losing you.' }]);

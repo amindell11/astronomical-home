@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { foes, step, createWorld, aimYaw } from '../petri/core.mjs';
+import {install,resolve} from './collar.mjs';
 import {scatter, flow} from './dipole.mjs';
 import { hold, defaults, yard } from './narrows.mjs';
 import { pilot, chase } from './pilot.mjs';
@@ -11,12 +12,14 @@ function time(cfg, ticks, seed=41) {
   const w=yardCase?yard(opts):createWorld({seed,density:.35,team:{faction:opts.faction??'shoal',minions:8}});
   w.go=0;w.expiry=30;
   if(opts.goal==='flow')scatter(w,opts);
+  if(opts.shape)install(w,opts);
   const team=foes(w), brain=opts.goal==='flow'?flow(opts):pilot(({net,views,impulse,chase,hold})[opts.goal],opts);
   const brainMs=[],frameMs=[],solves=[];
   for(let i=-120;i<ticks;i++) {
     w.hero.cmd.strafe=Math.sin(w.t*2);
     w.hero.cmd.yaw=aimYaw(w.hero,Math.sin(w.t*1.25));
     const t0=performance.now();
+    if(opts.shape)resolve(w,opts);
     brain.act(w,team);
     const t1=performance.now();
     step(w);

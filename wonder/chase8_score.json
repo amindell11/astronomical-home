@@ -1,0 +1,32 @@
+{
+ "meta": {
+  "seeds": "601-616",
+  "ships": "3 shoal minions, same base shoal all variants",
+  "seconds": 14
+ },
+ "out": {
+  "overrun": {
+   "straight": {
+    "ships": 47,
+    "overlap": 0.249,
+    "stopFrac": 0.018,
+    "crossesPerShip": 0.28,
+    "meanSpeed": 21.8
+   },
+   "weave": {
+    "ships": 48,
+    "overlap": 0.048,
+    "stopFrac": 0.016,
+    "crossesPerShip": 2.52,
+    "meanSpeed": 20.2
+   },
+   "stopgo": {
+    "ships": 47,
+    "overlap": 0.18,
+    "stopFrac": 0.039,
+    "crossesPerShip": 1.49,
+    "meanSpeed": 20.8
+   }
+  }
+ }
+}

@@ -31,3 +31,26 @@ def save1839():
 held()
 save1839()
 
+series('grip','The same pilot with two contact surfaces',
+    'Gold is the disabled ship. The dashed rim touches both teams. Blue uses digital steering with 200 ms of delay and 5 degrees of aim noise.',
+    [('rubber-bounded-brush-0-3030.json','Friction 0.25   /   the pilot keeps contact and steers the hull clear',[3,6.5,16.6]),
+     ('smooth-bounded-brush-0-3030.json','Friction 0   /   the same controls let the hull slide past',[3,5.6,6.54])],
+    (-61,76,-38,24),'rim','Both contact rims have a radius of three units. The steering rule and its input errors are identical. The last panel shows each delivery.',
+    'Petri seed 3030. The pilot aims at the hull and projects relative motion 0.25 seconds ahead to steer. The whole trip took 16.6 seconds with grip.',11,259)
+
+def forked():
+    setup(1320,745)
+    label(32,18,'What if the pilot lets go?',34,white,True)
+    label(33,70,'Same starting positions. Same flight for 13 seconds. The only change is whether the pilot keeps pushing.',18,data)
+    for i,(src,end,title,caption) in enumerate([
+        ('fight-bounded-shove-0-1839.json',13.50,'Hold pressure','The center clears the docking radius by 0.20 u.'),
+        ('release-bounded-shove-0-1839.json',13.72,'Release the controls','Bastion takes the captain home 0.72 s later.')]):
+        t=plottable(src)
+        x=33+634*i
+        label(x,119,title,25,prize if not i else data,True)
+        points(t,(35,65,-6.5,14.5),x,175,620,442,end,1.5,'close')
+        label(x,638,caption,19,white)
+    label(33,696,'Petri seed 1839. The dock tests the ship center. Blue recovers the hull at 19.44 s if it keeps pushing. No pilot shots or dash.',17,data)
+    save('release.png')
+forked()
+

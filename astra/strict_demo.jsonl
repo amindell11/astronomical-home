@@ -1,0 +1,2 @@
+{"strict":true,"targetX":29,"yTurn":32,"dry":false,"lastSide":false,"prune":true,"trace":true,"seed":803,"peak":-2.6920679487181545,"misled":5,"away":0.30000000000000004,"moved":9.481980290308478,"open":4.733704253892549,"breakSeconds":3.1000000000000014,"first":2.4199999999998667,"rock":0,"died":false,"taken":3.5,"n":5}
+{"strict":true,"targetX":29,"yTurn":32,"dry":false,"lastSide":true,"prune":true,"trace":true,"seed":803,"peak":-2.6920679487181545,"misled":0,"away":0,"moved":1.3157513119630977,"open":0,"breakSeconds":0,"first":null,"rock":0,"died":false,"taken":0,"n":5}

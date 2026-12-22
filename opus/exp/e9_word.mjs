@@ -2,7 +2,7 @@
 import os from 'node:os'; try { os.setPriority(process.pid, 10); } catch {}
 import { createWorld, fight, makePlanner, safety, rocksNear, foes, dist, lead, headingOf, aimYaw, wrap, clearLine, clamp } from '../../petri/core.mjs';
 import today from '../../petri/brains/today.mjs';
-import { word } from '../brains/word.mjs';
+import { word } from './word.mjs';
 import { PLAYERS } from './bots2.mjs';
 import { mean, sem } from './lib.mjs';
 /** Hunts whichever ship has gone longest without seeing it, and keeps rock between itself and the others. It never reads their minds, only who has a line to it. */

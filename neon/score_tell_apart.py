@@ -5,7 +5,7 @@ DIR = os.path.dirname(os.path.abspath(__file__))
 in_file = sys.argv[1] if len(sys.argv) > 1 else 'tell_qd_all.json'
 out_file = sys.argv[2] if len(sys.argv) > 2 else 'tell_qd_score.json'
 d = json.load(open(os.path.join(DIR, in_file), 'r', encoding='utf-8'))
-K = ['qd_a', 'qd_b', 'qd_c']
+K = d.get('kinds') or ['qd_a', 'qd_b', 'qd_c']
 R = d['rows']
 X = np.sqrt(np.array([r['f'] for r in R]))
 y = np.array([K.index(r['kind']) for r in R])
@@ -42,7 +42,8 @@ for _ in range(30):
 conf_maps = [[int(((y == i) & (p == j)).sum()) for j in range(3)] for i in range(3)]
 conf_style = [[int(((y == i) & (q == j)).sum()) for j in range(3)] for i in range(3)]
 res = {
-    'trio': d['trio'],
+    'kinds': K,
+    'trio': d.get('trio'),
     'new_maps_acc': round(float((p == y).mean()), 4),
     'new_player_style_acc': round(float((q == y).mean()), 4),
     'guessing_mean': round(float(np.mean(null)), 4),
@@ -50,7 +51,7 @@ res = {
     'confusion_maps': conf_maps,
     'confusion_style': conf_style,
 }
-print(f"qd_trio  right faction, new maps {100*res['new_maps_acc']:.1f}%  new player style {100*res['new_player_style_acc']:.1f}%  (guessing {100*res['guessing_mean']:.0f}% +- {100*res['guessing_std']:.0f}%)")
+print(f"{in_file} ({','.join(K)})  right faction, new maps {100*res['new_maps_acc']:.1f}%  new player style {100*res['new_player_style_acc']:.1f}%  (guessing {100*res['guessing_mean']:.0f}% +- {100*res['guessing_std']:.0f}%)")
 print(f"  confusion (maps):  {conf_maps}")
 print(f"  confusion (style): {conf_style}")
 with open(os.path.join(DIR, out_file), 'w', encoding='utf-8') as f:

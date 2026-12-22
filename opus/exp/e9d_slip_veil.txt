@@ -1,0 +1,13 @@
+veil density 0.6 seeds 5000..5023. dmg taken per kill | win% | min to finish | openings/min (>=0.5 s: clear shot at a back that has not seen you for 1 s) | share of your damage into ships that did not know | T/min: two or more ships within 50 u face the same wrong place for 1 s | S/min: one is fooled for 1 s while another has you | share of ships whose news of you is under 1 s old
+live/round  circle   16 100% 0.20m  0.0/min  1% T0.0 S0.0 know 99%  | slip   16  96% 0.21m  0.0/min  1% T0.0 S0.0 know 99%  | blindfold   15 100% 0.18m  0.0/min  1% T0.0 S0.0 know 99%
+own/round   circle   16 100% 0.21m  0.0/min  3% T0.0 S0.0 know 94%  | slip   16 100% 0.24m  0.0/min  4% T0.0 S0.2 know 88%  | blindfold   15 100% 0.22m  0.0/min  2% T0.0 S0.0 know 95%
+ear/round   circle   13 100% 0.19m  0.0/min  1% T0.0 S0.0 know 95%  | slip   13 100% 0.23m  0.0/min  8% T0.0 S0.2 know 87%  | blindfold   11 100% 0.19m  0.0/min  2% T0.0 S0.0 know 92%
+own/ahead   circle   10 100% 0.20m  0.2/min  4% T0.0 S1.1 know 85%  | slip   13 100% 0.22m  1.3/min  9% T0.0 S1.0 know 71%  | blindfold   13 100% 0.20m  0.8/min  6% T0.0 S0.4 know 83%
+ear/ahead   circle   12 100% 0.18m  0.2/min  1% T0.0 S0.0 know 94%  | slip   11 100% 0.21m  0.2/min  7% T0.0 S0.2 know 85%  | blindfold   10 100% 0.17m  0.0/min  5% T0.0 S0.0 know 92%
+gaze/ahead  circle   11 100% 0.18m  0.0/min  2% T0.0 S0.0 know 96%  | slip   14 100% 0.24m  0.5/min 10% T0.0 S0.2 know 85%  | blindfold   14 100% 0.19m  0.4/min  5% T0.0 S0.0 know 93%
+live/round  slip saves vs blindfold (log) -0.07 [-0.39, 0.22]  more than under today 0.00 [0.00, 0.00]  slip vs circle 0.02 [-0.38, 0.43]
+own/round   slip saves vs blindfold (log) -0.05 [-0.36, 0.24]  more than under today 0.01 [-0.31, 0.38]  slip vs circle -0.00 [-0.33, 0.30]
+ear/round   slip saves vs blindfold (log) -0.19 [-0.60, 0.16]  more than under today -0.13 [-0.62, 0.48]  slip vs circle -0.04 [-0.43, 0.38]
+own/ahead   slip saves vs blindfold (log) 0.02 [-0.24, 0.26]  more than under today 0.09 [-0.37, 0.54]  slip vs circle -0.25 [-0.61, 0.12]
+ear/ahead   slip saves vs blindfold (log) -0.11 [-0.51, 0.22]  more than under today -0.04 [-0.51, 0.50]  slip vs circle 0.03 [-0.33, 0.41]
+gaze/ahead  slip saves vs blindfold (log) -0.04 [-0.30, 0.24]  more than under today 0.03 [-0.40, 0.47]  slip vs circle -0.25 [-0.74, 0.26]

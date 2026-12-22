@@ -1,0 +1,13 @@
+veil density 0.85 seeds 3000..3047. dmg taken per kill | win% | min to finish | openings/min (>=0.5 s: clear shot at a back that has not seen you for 1 s) | share of your damage into ships that did not know | T/min: two or more ships within 50 u face the same wrong place for 1 s | S/min: one is fooled for 1 s while another has you | share of ships whose news of you is under 1 s old
+live/round  circle   11  98% 0.19m  0.0/min  1% T0.0 S0.0 know 97%  | kite    8 100% 0.25m  0.0/min  0% T0.0 S0.0 know 97%  | ghost   16  98% 0.19m  0.0/min  4% T0.0 S0.1 know 100%  | sham   13  98% 0.17m  0.1/min  1% T0.0 S0.4 know 98%
+own/round   circle   12 100% 0.21m  0.0/min  5% T0.0 S0.1 know 86%  | kite    9 100% 0.25m  0.0/min  1% T0.0 S0.2 know 88%  | ghost   16 100% 0.19m  0.1/min  9% T0.0 S0.3 know 89%  | sham   13  98% 0.21m  0.0/min  3% T0.0 S0.4 know 86%
+ear/round   circle   14  98% 0.19m  0.0/min  4% T0.0 S0.0 know 88%  | kite    7  98% 0.23m  0.0/min  0% T0.0 S0.1 know 92%  | ghost   16 100% 0.20m  0.1/min  6% T0.0 S0.1 know 88%  | sham   13 100% 0.19m  0.1/min  3% T0.0 S0.0 know 87%
+own/ahead   circle   13  98% 0.20m  0.9/min  7% T0.0 S1.5 know 85%  | kite    7  94% 0.33m  0.3/min  4% T0.0 S0.5 know 76%  | ghost   18 100% 0.21m  1.2/min 16% T0.0 S1.2 know 82%  | sham   12  98% 0.19m  1.9/min  5% T0.0 S1.5 know 78%
+ear/ahead   circle   11 100% 0.20m  0.5/min  7% T0.0 S0.5 know 84%  | kite    6  98% 0.26m  0.1/min  2% T0.0 S0.2 know 89%  | ghost   14 100% 0.20m  0.6/min  8% T0.0 S0.1 know 85%  | sham   16  96% 0.19m  0.8/min  6% T0.0 S0.5 know 83%
+gaze/ahead  circle   13 100% 0.20m  0.1/min  5% T0.0 S0.1 know 88%  | kite    9 100% 0.23m  0.0/min  2% T0.0 S0.0 know 92%  | ghost   15  98% 0.19m  0.2/min  6% T0.0 S0.1 know 94%  | sham   14  98% 0.17m  0.5/min  4% T0.0 S0.1 know 90%
+live/round  ghost saves vs sham (log) -0.24 [-0.52, -0.02]  more than under today 0.00 [0.00, 0.00]  ghost vs circle -0.42 [-0.73, -0.13]
+own/round   ghost saves vs sham (log) -0.18 [-0.40, 0.05]  more than under today 0.07 [-0.27, 0.46]  ghost vs circle -0.25 [-0.51, -0.02]
+ear/round   ghost saves vs sham (log) -0.19 [-0.40, -0.03]  more than under today 0.05 [-0.29, 0.44]  ghost vs circle -0.11 [-0.38, 0.11]
+own/ahead   ghost saves vs sham (log) -0.43 [-0.68, -0.17]  more than under today -0.19 [-0.52, 0.14]  ghost vs circle -0.30 [-0.60, -0.06]
+ear/ahead   ghost saves vs sham (log) 0.10 [-0.15, 0.35]  more than under today 0.34 [-0.06, 0.77]  ghost vs circle -0.23 [-0.47, 0.02]
+gaze/ahead  ghost saves vs sham (log) -0.10 [-0.38, 0.18]  more than under today 0.14 [-0.21, 0.48]  ghost vs circle -0.20 [-0.49, 0.08]

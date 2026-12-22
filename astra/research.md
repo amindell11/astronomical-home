@@ -86,3 +86,145 @@ A cheaper alternative finds the least series resistance of one path. For each in
 
 Opposite views are collinear and give no new direction. A right angle maximizes the pair contribution when range is fixed. With peers' matrix M already accumulated, the increment in log determinant is log(1 + a_i n_i^T M^-1 n_i). This is the drop in log area of a local Gaussian uncertainty ellipse up to a factor of two. In Petri the actual sensors already see range. I use this only as a steering hypothesis. There is no fictional hidden improvement in accuracy, and a nice triangle that cannot change a fight is a failure.
 
+
+## Experimental protocol
+
+Petri ran 50 physics steps a second. The reference pilot was a Vanguard with lasers. A crew of five means one rival and four minions unless stated. Use [the sandbox guide](../petri/README.md) for the approximation boundary. Linear drag 0.3, angular drag 3, ship-specific speed and yaw caps, asymmetric thrust and speed-dependent strafe apply during every fight. The default gunner uses reaction delay, correlated aim error at the 1.8 setting and the ship's own facing. The controllers submit forces through thrust, strafe and yaw inputs. Even the most accurate pilot bot must physically turn. Player bots and sensor models are synthetic. Nothing in these data licenses a prediction about a human's win rate.
+
+I used separate random streams for steering samples and pilot aim. The stock "today" brain is a comparison to a sandbox port. The convincing controls are paired changes within my own code. Comparisons use common map and bot seeds. They do not force later actions to match after state diverges. My headings below are deductions or measured Petri observations, not claims about the shipped game.
+
+Within the [shared pilot](pilot.mjs), each ship solves 20 trial control sequences over nine 0.17 s dynamics steps, with two substeps for yaw, every eight ticks. Different ships decide on different ticks. They receive their own delayed sightings and previously broadcast teammate plans within 70 units. They never receive a teammate's target track. A rolled mate plan is time-shifted and extrapolated if it ends early. The controller charges for predicted rock and teammate contacts with a short buffer. Each agent can see the rough map locally. The melt yard assumes prior knowledge of its own approaches. The objective ranks rollouts. Gun decisions and binding motion constraints remain separate.
+
+An early version of the common sandbox used the hidden pilot's actual past motion through rock and one random stream for everything. The lead fixed both before the main comparisons. In the later shared core the sight flag is sampled at 10 Hz but deposits samples at 50 Hz. For the strict rerun, [sight.mjs](sight.mjs) rejects any between-scan report that would already be hidden at capture. Both playable encounters use that version. A no-shooting drill mutes triggers and leaves aim wander and steering on. A “clean” passage in the pass script means no detected body contact or collision damage, not immunity from gunfire.
+
+### Three objectives I would not ship as dogfighters
+
+**Shoal, the unused way out.** In [laws.mjs](laws.mjs) I used 12 trial controls, including the inverse-dynamics estimate from consecutive visible samples. Branches differ in forward, reverse, lateral and yaw commands. A ship tests nominal contact proximity at three future instants. A branch that would already hit a rock has no value there. For separation d I used q = 1 / (1 + (d / 9)^4). These are samples of a response distribution. The soft distance is a proximity score, not a measured hit probability. The same branch can count at multiple times. The control turns the product over other ships into 1. The model does not know an actual future input.
+
+**Veil, the independent view.** Same flight model, one projected target, prior b = .04 and r0 = 18, with blocked bearings worth zero. The control removes the other bearings from M. I measured the mean squared sine of the angle between two simultaneous views among ships within 30 units that reported sight. Each qualifying 0.2 s frame contributes one pair-average. This is a geometric diagnostic conditioned on two available ships. It says nothing about how long that situation lasts.
+
+| Five enemies, seeds 301 through 316 | Team rule | Independent control |
+|---|---:|---:|
+| Shoal, pair statistic against kiting | .48 | .37 |
+| Shoal, kiter clears encounter | 15/16 | 15/16 |
+| Shoal, circler clears | 2/16 | 2/16 |
+| Veil, pair statistic against kiting | .43 | .15 |
+| Veil, kiter clears | 16/16 | 16/16 |
+| Veil, circler clears | 12/16 | 13/16 |
+
+The difference is visible to an instrument while the kiter keeps its solution. The lead and Wonder later gave the Veil an actual reconnaissance objective. The distinction matters. Here the only way to win was to kill. Raw data are [net_initial](net_initial.jsonl) and [views_initial](views_initial.jsonl).
+
+**Bastion, the best impact on each route.** A normal inelastic collision in Petri takes fraction (1+e)m_i/(m_i+m_h) of the relative closing component off the pilot, with e=.3. For 800 against 215 the fraction is 1.0246. For equal masses it is .65. I forecast short ballistic closest approach to each branch, giving a closing ship the fraction above times relative speed times R²/(R²+miss²), where R is the sum of radii. Only the improvement over the strongest teammate counted. The control ignored teammates. In [mass_open](mass_open.jsonl), seeds 901 through 932, with and without .35 rocks, the kiter won 63 of 64 with either controller. It died once in the independent condition, timed out once in the team condition. Open-space circling did take more impact damage on average, 26.18 instead of 18.76, but every pilot died either way. A straight sprint through the group was already dangerous against independent pilots. I reject the claim that momentum alone creates purposeful group tactics. The useful collision turned out to be with a friend.
+
+## Bastion at a pass
+
+### An experiment that failed twice before it worked
+
+In [pass.mjs](pass.mjs) the crew starts scattered over 16 units of depth at a pair of rocks. Enemies have eight seconds to assemble before the player advances, with no damage from guns during assembly. The first coarse controller oversteered. With five ships and a resistance scale .55, it covered the 25-unit opening only 28% of the final two seconds over six exploratory seeds. I searched the small [tuning grid](tune.jsonl) on seeds 1 through 8 and kept a .35-unit smoothing distance, .1 control noise and equal time weights. No further tuning on seeds 101 through 132.
+
+* Across 32 new starts the five-person crew covered the pass for 86.7% of the last two seconds. Four covered it for 0%. In the five-person control suggested by Wonder, the rival seeks the center and each minion seeks the rival. That closed the pass for 0% too.
+* The pilot survived a straight run through five with all guns live in 9/32. Picking the widest apparent opening instead worked 29/32. Firing at one minion and flying through the hole worked 32/32. The last pilot took 60.6 total damage on average. With enemy guns silent even a straight run worked 32/32 for 50.4 mean damage. Heavy mass taxes a crossing. It does not make a force field.
+* The lead replayed the middle runs and found the median opening changed by under one unit. Two nearly identical lines give sharply different clearance numbers. The player needs to see something bigger. [Raw trials](pass_fresh.jsonl) and [width and preparation stress](pass_stress.jsonl) include the misses.
+
+The lead proposed paying only for full closure and providing other passes. That proposal needed a mathematical repair. If the current controller cannot reach a closure within its horizon, every candidate earns zero. The optimizer carries a previous control forward on a tie. The resulting motion can be fast and meaningless. Literal binary pay failed. Retaining conductance at every opening also failed. The crew kept trying to fill a hole that could no longer be closed.
+
+### One scalar that lets go
+
+For a mapped opening j let D_j be the depth it protects ahead of the cargo along the approach. Let C_j be the smooth clearance above. Minimize
+
+    min_j (C_j - D_j)
+
+over openings that still separate the sighted pilot from the cargo **and** have enough total living hull diameter, inflated by the intruder radius, to close. A ship solves this in its own frame with its own estimate of which side the pilot is on. The lead's insight is the geometric feasibility test. The smooth lure is C, not a guessed victory probability or a fallback order. Both quantities use units of distance. The test is only necessary. It ignores arrival time.
+
+The [yard](narrows.mjs) has three physical apertures 14 units apart with widths 25, 20 and 15. The relic slides laterally behind the last. Its pickup diameter, 3.6 units, is itself an opening with zero protected depth, perpendicular to the line from the estimated pilot to the relic. Its endpoints already refer to the pilot center, so they carry zero inflated radius. The same calculation covers them. This rewards blocking a direct pickup. It cannot certify a closed perimeter around the prize. I dropped the direct terminal-to-terminal resistor to avoid a practically flat score when every defender is far from the short pickup diameter.
+
+Removing that last opening makes the score flat for the last pair. In [the first drill](nar_scout.jsonl) they drifted on leftover controls, sometimes straight out of the fight. Paying only the best single ship's distance to the prize left a second drifter. The goal diameter gives both a reason to move. There is no rule for a death, a retreat, a ship number or a final stand. The map and the destination do carry real design work.
+
+| [Three-kill drill](cascade.jsonl), seeds 501 through 532 | Median crew depth 5 s after kill | Same score with impossible spans allowed |
+|---|---:|---:|
+| Four survivors | 12.10 | .17 |
+| Three survivors | 28.20 | .08 |
+| Two survivors | 37.44 | .12 |
+
+The player shoots actual minions with lasers, waits nine seconds after each kill, then attacks again. Enemy guns are silent. Both narrower passes closed in 32/32 runs. In the first nine seconds after each of the first two kills, the rock pair with the smallest measured hole changed once, never twice. At eight seconds after kill three both survivors were within 2.48 units of the moving relic on all starts. The [thumbnail](thumbnail.png) is an unlabelled control comparison, not a blind human judgment.
+
+A separate [rank experiment](rival_select.jsonl) used 16 starts per condition. A nonlethal wound to the rival or a minion left the crew at the first pass. Either kill moved it to the ordinary 20-unit pass. At exactly 22.7, a crew with the rival can span 23.0 while four minions can span 22.4. Killing the rival sent them past the second opening. A minion kill kept them there, although it was actually shut just 2% of late frames. This is a poor basis for a rank mechanic. The difference is tiny and the controller cannot exploit the theoretical slack.
+
+### A convincing mistake and an inconvenient shortcut
+
+In [feint.mjs](feint.mjs) the player races toward the outside of the right rock, then dashes back without crossing. Closest center approach to the defended plane is 2.69 units short. While the player remains behind the rock, each ship projects its last sample for up to 1.5 s. For part of a second all five judge the approach already breached. They disagree as separate views return. The group splits and recoils.
+
+The strongest control changes only the side test to use the last observed position. Steering aim still uses the normal forecast. The maximum opening exceeded two units beyond a fit in 28/32 versus 0/32. The player never fired. All 64 pilots survived. The [strict sight rerun](exact_feint.jsonl) again gave 28/32 versus 0/32 with median peak openings 5.42 versus 0. The team shared intended motion but no target information in either version. Compare the [original trials](feint_live.jsonl) and [trajectory image](feint.png). This demonstrates a cause for a mistake. It does not show that using it is optimal.
+
+In [live runs](live.jsonl) with 12 seconds until the relic reaches the furnace, the same 32 random starts gave three pickups for circling, none for kiting, 20 for killing the rival first and 30 for shooting a central minion while advancing. Outside the rocks gave 32/32, taking 40.3 damage on average. An immediate boost outside lowered that to 12.8. Without geometric feasibility the same five policies scored 1, 0, 26, 30, 32. A wrong reading, “they're stuck in place, go around,” keeps winning. The clock and objective beat kiting. The line barely affects the best answer. The Vanguard at top speed covers 14 units in .56 s and the defenders need several seconds to rebuild.
+
+### How often does natural terrain offer this?
+
+In [the census](terrain.jsonl) I used the stock procedural rocks, a roughly 60-unit approach with a clear target and no hand-picked formations. [The scanner](fieldcuts.mjs) keeps pairs on opposite sides whose joining segment crosses the approach in pilot-clear space and is not blocked by another inflated rock. Among 1,000 seeds at normal .35 density, 784 have a spannable pair. The deepest eligible cross section changes by over eight units on the first loss in 235. Only 106 of those moves are to another rock pair. Just **six** maps offer two successive shifts of that size between physical passes. The same number was two at .20 and 19 at .55. This estimates opportunity with the pilot stationary. It guarantees no behavior.
+
+In [96 actual drills](random_drill.jsonl), 83 had an actual kill in both conditions at the same time and ship ID. Seventeen of those showed more than eight units of extra crew depth after five seconds. In [48 live randomized fields](random_live.jsonl), a pilot navigating to the prize while shooting at a visible ship got 32 pickups versus 31 in the control, navigation alone 30 versus 30, and shooting a central minion on the way through 36 versus 37. The natural-field version uses a fixed clear goal and the field's candidate pairs. It is not a replication of the moving belt. I would save the narrowing stands for a fortress with known approaches.
+
+
+## A crew as the engine
+
+The lead asked what these heavy ships could do when there were no rocks to hold. Wonder proposed an escort with a moving carrier. I tried removing its engine. A rival hull with zero thrust still has the original 800 mass, 1.6 radius, health, shield regeneration, drag, speed cap and ship collisions. Its gun is cold. Four minions start six to fifteen units away at random bearings spread around the hull. Take the rival to the five-unit receiving circle 50 units away. In a contest, the pilot can take it to an equally distant dock on the other side. There is no docking script. Crossing is measured by the center. The disabled body is the only coordination signal.
+
+### Deriving the turn
+
+Let x be the active ship, b the disabled one, g a unit vector pointing from b to its dock, r = |b-x|, n = (b-x)/r and c = n dot g. A normal impulse directed through the disabled hull is useful in proportion to c. For the initial hypothesis, charge a pilot for being far away and on the wrong side by maximizing
+
+    U(x) = c / r = (b - x) dot g / |b - x|².
+    grad_x U = (2 c n - g) / r².
+
+Treat b and g as fixed during differentiation. The numerator has length one. A ship directly behind pushes straight toward the dock. From the side the same expression sends it the other way. In the stationary cargo frame put the positive x-axis along g. If θ is the bearing of the pusher about the load, the unit velocity becomes (cos 2θ, sin 2θ). In radial and tangential components these are cos θ and sin θ. Dividing gives dr/dθ = r cot θ and hence r = C |sin θ| on either half-plane. The paths are circles through the load. A pilot does not choose to flank or to shove.
+
+I found a direct precedent after deriving the expression. [Igarashi, Kamiyama and Inami, ICRA 2010, sections III and VI](https://fileadmin.cs.lth.se/ai/Proceedings/ICRA2010/MainConference/data/papers/0366.pdf) derive the same dipole by blending orbit and push, test physical robots and compare against steering toward a point just behind the object. [Their project page](https://www.jst.go.jp/erato/igarashi/en/projects/push/) includes demonstration material. [Chen et al.](https://eprints.whiterose.ac.uk/id/eprint/106369/1/07055285.pdf) use local goal occlusion to transport a much larger body with a swarm. [Gelblum et al.](https://www.nature.com/articles/ncomms8729) found that newly attached ants can steer a group carrying a common load. The transferable idea is that the load itself tells the next contributor what happened. There is no evidence here that a ship thinks like an ant.
+
+A pure dipole has a bad singular case. Directly in front, a pusher flies away forever from a stationary load. Very close to that line, the circle constant can be enormous. In [one ordinary run](haul.png) two minions did nearly all the work and one flew far off. Use the nonnegative directional score instead and soften the distance exponent so the turn still has room.
+
+    U_a = (1 + c) / r^a
+    grad_x U_a = ((a + (a+1)c) n - g) / r^(a+1).
+    dr/dθ = a r (cos θ - 1) / sin θ
+    r = C |cos(θ/2)|^(2a).
+
+In the ideal stationary model this family can only decrease range. The exact forward line has zero gradient. Inertial steering, collisions and radio age break the ideal paths. I compared a=1 and a=1/2. The latter gives a unit direction after normalizing (1 + 3c)n - 2g. This is the **playable** law. I did not find an optimum, and performance changes with speed and hull shape.
+
+[The flight code](dipole.mjs) asks the existing engines to approach the last reported load velocity plus nine units per second along that direction. It uses a 10 Hz local radio position and velocity report within 70 units, extrapolated for at most .6 s, and each tug samples at its own offset. It points the nose toward required acceleration. The gunner keeps its ordinary delayed estimate and wander, so a passing shot can still go off. A velocity controller turns requested acceleration into finite thrust and strafe commands. The sandbox integrates forces and resolves ordinary hull collisions. There is no extra force on the cargo, pusher assignment, formation target, shared path or repair procedure. The pressure can hurt an ally.
+
+### What actually moves the hull?
+
+Exploration varied the speed, pursuit direction, crew count and nose control. [The original 16-seed scan](flow_scout.jsonl) suggested nine units per second. In a separate sample of 64 starts, one pusher using the original dipole delivered 54 times in the open and 38 among rocks, two delivered 63 and 59, four delivered 63 and 61. Four did not provide twice the useful work of two. [Full stress data](flow_stress.jsonl).
+
+In [a further 64 starts](bounded.jsonl), mean maximum separation of any crew member from the load fell from 33.45 to 17.87 in open space with a=1/2. Deliveries went from 64 to 63. The a=1 variant delivered 51. In the final [independent sample](confirm.jsonl), seeds 1701 through 1764, the following all used the same 20 second budget, throttle controller and initial positions.
+
+| Four tugs and one disabled rival | Arrived, open | Arrived, .35 rocks | Mean elapsed seconds, open, including timeouts | Mean damage to cargo from crew, open |
+|---|---:|---:|---:|---:|
+| Bounded curve | 63/64 | 62/64 | 8.00 | 3.28 |
+| Seek a point .85 contact distances behind | 38/64 | 36/64 | 15.03 | 12.60 |
+| Seek the load center | 1/64 | 1/64 | 19.77 | 22.90 |
+
+Only 1.69 of the four tugs, on average, actually touched the cargo before the bounded run ended in the open. The offset pilots averaged 3.70 and spent much more time pressing together. Concentrating more pilots at the load often spun it off course. See [the matched paths](bounded.png). The center-seeking control is intentionally weak. The more meaningful challenger is the offset aim, which is told the correct side and fails despite getting more pilots in contact.
+
+In [the original drag and speed stress](flow_limits.jsonl) on .35 rock fields with the dipole, varying every cap between .75 and 1.5 times normal gave 47 or 48 deliveries of 48 at drag .3. At drag .1 it fell to 38 to 42. More momentum is harder to redirect. Longer radio intervals, a smaller delivery target and removing the tangential motion are tested separately in [flow_extra](flow_extra.jsonl). With a three-unit dock and .1 s radio periods, the original dipole delivered 48/48 versus 9/48 with only signed radial approach. Reversing or alternating pair resolution in [the collision-order check](flow_order.jsonl) changed full-speed player recoveries in open space from 32/48 to 32 and 30. A simple behind-point player got 7, 5 and 3.
+
+### Why a pilot might care
+
+Recovery has to be worth something. A crew bringing its captain home may be a chance to take a living witness, a surrender or information that goes with the pilot. These are proposals for an optional encounter. They do not change the established champion's passage. If blowing up the ship is the only goal, there is an embarrassingly good solution. The pilot who simply aimed lasers at the disabled ship destroyed it in 50/64 open trials and 46/64 rocky trials with the bounded curve. Do not make the hull indestructible just to protect the idea.
+
+With the intact recovery objective, destroy either side's prize and neither collects it. I counted who got the load, hull destruction, pilot death and timeout separately. [The player policies](reclaim.mjs) include a strong controller that copies the original dipole, commands a relative approach speed of 25, steers through normal yaw and uses no gun or dash. “Gentle” uses 12. The behind-point control uses the same 25, with a different approach direction. The pilot sees through clear lines and extrapolates a recent cargo observation when hidden. Stock circle and kite use the common sandbox bots. These bots are controls, not estimates of a human.
+
+| [Seeds 1801 through 1864](confirm_live.jsonl), 30 s | Recovered, open | Recovered, .35 rocks | Crew delivered, open | Pilot deaths, open |
+|---|---:|---:|---:|---:|
+| Curve around and push | 44 | 25 | 10 | 4 |
+| Gentle curve | 33 | 29 | 30 | 0 |
+| Aim at a point behind | 4 | 4 | 40 | 19 |
+| Fly around to the back, then press | 18 | 10 | 34 | 12 |
+| Circle and fire | 0 | 0 | 51 | 0 |
+| Kite and fire | 0 | 0 | 47 | 0 |
+
+Circle and kite never make a serious attempt to collect, so zero recoveries are partly in the test. A stronger comparison is what happens to the *same kiter* if we change only how the escorts push. The offset crew loses the rival to destruction 45 times in open space. The curve crew loses it 17. This is a real change in play under a fixed kill metric. It says little about a dedicated marksman.
+
+The gun is a substantial part of the price. With [gun-owned yaw](nose.jsonl) the same full-pressure pilot recovered 0 and died 62 times in the open. With thrust-owned yaw it recovered 44 and died 4. A stationary observer saw the crew take 15.59 seconds with gun-owned yaw and 8.93 with [thrust-owned yaw](nose_free.jsonl), with timeouts included. The motor action and inability to fire are the same decision. Firing opportunistically at a target that happens to be straight ahead still uses Petri's imperfect gunner.
+
+An illustrative seed, 1839, was chosen after looking at outcomes. All four escorts lived. At 13.50 s the disabled ship center passed 5.19995 units from the center of a five-unit dock. The pilot then took it all the way to the other dock in 5.94 s. Replay unchanged to 13.00 s and release the controls. The crew docks at 13.72 s. [Close-up](release.png), [the return trip](near-miss.png), [release-time sweep](coast_check.jsonl). Calling this a rehearsed bluff by the pilot would be false. The controller had the same pressure objective throughout.
+
