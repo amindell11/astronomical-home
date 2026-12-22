@@ -533,7 +533,7 @@ Format: **term** — definition. *(authority)*
   *(Sector.cs)*
 - **sector spine** — the sector's main objective chain, set by its spine module.
   `SectorSpineModule`'s step names ARE the bus tokens (`spine:ready-to-extract`);
-  `PhaseSpineModule` latches none. *(SectorSpineModule.cs, PhaseSpineModule.cs)*
+  `PhaseSpineModule` latches only its relay and ambush-run signals. *(SectorSpineModule.cs, PhaseSpineModule.cs)*
 - **activation rule / term / latch** — `predicate(terms) → effect`; terms are
   AND-ed, evaluated as a standing *level* rather than an enter-edge, and latched
   Active on first satisfaction. *(ActivationRule.cs)*
@@ -662,7 +662,7 @@ Format: **term** — definition. *(authority)*
   heavy weapon pair and stacked run mods. In Shoal, the elite arrives at the jump gate
   when the pilot approaches after both power relays come back online. In Bastion, the two outer shield
   pylons hold back the stronghold elite until both fall. In Veil, the elite arrives when
-  the lull after the last phase ends. The elite's death opens extraction.
+  the pilot approaches the fixed jump gate. The elite's death opens extraction.
   Veil's elite is the boss. Its elite profile adds escorts and heavier fire at
   hull thresholds. An escalation step stacks weapon mods only, so the AI's
   flight dynamics stay as captured at spawn. After its grace period, each
@@ -728,8 +728,7 @@ Format: **term** — definition. *(authority)*
   skipping spends the station. Shoal offers the first station in the guided
   opening and unlocks an optional second station after the first power relay
   repair. Each Bastion shield pylon unlocks its own optional station when
-  destroyed. In Veil, the opening hunt offers the first station
-  through the alarm grace. The lull after phase two reveals the others.
+  destroyed. Veil offers both authored stations from arrival.
   A missed station reopens at the same spot in each later lull. The closing
   lull offers every unclaimed station before the elite.
   Headless and harness runs claim a station without opening the pick.
@@ -1296,7 +1295,7 @@ Format: **term** — definition. *(authority)*
   closes unclaimed; a new beacon's opening closes the one
   before it, so beacons never stack. The lull before the elite gets one too,
   and that one stays its grace into the elite fight. The sector's opening lull
-  gets none. Only Veil has lull beacons among the run sectors.
+  gets none. Shoal, Bastion and Veil place no lull beacons.
   *(PhaseSpineModule, ExtractionZone)*
 - **weapon pick** — the *armory*'s choice of one weapon or ordnance the player
   does not carry, from up to three, or a skip; the pick replaces the mount in the

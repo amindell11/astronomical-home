@@ -80320,6 +80320,11 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 3314153979190645503, guid: 9271b02a269cd8341899cd8ee08645ff,
         type: 3}
+    - target: {fileID: 1227466035045939097, guid: 35f72eeaa8adb4c43832be646409d034,
+        type: 3}
+      propertyPath: ambushRun
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2422736579073048381, guid: 35f72eeaa8adb4c43832be646409d034,
         type: 3}
       propertyPath: authoredOffsets.Array.size

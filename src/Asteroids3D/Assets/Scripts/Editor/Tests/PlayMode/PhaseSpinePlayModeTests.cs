@@ -10,6 +10,7 @@ using UnityEditor;
 using Objectives;
 using Objectives.Presentation;
 using Ships;
+using Ships.Command;
 using Substrate;
 using Substrate.Sectors;
 using Substrate.Sectors.Elements;
@@ -354,6 +355,136 @@ namespace Tests.PlayMode
             foreach (var station in kind.Stations)
                 Assert.GreaterOrEqual(Vector3.Distance(gate, station.Position),
                     kind.ClearRadius + 35f, $"The fixed gate clears the {kind.Kind} station.");
+
+            flight.RequestJump();
+            Assert.IsTrue(result.HasValue && result.Value.Success);
+            yield return sector.Teardown();
+        }
+
+        [UnityTest]
+        [Category("RequiresLfsPng")]
+        public IEnumerator Veil_SpringsCloakedAmbushesAlongTheCorridor_ThenSummonsTheEliteAtTheFixedGate()
+        {
+            var dealt = TestAssets.Dealt(2);
+            Assert.AreEqual("veil", dealt.Faction.id);
+            var holder = TrackGO(new GameObject("Veil sector"));
+            holder.SetActive(false);
+            var sector = Object.Instantiate(dealt.Layout, holder.transform);
+            var player = SpawnKinematicShip(sector.StartPoint);
+            player.Movement.Initialize(null, () => player.KinematicsPoller.Kinematics, null, null, player.Status);
+            player.KinematicsPoller.Poll();
+            player.Damage.AlwaysInvulnerable = true;
+            var flight = JumpTestFlight.Fly(player);
+            var spine = sector.Module<PhaseSpineModule>();
+            var director = sector.Spawners.OfType<WaveDirector>().Single();
+            var mods = sector.Module<ModStation>();
+            var elite = (EliteEncounter)spine.Elite;
+            var gate = GamePlane.PlanePointToWorld(spine.FixedGateClearing(sector).Value.Center);
+            SectorResult? result = null;
+            sector.OnSectorComplete += completed => result = completed;
+            sector.Initialize(_unitService, _objectives, false, default, player, dealt.Restaged(sector));
+            _objectives.enabled = false;
+            yield return sector.Setup();
+            holder.SetActive(true);
+            yield return null;
+
+            Assert.IsTrue(spine.AmbushRun);
+            Assert.IsNull(spine.Hunt);
+            var hunt = sector.Spawners.OfType<SectorHunt>().Single();
+            Assert.That(hunt.Spawned, Is.Empty);
+            Assert.That(mods.Stations.Count, Is.EqualTo(2));
+            var modSites = new[] { new Vector2(72f, 192f), new Vector2(154f, 19f) }
+                .Select(offset => GamePlane.PlanePointToWorld(sector.StartPoint + offset)).ToArray();
+            Assert.AreEqual(modSites[0], mods.Stations[0].Position);
+            Assert.AreEqual(modSites[1], mods.Stations[1].Position);
+            Assert.IsTrue(mods.Offered(0));
+            Assert.IsTrue(mods.Offered(1));
+            Assert.AreEqual(GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(412f, 342f)), gate);
+
+            ObjectiveCue Cue() => _objectives.SpineTracker.PhaseProgress.Value.Cue;
+            Assert.AreEqual(ObjectiveCueKind.JumpGate, Cue().Kind);
+            Assert.AreEqual("REACH THE JUMP GATE", Cue().Title);
+            Assert.AreEqual((Vector3?)gate, Cue().Target);
+
+            var start = sector.StartPoint;
+            var gatePlane = GamePlane.WorldPointToPlane(gate);
+            void FlyCorridor(float progress)
+            {
+                ShipTestFactory.MoveKinematicShip(player,
+                    GamePlane.PlanePointToWorld(Vector2.Lerp(start, gatePlane, progress)));
+                player.KinematicsPoller.Poll();
+                _objectives.Tick(0.1f);
+            }
+
+            void SendAmbushes(int expectedShips)
+            {
+                var now = Time.time;
+                for (var i = 0; i < 12 && director.Spawned.Count < expectedShips; i++)
+                    director.Tick(now + i * 0.05f);
+            }
+
+            FlyCorridor(0.15f);
+            director.Tick(Time.time);
+            Assert.That(director.Spawned, Is.Empty, "Arrival and early flight stay clear.");
+
+            FlyCorridor(0.32f);
+            SendAmbushes(3);
+            Assert.That(director.Spawned.Count, Is.EqualTo(3));
+            var firstAmbush = director.Spawned.ToArray();
+            var firstRival = firstAmbush.Single(ship => director.IsRival(ship.Id));
+            Assert.IsTrue(firstRival.Lock.IsConcealed);
+            Assert.That(firstAmbush.Where(ship => !director.IsRival(ship.Id)).Any(ship =>
+                ship.Weapons && ((ship.Weapons.PrimaryMountPrefab && ship.Weapons.PrimaryMountPrefab.name == "VeilIonMines")
+                    || (ship.Weapons.SecondaryMountPrefab && ship.Weapons.SecondaryMountPrefab.name == "VeilIonMines"))),
+                Is.True);
+
+            ((IJumpDrive)firstRival).RequestJump();
+            director.Tick(Time.time + 1f);
+            Assert.That(director.Spawned, Has.Member(firstRival), "Ambush ships do not despawn on jump request.");
+
+            FlyCorridor(0.66f);
+            SendAmbushes(6);
+            Assert.That(director.Spawned.Count, Is.EqualTo(6),
+                "Skipping the first ambush still springs the second and keeps the first group.");
+            Assert.That(director.Spawned.Count(ship => director.IsRival(ship.Id)), Is.EqualTo(2));
+            var secondAmbush = director.Spawned.Except(firstAmbush).ToArray();
+            Assert.That(secondAmbush.Where(ship => !director.IsRival(ship.Id)).Any(ship =>
+                ship.Weapons && ((ship.Weapons.PrimaryMountPrefab && ship.Weapons.PrimaryMountPrefab.name == "VeilIonMines")
+                    || (ship.Weapons.SecondaryMountPrefab && ship.Weapons.SecondaryMountPrefab.name == "VeilIonMines"))),
+                Is.True);
+
+            var gateApproachDir = (start - gatePlane).normalized;
+            ShipTestFactory.MoveKinematicShip(player,
+                GamePlane.PlanePointToWorld(gatePlane + gateApproachDir * (AmbushCorridor.GateAmbushRadius + 3f)));
+            player.KinematicsPoller.Poll();
+            _objectives.Tick(0.1f);
+            director.Tick(Time.time + 2f);
+            Assert.AreEqual(PhaseSpineModule.StepSurvive, _objectives.SpineStep,
+                "Staying outside the gate ambush radius does not summon the elite.");
+            Assert.IsFalse(elite.Present);
+
+            ShipTestFactory.MoveKinematicShip(player,
+                GamePlane.PlanePointToWorld(gatePlane + gateApproachDir * (AmbushCorridor.GateAmbushRadius - 5f)));
+            player.KinematicsPoller.Poll();
+            _objectives.Tick(0.1f);
+            director.Tick(Time.time + 2.1f);
+            _objectives.Tick(0f);
+            Assert.AreEqual(PhaseSpineModule.StepElite, _objectives.SpineStep);
+            Assert.IsTrue(elite.Present);
+            Assert.AreEqual(ObjectiveCueKind.Threat, Cue().Kind);
+            Assert.AreEqual("DEFEAT THE VEIL ELITE", Cue().Title);
+            Assert.AreEqual((Vector3?)elite.Ship.transform.position, Cue().Target);
+
+            ShipTestFactory.MoveKinematicShip(player, gate);
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            flight.RequestJump();
+            Assert.IsFalse(result.HasValue, "The gate stays dormant while the elite lives.");
+
+            TestDamage.Kill(elite.Ship, player);
+            _objectives.Tick(0f);
+            Assert.AreEqual(PhaseSpineModule.StepExtract, _objectives.SpineStep);
+            Assert.AreEqual(gate, _objectives.SpineTarget.position);
 
             flight.RequestJump();
             Assert.IsTrue(result.HasValue && result.Value.Success);

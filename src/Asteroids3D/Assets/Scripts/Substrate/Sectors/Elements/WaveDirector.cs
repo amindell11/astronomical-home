@@ -31,6 +31,7 @@ namespace Substrate.Sectors.Elements
     /// or reinforce the least-escorted rival when the rival cap is full. Hunts and enemy clears pace
     /// the schedule, and regrouping minions rejoin the next new rival.
     /// Repair relays call waves while active. Guarded-site patrols run on independent alert states.
+    /// An ambush run springs cloaked corridor ambushes, then summons the elite at the fixed jump gate.
     /// Each elite receives minions on the final phase's beat after its own grace period. Wave and elite
     /// escorts share formation places. The first live tick can spawn ships after the asteroid field lays out.
     /// </summary>
@@ -123,6 +124,7 @@ namespace Substrate.Sectors.Elements
         private StrongpointPatrol[] guardedSquads;
         private bool presentGuardedSites;
         private bool relayOpeningSent;
+        private int ambushesSent;
 
         public event Action<int, Ship> WaveSent;
 
@@ -145,6 +147,8 @@ namespace Substrate.Sectors.Elements
             && phases.Take(RepairRelayRun.Count).All(phase => phase.sendsWaves && phase.fewestMinions > 0);
 
         internal bool SupportsGuardedSites => hunt && elite && minionCap > 0 && phases.Length > 0
+            && phases[^1].sendsWaves && phases[^1].fewestMinions > 0;
+        internal bool SupportsAmbushRun => elite && minionCap > 0 && phases.Length > 0
             && phases[^1].sendsWaves && phases[^1].fewestMinions > 0;
         internal int GuardedSitesCleared { get; private set; }
         internal bool IsGuardedSiteCleared(int index) => guardedSquads != null && guardedSquads[index].Pylon.IsDestroyed;
@@ -223,6 +227,7 @@ namespace Substrate.Sectors.Elements
             Spawned = products;
             guardedSquads = null;
             GuardedSitesCleared = 0;
+            ambushesSent = 0;
 
             if (!ctx.Hero)
             {
@@ -239,7 +244,7 @@ namespace Substrate.Sectors.Elements
             started = false;
             Phase = schedule.At(0f);
             var spine = ctx.Sector ? ctx.Sector.Module<PhaseSpineModule>() : null;
-            if (spine && (spine.RepairRelays || spine.GuardedSites))
+            if (spine && (spine.RepairRelays || spine.GuardedSites || spine.AmbushRun))
             {
                 sectorBus = ctx.Bus;
                 fixedSpine = spine;
@@ -314,6 +319,7 @@ namespace Substrate.Sectors.Elements
             {
                 if (sectorBus.Frozen) return;
                 if (fixedSpine.GuardedSites) TickGuardedSites(now);
+                else if (fixedSpine.AmbushRun) TickAmbushRun(now);
                 else TickRelays(now);
                 return;
             }
@@ -370,6 +376,33 @@ namespace Substrate.Sectors.Elements
             pending ??= Draw(phase);
             // Leave room for the second relay's first attackers even if the first group survives.
             if (Send(pending.Value, active == 0 ? 1 : 0)) Arrived(now);
+        }
+
+        private void TickAmbushRun(float now)
+        {
+            DespawnDead();
+            if (sectorBus.Get(AmbushCorridor.GateApproached))
+            {
+                if (!elite.Summoned)
+                {
+                    Phase = new SectorPhaseMark(phases.Length - 1, false, false, true, 0f, 0f, 0f);
+                    pending = null;
+                    nextWaveAt = now;
+                    SummonElite(now, fixedSpine.RelayEliteArrival(fixedSector));
+                }
+                SendDueWave(now);
+                return;
+            }
+
+            if (ambushesSent < AmbushCorridor.AmbushCount && sectorBus.Get(AmbushCorridor.AmbushTriggered[ambushesSent]))
+            {
+                var phaseIndex = Mathf.Min(ambushesSent, phases.Length - 1);
+                Phase = new SectorPhaseMark(phaseIndex, false, false, false, 0f, 0f, 0f);
+                var rival = TrySend(AmbushCorridor.MinionsPerAmbush, canJump: false, cloakRival: true);
+                if (!rival) return;
+                WaveSent?.Invoke(sectorIndex, rival);
+                ambushesSent++;
+            }
         }
 
         private void TickGuardedSites(float now)
@@ -718,7 +751,7 @@ namespace Substrate.Sectors.Elements
         internal static ArrivalRole RivalArrival(ArrivalRole role, bool aheadClear) =>
             role == ArrivalRole.AmbushAhead && !aheadClear ? ArrivalRole.Backline : role;
 
-        private Ship TrySend(int minions)
+        private Ship TrySend(int minions, bool canJump = true, bool cloakRival = false)
         {
             // Kept until it flies, so a blocked try never skips a recipe.
             dealtRecipe ??= deck.Deal();
@@ -738,19 +771,18 @@ namespace Substrate.Sectors.Elements
                 if (Array.Exists(points, point => !ClearPoint.IsClear(field, point, clearanceRadius))) continue;
                 var spawned = new Ship[roles.Length];
                 if (ambush)
-                {
-                    spawned[0] = Spawn(rivalRank, ahead, center, asRival: true);
-                    if (rivalAmbushes && spawned[0].Keystone)
-                        spawned[0].Keystone.ActivateOnArrival(spawned[0].Kinematics);
-                }
+                    spawned[0] = Spawn(rivalRank, ahead, center, asRival: true, canJump: canJump);
                 foreach (var i in Enumerable.Range(0, roles.Length).OrderBy(i => places[i]))
                 {
                     if (i == 0)
                     {
-                        if (!ambush) spawned[0] = Spawn(rivalRank, points[0], center, asRival: true);
+                        if (!ambush) spawned[0] = Spawn(rivalRank, points[0], center, asRival: true, canJump: canJump);
                     }
-                    else spawned[i] = Spawn(faction.Faction.Minion.Wielding(roster[i - 1].kit), points[i], center);
+                    else spawned[i] = Spawn(faction.Faction.Minion.Wielding(roster[i - 1].kit), points[i], center,
+                        canJump: canJump);
                 }
+                if ((ambush || cloakRival) && rivalAmbushes && spawned[0].Keystone)
+                    spawned[0].Keystone.ActivateOnArrival(spawned[0].Kinematics);
                 var rival = spawned[0];
                 foreach (var i in Enumerable.Range(0, roles.Length).OrderBy(i => places[i]))
                 {

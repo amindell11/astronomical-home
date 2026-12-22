@@ -16,6 +16,7 @@ namespace Substrate.Sectors.Elements.Stations
     /// lull after phase two, all in the closing lull. Shoal opens its second station between relay completions.
     /// A closed window keeps the claim. The guided
     /// opening's first station requires a dock confirmation in presented runs.
+    /// Veil offers both authored stations from arrival.
     /// The rulings: https://github.com/amindell11/astronomical-home/issues/1872
     /// </summary>
     public class ModStation : FindStation, IDealtSectorReader
@@ -30,6 +31,7 @@ namespace Substrate.Sectors.Elements.Stations
         private WaveDirector director;
         private PhaseSpineModule relaySpine;
         private PhaseSpineModule guardedSpine;
+        private PhaseSpineModule ambushSpine;
         private Ship boundHero;
         private bool dockRequested;
 
@@ -49,15 +51,17 @@ namespace Substrate.Sectors.Elements.Stations
 
         public override bool LeadsOpening => leadsAhead;
 
-        protected override bool PinAuthoredSites => guardedSpine;
+        protected override bool PinAuthoredSites => guardedSpine || ambushSpine;
 
-        protected override bool Offers(int index) => guardedSpine
+        protected override bool Offers(int index) => ambushSpine
+            ? true
+            : guardedSpine
             ? guardedSpine.OffersGuardedSiteMod(index)
             : relaySpine
             ? relaySpine.OffersRelayMod(index)
             : director && HuntLive ? InWindow(index) : Open;
 
-        protected override float OpenSecondsLeft(int index) => relaySpine || guardedSpine ? float.PositiveInfinity : director && HuntLive
+        protected override float OpenSecondsLeft(int index) => relaySpine || guardedSpine || ambushSpine ? float.PositiveInfinity : director && HuntLive
             ? Mathf.Max(base.OpenSecondsLeft(index), director.LullWindowSecondsLeft(0f))
             : base.OpenSecondsLeft(index);
 
@@ -70,7 +74,8 @@ namespace Substrate.Sectors.Elements.Stations
             var spine = ctx.Sector.Module<PhaseSpineModule>();
             relaySpine = spine && spine.RepairRelays ? spine : null;
             guardedSpine = spine && spine.GuardedSites ? spine : null;
-            if (guardedSpine) CheckDealt(ctx.Dealt);
+            ambushSpine = spine && spine.AmbushRun ? spine : null;
+            if (guardedSpine || ambushSpine) CheckDealt(ctx.Dealt);
             Claims = 0;
             dockRequested = false;
             boundHero = ctx.Hero;
@@ -84,6 +89,7 @@ namespace Substrate.Sectors.Elements.Stations
             UnbindHero();
             relaySpine = null;
             guardedSpine = null;
+            ambushSpine = null;
             dockRequested = false;
             return base.Teardown(ctx);
         }
@@ -132,9 +138,10 @@ namespace Substrate.Sectors.Elements.Stations
                 throw new InvalidOperationException($"ModStation on '{name}' asks for {modStations} mod stations.");
             var spine = dealt.Layout.Module<PhaseSpineModule>();
             var guardedSites = spine && spine.GuardedSites;
+            var ambushRun = spine && spine.AmbushRun;
             if (guardedSites && modStations != PhaseSpineModule.GuardedSiteCount)
                 throw new InvalidOperationException($"ModStation on '{name}' needs one station at each outer strongpoint.");
-            CheckPlacement(dealt, modStations, guardedSites);
+            CheckPlacement(dealt, modStations, guardedSites || ambushRun);
         }
 
         protected override void Visit(Station station, Ship hero, float deltaTime)

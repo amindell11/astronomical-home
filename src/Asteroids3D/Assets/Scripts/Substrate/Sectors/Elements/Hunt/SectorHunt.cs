@@ -123,9 +123,9 @@ namespace Substrate.Sectors.Elements.Hunt
             var spine = sector ? sector.Module<PhaseSpineModule>() : null;
             if (!feel)
                 throw new InvalidOperationException($"SectorHunt on '{name}' needs its feel profile.");
-            if (spine && spine.GuardedSites)
+            if (spine && (spine.GuardedSites || spine.AmbushRun))
             {
-                if (ctx.PresentationEnabled && !sightWedge)
+                if (spine.GuardedSites && ctx.PresentationEnabled && !sightWedge)
                     throw new InvalidOperationException($"SectorHunt on '{name}' needs its sight wedge for guarded sites.");
                 hero = null;
                 yield break;

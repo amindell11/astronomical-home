@@ -23,6 +23,7 @@ namespace Substrate.Sectors.Elements.Phases
     /// The wave director, hunt and elite supply the sector objective and phase progress.
     /// A repair relay sector clears its opening wave and restores two sites; its elite arrives when the hero approaches the fixed jump gate.
     /// The stronghold elite only enters the objective sequence after both shield pylons fall.
+    /// An ambush-run sector pushes the hero toward the fixed jump gate while staged cloaked ambushes spring along the corridor; approaching the gate summons the elite there.
     /// Extraction opens after the sector objective and any elite fight. A set fixed jump gate arms where it
     /// stands from arrival. Other sectors place the exit near the hero when it opens.
     /// A jump request inside commits extraction. Flying into a lull beacon claims it instead.
@@ -57,6 +58,9 @@ namespace Substrate.Sectors.Elements.Phases
                  "Destroy both to summon the elite at the stronghold.")]
         [SerializeField] private bool guardedSites;
 
+        [Tooltip("Direct the pilot to the fixed jump gate while staged cloaked ambushes spring along the corridor. Approaching the fixed jump gate summons the elite there.")]
+        [SerializeField] private bool ambushRun;
+
         [Header("Zone placement")]
         [Tooltip("Plane distance from the hero the zone appears at when extraction opens.")]
         [SerializeField, Min(0f)] private float zoneDistance = 150f;
@@ -76,9 +80,11 @@ namespace Substrate.Sectors.Elements.Phases
 
         private SpineObjectiveHandle spine;
         private RepairRelayRun relays;
+        private AmbushCorridor ambush;
 
         internal bool RepairRelays => repairRelays;
         internal bool GuardedSites => guardedSites;
+        internal bool AmbushRun => ambushRun;
 
         internal Vector2 GuardedSitePosition(Sector sector, int index) =>
             sector.StartPoint + OuterStrongpointOffsets[index];
@@ -104,6 +110,15 @@ namespace Substrate.Sectors.Elements.Phases
                 for (var i = 0; i < GuardedSiteCount; i++)
                     yield return new ExclusionVolume { Center = GuardedSitePosition(sector, i), Radius = zoneClearance };
                 yield return new ExclusionVolume { Center = StrongholdPosition(sector), Radius = zoneClearance };
+                yield break;
+            }
+            if (ambushRun)
+            {
+                yield return new ExclusionVolume
+                {
+                    Center = GamePlane.WorldPointToPlane(RelayEliteArrival(sector)),
+                    Radius = zoneClearance
+                };
                 yield break;
             }
             if (!repairRelays) yield break;
@@ -140,7 +155,7 @@ namespace Substrate.Sectors.Elements.Phases
 
         public IEliteStatus Elite => director.Elite;
 
-        public SectorHunt Hunt => !guardedSites && hunt ? hunt : null;
+        public SectorHunt Hunt => !guardedSites && !ambushRun && hunt ? hunt : null;
 
         public IWaveSignal Waves => director;
 
@@ -177,6 +192,10 @@ namespace Substrate.Sectors.Elements.Phases
                 throw new InvalidOperationException(
                     $"PhaseSpineModule on '{name}' needs guarded sites as its only route, patrol sight settings, a fixed jump gate, mod stations, and an elite with minion reinforcements.");
 
+            if (ambushRun && (repairRelays || guardedSites || !jumpGate || !director.SupportsAmbushRun || ctx.Bus == null))
+                throw new InvalidOperationException(
+                    $"PhaseSpineModule on '{name}' needs the ambush run as its only route, a fixed jump gate, a sector bus, and an elite with minion reinforcements.");
+
             sector = ctx.Sector;
             hero = ctx.Hero;
             field = ctx.Field;
@@ -184,7 +203,7 @@ namespace Substrate.Sectors.Elements.Phases
             extractionZone.gameObject.SetActive(false);
             beaconZone.BindPlayer(hero ? hero.Body : null);
             beaconZone.gameObject.SetActive(false);
-            beaconsEnabled = !repairRelays && !guardedSites && ctx.PresentationEnabled && hero;
+            beaconsEnabled = !repairRelays && !guardedSites && !ambushRun && ctx.PresentationEnabled && hero;
             beaconLull = -1;
             beaconOpen = false;
             BeaconClaimed = false;
@@ -206,18 +225,24 @@ namespace Substrate.Sectors.Elements.Phases
                 { StepExtract, StepCompleted }
             };
             InteractionPrompt? Prompt() => mods && mods.AwaitingDockConfirm ? DockPrompt : null;
+            Vector2? ReadHeroPlane() => hero && hero.gameObject.activeInHierarchy
+                ? GamePlane.WorldPointToPlane(hero.Body.position)
+                : (Vector2?)null;
             if (repairRelays)
                 relays = new RepairRelayRun(ctx.Bus, ctx.Sector.StartPoint,
                     GamePlane.WorldPointToPlane(fixedGate.transform.position),
-                    () => hero && hero.gameObject.activeInHierarchy
-                        ? GamePlane.WorldPointToPlane(hero.Body.position)
-                        : (Vector2?)null, Prompt,
+                    ReadHeroPlane, Prompt,
                     ctx.PresentationEnabled ? null : () => mods.Claims > 0);
+            if (ambushRun)
+                ambush = new AmbushCorridor(ctx.Bus, ctx.Sector.StartPoint,
+                    GamePlane.WorldPointToPlane(fixedGate.transform.position), ReadHeroPlane);
             var builders = new Dictionary<string, Func<ObjectiveState>>
             {
                 [StepSurvive] = () => guardedSites
                     ? new GuardedSitesState(director)
-                    : (ObjectiveState)relays ?? new SurviveState(director, Prompt),
+                    : ambush != null
+                        ? ambush
+                        : (ObjectiveState)relays ?? new SurviveState(director, Prompt),
                 [StepExtract] = () => extraction,
                 [StepCompleted] = () => new CompletedState()
             };
@@ -249,6 +274,7 @@ namespace Substrate.Sectors.Elements.Phases
             spine?.Close();
             spine = null;
             relays = null;
+            ambush = null;
             sector = null;
             hero = null;
             field = null;
@@ -330,6 +356,7 @@ namespace Substrate.Sectors.Elements.Phases
         private SectorPhaseProgress ReadPhaseProgress()
         {
             if (guardedSites) return ReadGuardedSiteProgress();
+            if (ambush != null) return ReadAmbushProgress();
             if (relays != null && relays.OpeningCleared) return ReadRelayProgress();
             var mark = director.Phase;
             if (hunt && (mark.InOpeningLull || relays != null))
@@ -397,6 +424,21 @@ namespace Substrate.Sectors.Elements.Phases
             }
 
             return new SectorPhaseProgress(cleared, GuardedSiteCount, 0f, false, elite: true, cue: cue);
+        }
+
+        private SectorPhaseProgress ReadAmbushProgress()
+        {
+            if (!ambush.GateReached)
+                return new SectorPhaseProgress(ambush.TriggeredCount, AmbushCorridor.AmbushCount, 0f, false,
+                    elite: true, cue: new ObjectiveCue(ObjectiveCueKind.JumpGate, "REACH THE JUMP GATE",
+                        target: fixedGate.transform.position));
+            if (director.Elite.IsBeaten)
+                return new SectorPhaseProgress(AmbushCorridor.AmbushCount, AmbushCorridor.AmbushCount, 0f, true,
+                    caption: PhaseCaption.Extraction, elite: true);
+            var eliteShip = director.GuardedElite;
+            var target = eliteShip ? eliteShip.transform.position : fixedGate.transform.position;
+            return new SectorPhaseProgress(AmbushCorridor.AmbushCount, AmbushCorridor.AmbushCount, 0f, false,
+                elite: true, cue: new ObjectiveCue(ObjectiveCueKind.Threat, "DEFEAT THE VEIL ELITE", target: target));
         }
 
         private SectorPhaseProgress ReadRelayProgress()
