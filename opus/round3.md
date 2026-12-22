@@ -2,14 +2,14 @@
 
 **They want to see.** What a player could say out loud: *"If it drifts, it's junk to them. If it burns, they have to look."*
 
-**Short version.** That one rule runs a whole faction, from before they know you're there to the last ship. You can see it happening: they look with their noses, and the lead could tell when they were looking at them 21 times out of 24. It changes the best quiet way through. Coasting past today's Veil is death. Past these, burning is death, about a third get through by cutting their engines when they're looked at, and 70% get through if they also fire a missile at nobody whenever they're stuck. In a straight fight, though, you'd hardly know they were different.
+**Short version.** That one rule runs a whole faction, from before they know you're there to the last ship. You can see it happening: they look with their noses, and the lead could tell when they were looking at them 21 times out of 24. It changes the best quiet way through. Coasting past today's Veil is death. Past these, burning is death, about a third get through by cutting their engines when they're looked at, and 70% get through if they also fire a missile at nobody whenever they're stuck. The hole is the straight fight: get behind them, or hang back and shoot, and it works as well as it does today.
 
 All of this is Petri with scripted pilots. Nobody has flown it. "Out alive" means the pilot fixed three things in the Veil's patch (3 s at each) and got away, on an ordinary hull, with keys 300 ms late, in 150 s. Brackets are 95% intervals over maps.
 
 ## What failed
 
-1. **Killing them all from behind still works.** In the lead's table that pilot gets out 97% of the time, against 94% with today's Veil. The want changes how you sneak. It doesn't change how you fight.
-2. **Plain fights are about the same.** 32 maps, 522001–032. Back off to 49 u and shoot, and you're dead by 90 s 38% of the time, against 44% today. In practice I'd seen this Veil be harder on everybody. Held out, it's harder on people who stay close or drift in front of them, and no harder on people who back off.
+1. **Killing them all from behind still works.** In the lead's table that pilot gets out 97% of the time, against 94% with today's Veil. If you're happy to kill everybody, this faction asks nothing new of you.
+2. **Hanging back still works.** Back off to 49 u and shoot: hit for 138 a minute against 162 today, -25 [-55, 6]. In practice I'd seen this Veil be harder on everybody, and that didn't hold up. It is harder up close: circling costs 129 more a minute [51, 210], rushing 87 [27, 147]. Shooting once and then drifting doesn't hide you either, because the shot is what they look at. That pilot dies in every fight, against 34% today. (32 maps, 522001–032. I set no rule for these.)
 3. **My missile pilot had free ammunition.** The shipped missile gives back one round every 10 s. Mine got both back at once. So my 89% and the lead's 84% are withdrawn. The real rack gives 70%.
 4. **One or two well-timed missiles.** This is what a player would actually do, and neither passed the rule I wrote first. One: 12 points better than the same pilot when they can't notice it [-2, 27]. Two: 14 [-2, 30]. It might be real and small. I can't say so.
 5. **It wants steady hands.** Brush a key every 5 s while drifting and the missile pilot drops from 66% to 41%. Every 3 s, 28%. Every 1.5 s, nothing. (32 maps each, 524001–032)

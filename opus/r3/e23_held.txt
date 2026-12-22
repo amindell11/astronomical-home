@@ -12,3 +12,11 @@ slash   today      n  32  dead by 90 s  100%  lived  25 s  kills/min 11.0  hit f
 slash   veil       n  32  dead by 90 s  100%  lived  22 s  kills/min 12.1  hit for/min  541  a kill costs   45  nobody within 60 u   1%  somebody sees you  94%  landed off by 1 u
 snipe   today      n  32  dead by 90 s   34%  lived  74 s  kills/min  3.6  hit for/min  159  a kill costs   43  nobody within 60 u   6%  somebody sees you  77%  landed off by 0 u
 snipe   veil       n  32  dead by 90 s  100%  lived  19 s  kills/min  6.3  hit for/min  574  a kill costs   91  nobody within 60 u   7%  somebody sees you  86%  landed off by 0 u
+32 maps 522001 to 522032
+back49   hit for a minute  138 against  162,  -25 [-55, +6]   dead by 90 s  38% against  44%,  -6 [-31, +19]
+circle   hit for a minute  482 against  353, +129 [+51, +210]   dead by 90 s 100% against  97%,  +3 [+0, +9]
+cover    hit for a minute  389 against  308,  +80 [+32, +134]   dead by 90 s  97% against 100%,  -3 [-9, +0]
+kite     hit for a minute  212 against  246,  -33 [-88, +17]   dead by 90 s  62% against  69%,  -6 [-31, +19]
+rush     hit for a minute  607 against  520,  +87 [+27, +147]   dead by 90 s 100% against 100%,  +0 [+0, +0]
+slash    hit for a minute  541 against  488,  +52 [-40, +145]   dead by 90 s 100% against 100%,  +0 [+0, +0]
+snipe    hit for a minute  574 against  159, +416 [+348, +490]   dead by 90 s 100% against  34%, +66 [+50, +81]

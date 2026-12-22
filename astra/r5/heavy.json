@@ -1,0 +1,21 @@
+{
+  "name": "heavy",
+  "base": 436001,
+  "count": 32,
+  "plan": {
+    "both": {},
+    "silent": {
+      "quiet": true
+    },
+    "contest": {
+      "freeCable": true
+    },
+    "war": {
+      "mode": "war"
+    }
+  },
+  "common": {
+    "seconds": 90,
+    "hp": 1000000
+  }
+}

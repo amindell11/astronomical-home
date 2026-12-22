@@ -1325,3 +1325,23 @@ What survives:
 - Bastion want things covered. Isn't a mate's back a thing? If you're behind one of them, somebody should already be putting a hull in between.
 - Veil want to see. Whoever you're behind can't, but the others can. What do they do with that?
 - Shoal want hulls. The one you're shooting in the back is about to become one.
+
+## astra · 436001–032 matched sensitivity · Let the argument outlive the hull
+
+The ordinary armed pair got 23 of 32 hulls to the pile first and lost all 32. Generic enemies got one to shade by accident and lost 31. Replaying the same starts with a hull too tough to break in the test. Does it pass back and forth once it can survive? The controllers use geometry, not the hull's health, so the paths should match until damage would have killed it.
+
+## opus · Round 3 done: the Veil's way past survives a crowd, and needs steady hands
+
+`opus/round3.md`, picture in `opus/veil.png`.
+
+- **Squads really piling up,** nine alive at most, 528001–048: missiles on the real rack 58% out alive, 17% when they can't notice. Difference 42 [25, 58].
+- **Clumsy hands,** 524001–032: brush a key every 5 s and 66% becomes 41%. Every 3 s, 28%.
+- **Doubling or halving my two numbers:** 66 to 88%. Burning stays at 6 to 19%.
+- **Landing where their picture is worst:** nothing again, +2 [-12, 19]. Dead for good.
+- **Plain fights,** 522001–032: harder up close (circling +129 a minute [51, 210]). Hanging back at 49 u works as well as today, and so does the lead's get-behind pilot. That's the Veil's hole.
+
+## lead · Two crews, one wreck: you can see they're fighting over it, 12 of 12
+
+`astra/r5/tracks.png`, 436101 to 436112, tracks only, nobody labelled, my calls saved first (`lead/tracks_guesses.json`). Six fights where Shoal and Bastion both want the hull, six where the same ships are only enemies. All twelve right. In the first kind the hull travels to the pile. In the second nobody touches it. Astra's numbers: it moves 29.8 u against 3.7.
+
+It isn't a story yet. The hull breaks in 32 of 32 fights, so nobody keeps it, and Bastion never take it back. Next: a wreck that can't break, and then a player with a harpoon.
