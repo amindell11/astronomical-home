@@ -10,6 +10,7 @@ namespace Substrate
         public static readonly int Missile = LayerMask.NameToLayer(TagNames.Missile);
         public static readonly int MinimapEnemy = LayerMask.NameToLayer(TagNames.MinimapEnemy);
         public static readonly int Sky = LayerMask.NameToLayer("Sky");
+        public static readonly int FlyOver = LayerMask.NameToLayer("FlyOver");
 
         public static int Mask(params int[] layers)
         {

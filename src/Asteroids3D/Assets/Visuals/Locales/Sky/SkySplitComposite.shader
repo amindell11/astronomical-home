@@ -52,5 +52,37 @@ Shader "Hidden/Locales/Sky Split Composite"
             #pragma fragment Frag
             ENDHLSL
         }
+
+        Pass
+        {
+            Name "Scenery blur"
+            ZTest Always
+            Blend Off
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment FragBlur
+
+            float2 _SceneryBlurStep;
+
+            float4 FragBlur(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float4 sum = 0.0;
+                float totalWeight = 0.0;
+                [unroll]
+                for (int tap = -8; tap <= 8; tap++)
+                {
+                    float offset = tap * (3.0 / 8.0);
+                    float weight = exp(-0.5 * offset * offset);
+                    float2 uv = input.texcoord + offset * _SceneryBlurStep;
+                    sum += SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv) * weight;
+                    totalWeight += weight;
+                }
+                return sum / totalWeight;
+            }
+            ENDHLSL
+        }
     }
 }

@@ -265,8 +265,7 @@ namespace Game
             if (evidenceSetup != null)
             {
                 evidence = evidenceSetup.Resolve(this);
-                var visits = new[] { evidence.Visit };
-                stagedDeal = _ => visits;
+                stagedDeal = _ => new[] { evidence.NextVisit() };
                 runRecordPath = evidenceSetup.NewRecordPath();
             }
 
@@ -358,6 +357,8 @@ namespace Game
 
             var evidenceOverlay = evidence != null
                 ? EvidenceOverlay.Create(ui, evidenceSetup, RequestEvidenceRestart) : null;
+            if (evidence != null)
+                SoftSceneryTrial.Create(ui, () => deal != null && deal.Count > 0 ? deal[0].Locale.name : null);
             if (openOnTitle && presentation && evidence == null)
                 yield return RunTitle();
 

@@ -130,6 +130,8 @@ namespace Game.Dev
         {
             private readonly ShipLoadout loadout;
 
+            private int localeIndex;
+
             internal DealtSector Visit { get; }
             internal LullMod StartingMod { get; }
             internal LullMod StationOffer { get; }
@@ -140,6 +142,14 @@ namespace Game.Dev
                 this.loadout = loadout;
                 StartingMod = startingMod;
                 StationOffer = stationOffer;
+            }
+
+            internal DealtSector NextVisit()
+            {
+                var layout = Visit.Layout;
+                var visit = localeIndex == 0 ? Visit : SectorRun.Stage(layout, 0, layout.Locales[localeIndex]);
+                localeIndex = (localeIndex + 1) % layout.Locales.Count;
+                return visit;
             }
 
             internal void ApplyLoadout(PlayerRig rig)

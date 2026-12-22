@@ -14,6 +14,10 @@ namespace Substrate.Services.Locales
             new("SRPDefaultUnlit"), new("UniversalForward"), new("UniversalForwardOnly")
         };
 
+        private static readonly int BlitTexture = Shader.PropertyToID("_BlitTexture");
+        private static readonly int BlitScaleBias = Shader.PropertyToID("_BlitScaleBias");
+        private static readonly int BlurStep = Shader.PropertyToID("_SceneryBlurStep");
+
         private readonly Material composite;
 
         internal SkySplitPass(Material composite)
@@ -33,8 +37,10 @@ namespace Substrate.Services.Locales
             Draw(graph, frameData, far, TextureHandle.nullHandle, 2900, 2980, "Sky split far draw");
             Composite(graph, far, resources.activeColorTexture, resources.activeDepthTexture, 0, "Sky split far composite");
 
-            // Distant scenery shares the Sky layer but needs native depth and resolution.
-            Draw(graph, frameData, resources.activeColorTexture, resources.activeDepthTexture, 2985, 2985, "Sky split scenery");
+            if (SceneryBlur.Separate)
+                DrawSeparateScenery(graph, frameData, descriptor, resources);
+            else
+                Draw(graph, frameData, resources.activeColorTexture, resources.activeDepthTexture, 2985, 2985, "Sky split scenery");
 
             Draw(graph, frameData, close, TextureHandle.nullHandle, 2990, 2990, "Sky split close draw");
             Composite(graph, close, resources.activeColorTexture, resources.activeDepthTexture, 1, "Sky split close composite");
@@ -63,11 +69,17 @@ namespace Substrate.Services.Locales
 
         private static TextureHandle Allocate(RenderGraph graph, RenderTextureDescriptor descriptor, string name)
         {
-            return graph.CreateTexture(new TextureDesc(Mathf.Max(1, descriptor.width / 2), Mathf.Max(1, descriptor.height / 2))
+            return AllocateColor(graph, Mathf.Max(1, descriptor.width / 2), Mathf.Max(1, descriptor.height / 2),
+                MSAASamples.None, name);
+        }
+
+        private static TextureHandle AllocateColor(RenderGraph graph, int width, int height, MSAASamples samples, string name)
+        {
+            return graph.CreateTexture(new TextureDesc(width, height)
             {
                 name = name,
                 colorFormat = GraphicsFormat.R16G16B16A16_SFloat,
-                msaaSamples = MSAASamples.None,
+                msaaSamples = samples,
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
                 clearBuffer = true,
@@ -75,18 +87,79 @@ namespace Substrate.Services.Locales
             });
         }
 
+        private void DrawSeparateScenery(RenderGraph graph, ContextContainer frameData,
+            RenderTextureDescriptor descriptor, UniversalResourceData resources)
+        {
+            var width = descriptor.width;
+            var height = descriptor.height;
+            var samples = (MSAASamples)descriptor.msaaSamples;
+            var scenery = AllocateColor(graph, width, height, samples, "Fly-over scenery color");
+            var depthFormat = SystemInfo.IsFormatSupported(GraphicsFormat.D32_SFloat_S8_UInt, GraphicsFormatUsage.Render)
+                ? GraphicsFormat.D32_SFloat_S8_UInt : GraphicsFormat.D24_UNorm_S8_UInt;
+            var depth = graph.CreateTexture(new TextureDesc(width, height)
+            {
+                name = "Fly-over scenery depth",
+                format = depthFormat,
+                msaaSamples = samples,
+                clearBuffer = true
+            });
+
+            var flyOver = 1 << LayerIds.FlyOver;
+            Draw(graph, frameData, scenery, depth, 0, 2500, "Fly-over opaque", AccessFlags.ReadWrite,
+                flyOver, SortingCriteria.CommonOpaque);
+            Draw(graph, frameData, scenery, depth, 2985, 2985, "Fly-over scenery sprites", AccessFlags.ReadWrite);
+            Draw(graph, frameData, scenery, depth, 2501, 5000, "Fly-over transparent", AccessFlags.ReadWrite, flyOver);
+
+            if (SceneryBlur.Pixels > 0f)
+            {
+                var sigma = SceneryBlur.Pixels * height / 1080f;
+                var horizontal = AllocateColor(graph, width, height, MSAASamples.None, "Scenery blur horizontal");
+                var vertical = AllocateColor(graph, width, height, MSAASamples.None, "Scenery blur vertical");
+                Blur(graph, scenery, horizontal, new Vector4(sigma / width, 0f, 0f, 0f), "Scenery blur horizontal");
+                Blur(graph, horizontal, vertical, new Vector4(0f, sigma / height, 0f, 0f), "Scenery blur vertical");
+                scenery = vertical;
+            }
+
+            Composite(graph, scenery, resources.activeColorTexture, resources.activeDepthTexture, 0, "Fly-over composite");
+        }
+
+        private void Blur(RenderGraph graph, TextureHandle source, TextureHandle destination, Vector4 step, string name)
+        {
+            using var builder = graph.AddRasterRenderPass<BlurData>(name, out var data);
+            data.source = source;
+            data.material = composite;
+            data.properties = new MaterialPropertyBlock();
+            data.properties.SetVector(BlitScaleBias, new Vector4(1f, 1f, 0f, 0f));
+            data.properties.SetVector(BlurStep, step);
+            builder.UseTexture(source, AccessFlags.Read);
+            builder.SetRenderAttachment(destination, 0, AccessFlags.WriteAll);
+            builder.SetRenderFunc((BlurData pass, RasterGraphContext context) =>
+            {
+                pass.properties.SetTexture(BlitTexture, (Texture)pass.source);
+                context.cmd.DrawProcedural(Matrix4x4.identity, pass.material, 2, MeshTopology.Triangles, 3, 1, pass.properties);
+            });
+        }
+
         private static void Draw(RenderGraph graph, ContextContainer frameData, TextureHandle color, TextureHandle depth,
-            int firstQueue, int lastQueue, string name)
+            int firstQueue, int lastQueue, string name, AccessFlags depthAccess = AccessFlags.Read,
+            int? layerMask = null, SortingCriteria sort = SortingCriteria.CommonTransparent)
         {
             var rendering = frameData.Get<UniversalRenderingData>();
             var drawing = RenderingUtils.CreateDrawingSettings(ShaderTags, rendering,
-                frameData.Get<UniversalCameraData>(), frameData.Get<UniversalLightData>(), SortingCriteria.CommonTransparent);
-            var filtering = new FilteringSettings(new RenderQueueRange(firstQueue, lastQueue), 1 << LayerIds.Sky);
+                frameData.Get<UniversalCameraData>(), frameData.Get<UniversalLightData>(), sort);
+            var filtering = new FilteringSettings(new RenderQueueRange(firstQueue, lastQueue), layerMask ?? (1 << LayerIds.Sky));
             using var builder = graph.AddRasterRenderPass<DrawData>(name, out var data);
             data.list = graph.CreateRendererList(new RendererListParams(rendering.cullResults, drawing, filtering));
             builder.UseRendererList(data.list);
             builder.SetRenderAttachment(color, 0, AccessFlags.ReadWrite);
-            if (depth.IsValid()) builder.SetRenderAttachmentDepth(depth, AccessFlags.Read);
+            if (depth.IsValid()) builder.SetRenderAttachmentDepth(depth, depthAccess);
+            if (layerMask.HasValue)
+            {
+                var resources = frameData.Get<UniversalResourceData>();
+                if (resources.mainShadowsTexture.IsValid()) builder.UseTexture(resources.mainShadowsTexture, AccessFlags.Read);
+                if (resources.additionalShadowsTexture.IsValid()) builder.UseTexture(resources.additionalShadowsTexture, AccessFlags.Read);
+                builder.UseAllGlobalTextures(true);
+            }
             builder.SetRenderFunc((DrawData pass, RasterGraphContext context) => context.cmd.DrawRendererList(pass.list));
         }
 
@@ -107,6 +180,13 @@ namespace Substrate.Services.Locales
         private sealed class DrawData
         {
             public RendererListHandle list;
+        }
+
+        private sealed class BlurData
+        {
+            public TextureHandle source;
+            public Material material;
+            public MaterialPropertyBlock properties;
         }
 
         private sealed class CompositeData
