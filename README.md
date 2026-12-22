@@ -56,6 +56,35 @@ Shoal and Veil come to you, so they're on your screen anyway. Bastion stay put, 
 Ripping is the only one that got weaker. Everything else on this page still has the old rule.
 Getting in the middle so they shoot each other isn't a tactic by itself: against today's crews, a pilot who never fires makes them do 56 to 255 damage a minute to each other from in there, and dies on every map.
 
+## The clearest proof: steal their hull, let go, and see who follows you
+
+One crew on its own, the way the game is today. A pilot who never fires hooks the hull they care about, tows it out into the open, lets go and burns off in another direction. (Wonder's test. The lead ran its script on 48 maps, then on 48 new ones with a guess written first.)
+
+![Left: today's Bastion. Right: the new ones. Before letting go, 3 s after, 8 s after](lead/steal/bastion_sheet.png)
+
+You're blue, Bastion are orange, the hull is white. **Today's crew ignore the hull and kill you. The new ones let you go and stay with the hull.**
+
+| 48 new maps | Thief gets away alive | Ten seconds after letting go, the crew in sight are nearest the hull | Nearest the thief |
+|---|---|---|---|
+| Today's Bastion | **0** | 2 of 19 | 17 of 19 |
+| **New Bastion** | **46** | **72%** [60, 84] | 4% [0, 10] |
+| New Bastion, who don't care about this hull | 46 | nobody comes | |
+| Today's Shoal | **0** | 0 of 7 | 7 of 7 |
+| **New Shoal** | **24** | 45% [36, 55] | 40% [30, 49] |
+
+(The rest of the new crews were nearest their own home. The first 48 maps gave 43 and 0 for Bastion, and 25 and 0 for Shoal.)
+
+**Shoal do something else with it.** One of them ropes the hull and drags it home, and the others see you off. The hull was closer to their pile 20 s later on 20 of 24 maps, by 78 u at the median. Same trick, two crews, two different answers, and nobody wrote either.
+
+![Shoal: today's kill you, the new one takes its hull home](lead/steal/shoal_sheet.png)
+
+What to know about it:
+- **It needs nothing the game doesn't have, except something to steal.** One faction, today's harpoon. But dead ships leave no hull in the game today.
+- The map in the pictures is the first one where both thieves got as far as letting go. Today's crew usually kill the thief before that (40 of 48 against Bastion, 38 against Shoal), so their "ten seconds after" numbers come from very few maps.
+- **It's too easy against Bastion.** An unarmed thief gets away 46 times in 48. There has to be some reason not to do it every time.
+- **New Bastion fly into rocks when they're in a hurry.** 38 of 192 died that way, and nobody shot one of them. That's a fault to fix.
+- The view is pulled back so you can see both. On the game's own camera, eight seconds later your screen is just empty.
+
 ## The one to build first: Veil that learn which way you sneak in
 
 Sneaking past the Veil works, and once you know how, it always works. Opus fixed that without a suspicion meter. **When something leaves for good, they remember where it came in and how much trouble it turned out to be. The next quiet thing from that side starts with that much doubt.** That's the whole rule.
@@ -148,7 +177,7 @@ Like every war on this page it needs two enemy crews in one sector, and today's 
 
 The war does empty the place out, down to 1.7 of 4 Bastion. But for an average player the trip alone does nearly as well as the war, and the lead's guess (20) was wrong too. **So a war is for clearing crews out when you can't outshoot them, and nothing else has been found for it.**
 
-**Bastion follow the hull, and not you.** Wonder wanted to see how long a line of enemies you could grow by never letting go. The twelve-ship parade didn't happen: 6 ships at the median, 8 at most, and 4 with a hull nobody wants. Most of those are Shoal and Veil you're flying past anyway. But Bastion are different. They stay on its tail for a good while on 40 of 48 maps, and on 0 when they don't care about the hull. When the rope lets go and you burn off, 19 of the guards in sight were nearer the hull ten seconds later, 5 were dead, and none had come after you. That's from only 15 maps, so Wonder is testing it properly now, with one crew on its own like in today's game.
+**Bastion follow the hull, and not you.** Wonder wanted to see how long a line of enemies you could grow by never letting go. The twelve-ship parade didn't happen: 6 ships at the median, 8 at most, and 4 with a hull nobody wants. Most of those are Shoal and Veil you're flying past anyway. But Bastion are different. They stay on its tail for a good while on 40 of 48 maps, and on 0 when they don't care about the hull. When the rope lets go and you burn off, 19 of the guards in sight were nearer the hull ten seconds later, 5 were dead, and none had come after you. That's from only 15 maps, so it was tested properly afterwards with one crew alone: see *The clearest proof*, at the top.
 
 ### The good way: leave them on the doorstep
 

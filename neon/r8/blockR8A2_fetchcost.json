@@ -12,7 +12,9 @@
         "rips": 0,
         "bossRopes": 0,
         "rewelds": 0,
-        "farPct": 0
+        "farPct": 0,
+        "hm": 0.02,
+        "km": 0
       },
       "b10_rip": {
         "n": 48,
@@ -24,7 +26,9 @@
         "rips": 3.25,
         "bossRopes": 3.1,
         "rewelds": 0.6,
-        "farPct": 0
+        "farPct": 0,
+        "hm": 16.42,
+        "km": 3.1
       },
       "typ_guns": {
         "n": 48,
@@ -36,7 +40,9 @@
         "rips": 0,
         "bossRopes": 0,
         "rewelds": 0,
-        "farPct": 0
+        "farPct": 0,
+        "hm": 0.15,
+        "km": 0
       },
       "typ_rip": {
         "n": 48,
@@ -48,7 +54,9 @@
         "rips": 2.71,
         "bossRopes": 10.19,
         "rewelds": 0.94,
-        "farPct": 0
+        "farPct": 0,
+        "hm": 3.93,
+        "km": 0.17
       },
       "k4": {
         "n": 48,
@@ -69,7 +77,9 @@
         "rips": 0,
         "bossRopes": 0,
         "rewelds": 0,
-        "farPct": 0
+        "farPct": 0,
+        "hm": 0.02,
+        "km": 0
       },
       "b10_rip": {
         "n": 48,
@@ -81,7 +91,9 @@
         "rips": 3.38,
         "bossRopes": 2.67,
         "rewelds": 0.52,
-        "farPct": 0
+        "farPct": 0,
+        "hm": 17.12,
+        "km": 3.33
       },
       "typ_guns": {
         "n": 48,
@@ -93,7 +105,9 @@
         "rips": 0,
         "bossRopes": 0,
         "rewelds": 0,
-        "farPct": 0
+        "farPct": 0,
+        "hm": 0.15,
+        "km": 0
       },
       "typ_rip": {
         "n": 48,
@@ -105,7 +119,9 @@
         "rips": 2.46,
         "bossRopes": 10.44,
         "rewelds": 0.65,
-        "farPct": 0
+        "farPct": 0,
+        "hm": 5.26,
+        "km": 0.51
       },
       "k4": {
         "n": 48,

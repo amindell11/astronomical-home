@@ -160,15 +160,29 @@ export function tickBoltedGun(w, s, wld, p = null) {
 export function ripBossPlate(w, boss, hulls, cursor) {
   if (!boss.welds?.length) return false;
   const wld = boss.welds.pop();
+  const baseDef = SHIPS[boss.cls] ?? { mass: 215, inertia: 130 };
+  const m0 = baseDef.mass, I0 = baseDef.inertia;
   const mPlate = SHIPS[wld.cls]?.mass ?? 215;
-  const mNew = Math.max(215, boss.d.mass - mPlate);
-  const M = boss.d.mass;
+  let mNew = m0, cx = 0, cy = 0;
+  for (const r of boss.welds) {
+    const rm = SHIPS[r.cls]?.mass ?? 215;
+    mNew += rm; cx += rm * r.lx; cy += rm * r.ly;
+  }
+  const comLx = cx / mNew, comLy = cy / mNew;
+  let I_new = I0 + m0 * (comLx * comLx + comLy * comLy);
+  for (const r of boss.welds) {
+    const rm = SHIPS[r.cls]?.mass ?? 215, rI = SHIPS[r.cls]?.inertia ?? 100;
+    const dlx = r.lx - comLx, dly = r.ly - comLy;
+    I_new += rI + rm * (dlx * dlx + dly * dly);
+  }
   const dx = cursor.x - boss.x, dy = cursor.y - boss.y, L = Math.hypot(dx, dy) || 1;
   const dvx = (dx / L) * 28, dvy = (dy / L) * 28;
   const fx = -Math.sin(boss.yaw), fy = Math.cos(boss.yaw), rx = Math.cos(boss.yaw), ry = Math.sin(boss.yaw);
   const wx = boss.x + rx * wld.lx + fx * wld.ly, wy = boss.y + ry * wld.lx + fy * wld.ly;
   boss.d.mass = mNew;
-  boss.d.inertia = Math.max(130, boss.d.inertia - (SHIPS[wld.cls]?.inertia ?? 100) - (mNew * mPlate / M) * (wld.lx * wld.lx + wld.ly * wld.ly));
+  boss.d.inertia = I_new;
+  boss.comLx = comLx;
+  boss.comLy = comLy;
   boss.vx -= (mPlate / mNew) * dvx * 0.4;
   boss.vy -= (mPlate / mNew) * dvy * 0.4;
   hulls.push({

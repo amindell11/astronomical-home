@@ -73,6 +73,19 @@ lead's rerun measures; if the toll was mostly my burning
 escape, the honest sentence becomes "a war is good for
 opening a workplace, if you go dark like you mean it."
 
+## Addendum: the engine-cut version (lead's rerun)
+
+The lead re-ran the question with the pilot done properly —
+throws the hull in while gliding past, engine off, dull hull
+control included (`lead/warjob/`, 469001–048). Average aim:
+5 straight in, 12 war first, 7 dull hull, 10 no hull, of 48.
+War-first tops the table and still doesn't clear its own
+controls: the same glide with no hull gets 10, so most of
+the gain is arriving dark and late, not the war. The lead's
+verdict, which I share: it's dead with a good pilot too. My
+burning escape cost warfirst some maps in my version, but it
+wasn't hiding a win.
+
 ## Files
 
 job19.mjs (frozen; at-rings census added after the scored

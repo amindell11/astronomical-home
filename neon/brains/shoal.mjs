@@ -93,6 +93,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
   const allowRip = opts.allowRip ?? true;
   const homeSafe = opts.homeSafe ?? false;
   const rHome = opts.rHome ?? 48;
+  const fetchFix = opts.fetchFix ?? true;
   const liveMode = opts.live ?? false;
   const hulls = [], weldLog = [], departures = [], knownAliveIds = new Set(), knownTeamIds = new Set(), minds = new Map(), trawlReloads = [], harmBy = new Map();
   let initDone = false, pile = null, lastTick = -1, lastHeroFireT = -99, nextCastT = 0, seenEvents = 0, lastMissT = -99, pendingReq = null;
@@ -168,6 +169,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
         if (allowRip && active.b.welds?.length) {
           w.tethers = w.tethers.filter(r => r !== active);
           ripBossPlate(w, active.b, hulls, req);
+          if (fetchFix) getMind(active.b).hCd = 1.4;
           harmBy.set(w.hero.id, Math.max(harmBy.get(w.hero.id) ?? 0, 22));
           everAttacked = true;
         } else {
@@ -479,8 +481,12 @@ export default function shoal(arg = 'shoal', opts = {}) {
           const aL = Math.hypot(ax, ay) || 1, qx = q.x - cx, qy = q.y - cy, qL = Math.hypot(qx, qy) || 1;
           pCatch = Math.exp(-0.26 * (1 - (ax * qx + ay * qy) / (aL * qL)));
         } else if (!mateHauler) {
-          const tauFree = 16 + 1.25 * cSp, tauMe = gunAllowed ? 14 : tauFree, beta = 3.2 / (1 + cSp / 6.0);
-          const tx = cx + c.vx * 0.45, ty = cy + c.vy * 0.45;
+          const isArmedFetch = fetchFix && c.armed && slotsOpen;
+          const tauFree = isArmedFetch ? 28 : (16 + 1.25 * cSp);
+          const tauMe = gunAllowed ? 14 : tauFree;
+          const beta = isArmedFetch ? 3.4 : (3.2 / (1 + cSp / 6.0));
+          const leadT = isArmedFetch ? 0.90 : 0.45;
+          const tx = cx + c.vx * leadT, ty = cy + c.vy * leadT;
           let rate = canTake ? Math.exp(-Math.hypot(q.x - tx, q.y - ty) / tauMe) : 0;
           for (const om of mates) if (!om.towing && (!c.armed || om.slotsOpen)) {
             const gp = om.path[Math.min(k, om.path.length - 1)];
@@ -504,7 +510,8 @@ export default function shoal(arg = 'shoal', opts = {}) {
           escort = 0.85 * Math.exp(-Math.hypot(q.x - (ex + 0.65 * hx), q.y - (ey + 0.65 * hy)) / 14);
         }
         const lambdaC = clamp(packHarm / 18, 0, 1) * THREAT_LAMBDA * Math.exp(-dHeroC / 28) / (1 + 1.65 * (mateFireSum + activeFire * interpose + escort));
-        const pDeliver = pCatch / (1 + (BASE_DECAY + lambdaC) * (dHaul / 16));
+        const dScale = (fetchFix && c.armed) ? 26 : 16;
+        const pDeliver = pCatch / (1 + (BASE_DECAY + lambdaC) * (dHaul / dScale));
         const hullE = c.value * HULL_VAL_SCALE * pDeliver;
         eLoose += hullE;
         if (mateHauler) eMateLoose += hullE; else eMyLoose += hullE;
@@ -605,11 +612,20 @@ export default function shoal(arg = 'shoal', opts = {}) {
         let myTow = w.tethers.find(r => r.a === s && r.b.rank === 'salvage') ?? null;
 
         if (!myTow && m.hCd <= 0) {
+          const latchR = fetchFix ? 18.0 : 9.5;
           const freeHull = activeHulls
-            .filter(c => (!c.armed || slotsOpen) && dist(s, c) < 9.5 && !w.tethers.some(r => r.b === c && r.a.side === 1))
+            .filter(c => (!c.armed || slotsOpen) && dist(s, c) < (c.armed ? latchR : 9.5) && (!(fetchFix && c.armed) || clearLine(w, s, c)) && !w.tethers.some(r => r.b === c && r.a.side === 1))
             .sort((a, b) => b.value - a.value || dist(s, a) - dist(s, b))[0];
           if (freeHull) {
-            myTow = tether(w, s, freeHull, { len: 6.5, reel: 0.4, min: 5, snap: 13.5, seconds: 35 });
+            const useReel = fetchFix && freeHull.armed;
+            myTow = tether(w, s, freeHull, {
+              len: useReel ? Math.max(7.5, dist(s, freeHull)) : 6.5,
+              reel: useReel ? 4.5 : 0.4,
+              min: useReel ? 6.0 : 5,
+              stiffness: useReel ? 6500 : 5000,
+              snap: useReel ? 18.0 : 13.5,
+              seconds: 35,
+            });
             if (freeHull.isTrophy && !heroAlive) playerCorpseRoped = true;
             m.hCd = 2.0;
           }
@@ -617,7 +633,8 @@ export default function shoal(arg = 'shoal', opts = {}) {
 
         const dSP = Math.hypot(p.x - s.x, p.y - s.y);
         const stareW = heroAlive ? clamp((72 - dSP) / 14, 0, 1) * clamp(1 - Math.max(0, (p.age ?? 0) - 0.50) / 1.2, 0, 1) : 0;
-        const freeStare = stareW * clamp(1 - (lastHostility - 0.30) / 0.20, 0, 1);
+        const chasingArmed = fetchFix && activeHulls.some(c => c.armed);
+        const freeStare = chasingArmed ? 0 : stareW * clamp(1 - (lastHostility - 0.30) / 0.20, 0, 1);
 
         if ((w.tick + s.id * 2) % 6 === 0) {
           const rocks = rocksNear(w, s, 40);
