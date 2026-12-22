@@ -1,0 +1,45 @@
+{
+  "name": "safe",
+  "base": 425271,
+  "count": 20,
+  "plan": {
+    "all": {},
+    "self": {
+      "law": "self"
+    },
+    "low": {
+      "y": 6
+    },
+    "high": {
+      "y": 14
+    },
+    "closer": {
+      "x": 12,
+      "rock": 4.6
+    },
+    "long": {
+      "deck": 8
+    },
+    "few": {
+      "N": 3
+    },
+    "extra": {
+      "N": 7
+    },
+    "slab": {
+      "slab": 2.85,
+      "slabX": 8
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 18,
+    "heat": 1.05,
+    "tow": false,
+    "absent": true,
+    "bot": "wait",
+    "drop": 0
+  }
+}

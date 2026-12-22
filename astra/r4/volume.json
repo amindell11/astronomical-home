@@ -1,0 +1,61 @@
+{
+  "name": "volume",
+  "base": 425331,
+  "count": 24,
+  "plan": {
+    "base": {},
+    "area": {
+      "area": true
+    },
+    "future": {
+      "area": true,
+      "horizon": 8
+    },
+    "haze": {
+      "skin": 0.45
+    },
+    "depth": {
+      "skin": 0.45,
+      "area": true
+    },
+    "hold": {
+      "skin": 0.45,
+      "area": true,
+      "horizon": 8
+    },
+    "short": {
+      "skin": 0.45,
+      "area": true,
+      "horizon": 2.5
+    },
+    "subtle": {
+      "skin": 0.24,
+      "area": true,
+      "horizon": 6
+    },
+    "soot": {
+      "skin": 0.8,
+      "area": true,
+      "horizon": 6
+    },
+    "off": {
+      "law": "self",
+      "skin": 0.45,
+      "area": true,
+      "horizon": 8
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 18,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "tow": false,
+    "absent": true,
+    "bot": "wait",
+    "drop": 0,
+    "behind": true
+  }
+}

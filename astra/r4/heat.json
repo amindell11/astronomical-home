@@ -1,0 +1,52 @@
+{
+  "name": "heat",
+  "base": 425301,
+  "count": 24,
+  "plan": {
+    "cross": {},
+    "boost": {
+      "bot": "boost"
+    },
+    "away": {
+      "away": true
+    },
+    "point": {
+      "point": true
+    },
+    "down": {
+      "bot": "down"
+    },
+    "back": {
+      "bot": "reverse"
+    },
+    "off": {
+      "brain": "off"
+    },
+    "smash": {
+      "N": 3
+    },
+    "wall": {
+      "heroY": -2.6,
+      "podY": -6.6
+    },
+    "deep": {
+      "heroY": -10,
+      "podY": -14
+    },
+    "reverse": {
+      "bot": "wait",
+      "away": true
+    },
+    "look": {
+      "bot": "point"
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 10,
+    "heat": 1.05,
+    "fireRisk": 0.48
+  }
+}

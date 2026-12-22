@@ -1,0 +1,57 @@
+{
+  "name": "ride",
+  "base": 425391,
+  "count": 16,
+  "plan": {
+    "cross": {},
+    "boost": {
+      "bot": "boost"
+    },
+    "down": {
+      "bot": "down"
+    },
+    "back": {
+      "bot": "reverse"
+    },
+    "look": {
+      "point": true
+    },
+    "off": {
+      "brain": "off"
+    },
+    "broad": {
+      "bot": "down",
+      "heroY": -3,
+      "podY": -7
+    },
+    "small": {
+      "N": 3
+    },
+    "dense": {
+      "N": 7
+    },
+    "slab": {
+      "slab": 2.75
+    },
+    "hurry": {
+      "pace": 26
+    },
+    "late": {
+      "delay": 0.55
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 10,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8
+  }
+}

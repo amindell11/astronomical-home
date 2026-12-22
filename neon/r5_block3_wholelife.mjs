@@ -11,6 +11,7 @@ import shoal from './brains/shoal.mjs';
 import { getR5Player } from './r5_harness.mjs';
 
 const SEEDS = Array.from({ length: 48 }, (_, i) => 49001 + i);
+const COMBAT_SEEDS = SEEDS.slice(0, 32); // 49001..49032 (32 fresh seeds for 1v4 matrix; full 48 seeds for pre-notice & post-death!)
 
 const med = (arr) => {
   if (!arr.length) return null;
@@ -66,22 +67,23 @@ for (const [label, kind] of [['shoal', 'shoal'], ['wonder_ordinary', 'wonder']])
 }
 
 // (B) 1v4 Single-squad combat (90s)
+const ALL_C = ['kite49', 'kite38', 'circle', 'orbit14lag', 'rush', 'deny_tow', 'flank_behind'];
+const KEY_C = ['kite49', 'kite38', 'circle', 'deny_tow'];
 const COMBAT_ARMS = [
-  ['shoal',        () => shoal('shoal')],
-  ['shoal_trophy', () => shoal('shoal_trophy')],
-  ['shoal_nodock', () => shoal('shoal_nodock')],
-  ['r4_weld',      () => scrapWeld('weld')],
-  ['r4_weld_home', () => scrapWeld('weld_home')],
-  ['today',        () => today('shoal')],
+  ['shoal',        () => shoal('shoal'),          ALL_C],
+  ['shoal_trophy', () => shoal('shoal_trophy'),   ALL_C],
+  ['shoal_nodock', () => shoal('shoal_nodock'),   KEY_C],
+  ['r4_weld',      () => scrapWeld('weld'),       ALL_C],
+  ['r4_weld_home', () => scrapWeld('weld_home'),  KEY_C],
+  ['today',        () => today('shoal'),          ALL_C],
 ];
-const COMBAT_PLAYERS = ['kite49', 'kite38', 'circle', 'orbit14lag', 'rush', 'deny_tow', 'flank_behind'];
 const combat = {};
-for (const [armName, mkBrain] of COMBAT_ARMS) {
+for (const [armName, mkBrain, plList] of COMBAT_ARMS) {
   combat[armName] = {};
-  for (const pl of COMBAT_PLAYERS) {
+  for (const pl of plList) {
     let clr = 0, died = 0, bankExit = 0, unfin = 0;
     let dmgSum = 0, weldsSum = 0, bankedSum = 0, farTicks = 0, allTicks = 0, tSum = 0;
-    for (const seed of SEEDS) {
+    for (const seed of COMBAT_SEEDS) {
       const w = createWorld({ seed, density: 0.35, aimLoose: 1.8, heals: true, team: { faction: 'shoal', minions: 3, rivals: 1 } });
       const b = mkBrain();
       const p = getR5Player(pl, b);
@@ -107,7 +109,7 @@ for (const [armName, mkBrain] of COMBAT_ARMS) {
       bankedSum += (st.bankedHulls ?? st.extractedHulls ?? 0);
       tSum += w.t;
     }
-    const N = SEEDS.length;
+    const N = COMBAT_SEEDS.length;
     const r = {
       n: N,
       clearedPct: +(100 * clr / N).toFixed(1),

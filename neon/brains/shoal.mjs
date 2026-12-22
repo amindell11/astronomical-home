@@ -24,19 +24,13 @@ export const variants = [
   {
     arg: 'shoal',
     label: 'Shoal · Scavengers',
-    note: 'They want hulls. Watch them sort wrecks before you shoot; feed them a wreck to slip away, or fight them before a survivor bolts three dead mates into a shield boss.',
+    note: 'They want hulls. Pass quietly or shove a wreck into their pile to avoid a fight; feed them a wreck to slip away; or fight before a survivor bolts three dead mates into a shield boss.',
     ships: 'shoal',
   },
   {
     arg: 'shoal_trophy',
     label: 'Shoal · Scavengers (Your Last Wreck)',
     note: 'Same pack, with your cyan ship from your last death drifting nearby. Back off and they bolt your own gun and armor onto their prow.',
-    ships: 'shoal',
-  },
-  {
-    arg: 'shoal_nodock',
-    label: 'Shoal · Scavengers (No Haul-Out Control)',
-    note: 'Control: identical unified brain with haul-out banking switched off.',
     ships: 'shoal',
   },
 ];
@@ -104,6 +98,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
   const hulls = [];
   const knownAliveIds = new Set();
   let prevHeroDealt = 0;
+  let lastHeroFireT = -99;
   let initDone = false;
   let pile = null;
   let lastTick = -1;
@@ -211,13 +206,15 @@ export default function shoal(arg = 'shoal', opts = {}) {
   }
 
   function syncShipsAndHostility(w, team) {
-    // 1. Track newly arrived reinforcements, damage ACTUALLY dealt by the player (w.hero.dealt, NOT rock/mate bumps!),
+    // 1. Track newly arrived reinforcements, damage ACTUALLY dealt by the player's gunfire/deliberate ram,
     //    and dead Shoal ships becoming armed loose hulls.
-    packHarm = Math.max(0, packHarm * Math.exp(-DT / 22));
+    packHarm = Math.max(0, packHarm * Math.exp(-DT / 16));
     helpGoodwill = Math.max(0, helpGoodwill * Math.exp(-DT / 18));
+    if (w.hero.alive && w.hero.cmd.fire) lastHeroFireT = w.t;
     const dealtDelta = Math.max(0, (w.hero.dealt ?? 0) - prevHeroDealt);
     prevHeroDealt = w.hero.dealt ?? 0;
-    if (dealtDelta > 0.25) {
+    const recentShot = (w.t - lastHeroFireT) < 1.5;
+    if ((recentShot && dealtDelta > 0.25) || (dealtDelta > 18 && helpGoodwill < 0.2)) {
       packHarm += dealtDelta;
       helpGoodwill = 0; // harming a Shoal ship wipes goodwill immediately
     }
@@ -567,6 +564,7 @@ export default function shoal(arg = 'shoal', opts = {}) {
 
       // 1. Expected loose hulls secured (both derelict wrecks sorted to pile AND armed dead ships welded on!)
       let eLoose = 0;
+      let bestLooseP = 0;
       for (const c of activeHulls) {
         const towedByMe = myTowHull === c;
         const mateHauler = mateTowByHull.get(c.id) ?? null;
@@ -629,21 +627,27 @@ export default function shoal(arg = 'shoal', opts = {}) {
         }
 
         const tTotal = tReach + dHaul / 15;
-        let interpose = 1.0;
+        let interpose = 1.0, escortBonus = 0;
         if (!towedByMe && heroAlive) {
           const hx = cx - ex, hy = cy - ey, hL = Math.hypot(hx, hy) || 1e-6;
           const proj = clamp(((q.x - ex) * hx + (q.y - ey) * hy) / (hL * hL), 0, 1);
           const perp = Math.hypot(q.x - (ex + hx * proj), q.y - (ey + hy * proj));
           interpose = 1.0 + 0.75 * Math.exp(-perp / 14);
+          // Escort/guard the hull-side flank (65% toward hull, 35% toward threat) so packs cover fed/hauled hulls!
+          const sx = ex + 0.65 * hx, sy = ey + 0.65 * hy;
+          escortBonus = 0.85 * Math.exp(-Math.hypot(q.x - sx, q.y - sy) / 14);
         }
-        const totalScreen = mateFireSum + activeFire * interpose;
+        const totalScreen = mateFireSum + activeFire * interpose + escortBonus;
         const lambdaC = host * THREAT_LAMBDA * Math.exp(-dHeroC / 28) / (1 + 1.65 * totalScreen);
+        const pSecure = Math.exp(-lambdaC * tTotal);
         const pDeliver = Math.exp(-(BASE_DECAY + lambdaC) * tTotal);
         eLoose += c.value * HULL_VAL_SCALE * pDeliver;
+        if (c.armed && slotsOpen && !mateHauler) bestLooseP = Math.max(bestLooseP, pSecure);
       }
 
-      // 2. Expected player hull taken (weighted continuously by hostility — zero when stranger is peaceful!)
-      const heroHullVal = 2.8;
+      // 2. Expected player hull taken (weighted by hostility AND haul-back distance to the pile!)
+      const dHeroPile = (heroAlive && pile) ? Math.hypot(ex - pile.x, ey - pile.y) : 0;
+      const heroHullVal = 2.8 * Math.exp(-Math.max(0, dHeroPile - 45) / 120);
       const pKillHero = heroAlive ? (1 - Math.exp(-0.58 * (mateFireSum + myFire))) : 0;
       const eHero = host * heroHullVal * pKillHero;
 
@@ -653,20 +657,20 @@ export default function shoal(arg = 'shoal', opts = {}) {
       const lambdaSelf = host * THREAT_LAMBDA * (0.12 + 0.88 * inNose) * Math.exp(-rH / 16) * vuln * (1 - frontShieldCover) / (1 + 0.4 * mateFireSum);
       const eSelf = Math.min(1.6, myMass) * Math.exp(-lambdaSelf * 0.9);
 
-      // 4. Greed-preserving home-pile banking in the EXACT SAME hull units (HULL_VAL_SCALE, zero arbitrary weight!)
-      // Capacity-fill^2 + wear^2: a healthy 1-hull ship (fill^2 = 1/9) stays greedy; a healthy 2-hull ship (4/9)
-      // still grabs a loose 3rd corpse to assemble the 3-hull boss, but banks out if abandoned by a kiter;
-      // a full 3-hull boss (fill^2 = 1) or wounded laden ship smoothly hauls its stack into the pile.
+      // 4. Pure expected-hulls greed: bankAdvantage = max(0, E[bank now] - E[stay for 1 more hull])
+      //    ZERO tuned greed weights, ZERO mode switches!
+      //    - Winning 1- or 2-hull ship with another hull in reach: (n+1)*pMore >= n -> bankAdvantage = 0 (stays greedy -> 3-hull boss!)
+      //    - Full 3-hull boss (slotsOpen=false): bankAdvantage = 3.0 -> marches its juggernaut home to bank!
+      //    - Wounded laden ship, post-death trophy carrier, or 2-hull survivor abandoned by kite49 -> banks out!
       let eBank = 0;
       if (pile && bankScale > 0 && nWelds > 0 && !myTowHull) {
         const carriedVal = s.welds.reduce((a, x) => a + (x.value ?? 1.0), 0);
-        const effFill = Math.min(1, carriedVal / WELD_SLOTS.length);
-        const wearRisk = (1 - hpFrac) * (1 - hpFrac);
-        const bankEff = Math.min(1, effFill * effFill + wearRisk);
+        const pMore = slotsOpen ? clamp(hpFrac * Math.max(bestLooseP, host * pKillHero * 1.45), 0, 1) : 0;
+        const bankAdvantage = Math.max(0, carriedVal - (slotsOpen ? (carriedVal + 1.0) * pMore : 0));
         const dPile = Math.hypot(q.x - pile.x, q.y - pile.y);
         const progPile = Math.exp(-dPile / 110);
         const lambdaHome = host * THREAT_LAMBDA * (0.15 + 0.85 * inNose) * Math.exp(-rH / 48) * vuln * (1 - frontShieldCover) / (1 + 0.4 * mateFireSum);
-        eBank = bankScale * carriedVal * HULL_VAL_SCALE * bankEff * progPile * Math.exp(-lambdaHome * 1.2);
+        eBank = bankScale * bankAdvantage * HULL_VAL_SCALE * progPile * Math.exp(-lambdaHome * 1.2);
       }
 
       // Gentle cohesion around the salvage pile when completely idle (no loose hulls and low hull-risk)
@@ -676,8 +680,16 @@ export default function shoal(arg = 'shoal', opts = {}) {
         eIdlePile = (1 - host) * 0.65 * Math.exp(-Math.max(0, dP - 14) / 22);
       }
 
+      // Physical hull-collision avoidance against stranger's hull (keeps own hull intact, prevents grazing peaceful passersby!)
+      let heroAvoid = 0;
+      if (heroAlive) {
+        const gH = rH - (s.d.radius + w.hero.d.radius);
+        if (gH < 1.4) heroAvoid = 180;
+        else if (gH < 4.0) heroAvoid = 4.5 * (4.0 - gH) / 2.6;
+      }
+
       const H = eLoose + eHero + eSelf + eBank + eIdlePile;
-      return -6.0 * H + safety(q, k, s, rocks, mates);
+      return -6.0 * H + safety(q, k, s, rocks, mates) + heroAvoid;
     };
   }
 

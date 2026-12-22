@@ -1,15 +1,30 @@
 // Round 5 shared player policies (reuses R4 combat players + adds all non-wipe ways to win/leave & break tests)
-import { foes, dist, headingOf, aimYaw, clamp, wrap, tether, dash, nose } from '../petri/core.mjs';
+import { foes, dist, headingOf, aimYaw, clamp, wrap, tether, dash, rocksNear } from '../petri/core.mjs';
 import { getR4Player } from './r4_harness.mjs';
 
-export function flyTo(h, tx, ty, speed = 15) {
-  const dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy) || 1;
-  const vx = (dx / d) * Math.min(speed, d * 1.4);
-  const vy = (dy / d) * Math.min(speed, d * 1.4);
+export function flyTo(w, h, tx, ty, speed = 15) {
+  let dx = tx - h.x, dy = ty - h.y, d = Math.hypot(dx, dy) || 1;
+  let vx = (dx / d) * Math.min(speed, d * 1.4);
+  let vy = (dy / d) * Math.min(speed, d * 1.4);
+  // Gentle rock-avoidance repulsion so peaceful/helper pilots steer around asteroids instead of faceplanting into them
+  for (const k of rocksNear(w, h, 8)) {
+    const rx = h.x - k.x, ry = h.y - k.y, rL = Math.hypot(rx, ry) || 1e-6;
+    const gap = rL - k.r - h.d.radius;
+    if (gap < 4.5) {
+      const push = (4.5 - gap) * 5.0;
+      const nx = rx / rL, ny = ry / rL;
+      // Add both outward normal and slight tangent deflection around the rock
+      const side = (nx * dy - ny * dx) >= 0 ? 1 : -1;
+      vx += (nx + side * (-ny) * 0.6) * push;
+      vy += (ny + side * nx * 0.6) * push;
+    }
+  }
+  const sp = Math.hypot(vx, vy);
+  if (sp > speed) { vx *= speed / sp; vy *= speed / sp; }
   const ax = vx - h.vx, ay = vy - h.vy;
   const fx = -Math.sin(h.yaw), fy = Math.cos(h.yaw);
   const rx = Math.cos(h.yaw), ry = Math.sin(h.yaw);
-  h.cmd.yaw = aimYaw(h, headingOf(dx, dy));
+  h.cmd.yaw = aimYaw(h, headingOf(vx || dx, vy || dy));
   h.cmd.thrust = clamp((ax * fx + ay * fy) * 0.25, -1, 1);
   h.cmd.strafe = clamp((ax * rx + ay * ry) * 0.25, -1, 1);
   h.cmd.fire = false;
@@ -47,7 +62,7 @@ export function getR5Player(name, brain) {
         const prog = clamp(w.t / 24, 0, 1);
         const tx = P.x - Math.cos(angP) * 38 + px * (-36 + 72 * prog);
         const ty = P.y - Math.sin(angP) * 38 + py * (-36 + 72 * prog);
-        flyTo(h, tx, ty, 11);
+        flyTo(w, h, tx, ty, 11);
       },
     };
   }
@@ -56,7 +71,7 @@ export function getR5Player(name, brain) {
       name,
       act(w, h) {
         const P = getAnchor(w, brain, cache);
-        flyTo(h, P.x, P.y, 7.5);
+        flyTo(w, h, P.x, P.y, 7.5);
       },
     };
   }
@@ -77,9 +92,9 @@ export function getR5Player(name, brain) {
         }
         const angP = Math.atan2(P.y, P.x);
         if (firstWarn !== null && w.t >= firstWarn + 0.3) {
-          flyTo(h, P.x - Math.cos(angP) * 65, P.y - Math.sin(angP) * 65, 17);
+          flyTo(w, h, P.x - Math.cos(angP) * 65, P.y - Math.sin(angP) * 65, 17);
         } else {
-          flyTo(h, P.x, P.y, 7.5);
+          flyTo(w, h, P.x, P.y, 7.5);
         }
       },
     };
@@ -89,7 +104,7 @@ export function getR5Player(name, brain) {
       name,
       act(w, h) {
         const P = getAnchor(w, brain, cache);
-        flyTo(h, P.x, P.y, 15);
+        flyTo(w, h, P.x, P.y, 15);
       },
     };
   }
@@ -112,7 +127,7 @@ export function getR5Player(name, brain) {
             w.tethers = w.tethers.filter(r => r !== myTow);
             delivered++;
           } else {
-            flyTo(h, P.x, P.y, 13);
+            flyTo(w, h, P.x, P.y, 13);
           }
         } else {
           const c = hulls
@@ -120,9 +135,9 @@ export function getR5Player(name, brain) {
             .sort((a, b) => dist(h, a) - dist(h, b))[0];
           if (c && delivered < 1) {
             if (dist(h, c) < 7.5) tether(w, h, c, { len: 6, min: 4.5, reel: 0.4, snap: 15, seconds: 25 });
-            flyTo(h, c.x, c.y, 15);
+            flyTo(w, h, c.x, c.y, 15);
           } else {
-            flyTo(h, P.x - Math.cos(angP) * 44, P.y - Math.sin(angP) * 44, 15);
+            flyTo(w, h, P.x - Math.cos(angP) * 44, P.y - Math.sin(angP) * 44, 15);
           }
         }
       },
@@ -140,7 +155,7 @@ export function getR5Player(name, brain) {
         const c = hulls.filter(x => x.alive && !x.armed && !x.sorted && !w.tethers.some(r => r.b === x))
           .sort((a, b) => dist(h, a) - dist(h, b))[0];
         if (!c || done || w.t > 24) {
-          flyTo(h, P.x - Math.cos(angP) * 44, P.y - Math.sin(angP) * 44, 15);
+          flyTo(w, h, P.x - Math.cos(angP) * 44, P.y - Math.sin(angP) * 44, 15);
           return;
         }
         if (dist(c, P) <= P.r) { done = true; return; }
@@ -149,30 +164,52 @@ export function getR5Player(name, brain) {
         const behindX = c.x - (dx / d) * 4.5, behindY = c.y - (dy / d) * 4.5;
         const align = ((c.x - h.x) * dx + (c.y - h.y) * dy) / ((dist(h, c) || 1) * d);
         if (align > 0.85 && dist(h, c) < 11) {
-          flyTo(h, c.x + (dx / d) * 4, c.y + (dy / d) * 4, 18);
+          flyTo(w, h, c.x + (dx / d) * 4, c.y + (dy / d) * 4, 18);
         } else {
-          flyTo(h, behindX, behindY, 16);
+          flyTo(w, h, behindX, behindY, 16);
         }
       },
     };
   }
-  if (name === 'steal_wreck') {
+  if (name === 'steal_wreck' || name === 'drop_loot_and_run') {
+    let dropped = false;
     return {
       name,
       act(w, h) {
         const P = getAnchor(w, brain, cache);
         const angP = Math.atan2(P.y, P.x);
+        const awayX = P.x - Math.cos(angP) * 145;
+        const awayY = P.y - Math.sin(angP) * 145;
         const hulls = getHulls(brain);
         const myTow = w.tethers.find(r => r.a === h);
+        if (name === 'drop_loot_and_run' && dropped) {
+          flyTo(w, h, awayX, awayY, 22);
+          if (h.dash <= 0) dash(w, h, awayX - h.x, awayY - h.y);
+          return;
+        }
         if (myTow) {
-          flyTo(h, P.x - Math.cos(angP) * 105, P.y - Math.sin(angP) * 105, 17);
+          if (name === 'drop_loot_and_run' && dist(myTow.b, P) > P.r + 24) {
+            // Throw/release the wreck right in front of the pursuing pack and run!
+            w.tethers = w.tethers.filter(r => r !== myTow);
+            dropped = true;
+            flyTo(w, h, awayX, awayY, 22);
+            if (h.dash <= 0) dash(w, h, awayX - h.x, awayY - h.y);
+          } else {
+            flyTo(w, h, awayX, awayY, 17);
+          }
         } else {
           const c = hulls.filter(x => x.alive && !x.armed).sort((a, b) => dist(h, a) - dist(h, b))[0];
           if (c) {
             if (dist(h, c) < 7.5) tether(w, h, c, { len: 6, min: 4.5, reel: 0.4, snap: 15, seconds: 25 });
-            flyTo(h, c.x, c.y, 16);
+            flyTo(w, h, c.x, c.y, 16);
           } else {
-            flyTo(h, P.x, P.y, 14);
+            // Controls without wrecks (r4_weld / today): fly in to same spot then flee
+            if (name === 'drop_loot_and_run' && w.t > 5) {
+              dropped = true;
+              flyTo(w, h, awayX, awayY, 22);
+            } else {
+              flyTo(w, h, P.x, P.y, 14);
+            }
           }
         }
       },
@@ -198,7 +235,7 @@ export function getR5Player(name, brain) {
           if (kills < 1 && w.t < 14) {
             circle.act(w, h);
           } else {
-            flyTo(h, awayX, awayY, 22);
+            flyTo(w, h, awayX, awayY, 22);
             if (h.dash <= 0) dash(w, h, awayX - h.x, awayY - h.y);
           }
           return;
@@ -211,15 +248,15 @@ export function getR5Player(name, brain) {
               // Fire a brief burst (~1.2 s) to trigger full combat pursuit at the exact same spot as feed_and_run
               if (tProvoke === null) tProvoke = w.t;
               const aim = headingOf(near.x - h.x, near.y - h.y);
-              flyTo(h, near.x, near.y, 12);
+              flyTo(w, h, near.x, near.y, 12);
               h.cmd.yaw = aimYaw(h, aim);
               h.cmd.fire = Math.abs(wrap(aim - h.yaw)) < 0.14;
               if (w.t - tProvoke > 1.2) provoked = true;
             } else {
-              flyTo(h, P.x - Math.cos(angP) * 26, P.y - Math.sin(angP) * 26, 17);
+              flyTo(w, h, P.x - Math.cos(angP) * 26, P.y - Math.sin(angP) * 26, 17);
             }
           } else {
-            flyTo(h, awayX, awayY, 22);
+            flyTo(w, h, awayX, awayY, 22);
             if (h.dash <= 0) dash(w, h, awayX - h.x, awayY - h.y);
           }
           return;
@@ -236,7 +273,7 @@ export function getR5Player(name, brain) {
             // Fire briefly to ensure genuine combat provocation (same packHarm as just_run!)
             if (near && w.t - tProvoke < 1.2) {
               const aim = headingOf(near.x - h.x, near.y - h.y);
-              flyTo(h, awayX, awayY, 18);
+              flyTo(w, h, awayX, awayY, 18);
               h.cmd.yaw = aimYaw(h, aim);
               h.cmd.fire = Math.abs(wrap(aim - h.yaw)) < 0.16;
             } else if (dist(myTow.b, P) > releaseDist || w.t - tProvoke > 3.5) {
@@ -244,29 +281,29 @@ export function getR5Player(name, brain) {
               w.tethers = w.tethers.filter(r => r !== myTow);
               fedDone = true;
             } else {
-              flyTo(h, awayX, awayY, 20);
+              flyTo(w, h, awayX, awayY, 20);
             }
           } else {
             const c = hulls.filter(x => x.alive && !x.armed).sort((a, b) => dist(h, a) - dist(h, b))[0];
             if (c && w.t < 14) {
               if (dist(h, c) < 8) tether(w, h, c, { len: 6, min: 4.5, reel: 0.4, snap: 15, seconds: 15 });
-              flyTo(h, c.x, c.y, 18);
+              flyTo(w, h, c.x, c.y, 18);
             } else {
               // On controls without wrecks (r4_weld / today), fall back to identical just_run provoke+escape!
               if (near && dist(near, h) < 34) {
                 if (tProvoke === null) tProvoke = w.t;
                 const aim = headingOf(near.x - h.x, near.y - h.y);
-                flyTo(h, near.x, near.y, 12);
+                flyTo(w, h, near.x, near.y, 12);
                 h.cmd.yaw = aimYaw(h, aim);
                 h.cmd.fire = Math.abs(wrap(aim - h.yaw)) < 0.14;
                 if (w.t - tProvoke > 1.2) fedDone = true;
               } else {
-                flyTo(h, P.x - Math.cos(angP) * 26, P.y - Math.sin(angP) * 26, 17);
+                flyTo(w, h, P.x - Math.cos(angP) * 26, P.y - Math.sin(angP) * 26, 17);
               }
             }
           }
         } else {
-          flyTo(h, awayX, awayY, 22);
+          flyTo(w, h, awayX, awayY, 22);
           if (name === 'feed_too_close' && near && dist(near, h) < 55) {
             // Break test: dropped wreck too close to pile AND kept firing while fleeing!
             const aim = headingOf(near.x - h.x, near.y - h.y);
@@ -291,19 +328,19 @@ export function getR5Player(name, brain) {
           const hulls = getHulls(brain);
           const myTow = w.tethers.find(r => r.a === h);
           if (myTow) {
-            flyTo(h, lurePt.x, lurePt.y, 14);
+            flyTo(w, h, lurePt.x, lurePt.y, 14);
           } else {
             const c = hulls.filter(x => x.alive && !x.armed).sort((a, b) => dist(h, a) - dist(h, b))[0];
             if (c) {
               if (dist(h, c) < 8) tether(w, h, c, { len: 6, min: 4.5, reel: 0.4, snap: 15, seconds: 45 });
-              flyTo(h, c.x, c.y, 16);
+              flyTo(w, h, c.x, c.y, 16);
             } else {
-              flyTo(h, lurePt.x, lurePt.y, 14);
+              flyTo(w, h, lurePt.x, lurePt.y, 14);
             }
           }
         } else {
-          if (w.t < 4) flyTo(h, P.x, P.y, 15);
-          else flyTo(h, lurePt.x, lurePt.y, 14);
+          if (w.t < 4) flyTo(w, h, P.x, P.y, 15);
+          else flyTo(w, h, lurePt.x, lurePt.y, 14);
         }
       },
     };

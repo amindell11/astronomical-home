@@ -1,0 +1,59 @@
+{
+  "name": "arc",
+  "base": 425421,
+  "count": 16,
+  "plan": {
+    "watch": {},
+    "away": {
+      "gazeAway": true
+    },
+    "off": {
+      "brain": "off"
+    },
+    "walk": {
+      "walk": true
+    },
+    "right": {
+      "mirror": true
+    },
+    "shot": {
+      "fire": "closest"
+    },
+    "captain": {
+      "fire": "captain"
+    },
+    "injury": {
+      "drop": 4
+    },
+    "cold": {
+      "drop": 4,
+      "gazeAway": true
+    },
+    "peers": {
+      "drop": 4,
+      "gazeAway": true,
+      "law": "self"
+    },
+    "fast": {
+      "point": true,
+      "show": 5,
+      "walk": true,
+      "exit": true
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 29,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "study": "life"
+  }
+}

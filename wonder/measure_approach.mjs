@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { createWorld, step, foes, dist, makePlanner, safety, rocksNear, headingOf, aimYaw, clamp, clearLine } from '../petri/core.mjs';
 import today from '../petri/brains/today.mjs';
 import ordinaryR11 from './brains/ordinary_r11.mjs';
+import ordinaryR12 from './brains/ordinary_r12.mjs';
 import ordinary from './brains/ordinary.mjs';
 
 const segD = (q, A, B) => {
@@ -74,7 +75,7 @@ function quietBot(kind, C, ang, brain, faction) {
 
 const [faction = 'shoal', arm = 'mind', N = 8, seed0 = 36701, playersArg, outFile] = process.argv.slice(2);
 const players = (playersArg ?? 'passby,park,slow,leaver').split(',');
-const mkBrain = () => arm === 'today' ? today(faction) : arm === 'r11' ? ordinaryR11(faction + '-day') : ordinary(faction + '-day', { mind: true });
+const mkBrain = () => arm === 'today' ? today(faction) : arm === 'r11' ? ordinaryR11(faction + '-day') : arm === 'r12' ? ordinaryR12(faction + '-day', { mind: true }) : ordinary(faction + '-day', { mind: true });
 const result = {};
 for (const pname of players) {
   const rows = [];

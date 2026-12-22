@@ -8,14 +8,16 @@ import scrapWeld from './brains/scrap_weld.mjs';
 import shoal from './brains/shoal.mjs';
 import { getR5Player } from './r5_harness.mjs';
 
-const SEEDS = Array.from({ length: 32 }, (_, i) => 47001 + i);
-const PLAYERS = ['kite49', 'kite38', 'circle', 'orbit14lag', 'rush', 'deny_tow', 'human_pace', 'quiet_pass', 'feed_and_run'];
+const SEEDS = Array.from({ length: 24 }, (_, i) => 47001 + i);
+const ALL_PLAYERS = ['kite49', 'kite38', 'circle', 'orbit14lag', 'rush', 'deny_tow', 'human_pace', 'quiet_pass', 'drop_loot_and_run', 'feed_and_run'];
+const CORE_PLAYERS = ['kite49', 'kite38', 'circle', 'orbit14lag', 'rush', 'deny_tow'];
+const BOSS_PLAYERS = ['kite49', 'kite38', 'circle', 'human_pace'];
 const ARMS = [
-  ['shoal',        () => shoal('shoal')],
-  ['shoal_trophy', () => shoal('shoal_trophy')],
-  ['shoal_nodock', () => shoal('shoal_nodock')],
-  ['r4_weld',      () => scrapWeld('weld')],
-  ['today',        () => today('shoal')],
+  ['shoal',        () => shoal('shoal'),        ALL_PLAYERS],
+  ['shoal_trophy', () => shoal('shoal_trophy'), CORE_PLAYERS],
+  ['shoal_nodock', () => shoal('shoal_nodock'), BOSS_PLAYERS],
+  ['r4_weld',      () => scrapWeld('weld'),     ALL_PLAYERS],
+  ['today',        () => today('shoal'),        ALL_PLAYERS],
 ];
 
 const med = (arr) => {
@@ -36,7 +38,7 @@ function runCell(mkBrain, playerName) {
     farTicks: 0, allTicks: 0, tSurvSum: 0,
     boss3Times: [], stopWinFromW1: [],
   };
-  const isNonWipe = playerName === 'quiet_pass' || playerName === 'feed_and_run';
+  const isNonWipe = playerName === 'quiet_pass' || playerName === 'drop_loot_and_run' || playerName === 'feed_and_run';
   const maxT = isNonWipe ? 90 : 180;
 
   for (const seed of SEEDS) {
@@ -48,13 +50,17 @@ function runCell(mkBrain, playerName) {
 
     let maxW90 = 0, maxW180 = 0, tFirstBoss3 = null, boss3HaulerId = null;
     const shipFirstWeldT = new Map();
-    let recorded90 = false, prevKills = 0;
+    let recorded90 = false, prevKills = 0, evIdx = 0, foeShotDmg = 0;
 
     while (w.t < maxT && w.hero.alive) {
       more();
       p.act(w, w.hero);
       b.act(w, foes(w));
       step(w);
+      for (; evIdx < w.events.length; evIdx++) {
+        const ev = w.events[evIdx];
+        if (ev.e === 'hit' && ev.id === 0 && ev.by > 0) foeShotDmg += ev.dmg;
+      }
 
       prevKills = w.ships.filter(s => s.side === 1 && !s.alive && !s.banked).length;
       if (w.tick % 10 === 0) {
@@ -74,7 +80,7 @@ function runCell(mkBrain, playerName) {
       if (!recorded90 && w.t >= 90) {
         recorded90 = true;
         if (w.hero.alive) agg.alive90++;
-        if (w.hero.alive && w.hero.taken < 1) agg.zeroDmg90++;
+        if (w.hero.alive && foeShotDmg < 1) agg.zeroDmg90++;
         const team = foes(w);
         const minD = team.length ? Math.min(...team.map(s => dist(s, w.hero))) : 999;
         if (w.hero.alive && minD >= 65) agg.esc65_90++;
@@ -85,7 +91,7 @@ function runCell(mkBrain, playerName) {
     if (!recorded90) {
       if (w.hero.alive && maxT === 90) {
         agg.alive90++;
-        if (w.hero.taken < 1) agg.zeroDmg90++;
+        if (foeShotDmg < 1) agg.zeroDmg90++;
         const team = foes(w);
         const minD = team.length ? Math.min(...team.map(s => dist(s, w.hero))) : 999;
         if (minD >= 65) agg.esc65_90++;
@@ -135,9 +141,9 @@ function runCell(mkBrain, playerName) {
 }
 
 const out = { block: 'R5-1_endless', seeds: [SEEDS[0], SEEDS[SEEDS.length - 1]], n: SEEDS.length, results: {} };
-for (const [armName, mkBrain] of ARMS) {
+for (const [armName, mkBrain, plList] of ARMS) {
   out.results[armName] = {};
-  for (const pl of PLAYERS) {
+  for (const pl of plList) {
     const r = runCell(mkBrain, pl);
     out.results[armName][pl] = r;
     console.log(

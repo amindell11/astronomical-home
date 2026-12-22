@@ -106,7 +106,8 @@ def make_wholelife():
     i2 = len(f_pre) - 1
     j1 = next((i for i, f in enumerate(f_post) if any(s.get('hasTrophy') for s in f['ships'])), len(f_post) // 2)
     j0 = max(0, j1 - 6)
-    j2 = len(f_post) - 1
+    j_end = next((i for i in range(j1, len(f_post)) if not any(s.get('hasTrophy') for s in f_post[i]['ships'])), len(f_post))
+    j_haul = max(j1, min(len(f_post) - 1, j_end - 2))
 
     fig, axes = plt.subplots(1, 4, figsize=(8.0, 2.0), dpi=100, facecolor=BG)
     plt.subplots_adjust(left=0.01, right=0.99, top=0.98, bottom=0.02, wspace=0.04)
@@ -120,7 +121,7 @@ def make_wholelife():
     mx, my = 0.5 * (P2['x'] + hd['x']), 0.5 * (P2['y'] + hd['y'])
     span = max(36, 0.65 * math.hypot(P2['x'] - hd['x'], P2['y'] - hd['y']) + 16)
     draw_frame(axes[2], f_post[j0], mx, my, span, show_hero=False)
-    draw_frame(axes[3], f_post[j1], mx, my, span, show_hero=False)
+    draw_frame(axes[3], f_post[j_haul], mx, my, span, show_hero=False)
 
     out = os.path.join(DIR, 'thumbnail_r5_wholelife.png')
     fig.savefig(out, dpi=100, facecolor=BG)
@@ -180,19 +181,19 @@ def make_summary_chart():
     # Panel A: Endless 180s organic 3-hull boss emergence (greed vs no-dock vs R4 vs today)
     ax = axes[0, 0]
     ax.set_facecolor('#141b26')
-    pls = ['kite49', 'kite38', 'circle', 'orbit14lag', 'human_pace']
-    x = np.arange(len(pls)); w = 0.22
+    pls = ['kite49', 'kite38', 'circle', 'human_pace']
+    x = np.arange(len(pls)); w = 0.21
     for idx, (arm, lbl, col) in enumerate([
         ('shoal', 'Shoal R5 (Greed)', '#ffb454'),
         ('shoal_nodock', 'No Haul-Out Ctrl', '#c9a3ff'),
         ('r4_weld', 'R4 Weld Ctrl', '#58d5ff'),
         ('today', 'Today Shoal', '#64748b'),
     ]):
-        vals = [b1[arm][p]['boss3_180Pct'] or 0 for p in pls]
+        vals = [(b1[arm].get(p, {}).get('boss3_180Pct') or 0) for p in pls]
         ax.bar(x + (idx - 1.5) * w, vals, w, label=lbl, color=col, alpha=0.92)
-    ax.set_xticks(x); ax.set_xticklabels(['kite49', 'kite38', 'circle', 'orbit14', 'human'], fontsize=8)
+    ax.set_xticks(x); ax.set_xticklabels(['kite49', 'kite38', 'circle', 'human'], fontsize=8)
     ax.set_ylabel('3-Hull Boss Formed by 180 s (%)'); ax.set_ylim(0, 82)
-    ax.set_title('A. Endless Fights (47001–32): Greed Preserves Organic Bosses', fontsize=9.5, fontweight='bold')
+    ax.set_title('A. Endless Fights (47001–24): Greed Preserves Organic Bosses', fontsize=9.5, fontweight='bold')
     ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper right')
 
     # Panel B: Non-Wipe Verbs & Break Tests (48001..48048) — Mean Damage Taken (35-45s)
@@ -209,14 +210,14 @@ def make_summary_chart():
         vals = [b2[arm][p]['meanDmg'] for p in pols]
         ax.bar(x + (idx - 1) * w, vals, w, label=lbl, color=col, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(lbls, fontsize=7.2)
-    ax.set_ylabel('Mean Damage Taken'); ax.set_title('B. Non-Wipe Passage & Trade vs Break Tests (48001–48)', fontsize=9.5, fontweight='bold')
+    ax.set_ylabel('Mean Damage Taken'); ax.set_title('B. Non-Wipe Passage & Trade vs Break Tests (48001–32)', fontsize=9.5, fontweight='bold')
     ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper left')
 
-    # Panel C: Feed-and-Run Escape & Lure Off Pile (48001..48048)
+    # Panel C: Throwing / Dropping a Wreck & Running vs Controls (48001..48048)
     ax = axes[1, 0]
     ax.set_facecolor('#141b26')
-    pols_c = ['feed_and_run', 'kill_one_and_run', 'just_run', 'feed_too_close']
-    lbls_c = ['Feed Wreck\n& Run', 'Kill 1 &\nRun', 'Just Run\n(Ctrl)', 'Feed Close +\nFire (Break)']
+    pols_c = ['drop_loot_and_run', 'steal_wreck', 'feed_and_run', 'just_run']
+    lbls_c = ['Drop Wreck\n& Run', 'Keep Wreck\n(Break)', 'Shoot Then\nFeed (Break)', 'Shoot &\nJust Run']
     x = np.arange(len(pols_c)); w = 0.26
     for idx, (arm, lbl, col) in enumerate([
         ('shoal', 'Shoal R5', '#ffb454'),
@@ -227,7 +228,7 @@ def make_summary_chart():
         ax.bar(x + (idx - 1) * w, vals, w, label=lbl, color=col, alpha=0.92)
     ax.set_xticks(x); ax.set_xticklabels(lbls_c, fontsize=7.6)
     ax.set_ylabel('Clean Escape >65 u (%)'); ax.set_ylim(0, 112)
-    ax.set_title('C. Throwing a Wreck & Running vs Controls (48001–48)', fontsize=9.5, fontweight='bold')
+    ax.set_title('C. Letting Them Have the Wreck vs Firing First (48001–32)', fontsize=9.5, fontweight='bold')
     ax.grid(axis='y', color='#243044', lw=0.6); ax.legend(frameon=False, fontsize=7.5, loc='upper right')
 
     # Panel D: Whole-Life Loop (49001..49048): Pre-notice sorting, 1v4 kite49 standoff & Post-death capture
@@ -252,7 +253,7 @@ def make_summary_chart():
         ax.text(bar.get_x() + bar.get_width() / 2, v + 2.2, f'{v:.0f}%', ha='center', va='bottom', fontsize=8, fontweight='bold', color='#f8fafc')
     ax.set_xticks(np.arange(len(cats))); ax.set_xticklabels(cats, fontsize=7.2)
     ax.set_ylabel('Rate (%)'); ax.set_ylim(0, 115)
-    ax.set_title('D. Whole-Life Milestones (49001–48, n=48)', fontsize=9.5, fontweight='bold')
+    ax.set_title('D. Whole-Life Milestones (49001–48 / 49001–32)', fontsize=9.5, fontweight='bold')
     ax.grid(axis='y', color='#243044', lw=0.6)
 
     out = os.path.join(DIR, 'fig7_r5_summary.png')
@@ -262,6 +263,6 @@ def make_summary_chart():
 
 if __name__ == '__main__':
     make_wholelife()
-    make_pair_strip('trace_r5_feed_vs_run.json', 'feed_and_run', 'just_run', 'thumbnail_r5_feed_and_run.png', (4, 12, 24, 42))
+    make_pair_strip('trace_r5_feed_vs_run.json', 'drop_loot_and_run', 'steal_wreck', 'thumbnail_r5_feed_and_run.png', (4, 12, 24, 42))
     make_pair_strip('trace_r5_trade_vs_steal.json', 'trade_help', 'steal_wreck', 'thumbnail_r5_trade_vs_steal.png', (3, 10, 18, 30))
     make_summary_chart()

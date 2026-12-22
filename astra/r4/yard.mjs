@@ -41,6 +41,14 @@ export function init(w,c){
   for(const [i,s] of start.entries()){
     s.x=(i-(c.N-1)*.5)*spacing+(random()-.5)*.55;
     s.y=4+(random()-.5)*3.3+(c.startDepth??0);
+    if(c.scatter){
+      let tries=0;
+      do{
+        s.x=(2*random()-1)*c.scatter;s.y=1+17*random();
+        if(++tries>120)throw Error('No clear approach');
+      }while(rocksNear(w,s,s.d.radius+.8).length||start.slice(0,i).some(q=>dist(q,s)<s.d.radius+q.d.radius+.5)||
+        Math.hypot(s.x,s.y+.75)<3.5||c.slab&&Math.hypot(s.x-(c.slabX??-7),s.y-(c.slabY??11))<s.d.radius+c.slab+.5);
+    }
     s.yaw=headingOf(random()-.5,1);suit(s);
   }
   w.facing=start[0];w.captain=start[0];w.cargo=passive(w,'deck',0,-.75,1.12,1e12,1e8,1);
@@ -48,7 +56,7 @@ export function init(w,c){
   h.gun.dmg*=c.gun;
   if(!c.lethal){h.d={...h.d,hull:1e6};h.hull=1e6;}
   if(c.tow){
-    const p=passive(w,'lifeboat',c.heroX,c.podY,1,215,c.boatHull??150);
+    const p=passive(w,'lifeboat',c.heroX,c.podY,c.podR??1,c.podM??215,c.boatHull??150);
     p.ward=true;w.boat=p;
     w.cable=tether(w,h,p,{len:4.1,min:4.1,reel:0,snap:1e6,seconds:1e6,stiffness:4600,damping:1470,maxForce:15500});
   }
@@ -83,6 +91,10 @@ export function prepare(w,c,act){
   const crew=live(w);
   act(w,crew);
   if(c.mute)for(const s of crew)s.cmd.fire=false;
+  if(c.release&&w.boat&&w.hero.surge>0&&w.tethers.includes(w.cable)){
+    w.tethers=w.tethers.filter(r=>r!==w.cable);
+    w.events.push({t:w.t,e:'snap',id:w.boat.id,by:w.hero.id});
+  }
   return before(w);
 }
 export function fall(w,s,c){
@@ -100,6 +112,9 @@ export function fall(w,s,c){
 }
 export function finish(w,pre,c){
   transfer(w,pre,c);
+  if(w.boat&&!w.boat.loose&&!w.tethers.includes(w.cable)){
+    w.boat.loose=true;w.lostCable=w.t;
+  }
   for(let i=pre.events;i<w.events.length;i++){
     const e=w.events[i],s=w.ships[e.id];
     if(e.e==='kill'&&s.side===1&&!s.fixture){

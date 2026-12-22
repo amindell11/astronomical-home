@@ -1,0 +1,59 @@
+{
+  "name": "letgo",
+  "base": 425451,
+  "count": 20,
+  "plan": {
+    "straight": {},
+    "crab": {
+      "bot": "crab"
+    },
+    "drop": {
+      "bot": "drop"
+    },
+    "throw": {
+      "bot": "throw",
+      "at": 20
+    },
+    "unhelped": {
+      "bot": "drop",
+      "noAssist": true
+    },
+    "short": {
+      "bot": "drop",
+      "at": 4
+    },
+    "long": {
+      "bot": "drop",
+      "at": 10
+    },
+    "tall": {
+      "bot": "drop",
+      "at": 8,
+      "podR": 1.6,
+      "podM": 600
+    },
+    "gone": {
+      "bot": "drop",
+      "at": 8,
+      "brain": "off"
+    },
+    "killed": {
+      "bot": "clear"
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 24,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 0.45,
+    "close": 0.8,
+    "study": "pass"
+  }
+}

@@ -40,12 +40,16 @@ for (const pol of POLS) {
     const w = mkW(seed);
     const b = shoal('shoal');
     const p = getR5Player(pol, b);
-    let fw = null, fh = null;
+    let fw = null, fh = null, evIdx = 0, foeShotDmg = 0;
     while (w.t < dur && w.hero.alive) {
       p.act(w, w.hero);
       b.act(w, foes(w));
       step(w);
-      if (fh === null && w.hero.taken > 1) fh = w.t;
+      for (; evIdx < w.events.length; evIdx++) {
+        const ev = w.events[evIdx];
+        if (ev.e === 'hit' && ev.id === 0 && ev.by > 0) foeShotDmg += ev.dmg;
+      }
+      if (fh === null && foeShotDmg > 1) fh = w.t;
       if (fw === null && w.hero.alive) {
         let aim = 0;
         for (const s of foes(w)) if (Math.abs(wrap(headingOf(w.hero.x - s.x, w.hero.y - s.y) - s.yaw)) < 0.48 && dist(s, w.hero) < 44) aim++;
@@ -54,10 +58,10 @@ for (const pol of POLS) {
     }
     const team = foes(w), P = b.stats().pile;
     const minD = team.length && w.hero.alive ? Math.min(...team.map(s => dist(s, w.hero))) : (w.hero.alive ? 150 : 0);
-    if (w.hero.taken > 1) hit++;
+    if (foeShotDmg > 1) hit++;
     if (w.hero.alive) alive++;
     if (w.hero.alive && minD >= 65) esc++;
-    dmg += w.hero.taken;
+    dmg += foeShotDmg;
     offP += team.length && P ? team.reduce((a, s) => a + dist(s, P), 0) / team.length : 0;
     if (fw !== null && fh !== null) { wN++; wSum += (fh - fw); }
   }

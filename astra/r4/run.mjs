@@ -19,6 +19,10 @@ export function player(w,c){
     let vx=clamp((c.x+4-h.x)*1.4,-8,speed),vy=clamp((c.heroY-h.y)*1.4,-12,12);
     if(c.bot==='wait'||t<(c.wait??0)){vx=vy=0;}
     if(c.bot==='reverse')head=Math.PI/2;
+    if(c.bot==='point'||c.point)head=headingOf(-h.x,-h.y);
+    if(c.away)head=headingOf(h.x,h.y);
+    if(c.bot==='point'){vx=vy=0;}
+    if(c.bot==='down')head=Math.PI;
     if(c.bot==='boost'&&t>=.2)boost=true;
     if(c.bot==='shoot'||c.bot==='captain'){
       const ships=live(w).filter(o=>seeing(w,h,o)).sort((a,b)=>dist(a,h)-dist(b,h));
@@ -38,7 +42,7 @@ export function player(w,c){
     orders.push({at:k+lag,head:head+c.error*rad*R.gauss(),fire,thrust:key(h.cmd.thrust),strafe:key(h.cmd.strafe),boost});
   }
   return k=>{
-    h.cloaked=k<0;
+    h.cloaked=k<0||c.absent;
     if(k<0){h.cmd.thrust=0;h.cmd.strafe=0;h.cmd.fire=false;h.cmd.yaw=0;return;}
     if(k%input===0)plan(k);
     if(orders.length&&orders[0].at<=k)active=orders.shift();
@@ -54,15 +58,16 @@ export function test(seed,options={},save=0){
   w.heat=0;
   let beforeLight=0,beforeCount=0,afterLight=0,afterCount=0,guard=0,possible=0,crewGuard=0;
   let captainSun=0,capFor=0,podFor=0,firstDeath=-1,moved=0,damage=0,goal=-1,nearest=Infinity;
-  let inside=0,still=0,solid=0,ready=false,own=0,shots=0,ever=0,lightOnly=0;
+  let rockCap=0,lateCap=0,lateN=0,capBefore=0,capRisk=0,firstHit=-1,remaining=-1,escort=0;
+  let still=0,solid=0,own=0,ever=0,lightOnly=0;
+  let peak=0,temp=0,lit=0,longest=0,exits=0,bodyHits=0,heroCharge=0;
   const frames=[];
   for(let k=-warm;k<limit&&h.alive;k++){
     const t=k*DT;
     act(k);
     if(save&&k%save===0)frames.push(sample(w,t,c));
-    if(c.drop!==undefined&&Math.abs(t-c.drop)<.005)hurt(w,w.captain,1e4,h);
     const pre=prepare(w,c,(w,team)=>b.act(w,team));
-    if(c.drop!==undefined&&Math.abs(t-c.drop)<.005)pre.events-=2;
+    if(c.drop!==undefined&&Math.abs(t-c.drop)<.005)hurt(w,w.captain,1e4,h);
     step(w);finish(w,pre,c);
     const B=blockers(w);
     if(k%5===0){
@@ -79,22 +84,31 @@ export function test(seed,options={},save=0){
     if(w.captain.ward&&w.captain.alive){
       capFor+=DT;captainSun+=light(w,w.captain,B)*DT;
       moved=dist(w.captain,{x:w.captain.fallenX,y:w.captain.fallenY});
-      if(firstDeath<0)firstDeath=t;
+      const sun=light(w,w.captain,w.piers);
+      if(firstDeath<0){firstDeath=t;capBefore=sun;}
+      if(t>=c.after-3){lateCap+=sun;lateN++;capRisk+=light(w,w.captain,B);}
+      if(sun<.05)rockCap+=DT;
     }
+    if(firstHit<0&&h.taken>0)firstHit=t;
     if(w.boat&&goal<0&&w.boat.alive){
       const p=w.boat;
       const free=light(w,p,B),full=light(w,p,[...B,h]);
       own+=(free-full)*DT;
+      escort+=(light(w,p,B.filter(q=>q.side!==1))-free)*DT;
       w.heat+=full*DT;podFor+=DT;lightOnly+=free*DT;
+      temp=Math.max(0,temp+DT*(full-(c.cool??1.2)*(1-full)));
+      peak=Math.max(peak,temp);lit=full>.5?lit+DT:0;longest=Math.max(longest,lit);
+      if(dist(p,h)<p.d.radius+h.d.radius+.01)bodyHits++;
       nearest=Math.min(nearest,Math.abs(p.x-c.x));
       if(p.x>c.x-3&&p.x<c.x+3&&p.y>-16&&p.y<0){goal=t+DT;damage=h.taken;}
     }
     if(goal>=0&&c.cut)break;
   }
   const row={seed,before:beforeLight/(beforeCount||1),speed:still/(beforeCount||1),after:afterLight/(afterCount||1),
-    guard:guard/(possible||1),crewGuard:crewGuard/(possible||1),hard:solid/(afterCount||1),charge:w.heat,own,goal,
+    peak,longest,bodyHits,guard:guard/(possible||1),crewGuard:crewGuard/(possible||1),hard:solid/(afterCount||1),charge:w.heat,own,goal,
     landed:+(goal>0),pass:+(goal>0&&w.heat<=c.heat),arriveHit:damage,damage:h.taken,died:+!h.alive,time:w.t-c.warm,
-    firstDeath,capFor,captainSun,moved,ever,capX:w.captain.x,capY:w.captain.y,...w.log};
+    firstDeath,capFor,captainSun,moved,ever,capBefore,rockCap,capRisk:capRisk/(lateN||1),capEnd:lateCap/(lateN||1),
+    firstHit,escort,capX:w.captain.x,capY:w.captain.y,...w.log};
   if(!save)return row;
   return {seed,c,row,frames,events:w.events.filter(e=>e.e==='kill'||e.e==='land'),losses:w.losses};
 }

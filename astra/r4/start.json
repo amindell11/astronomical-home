@@ -1,0 +1,46 @@
+{
+  "name": "start",
+  "base": 425211,
+  "count": 20,
+  "plan": {
+    "cross": {},
+    "boost": {
+      "bot": "boost"
+    },
+    "away": {
+      "away": true
+    },
+    "nose": {
+      "point": true
+    },
+    "reverse": {
+      "bot": "reverse"
+    },
+    "wait": {
+      "bot": "wait"
+    },
+    "idle": {
+      "bot": "wait",
+      "away": true
+    },
+    "active": {
+      "bot": "point"
+    },
+    "off": {
+      "brain": "off"
+    },
+    "cold": {
+      "brain": "cold"
+    },
+    "slab": {
+      "slab": 2.7
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 12,
+    "heat": 1.05
+  }
+}

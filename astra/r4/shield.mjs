@@ -3,7 +3,7 @@ import today from '../../petri/brains/today.mjs';
 import {drive} from '../r3/aim.mjs';
 import {course} from '../dipole.mjs';
 import {blockers} from './yard.mjs';
-import {blocked,radius,rays} from './rays.mjs';
+import {blocked,radius,rays,add} from './rays.mjs';
 
 function chits(w,s,c){
   const B=blockers(w);
@@ -25,9 +25,9 @@ export function improve(w,s,c,p){
   for(let j=0;j<lines.length;j++){
     const l=lines[j];
     let a=0;
-    for(let i=0;i<B.length;i++)if(B[i]!==l.body&&i!==own)a=Math.max(a,blocked(l,positions[i]));
+    for(let i=0;i<B.length;i++)if(B[i]!==l.body&&i!==own)a=add(a,blocked(l,positions[i]),l);
     other[j]=a;
-    current[j]=Math.max(a,blocked(l,positions[own]));
+    current[j]=add(a,blocked(l,positions[own]),l);
   }
   let best=null,rate=0;
   function tryAt(x,y,b=null){
@@ -56,18 +56,18 @@ export function improve(w,s,c,p){
         for(let i=0;i<B.length;i++){
           const o=B[i],q=positions[i];
           if(i===own||o===l.body)continue;
-          value=Math.max(value,blocked(l,o,o===b?x:q.x,o===b?y:q.y,radius(o),moved?dx:0,moved?dy:0));
+          value=add(value,blocked(l,o,o===b?x:q.x,o===b?y:q.y,radius(o),moved?dx:0,moved?dy:0),l);
         }
-        value=Math.max(value,blocked(l,s,px,py,R,moved?dx:0,moved?dy:0));
-      }else value=Math.max(value,blocked(l,s,x,y,R));
+        value=add(value,blocked(l,s,px,py,R,moved?dx:0,moved?dy:0),l);
+      }else value=add(value,blocked(l,s,x,y,R),l);
       delta+=l.weight*(value-current[j]);
     }
-    const gain=delta/elapsed;
+    const gain=c.horizon?delta*Math.exp(-elapsed/c.horizon):delta/elapsed;
     if(gain>rate){rate=gain;best={x,y,body:b,rate,delta};}
   }
   for(let j=0;j<lines.length;j++){
     const l=lines[j];
-    if(current[j]>.9999)continue;
+    if(current[j]>.9999&&!lines[j].body?.loose)continue;
     const z=l.body,rr=z?z.d.radius:0;
     const min=rr+s.d.radius+.45;
     const u=clamp((s.x-l.x)*l.nx+(s.y-l.y)*l.ny,min,l.L-.3);
@@ -78,10 +78,19 @@ export function improve(w,s,c,p){
     for(const o of B){
       if(o===s||o===z||o.side===1)continue;
       const t=(o.x-l.x)*l.nx+(o.y-l.y)*l.ny;
-      if(t<=0||t>=l.L)continue;
+      if(!c.behind&&(t<=0||t>=l.L))continue;
       const x=o.x-l.x-t*l.nx,y=o.y-l.y-t*l.ny;
-      if(o.loose)tryAt(o.x-x,o.y-y,o);
-      if(z?.loose)tryAt(z.x+x,z.y+y,z);
+      if(o.loose&&t>0&&t<l.L)tryAt(o.x-x,o.y-y,o);
+      if(z?.loose){
+        const slack=Math.max(0,radius(o)-z.d.radius-l.blur-.3);
+        const back=Math.max(0,radius(o)+z.d.radius+.6-t);
+        const vx=o.x-z.x-(t+back)*l.nx,vy=o.y-z.y-(t+back)*l.ny;
+        tryAt(z.x+vx,z.y+vy,z);
+        if(slack>0){
+          const side=Math.sign(vx*l.ny-vy*l.nx);
+          tryAt(z.x+vx-side*slack*l.ny,z.y+vy+side*slack*l.nx,z);
+        }
+      }
     }
   }
   return best;
@@ -91,6 +100,14 @@ function approach(w,s,c,q){
   if(!q)return {x:0,y:0};
   const b=q.body;
   if(b&&b.alive){
+    if(c.coast){
+      const drag=b.d.linearDrag,e={x:q.x-b.vx/drag,y:q.y-b.vy/drag};
+      const u=course(s,b,e,'bounded'),change=dist(e,b)*drag;
+      const clearance=Math.max(0,dist(s,b)-s.d.radius-b.d.radius);
+      const factor=(s.d.mass+b.d.mass)/(1.3*s.d.mass);
+      const v=clamp(change*factor*c.coast+clearance*(c.close??1.25),0,c.speed);
+      return {x:b.vx+u.vx*v,y:b.vy+u.vy*v};
+    }
     const u=course(s,b,q,'bounded');
     const speed=clamp(dist(b,q)*2,1.5,c.speed);
     return {x:b.vx+u.vx*speed,y:b.vy+u.vy*speed};
@@ -109,7 +126,7 @@ export function make(c){
       const v=approach(w,s,c,s.mark);
       drive(s,v.x,v.y);
       const can=s.threat>.02&&c.brain!=='cold';
-      gunner(w,s,{hold:!can});
+      gunner(w,s,{hold:!can||s.threat<(c.fireRisk??.02)});
       if(!can||s.mark?.body){
         const x=v.x-s.vx,y=v.y-s.vy;
         s.cmd.yaw=aimYaw(s,Math.hypot(x,y)>.8?headingOf(x,y):0);

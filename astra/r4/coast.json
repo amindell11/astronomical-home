@@ -1,0 +1,50 @@
+{
+  "name": "coast",
+  "base": 425361,
+  "count": 20,
+  "plan": {
+    "coast": {},
+    "light": {
+      "coast": 0.45,
+      "close": 0.8
+    },
+    "long": {
+      "coast": 0.8,
+      "horizon": 14
+    },
+    "gentle": {
+      "coast": 0.65,
+      "close": 0.5
+    },
+    "one": {
+      "coast": 0.35,
+      "close": 0.45
+    },
+    "slow": {
+      "speed": 5
+    },
+    "low": {
+      "y": 6
+    },
+    "high": {
+      "y": 14
+    }
+  },
+  "common": {
+    "scatter": 13,
+    "focus": 0.22,
+    "warm": 10,
+    "after": 18,
+    "heat": 1.05,
+    "fireRisk": 0.48,
+    "area": true,
+    "behind": true,
+    "horizon": 8,
+    "skin": 0.45,
+    "coast": 1,
+    "tow": false,
+    "absent": true,
+    "bot": "wait",
+    "drop": 0
+  }
+}

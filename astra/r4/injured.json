@@ -1,0 +1,28 @@
+{
+  "name": "injured",
+  "base": 425241,
+  "count": 24,
+  "plan": {
+    "all": {},
+    "noPush": {
+      "law": "self"
+    },
+    "remove": {
+      "remove": true
+    },
+    "gone": {
+      "brain": "off"
+    },
+    "moveRock": {
+      "slab": 2.6,
+      "slabX": 6
+    }
+  },
+  "common": {
+    "tow": false,
+    "absent": true,
+    "bot": "wait",
+    "drop": 0,
+    "after": 16
+  }
+}
