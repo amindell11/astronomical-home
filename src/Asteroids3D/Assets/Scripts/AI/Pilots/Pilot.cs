@@ -309,7 +309,7 @@ namespace AI.Pilots
                 TacticalStance.Withdraw => SquadMod.Withdraw,
                 TacticalStance.JumpOut => SquadMod.JumpOut,
                 _ => default,
-            }).MissileThreat(target.Targeting ? 1f : 0f, SeesMissile(ctx.Self));
+            }).MissileThreat(target.Targeting ? 1f : 0f, MissileAlarm(ctx.Self, target));
             var flown = breaksOff
                 ? new BrainDecision(nav.Position(0f, 0f, 0f, -tactics.escapeAuthority).Facing(0f, 0f), keystone: KeystoneUse.Hold,
                     jump: stance == TacticalStance.JumpOut
@@ -349,9 +349,11 @@ namespace AI.Pilots
                 job.recall);
         }
 
-        private bool SeesMissile(IShipStatus status)
+        private bool MissileAlarm(IShipStatus status, Ship target)
         {
-            if (status.TrackingMissiles.Count == 0)
+            var locking = target.Targeting && target.Targeting.State is LockState.Locking or LockState.Locked
+                && target.Targeting.CurrentTarget is Ship locked && locked.Id == status.Id;
+            if (status.TrackingMissiles.Count == 0 && !locking)
             {
                 missileSeenTick = -1;
                 return false;

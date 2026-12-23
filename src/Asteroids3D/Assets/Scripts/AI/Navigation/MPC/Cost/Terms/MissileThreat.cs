@@ -17,12 +17,13 @@ namespace AI.Navigation.MPC
             var ease = 1f - crossRate / cfg.missileCrossRate;
             if (ease <= 0f) return 0f;
             if (cfg.missileCoverCounts == 1 && !Actuators.HasClearLos(s.pos, ctx.enemyPos, in input, stepTime)) return 0f;
-            if (cfg.missileCoverCounts == 2 && input.sentence.missileInbound && !math.isnan(input.missilePos.x))
+            if (cfg.missileCoverCounts >= 2 && input.sentence.missileInbound)
             {
-                if (!Actuators.HasClearLos(s.pos, input.missilePos, in input, stepTime)) return 0f;
+                var from = math.isnan(input.missilePos.x) ? ctx.enemyPos : input.missilePos;
+                if (!Actuators.HasClearLos(s.pos, from, in input, stepTime)) return 0f;
                 weight *= cfg.missileInboundScale;
             }
-            return weight * ease * ease;
+            return cfg.missileCoverCounts == 3 ? weight * ease : weight * ease * ease;
         }
     }
 }

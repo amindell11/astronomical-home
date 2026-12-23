@@ -43,7 +43,7 @@ namespace Tests.PlayMode.Tactics
         private const float LaunchHold = 0.8f;
         private const float TurretDegreesPerSecond = 180f;
 
-        private static readonly string[] Variants = { "lean", "duck:4:0.75:1", "duck:4:0.75:4", "duck:8:0.75:3" };
+        private static readonly string[] Variants = { "lean", "duck:4:0.75:1", "break:4:0.75:1", "break:4:0.75:3", "break:8:0.75:1" };
 
         private GameObject unitsHost;
         private UnitService units;
@@ -178,7 +178,7 @@ namespace Tests.PlayMode.Tactics
             {
                 settings.wMissileExposure = float.Parse(parts[1], CultureInfo.InvariantCulture);
                 settings.missileCrossRate = float.Parse(parts[2], CultureInfo.InvariantCulture);
-                settings.missileCoverCounts = parts[0] == "hide" ? 1 : parts[0] == "duck" ? 2 : 0;
+                settings.missileCoverCounts = parts[0] == "hide" ? 1 : parts[0] == "duck" ? 2 : parts[0] == "break" ? 3 : 0;
                 if (parts.Length > 3) settings.missileInboundScale = float.Parse(parts[3], CultureInfo.InvariantCulture);
             }
             flight.Navigator.mpcSettings = settings;
