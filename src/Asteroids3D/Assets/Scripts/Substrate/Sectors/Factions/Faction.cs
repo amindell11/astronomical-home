@@ -50,7 +50,7 @@ namespace Substrate.Sectors.Factions
         [Tooltip("Thrust flame the elite wears. Unset → today's flame.")]
         public Material eliteFlame;
 
-        [Tooltip("Shield ring colour every faction ship wears.")]
+        [Tooltip("The colour of the shield every faction ship wears.")]
         public Color shieldRing = new(0.51f, 0.75f, 0.76f, 1f);
 
         [Tooltip("The hull palette every rank wears in a locale's sectors, by palette name; each rank's palettes must hold it. " +

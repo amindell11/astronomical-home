@@ -10,24 +10,23 @@ using Ships.Presentation;
 using Ships.Registry;
 using Ships.Visuals;
 using Ships.Visuals.Breakup;
+using Ships.Visuals.Shields;
 using Substrate;
 using Substrate.Sectors.Factions;
 using Substrate.Services;
 using Substrate.Services.Locales;
 using Substrate.Services.Units;
 using Tests.PlayMode.Common;
-using UI.PlayerState;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Factions
 {
     /// <summary>
     /// A faction skin on a spawned ship: its hull wears the rank's set slot for slot, its exhaust and RCS jets the
-    /// rank's flame and its shield ring the faction colour; its wreck wears the same paint. The run's factions paint
+    /// rank's flame and its shield the faction colour; its wreck wears the same paint. The run's factions paint
     /// each rank in the palette they map to a locale.
     /// </summary>
     [TestFixture]
@@ -37,7 +36,7 @@ namespace Tests.PlayMode.Factions
         private const string ShoalFlamePath = "Assets/Visuals/Ships/_Shared/ThrusFlame_Shoal.mat";
         private const string EliteFlamePath = "Assets/Visuals/Ships/_Shared/ThrusFlame_Elite.mat";
 
-        private static readonly int RingColor = Shader.PropertyToID("_Color");
+        private static readonly int Tint = Shader.PropertyToID("_Tint");
         private static readonly int PaintRegion = Shader.PropertyToID("_PaintRegionColor3");
         private static readonly Color Marker = Color.magenta;
 
@@ -64,7 +63,7 @@ namespace Tests.PlayMode.Factions
         }
 
         [UnityTest]
-        public IEnumerator Dress_PutsTheRanksSetOnTheHull_ItsFlameOnTheThrust_AndTheColourOnTheRing([Values] bool elite)
+        public IEnumerator Dress_PutsTheRanksSetOnTheHull_ItsFlameOnTheThrust_AndTheColourOnTheShield([Values] bool elite)
         {
             var faction = NewFaction(TestAssets.LoadCrimsonPrefab());
             var ship = Spawn(faction.signature.ship);
@@ -74,8 +73,8 @@ namespace Tests.PlayMode.Factions
 
             CollectionAssert.AreEqual(Skin(faction, elite), HullSlots(ship));
             AssertFlame(ship, elite ? faction.eliteFlame : faction.flame);
-            Assert.AreEqual(faction.shieldRing, ship.VisualRig.GetComponentInChildren<ShieldUI>(true)
-                .GetComponent<Image>().material.GetColor(RingColor));
+            Assert.AreEqual(faction.shieldRing, ship.VisualRig.GetComponentInChildren<ShieldVisual>(true)
+                .GetComponent<MeshRenderer>().sharedMaterial.GetColor(Tint));
         }
 
         [Test]

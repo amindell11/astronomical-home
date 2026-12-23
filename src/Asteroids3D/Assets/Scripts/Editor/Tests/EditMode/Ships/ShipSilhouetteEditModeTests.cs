@@ -5,6 +5,7 @@ using Ships;
 using Ships.Loadout;
 using Ships.Presentation;
 using Ships.Visuals;
+using Ships.Visuals.Shields;
 using UnityEditor;
 using UnityEngine;
 
@@ -30,7 +31,9 @@ namespace Tests.EditMode
             Assert.That(ship.VisualRig, Is.SameAs(rig), "The ship's rig reference is its own visual rig.");
 
             var hull = rig.GetComponentsInChildren<Renderer>(true)
-                .Where(r => (r as MeshRenderer || r as SkinnedMeshRenderer) && !r.GetComponentInParent<MinimapShipMarker>(true));
+                .Where(r => (r as MeshRenderer || r as SkinnedMeshRenderer)
+                    && !r.GetComponentInParent<MinimapShipMarker>(true)
+                    && !r.GetComponentInParent<ShieldVisual>(true));
             Assert.That(rig.Silhouette, Is.EquivalentTo(hull), "The silhouette lists every hull renderer and nothing else.");
         }
     }
