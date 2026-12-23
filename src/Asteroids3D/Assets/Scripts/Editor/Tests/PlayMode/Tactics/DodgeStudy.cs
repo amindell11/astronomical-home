@@ -43,7 +43,7 @@ namespace Tests.PlayMode.Tactics
         private const float LaunchHold = 0.8f;
         private const float TurretDegreesPerSecond = 180f;
 
-        private static readonly string[] Variants = { "lean", "duck:4:0.75:1", "break:4:0.75:1", "break:4:0.75:3", "break:8:0.75:1" };
+        private static readonly string[] Variants = { "off", "lean", "break:4:0.75:1" };
 
         private GameObject unitsHost;
         private UnitService units;
@@ -62,6 +62,10 @@ namespace Tests.PlayMode.Tactics
         private int shotsFired;
         private float rangeSum;
         private float speedSum;
+
+        private const float WeaveSpeed = 8f;
+        private float weaveWidth;
+        private float weaveClock;
 
         private int hits;
         private int launches;
@@ -119,30 +123,14 @@ namespace Tests.PlayMode.Tactics
         [UnityTest, Timeout(3600000)]
         public IEnumerator HeldOutLocked([Values(101, 102, 103, 104)] int seed) => Sweep(seed, locked: true, Variants);
 
+        // The study's hero hangs still; this one weaves, so a circle around it is never steady.
         [UnityTest, Timeout(3600000)]
-        public IEnumerator Trace([Values("off", "cross:8:0.75")] string variant)
-        {
-            Random.InitState(7);
-            ObstacleField.Inner = new RockField();
-            aimsHero = true;
-            Spawn("Shoal", true);
-            Apply(variant);
-            for (var t = 0; t < 1500; t++)
-            {
-                yield return Step();
-                if (t % 25 != 0) continue;
-                var k = ship.Kinematics;
-                var rel = k.pos - hero.Kinematics.pos;
-                var h = rel.normalized;
-                var nav = flight.Navigator;
-                var cfg = nav.config;
-                var input = nav.solver.LastCostInput;
-                var b = nav.solver.Breakdown(nav.bestSequence, nav.solver.LastWinningAction, nav.solver.LastHorizon);
-                Debug.Log(FormattableString.Invariant($"TRACE {variant} t={t * 0.02f:F1} r={rel.magnitude:F1} vr={Vector2.Dot(k.vel, h):F1} vt={k.vel.x * h.y - k.vel.y * h.x:F1} ring={Cost.EffectiveSquadRingRadius(in cfg, in input.actuators):F1} aim={TargetingMath.AngleTo(k, hero.Kinematics.pos):F0} thr={nav.LastResult.thrust:F2} str={nav.LastResult.strafe:F2} key={(ship.Keystone.Ready ? 1 : 0)} squad={b.squad:F1} missile={b.missile:F1} fac={b.facing:F1} obs={b.obstacle:F1} pay={b.actuatorPayoff:F1} tot={b.total:F1}"));
-            }
-        }
+        public IEnumerator Weaving([Values(7, 11, 13)] int seed) => Sweep(seed, locked: false, Variants, weaving: true);
 
-        private IEnumerator Sweep(int seed, bool locked, string[] variants)
+        [UnityTest, Timeout(3600000)]
+        public IEnumerator HeldOutWeaving([Values(101, 102, 103, 104)] int seed) => Sweep(seed, locked: false, Variants, weaving: true);
+
+        private IEnumerator Sweep(int seed, bool locked, string[] variants, bool weaving = false)
         {
             foreach (var faction in new[] { "Shoal", "Bastion", "Veil" })
             foreach (var isRival in new[] { false, true })
@@ -156,9 +144,11 @@ namespace Tests.PlayMode.Tactics
                 typeof(UnitService).GetField("nextAgentIndex", BindingFlags.NonPublic | BindingFlags.Instance)
                     .SetValue(units, seed == 7 ? 0 : seed * 16);
                 aimsHero = locked;
+                weaveWidth = weaving ? rocky ? 4f : 14f : 0f;
+                weaveClock = 0f;
                 Spawn(faction, isRival);
                 Apply(variant);
-                row = $"{seed},{(locked ? "locked" : "blind")},{faction},{(isRival ? "rival" : "minion")},{(rocky ? "rocks" : "open")},{variant}";
+                row = $"{seed},{(locked ? "locked" : weaving ? "weave" : "blind")},{faction},{(isRival ? "rival" : "minion")},{(rocky ? "rocks" : "open")},{variant}";
 
                 for (var t = 0; t < 150; t++) yield return Step();
                 ResetTally();
@@ -286,8 +276,12 @@ namespace Tests.PlayMode.Tactics
 
         private WaitForFixedUpdate Step()
         {
-            hero.Body.linearVelocity = Vector3.zero;
-            hero.transform.position = Vector3.zero;
+            weaveClock += Time.fixedDeltaTime;
+            var turn = weaveWidth > 0f ? WeaveSpeed / weaveWidth : 0f;
+            hero.transform.position = GamePlane.PlanePointToWorld(
+                new Vector2(Mathf.Sin(turn * weaveClock), 0.5f * Mathf.Sin(2f * turn * weaveClock)) * weaveWidth);
+            hero.Body.linearVelocity = GamePlane.PlaneDirToWorld(
+                new Vector2(Mathf.Cos(turn * weaveClock), Mathf.Cos(2f * turn * weaveClock)) * (weaveWidth * turn));
             if (aimsHero)
             {
                 var up = GamePlane.PlaneDirToWorld((ship.Kinematics.pos - hero.Kinematics.pos).normalized);
