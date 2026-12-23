@@ -36,8 +36,7 @@ namespace Substrate.Sectors.Elements.Phases
         public const string StepExtract = "extract";
         public const string StepCompleted = "completed";
         internal const int GuardedSiteCount = 2;
-        private static readonly Vector2[] OuterStrongpointOffsets = { new(56f, 146f), new(66f, 12f) };
-        private static readonly Vector2 StrongholdOffset = new(174f, 69f);
+        internal static readonly string[] StrongpointBroken = { "strongpoint.0.broken", "strongpoint.1.broken" };
         private static readonly InteractionPrompt DockPrompt = new("F", "DOCK");
 
         [SerializeField] private WaveDirector director;
@@ -56,6 +55,12 @@ namespace Substrate.Sectors.Elements.Phases
         [Tooltip("Start with two shield pylons and their patrols. Each destroyed pylon opens its mod station. " +
                  "Destroy both to summon the elite at the stronghold.")]
         [SerializeField] private bool guardedSites;
+
+        [Tooltip("Flight-plane offsets in world units from the player start for the outer shield-pylon sites. " +
+                 "Exactly two entries, matching the two guarded sites. Only guarded-site sectors read them.")]
+        [SerializeField] private Vector2[] strongpointOffsets = Array.Empty<Vector2>();
+        [Tooltip("Flight-plane offset in world units from the player start to the stronghold. Only guarded-site sectors read it.")]
+        [SerializeField] private Vector2 strongholdOffset;
 
         [Header("Zone placement")]
         [Tooltip("Plane distance from the hero the zone appears at when extraction opens.")]
@@ -81,9 +86,9 @@ namespace Substrate.Sectors.Elements.Phases
         internal bool GuardedSites => guardedSites;
 
         internal Vector2 GuardedSitePosition(Sector sector, int index) =>
-            sector.StartPoint + OuterStrongpointOffsets[index];
+            sector.StartPoint + strongpointOffsets[index];
 
-        internal Vector2 StrongholdPosition(Sector sector) => sector.StartPoint + StrongholdOffset;
+        internal Vector2 StrongholdPosition(Sector sector) => sector.StartPoint + strongholdOffset;
 
         internal bool OffersGuardedSiteMod(int index) => director.IsGuardedSiteCleared(index);
 
@@ -176,6 +181,10 @@ namespace Substrate.Sectors.Elements.Phases
             if (guardedSites && (repairRelays || !jumpGate || !mods || !director.SupportsGuardedSites || ctx.Bus == null))
                 throw new InvalidOperationException(
                     $"PhaseSpineModule on '{name}' needs guarded sites as its only route, patrol sight settings, a fixed jump gate, mod stations, a wave phase and an elite.");
+
+            if (guardedSites && strongpointOffsets.Length != GuardedSiteCount)
+                throw new InvalidOperationException(
+                    $"PhaseSpineModule on '{name}' has {strongpointOffsets.Length} strongpoint offsets for {GuardedSiteCount} guarded sites.");
 
             sector = ctx.Sector;
             hero = ctx.Hero;

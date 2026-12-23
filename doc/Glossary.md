@@ -726,6 +726,10 @@ Format: **term** — definition. *(authority)*
   station. Both pylons must fall to summon the elite at the third strongpoint,
   the Bastion stronghold. Defeating that elite arms the fixed jump gate.
   *(PhaseSpineModule, WaveDirector, StrongpointPylon)*
+- **shield ring** is the closed barrier around the Bastion stronghold. Each
+  outer strongpoint's pylon powers the half facing it, and that half drops when
+  the pylon falls. It is terrain: shots cannot wear it down, and a ship phased
+  by Orbit passes through it. *(BastionSectorBuilder, ActivateOnToken)*
 - **mod station** gives one *lull pick* on the first fly-in. Taking a mod or
   skipping spends the station. Shoal offers the first station in the guided
   opening and unlocks an optional second station after the first power relay

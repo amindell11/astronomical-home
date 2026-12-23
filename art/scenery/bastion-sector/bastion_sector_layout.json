@@ -7,36 +7,50 @@
     0,
     1
   ],
-  "repair_stations": [
+  "strongpoints": [
     [
-      66,
-      12
+      345,
+      60
     ],
     [
-      56,
-      146
+      130,
+      90
+    ]
+  ],
+  "stronghold": [
+    335,
+    212
+  ],
+  "repair_stations": [
+    [
+      345,
+      60
+    ],
+    [
+      130,
+      90
     ]
   ],
   "mod_station": [
-    30,
-    77
+    405,
+    130
   ],
   "second_mod_station": [
-    142,
-    16
+    215,
+    45
   ],
   "armory": [
-    174,
-    69
+    275,
+    105
   ],
   "jump_gate": [
-    284,
-    236
+    425,
+    292
   ],
   "clearance_world_units": {
     "Start": 27.145,
-    "SW repair": 30.073,
-    "North repair": 28.487,
+    "Melt repair": 30.073,
+    "Drill front repair": 28.487,
     "Mod station": 26.384,
     "Second mod station": 29.687,
     "Armory": 24.432,
@@ -83,6 +97,12 @@
         1
       ]
     }
+  },
+  "shield_ring": {
+    "radius": 44,
+    "segments": 28,
+    "thickness": 1.2,
+    "height": 5
   },
   "formations": [
     {
@@ -360,8 +380,8 @@
       "asset": "VariantsAndProps/Cantilever Lookout A.fbx",
       "visual": "VariantsAndProps/Cantilever Lookout A.fbx",
       "position": [
-        48.031,
-        104.924,
+        82,
+        146,
         12.27
       ],
       "rotation_z": -149.27,
@@ -382,8 +402,8 @@
       "asset": "VariantsAndProps/Cantilever Lookout B.fbx",
       "visual": "VariantsAndProps/Cantilever Lookout B.fbx",
       "position": [
-        109.517,
-        32.498,
+        172,
+        36,
         12.82845
       ],
       "rotation_z": -77.27,
@@ -404,8 +424,8 @@
       "asset": "VariantsAndProps/Fringe Watch Rock B.fbx",
       "visual": "VariantsAndProps/Fringe Watch Rock B.fbx",
       "position": [
-        -5,
-        128,
+        10,
+        172,
         13.13297
       ],
       "rotation_z": -98,
@@ -426,8 +446,8 @@
       "asset": "VariantsAndProps/Cantilever Lookout B.fbx",
       "visual": "VariantsAndProps/Cantilever Lookout B.fbx",
       "position": [
-        -15.5,
-        237.5,
+        30,
+        262,
         13.32845
       ],
       "rotation_z": -165,
@@ -448,8 +468,8 @@
       "asset": "VariantsAndProps/Fringe Watch Rock C.fbx",
       "visual": "VariantsAndProps/Fringe Watch Rock C.fbx",
       "position": [
-        170,
-        245.5,
+        292,
+        300,
         13.81318
       ],
       "rotation_z": 47,
@@ -470,8 +490,8 @@
       "asset": "VariantsAndProps/Cantilever Lookout C.fbx",
       "visual": "VariantsAndProps/Cantilever Lookout C.fbx",
       "position": [
-        301.5,
-        140,
+        420,
+        185,
         13.36096
       ],
       "rotation_z": -12,
@@ -492,8 +512,8 @@
       "asset": "Structures/Fringe Watch Rock.fbx",
       "visual": "Structures/Fringe Watch Rock.fbx",
       "position": [
-        230,
-        9,
+        272,
+        8,
         13.5
       ],
       "rotation_z": -8,
@@ -514,8 +534,8 @@
       "asset": "VariantsAndProps/Cantilever Lookout A.fbx",
       "visual": "VariantsAndProps/Cantilever Lookout A.fbx",
       "position": [
-        104,
-        -9.5,
+        236,
+        2,
         12.77
       ],
       "rotation_z": -78,
@@ -536,8 +556,8 @@
       "asset": "VariantsAndProps/Approach Buoy A.fbx",
       "visual": "VariantsAndProps/Approach Buoy A.fbx",
       "position": [
-        44.608,
-        37.069,
+        45.1,
+        22.7,
         10.0825
       ],
       "rotation_z": 62,
@@ -558,8 +578,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        55.376,
-        46.017,
+        49.5,
+        42.8,
         7.8
       ],
       "rotation_z": -50.27,
@@ -580,8 +600,8 @@
       "asset": "VariantsAndProps/Approach Buoy A.fbx",
       "visual": "VariantsAndProps/Approach Buoy A.fbx",
       "position": [
-        66.143,
-        54.964,
+        69.8,
+        39.8,
         10.0825
       ],
       "rotation_z": -15,
@@ -602,8 +622,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        76.911,
-        63.912,
+        74.1,
+        59.8,
         7.8
       ],
       "rotation_z": -50.27,
@@ -624,8 +644,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        2,
-        96,
+        22,
+        120,
         9.425
       ],
       "rotation_z": 6,
@@ -647,8 +667,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        6.2,
-        92.4,
+        26.2,
+        116.4,
         9.925
       ],
       "rotation_z": 6,
@@ -670,8 +690,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        289,
-        154,
+        408,
+        200,
         9.425
       ],
       "rotation_z": 158,
@@ -693,8 +713,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        293.6,
-        151.2,
+        412.6,
+        197.2,
         9.925
       ],
       "rotation_z": 158,
@@ -716,8 +736,8 @@
       "asset": "VariantsAndProps/Caltrops.fbx",
       "visual": "VariantsAndProps/Caltrops.fbx",
       "position": [
-        -19.5,
-        170,
+        45,
+        215,
         10.81921
       ],
       "rotation_z": 34,
@@ -738,8 +758,8 @@
       "asset": "VariantsAndProps/Caltrops.fbx",
       "visual": "VariantsAndProps/Caltrops.fbx",
       "position": [
-        160,
-        -16.5,
+        180,
+        -8,
         10.81921
       ],
       "rotation_z": -12,
@@ -760,8 +780,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        108.791,
-        63.099,
+        138.8,
+        68.1,
         7.8
       ],
       "rotation_z": -50.27,
@@ -782,8 +802,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        118.02,
-        70.769,
+        148.0,
+        75.8,
         7.8
       ],
       "rotation_z": -50.27,
@@ -804,8 +824,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        127.25,
-        78.438,
+        157.2,
+        83.4,
         7.8
       ],
       "rotation_z": -50.27,
@@ -826,8 +846,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        99.843,
-        73.867,
+        129.8,
+        78.9,
         7.8
       ],
       "rotation_z": -50.27,
@@ -848,8 +868,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        109.073,
-        81.536,
+        139.1,
+        86.5,
         7.8
       ],
       "rotation_z": -50.27,
@@ -870,8 +890,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        118.302,
-        89.206,
+        148.3,
+        94.2,
         7.8
       ],
       "rotation_z": -50.27,
@@ -892,8 +912,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        90.896,
-        84.634,
+        120.9,
+        89.6,
         7.8
       ],
       "rotation_z": -50.27,
@@ -914,8 +934,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        100.125,
-        92.304,
+        130.1,
+        97.3,
         7.8
       ],
       "rotation_z": -50.27,
@@ -936,8 +956,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        109.354,
-        99.973,
+        139.4,
+        105.0,
         7.8
       ],
       "rotation_z": -50.27,
@@ -958,8 +978,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        81.948,
-        95.402,
+        111.9,
+        100.4,
         7.8
       ],
       "rotation_z": -50.27,
@@ -980,8 +1000,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        91.177,
-        103.071,
+        121.2,
+        108.1,
         7.8
       ],
       "rotation_z": -50.27,
@@ -1002,8 +1022,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        100.407,
-        110.741,
+        130.4,
+        115.7,
         7.8
       ],
       "rotation_z": -50.27,
@@ -1024,8 +1044,8 @@
       "asset": "VariantsAndProps/Approach Buoy A.fbx",
       "visual": "VariantsAndProps/Approach Buoy A.fbx",
       "position": [
-        72.719,
-        87.733,
+        102.7,
+        92.7,
         10.0825
       ],
       "rotation_z": 108,
@@ -1046,8 +1066,8 @@
       "asset": "VariantsAndProps/Approach Buoy A.fbx",
       "visual": "VariantsAndProps/Approach Buoy A.fbx",
       "position": [
-        99.562,
-        55.43,
+        129.6,
+        60.4,
         10.0825
       ],
       "rotation_z": 12,
@@ -1068,9 +1088,9 @@
       "asset": "VariantsAndProps/Ribbed Cover Slab B.fbx",
       "visual": "VariantsAndProps/Ribbed Cover Slab B.fbx",
       "position": [
-        69.155,
-        102.974,
-        12.92346
+        92,
+        112,
+        0
       ],
       "rotation_z": -6.27,
       "scale": 1.0,
@@ -1081,18 +1101,19 @@
         9.84691
       ],
       "world_z": [
-        8.0,
-        17.84691
-      ]
+        -4.92345,
+        4.92345
+      ],
+      "solid": true
     },
     {
       "id": "West lane shelter",
       "asset": "VariantsAndProps/Short Shelter Slab C.fbx",
       "visual": "VariantsAndProps/Short Shelter Slab C.fbx",
       "position": [
-        86.904,
-        114.473,
-        12.43943
+        114,
+        126,
+        0
       ],
       "rotation_z": 74,
       "scale": 1.0,
@@ -1103,18 +1124,19 @@
         8.87886
       ],
       "world_z": [
-        8.0,
-        16.87886
-      ]
+        -4.43943,
+        4.43943
+      ],
+      "solid": true
     },
     {
       "id": "East lane shelter",
       "asset": "Structures/Short Shelter Slab.fbx",
       "visual": "Structures/Short Shelter Slab.fbx",
       "position": [
-        110.502,
-        50.869,
-        11.25
+        134,
+        48,
+        0
       ],
       "rotation_z": 7.73,
       "scale": 1.0,
@@ -1125,18 +1147,19 @@
         6.5
       ],
       "world_z": [
-        8.0,
-        14.5
-      ]
+        -3.25,
+        3.25
+      ],
+      "solid": true
     },
     {
       "id": "East lane cover slab",
       "asset": "VariantsAndProps/Ribbed Cover Slab C.fbx",
       "visual": "VariantsAndProps/Ribbed Cover Slab C.fbx",
       "position": [
-        124.471,
-        59.877,
-        13.55829
+        161,
+        58.5,
+        0
       ],
       "rotation_z": -99.27,
       "scale": 1.0,
@@ -1147,17 +1170,18 @@
         11.11658
       ],
       "world_z": [
-        8.0,
-        19.11658
-      ]
+        -5.55829,
+        5.55829
+      ],
+      "solid": true
     },
     {
       "id": "Shield wall escort 1",
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        108.375,
-        77.056,
+        138.4,
+        82.1,
         9.425
       ],
       "rotation_z": 129.73,
@@ -1179,8 +1203,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        104.564,
-        80.39,
+        134.6,
+        85.4,
         9.425
       ],
       "rotation_z": 129.73,
@@ -1202,8 +1226,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        100.753,
-        83.724,
+        130.8,
+        88.7,
         9.425
       ],
       "rotation_z": 129.73,
@@ -1225,8 +1249,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        98.173,
-        88.081,
+        128.2,
+        93.1,
         9.425
       ],
       "rotation_z": 129.73,
@@ -1248,8 +1272,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        95.593,
-        92.438,
+        125.6,
+        97.4,
         9.425
       ],
       "rotation_z": 129.73,
@@ -1271,8 +1295,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        87.428,
-        77.072,
+        117.4,
+        82.1,
         10.025
       ],
       "rotation_z": -44.27,
@@ -1294,8 +1318,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        90.748,
-        70.73,
+        120.7,
+        75.7,
         10.025
       ],
       "rotation_z": -55.27,
@@ -1317,8 +1341,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        84.884,
-        88.74,
+        114.9,
+        93.7,
         9.7
       ],
       "rotation_z": -140.27,
@@ -1340,8 +1364,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        108.162,
-        70.898,
+        138.2,
+        75.9,
         9.825
       ],
       "rotation_z": -47.27,
@@ -1363,8 +1387,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        102.91,
-        69.394,
+        132.9,
+        74.4,
         10.225
       ],
       "rotation_z": -47.27,
@@ -1386,8 +1410,8 @@
       "asset": "Outposts/Split Crag Berth.fbx",
       "visual": "Outposts/Split Crag Berth.fbx",
       "position": [
-        28.5,
-        221.0,
+        72.5,
+        291.0,
         18.0
       ],
       "rotation_z": 65.0,
@@ -1408,8 +1432,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        76.93,
-        206.251,
+        120.9,
+        276.3,
         7.8
       ],
       "rotation_z": 95.0,
@@ -1430,8 +1454,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        70.621,
-        215.261,
+        114.6,
+        285.3,
         7.8
       ],
       "rotation_z": 155.0,
@@ -1452,8 +1476,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        59.663,
-        214.302,
+        103.7,
+        284.3,
         7.8
       ],
       "rotation_z": -145.0,
@@ -1474,8 +1498,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        55.014,
-        204.333,
+        99.0,
+        274.3,
         7.8
       ],
       "rotation_z": -85.0,
@@ -1496,8 +1520,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        61.323,
-        195.322,
+        105.3,
+        265.3,
         7.8
       ],
       "rotation_z": -25.0,
@@ -1518,8 +1542,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        72.282,
-        196.281,
+        116.3,
+        266.3,
         7.8
       ],
       "rotation_z": 35.0,
@@ -1540,8 +1564,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        61.972,
-        206.792,
+        106.0,
+        276.8,
         9.625
       ],
       "rotation_z": -70,
@@ -1563,8 +1587,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        69.972,
-        203.792,
+        114.0,
+        273.8,
         10.225
       ],
       "rotation_z": 110,
@@ -1586,8 +1610,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        64.752,
-        222.749,
+        108.8,
+        292.7,
         9.825
       ],
       "rotation_z": 177,
@@ -1609,8 +1633,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        73.497,
-        222.192,
+        117.5,
+        292.2,
         10.0
       ],
       "rotation_z": 161,
@@ -1632,8 +1656,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        82.952,
-        209.525,
+        127.0,
+        279.5,
         10.225
       ],
       "rotation_z": 113,
@@ -1655,8 +1679,8 @@
       "asset": "WrecksAndFleet/Ingot Lighter.fbx",
       "visual": "WrecksAndFleet/Ingot Lighter.fbx",
       "position": [
-        84.042,
-        199.42,
+        128.0,
+        269.4,
         9.975
       ],
       "rotation_z": 68,
@@ -1678,8 +1702,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        73.644,
-        189.563,
+        117.6,
+        259.6,
         10.0
       ],
       "rotation_z": 32,
@@ -1701,8 +1725,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        59.229,
-        188.602,
+        103.2,
+        258.6,
         10.225
       ],
       "rotation_z": -30,
@@ -1724,8 +1748,8 @@
       "asset": "VariantsAndProps/Short Shelter Slab B.fbx",
       "visual": "VariantsAndProps/Short Shelter Slab B.fbx",
       "position": [
-        80.291,
-        232.222,
+        124.3,
+        302.2,
         12.20072
       ],
       "rotation_z": 28,
@@ -1746,8 +1770,8 @@
       "asset": "VariantsAndProps/Short Shelter Slab C.fbx",
       "visual": "VariantsAndProps/Short Shelter Slab C.fbx",
       "position": [
-        75.243,
-        176.76,
+        119.2,
+        246.8,
         12.93943
       ],
       "rotation_z": -40,
@@ -1768,8 +1792,8 @@
       "asset": "WrecksAndFleet/Jaw Tug.fbx",
       "visual": "WrecksAndFleet/Jaw Tug.fbx",
       "position": [
-        38.892,
-        217.258,
+        82.9,
+        287.3,
         10.025
       ],
       "rotation_z": 65.0,
@@ -1791,8 +1815,8 @@
       "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "position": [
-        35.384,
-        218.903,
+        79.4,
+        288.9,
         10.025
       ],
       "rotation_z": -115.0,
@@ -1813,8 +1837,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        45.086,
-        211.611,
+        89.1,
+        281.6,
         9.425
       ],
       "rotation_z": 65.0,
@@ -1836,8 +1860,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        50.758,
-        215.255,
+        94.8,
+        285.3,
         9.625
       ],
       "rotation_z": 65.0,
@@ -1859,8 +1883,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        55.834,
-        209.578,
+        99.8,
+        279.6,
         10.025
       ],
       "rotation_z": -109.0,
@@ -1882,8 +1906,8 @@
       "asset": "VariantsAndProps/Clan Standard.fbx",
       "visual": "VariantsAndProps/Clan Standard.fbx",
       "position": [
-        52.121,
-        199.724,
+        96.1,
+        269.7,
         10.2
       ],
       "rotation_z": -21.6,
@@ -1904,8 +1928,8 @@
       "asset": "VariantsAndProps/Clan Standard.fbx",
       "visual": "VariantsAndProps/Clan Standard.fbx",
       "position": [
-        56.44,
-        221.763,
+        100.4,
+        291.8,
         10.2
       ],
       "rotation_z": -20.0,
@@ -1926,8 +1950,8 @@
       "asset": "VariantsAndProps/Clan Standard.fbx",
       "visual": "VariantsAndProps/Clan Standard.fbx",
       "position": [
-        81.676,
-        218.469,
+        125.7,
+        288.5,
         10.2
       ],
       "rotation_z": 40.0,
@@ -1948,8 +1972,8 @@
       "asset": "VariantsAndProps/Clan Standard.fbx",
       "visual": "VariantsAndProps/Clan Standard.fbx",
       "position": [
-        65.972,
-        184.792,
+        110.0,
+        254.8,
         10.2
       ],
       "rotation_z": -90.0,
@@ -1970,8 +1994,8 @@
       "asset": "VariantsAndProps/Conduit Run.fbx",
       "visual": "VariantsAndProps/Conduit Run.fbx",
       "position": [
-        33.138,
-        189.537,
+        77.1,
+        259.5,
         9.03672
       ],
       "rotation_z": -115.0,
@@ -1992,8 +2016,8 @@
       "asset": "VariantsAndProps/Conduit Run.fbx",
       "visual": "VariantsAndProps/Conduit Run.fbx",
       "position": [
-        29.414,
-        181.553,
+        73.4,
+        251.6,
         9.03672
       ],
       "rotation_z": -115.0,
@@ -2014,8 +2038,8 @@
       "asset": "Structures/Recessed Rack.fbx",
       "visual": "Structures/Recessed Rack.fbx",
       "position": [
-        25.512,
-        173.183,
+        69.5,
+        243.2,
         11.25
       ],
       "rotation_z": 155.0,
@@ -2036,8 +2060,8 @@
       "asset": "Stronghold/Fortress Home Rock.fbx",
       "visual": "Stronghold/Fortress Home Rock.fbx",
       "position": [
-        151.514,
-        125.906,
+        225.0,
+        184.9,
         20.0
       ],
       "rotation_z": 39.73,
@@ -2058,8 +2082,8 @@
       "asset": "Stronghold/Homes And Shield Generator.fbx",
       "visual": "Stronghold/Homes And Shield Generator.fbx",
       "position": [
-        192.402,
-        111.125,
+        265.9,
+        170.1,
         11.0
       ],
       "rotation_z": 39.73,
@@ -2080,8 +2104,8 @@
       "asset": "WrecksAndFleet/Ingot Lighter.fbx",
       "visual": "WrecksAndFleet/Ingot Lighter.fbx",
       "position": [
-        118.118,
-        94.904,
+        191.6,
+        153.9,
         9.975
       ],
       "rotation_z": -50.27,
@@ -2103,8 +2127,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        154.537,
-        181.726,
+        228.0,
+        240.7,
         9.4
       ],
       "rotation_z": 99.73,
@@ -2126,8 +2150,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        126.459,
-        154.493,
+        200.0,
+        213.5,
         9.6
       ],
       "rotation_z": 129.73,
@@ -2149,8 +2173,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        206.804,
-        109.441,
+        280.3,
+        168.4,
         9.4
       ],
       "rotation_z": -42.27,
@@ -2172,8 +2196,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        186.26,
-        159.98,
+        259.8,
+        219.0,
         9.425
       ],
       "rotation_z": -50.27,
@@ -2195,8 +2219,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        188.361,
-        151.975,
+        261.9,
+        211.0,
         9.925
       ],
       "rotation_z": -50.27,
@@ -2218,8 +2242,8 @@
       "asset": "VariantsAndProps/Banner Casemate Rock C.fbx",
       "visual": "VariantsAndProps/Banner Casemate Rock C.fbx",
       "position": [
-        91.86,
-        133.543,
+        165,
+        192,
         12.37965
       ],
       "rotation_z": -91.27,
@@ -2240,8 +2264,8 @@
       "asset": "VariantsAndProps/Banner Casemate Rock B.fbx",
       "visual": "VariantsAndProps/Banner Casemate Rock B.fbx",
       "position": [
-        143.802,
-        57.737,
+        217,
+        117,
         11.89324
       ],
       "rotation_z": 176.73,
@@ -2262,8 +2286,8 @@
       "asset": "Stronghold/Banner Casemate Rock.fbx",
       "visual": "Stronghold/Banner Casemate Rock.fbx",
       "position": [
-        214.706,
-        83.502,
+        286,
+        146,
         12.25
       ],
       "rotation_z": -44.27,
@@ -2284,8 +2308,8 @@
       "asset": "VariantsAndProps/Banner Casemate Rock C.fbx",
       "visual": "VariantsAndProps/Banner Casemate Rock C.fbx",
       "position": [
-        219.25,
-        128.885,
+        276,
+        238,
         12.87965
       ],
       "rotation_z": 75.73,
@@ -2306,8 +2330,8 @@
       "asset": "Stronghold/Banner Casemate Rock.fbx",
       "visual": "Stronghold/Banner Casemate Rock.fbx",
       "position": [
-        169.399,
-        188.876,
+        243,
+        250,
         12.25
       ],
       "rotation_z": 80.73,
@@ -2328,8 +2352,8 @@
       "asset": "VariantsAndProps/Banner Casemate Rock B.fbx",
       "visual": "VariantsAndProps/Banner Casemate Rock B.fbx",
       "position": [
-        116.753,
-        172.432,
+        190,
+        233,
         12.39324
       ],
       "rotation_z": 66.73,
@@ -2350,11 +2374,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        178.325,
-        43.768,
+        324.1,
+        188.9,
         7.8
       ],
-      "rotation_z": 39.73,
+      "rotation_z": 4.73,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2372,11 +2396,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        190.361,
-        49.311,
+        337.1,
+        186.5,
         7.8
       ],
-      "rotation_z": 39.73,
+      "rotation_z": 4.73,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2394,11 +2418,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        198.014,
-        60.129,
+        349.6,
+        191.0,
         7.8
       ],
-      "rotation_z": 39.73,
+      "rotation_z": 4.73,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2416,11 +2440,11 @@
       "asset": "VariantsAndProps/Approach Buoy B.fbx",
       "visual": "VariantsAndProps/Approach Buoy B.fbx",
       "position": [
-        163.387,
-        43.089,
+        311.4,
+        196.9,
         9.985
       ],
-      "rotation_z": 79.73,
+      "rotation_z": 44.73,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2438,11 +2462,11 @@
       "asset": "VariantsAndProps/Approach Buoy B.fbx",
       "visual": "VariantsAndProps/Approach Buoy B.fbx",
       "position": [
-        197.047,
-        84.546,
+        362.8,
+        211.5,
         9.985
       ],
-      "rotation_z": 11.73,
+      "rotation_z": -23.27,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2460,11 +2484,11 @@
       "asset": "VariantsAndProps/Clan Standard.fbx",
       "visual": "VariantsAndProps/Clan Standard.fbx",
       "position": [
-        168.982,
-        94.817,
+        345.7,
+        236.0,
         10.2
       ],
-      "rotation_z": 11,
+      "rotation_z": -24,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2482,11 +2506,11 @@
       "asset": "VariantsAndProps/Clan Standard.fbx",
       "visual": "VariantsAndProps/Clan Standard.fbx",
       "position": [
-        182.22,
-        94.298,
+        356.2,
+        228.0,
         10.2
       ],
-      "rotation_z": -18,
+      "rotation_z": -53,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2504,11 +2528,11 @@
       "asset": "Structures/Recessed Rack.fbx",
       "visual": "Structures/Recessed Rack.fbx",
       "position": [
-        209.964,
-        58.579,
+        373.7,
+        163.9,
         11.25
       ],
-      "rotation_z": 61.73,
+      "rotation_z": 26.73,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2526,11 +2550,11 @@
       "asset": "WrecksAndFleet/Fringe Transport.fbx",
       "visual": "WrecksAndFleet/Fringe Transport.fbx",
       "position": [
-        193.352,
-        36.324,
+        330.2,
+        149.5,
         10.875
       ],
-      "rotation_z": 43.73,
+      "rotation_z": 8.73,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2549,11 +2573,11 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        187.075,
-        33.708,
+        319.3,
+        151.9,
         10.025
       ],
-      "rotation_z": 33.73,
+      "rotation_z": -1.27,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2572,11 +2596,11 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        198.991,
-        39.709,
+        341.1,
+        148.8,
         10.225
       ],
-      "rotation_z": 48.73,
+      "rotation_z": 13.73,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2595,11 +2619,11 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        184.972,
-        40.932,
+        327.9,
+        182.7,
         9.425
       ],
-      "rotation_z": -140.27,
+      "rotation_z": -175.27,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2618,11 +2642,11 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        195.251,
-        48.433,
+        340.6,
+        183.0,
         9.425
       ],
-      "rotation_z": -140.27,
+      "rotation_z": -175.27,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2641,11 +2665,11 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        148.4,
-        76.4,
+        318.3,
+        232.7,
         9.425
       ],
-      "rotation_z": -104,
+      "rotation_z": -139,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2664,11 +2688,11 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        144.6,
-        74.0,
+        313.8,
+        233.0,
         9.925
       ],
-      "rotation_z": -104,
+      "rotation_z": -139,
       "scale": 1.0,
       "zone": "Outsider armoury court",
       "dimensions": [
@@ -2687,8 +2711,8 @@
       "asset": "Structures/Melt Rock.fbx",
       "visual": "Structures/Melt Rock.fbx",
       "position": [
-        246,
-        75,
+        323,
+        99,
         14.0
       ],
       "rotation_z": 8,
@@ -2709,8 +2733,8 @@
       "asset": "Structures/Furnace Intake And Casting Rack.fbx",
       "visual": "Structures/Furnace Intake And Casting Rack.fbx",
       "position": [
-        273.5,
-        72.5,
+        350.5,
+        96.5,
         10.25
       ],
       "rotation_z": 80,
@@ -2731,8 +2755,8 @@
       "asset": "Structures/Recessed Rack.fbx",
       "visual": "Structures/Recessed Rack.fbx",
       "position": [
-        291,
-        78,
+        368,
+        102,
         11.25
       ],
       "rotation_z": -22,
@@ -2753,8 +2777,8 @@
       "asset": "Structures/Recessed Rack.fbx",
       "visual": "Structures/Recessed Rack.fbx",
       "position": [
-        282.5,
-        94,
+        359.5,
+        118,
         11.75
       ],
       "rotation_z": 64,
@@ -2775,8 +2799,8 @@
       "asset": "VariantsAndProps/Short Shelter Slab B.fbx",
       "visual": "VariantsAndProps/Short Shelter Slab B.fbx",
       "position": [
-        224.5,
-        99.5,
+        301.5,
+        123.5,
         12.20072
       ],
       "rotation_z": -24,
@@ -2797,8 +2821,8 @@
       "asset": "WrecksAndFleet/Jaw Tug.fbx",
       "visual": "WrecksAndFleet/Jaw Tug.fbx",
       "position": [
-        272.4,
-        55.5,
+        349.4,
+        79.5,
         9.5
       ],
       "rotation_z": 2,
@@ -2820,8 +2844,8 @@
       "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "position": [
-        272.273,
-        59.373,
+        349.3,
+        83.4,
         9.5
       ],
       "rotation_z": -178,
@@ -2842,8 +2866,8 @@
       "asset": "WrecksAndFleet/Jaw Tug.fbx",
       "visual": "WrecksAndFleet/Jaw Tug.fbx",
       "position": [
-        262.5,
-        51.0,
+        339.5,
+        75.0,
         10.025
       ],
       "rotation_z": -34,
@@ -2865,8 +2889,8 @@
       "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "position": [
-        264.674,
-        54.208,
+        341.7,
+        78.2,
         10.025
       ],
       "rotation_z": 146,
@@ -2887,8 +2911,8 @@
       "asset": "WrecksAndFleet/Jaw Tug.fbx",
       "visual": "WrecksAndFleet/Jaw Tug.fbx",
       "position": [
-        277.5,
-        37.5,
+        354.5,
+        61.5,
         10.525
       ],
       "rotation_z": 17,
@@ -2910,8 +2934,8 @@
       "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "position": [
-        276.375,
-        41.208,
+        353.4,
+        65.2,
         10.525
       ],
       "rotation_z": -163,
@@ -2932,8 +2956,8 @@
       "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "position": [
-        221.5,
-        60.5,
+        298.5,
+        84.5,
         10.25
       ],
       "rotation_z": 32,
@@ -2954,8 +2978,8 @@
       "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "position": [
-        226.5,
-        54.8,
+        303.5,
+        78.8,
         10.85
       ],
       "rotation_z": 21,
@@ -2976,8 +3000,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        284.5,
-        59.5,
+        361.5,
+        83.5,
         9.4
       ],
       "rotation_z": -32,
@@ -2999,8 +3023,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        233.5,
-        57.5,
+        310.5,
+        81.5,
         9.7
       ],
       "rotation_z": 66,
@@ -3022,8 +3046,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        258,
-        95,
+        335,
+        119,
         9.4
       ],
       "rotation_z": 118,
@@ -3045,8 +3069,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        265.8,
-        50.5,
+        342.8,
+        74.5,
         7.8
       ],
       "rotation_z": 0,
@@ -3067,8 +3091,8 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        279.8,
-        49.5,
+        356.8,
+        73.5,
         7.8
       ],
       "rotation_z": 0,
@@ -3089,8 +3113,8 @@
       "asset": "WrecksAndFleet/Ingot Lighter.fbx",
       "visual": "WrecksAndFleet/Ingot Lighter.fbx",
       "position": [
-        299,
-        88.5,
+        376,
+        112.5,
         10.175
       ],
       "rotation_z": 110,
@@ -3112,8 +3136,8 @@
       "asset": "WrecksAndFleet/Ingot Lighter.fbx",
       "visual": "WrecksAndFleet/Ingot Lighter.fbx",
       "position": [
-        217,
-        44,
+        288,
+        68,
         10.575
       ],
       "rotation_z": 118,
@@ -3135,8 +3159,8 @@
       "asset": "WrecksAndFleet/Ingot Lighter.fbx",
       "visual": "WrecksAndFleet/Ingot Lighter.fbx",
       "position": [
-        178,
-        21,
+        238,
+        62,
         10.575
       ],
       "rotation_z": 100,
@@ -3158,8 +3182,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        184.5,
-        25.2,
+        245,
+        67,
         9.825
       ],
       "rotation_z": 100,
@@ -3181,8 +3205,8 @@
       "asset": "WrecksAndFleet/Ingot Lighter.fbx",
       "visual": "WrecksAndFleet/Ingot Lighter.fbx",
       "position": [
-        106,
-        13.5,
+        176,
+        20,
         10.575
       ],
       "rotation_z": 94,
@@ -3204,8 +3228,8 @@
       "asset": "VariantsAndProps/Conduit Run.fbx",
       "visual": "VariantsAndProps/Conduit Run.fbx",
       "position": [
-        256.149,
-        60.383,
+        333.1,
+        84.4,
         9.03672
       ],
       "rotation_z": -3,
@@ -3226,8 +3250,8 @@
       "asset": "VariantsAndProps/Conduit Run.fbx",
       "visual": "VariantsAndProps/Conduit Run.fbx",
       "position": [
-        264.677,
-        61.628,
+        341.7,
+        85.6,
         9.03672
       ],
       "rotation_z": 21,
@@ -3248,8 +3272,8 @@
       "asset": "VariantsAndProps/Conduit Run.fbx",
       "visual": "VariantsAndProps/Conduit Run.fbx",
       "position": [
-        266.745,
-        85.29,
+        343.7,
+        109.3,
         9.03672
       ],
       "rotation_z": 4,
@@ -3270,8 +3294,8 @@
       "asset": "VariantsAndProps/Conduit Run.fbx",
       "visual": "VariantsAndProps/Conduit Run.fbx",
       "position": [
-        275.123,
-        83.793,
+        352.1,
+        107.8,
         9.03672
       ],
       "rotation_z": -26,
@@ -3292,8 +3316,8 @@
       "asset": "WrecksAndFleet/Crescent Wreck.fbx",
       "visual": "WrecksAndFleet/Crescent Wreck.fbx",
       "position": [
-        272,
-        5,
+        347,
+        21,
         12.75
       ],
       "rotation_z": 22,
@@ -3314,8 +3338,8 @@
       "asset": "WrecksAndFleet/Broken Box Girder Hulk.fbx",
       "visual": "WrecksAndFleet/Broken Box Girder Hulk.fbx",
       "position": [
-        300,
-        28,
+        375,
+        44,
         13.25
       ],
       "rotation_z": -73,
@@ -3336,8 +3360,8 @@
       "asset": "WrecksAndFleet/Jaw Tug.fbx",
       "visual": "WrecksAndFleet/Jaw Tug.fbx",
       "position": [
-        291.2,
-        17.5,
+        366.2,
+        33.5,
         10.825
       ],
       "rotation_z": -118,
@@ -3359,8 +3383,8 @@
       "asset": "WrecksAndFleet/Work Skiff.fbx",
       "visual": "WrecksAndFleet/Work Skiff.fbx",
       "position": [
-        283,
-        18.5,
+        358,
+        34.5,
         10.0
       ],
       "rotation_z": 104,
@@ -3382,8 +3406,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 01.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 01.fbx",
       "position": [
-        297.5,
-        49,
+        372.5,
+        65,
         14.25
       ],
       "rotation_z": -37,
@@ -3404,8 +3428,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 02.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 02.fbx",
       "position": [
-        290,
-        46.5,
+        365,
+        62.5,
         12.65
       ],
       "rotation_z": -24,
@@ -3426,8 +3450,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
       "position": [
-        284.6,
-        43,
+        359.6,
+        59,
         11.995
       ],
       "rotation_z": -13,
@@ -3448,8 +3472,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
       "position": [
-        262,
-        29,
+        337,
+        45,
         11.675
       ],
       "rotation_z": -8,
@@ -3470,8 +3494,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
       "position": [
-        285.5,
-        26.5,
+        360.5,
+        42.5,
         12.37
       ],
       "rotation_z": 9,
@@ -3492,8 +3516,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 06.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 06.fbx",
       "position": [
-        251,
-        25,
+        326,
+        41,
         12.59
       ],
       "rotation_z": 19,
@@ -3514,8 +3538,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 01.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 01.fbx",
       "position": [
-        303.5,
-        -9,
+        378.5,
+        7,
         17.75
       ],
       "rotation_z": 148,
@@ -3536,8 +3560,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 02.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 02.fbx",
       "position": [
-        307,
-        9,
+        382,
+        25,
         15.65
       ],
       "rotation_z": 40,
@@ -3558,8 +3582,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
       "position": [
-        256,
-        -10,
+        331,
+        6,
         14.895
       ],
       "rotation_z": 70,
@@ -3580,8 +3604,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
       "position": [
-        287,
-        -8.5,
+        362,
+        7.5,
         15.975
       ],
       "rotation_z": -30,
@@ -3602,8 +3626,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
       "position": [
-        309,
-        53,
+        384,
+        69,
         14.87
       ],
       "rotation_z": 115,
@@ -3624,8 +3648,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 06.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 06.fbx",
       "position": [
-        243,
-        -12,
+        318,
+        4,
         18.59
       ],
       "rotation_z": -14,
@@ -3646,8 +3670,8 @@
       "asset": "VariantsAndProps/Caltrops.fbx",
       "visual": "VariantsAndProps/Caltrops.fbx",
       "position": [
-        222,
-        -14.5,
+        297,
+        1.5,
         10.81921
       ],
       "rotation_z": 76,
@@ -3668,8 +3692,8 @@
       "asset": "WrecksAndFleet/Spear Wreck.fbx",
       "visual": "WrecksAndFleet/Spear Wreck.fbx",
       "position": [
-        119,
-        228,
+        225,
+        290,
         16.0
       ],
       "rotation_z": -72.33,
@@ -3690,8 +3714,8 @@
       "asset": "Structures/Ribbed Cover Slab.fbx",
       "visual": "Structures/Ribbed Cover Slab.fbx",
       "position": [
-        108.0,
-        238.5,
+        214.0,
+        300.5,
         13.5
       ],
       "rotation_z": 22,
@@ -3712,8 +3736,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 03.fbx",
       "position": [
-        129.5,
-        216,
+        235.5,
+        278,
         14.995
       ],
       "rotation_z": 40,
@@ -3734,8 +3758,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 04.fbx",
       "position": [
-        134.5,
-        226.5,
+        240.5,
+        288.5,
         15.675
       ],
       "rotation_z": -25,
@@ -3756,8 +3780,8 @@
       "asset": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
       "visual": "WrecksAndFleet/Broken Hull Fragment 05.fbx",
       "position": [
-        124,
-        208.5,
+        230,
+        270.5,
         16.87
       ],
       "rotation_z": 80,
@@ -3778,8 +3802,8 @@
       "asset": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "visual": "WrecksAndFleet/Bent Veil Hull Plate.fbx",
       "position": [
-        108,
-        220.5,
+        214,
+        282.5,
         15.65
       ],
       "rotation_z": -58,
@@ -3800,8 +3824,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        196,
-        226,
+        302,
+        288,
         9.425
       ],
       "rotation_z": 90,
@@ -3823,8 +3847,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        201,
-        222.6,
+        307,
+        284.6,
         9.925
       ],
       "rotation_z": 90,
@@ -3846,8 +3870,8 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        201,
-        229.4,
+        307,
+        291.4,
         9.925
       ],
       "rotation_z": 90,
@@ -3869,11 +3893,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        196.393,
-        173.602,
+        368.7,
+        252.7,
         7.8
       ],
-      "rotation_z": -50.27,
+      "rotation_z": -48.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -3891,11 +3915,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        206.619,
-        161.296,
+        379.4,
+        240.7,
         7.8
       ],
-      "rotation_z": -50.27,
+      "rotation_z": -48.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -3913,11 +3937,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        210.237,
-        185.106,
+        377.7,
+        260.7,
         7.8
       ],
-      "rotation_z": -50.27,
+      "rotation_z": -48.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -3935,11 +3959,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        220.463,
-        172.8,
+        388.3,
+        248.7,
         7.8
       ],
-      "rotation_z": -50.27,
+      "rotation_z": -48.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -3957,11 +3981,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        224.081,
-        196.61,
+        386.7,
+        268.6,
         7.8
       ],
-      "rotation_z": -50.27,
+      "rotation_z": -48.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -3979,11 +4003,11 @@
       "asset": "Structures/Approach Lamp.fbx",
       "visual": "Structures/Approach Lamp.fbx",
       "position": [
-        234.307,
-        184.304,
+        397.3,
+        256.7,
         7.8
       ],
-      "rotation_z": -50.27,
+      "rotation_z": -48.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4001,11 +4025,11 @@
       "asset": "VariantsAndProps/Approach Buoy B.fbx",
       "visual": "VariantsAndProps/Approach Buoy B.fbx",
       "position": [
-        237.736,
-        209.907,
+        393.3,
+        276.5,
         9.985
       ],
-      "rotation_z": 113.73,
+      "rotation_z": 115.63,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4023,11 +4047,11 @@
       "asset": "VariantsAndProps/Approach Buoy B.fbx",
       "visual": "VariantsAndProps/Approach Buoy B.fbx",
       "position": [
-        249.11,
-        194.655,
+        405.9,
+        262.3,
         9.985
       ],
-      "rotation_z": -78.27,
+      "rotation_z": -76.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4045,11 +4069,11 @@
       "asset": "VariantsAndProps/Ribbed Cover Slab C.fbx",
       "visual": "VariantsAndProps/Ribbed Cover Slab C.fbx",
       "position": [
-        211.169,
-        210.584,
+        361.3,
+        273.3,
         14.05829
       ],
-      "rotation_z": -45.27,
+      "rotation_z": -43.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4067,11 +4091,11 @@
       "asset": "VariantsAndProps/Ribbed Cover Slab B.fbx",
       "visual": "VariantsAndProps/Ribbed Cover Slab B.fbx",
       "position": [
-        250.616,
-        172.502,
+        399.3,
+        230.6,
         13.42346
       ],
-      "rotation_z": 156.73,
+      "rotation_z": 158.63,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4089,11 +4113,11 @@
       "asset": "Structures/Fringe Watch Rock.fbx",
       "visual": "Structures/Fringe Watch Rock.fbx",
       "position": [
-        240.915,
-        240.503,
+        381.8,
+        295.1,
         12.5
       ],
-      "rotation_z": -56.27,
+      "rotation_z": -54.37,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4111,11 +4135,11 @@
       "asset": "VariantsAndProps/Fringe Watch Rock B.fbx",
       "visual": "VariantsAndProps/Fringe Watch Rock B.fbx",
       "position": [
-        280.92,
-        189.233,
+        423.5,
+        245.2,
         12.13297
       ],
-      "rotation_z": 173.73,
+      "rotation_z": 175.63,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4133,11 +4157,11 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        248.045,
-        211.583,
+        389.9,
+        266.4,
         9.425
       ],
-      "rotation_z": 129.73,
+      "rotation_z": 131.63,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4156,11 +4180,11 @@
       "asset": "WrecksAndFleet/Clan Flight Escort.fbx",
       "visual": "WrecksAndFleet/Clan Flight Escort.fbx",
       "position": [
-        253.414,
-        205.122,
+        395.5,
+        260.1,
         9.425
       ],
-      "rotation_z": 129.73,
+      "rotation_z": 131.63,
       "scale": 1.0,
       "zone": "Gate road",
       "dimensions": [
@@ -4182,8 +4206,8 @@
       "clusters": [
         {
           "center": [
-            157.038,
-            166.919
+            232.854,
+            213.555
           ],
           "radius": 7.5,
           "count": 3,
@@ -4193,15 +4217,15 @@
             6.5
           ],
           "appears_over": [
-            191.51,
-            203.56
+            283.97,
+            260.43
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            133.586,
-            173.217
+            207.97,
+            221.155
           ],
           "radius": 7.5,
           "count": 2,
@@ -4211,15 +4235,15 @@
             6.5
           ],
           "appears_over": [
-            162.91,
-            211.24
+            253.62,
+            269.7
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            109.003,
-            171.077
+            184.94,
+            220.504
           ],
           "radius": 7.5,
           "count": 3,
@@ -4229,15 +4253,15 @@
             6.5
           ],
           "appears_over": [
-            132.93,
-            208.63
+            225.54,
+            268.91
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            86.264,
-            160.753
+            149.797,
+            210.683
           ],
           "radius": 7.5,
           "count": 3,
@@ -4247,15 +4271,15 @@
             6.5
           ],
           "appears_over": [
-            105.2,
-            196.04
+            182.68,
+            256.93
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            66.625,
-            141.458
+            117.552,
+            189.78
           ],
           "radius": 7.5,
           "count": 2,
@@ -4265,15 +4289,15 @@
             6.5
           ],
           "appears_over": [
-            81.25,
-            172.51
+            143.36,
+            231.44
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            56.006,
-            118.99
+            105.208,
+            158.237
           ],
           "radius": 7.5,
           "count": 3,
@@ -4283,15 +4307,15 @@
             6.5
           ],
           "appears_over": [
-            68.3,
-            145.11
+            128.3,
+            192.97
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            53.849,
-            92.209
+            96.355,
+            118.633
           ],
           "radius": 7.5,
           "count": 3,
@@ -4301,15 +4325,15 @@
             6.5
           ],
           "appears_over": [
-            65.67,
-            112.45
+            117.51,
+            144.67
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            100.507,
-            36.055
+            160.359,
+            72.247
           ],
           "radius": 7.5,
           "count": 2,
@@ -4319,15 +4343,15 @@
             6.5
           ],
           "appears_over": [
-            122.57,
-            43.97
+            195.56,
+            88.11
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            124.763,
-            33.103
+            209.329,
+            88.443
           ],
           "radius": 7.5,
           "count": 3,
@@ -4337,15 +4361,15 @@
             6.5
           ],
           "appears_over": [
-            152.15,
-            40.37
+            255.28,
+            107.86
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            185.853,
-            71.397
+            266.8,
+            119.486
           ],
           "radius": 7.5,
           "count": 3,
@@ -4355,15 +4379,15 @@
             6.5
           ],
           "appears_over": [
-            226.65,
-            87.07
+            325.37,
+            145.71
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            194.094,
-            94.735
+            271.637,
+            140.489
           ],
           "radius": 7.5,
           "count": 2,
@@ -4373,15 +4397,15 @@
             6.5
           ],
           "appears_over": [
-            236.7,
-            115.53
+            331.26,
+            171.33
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            193.914,
-            119.097
+            271.832,
+            164.762
           ],
           "radius": 7.5,
           "count": 3,
@@ -4391,15 +4415,15 @@
             6.5
           ],
           "appears_over": [
-            236.48,
-            145.24
+            331.5,
+            200.93
           ],
           "feature": "Inner ring reef"
         },
         {
           "center": [
-            -11.48,
-            45.92
+            0.357,
+            53.719
           ],
           "radius": 7,
           "count": 3,
@@ -4409,15 +4433,15 @@
             6.5
           ],
           "appears_over": [
-            -14,
-            56
+            0.44,
+            65.51
           ],
           "feature": "Trade shoal"
         },
         {
           "center": [
-            8.2,
-            52.48
+            25.623,
+            63.704
           ],
           "radius": 6,
           "count": 2,
@@ -4427,15 +4451,15 @@
             6.5
           ],
           "appears_over": [
-            10,
-            64
+            31.25,
+            77.69
           ],
           "feature": "Trade shoal"
         },
         {
           "center": [
-            -17.22,
-            21.32
+            -9.903,
+            26.058
           ],
           "radius": 6,
           "count": 2,
@@ -4445,15 +4469,15 @@
             6.5
           ],
           "appears_over": [
-            -21,
-            26
+            -12.08,
+            31.78
           ],
           "feature": "Trade shoal"
         },
         {
           "center": [
-            3.28,
-            88.56
+            39.67,
+            114.509
           ],
           "radius": 7,
           "count": 3,
@@ -4463,15 +4487,15 @@
             6.5
           ],
           "appears_over": [
-            4,
-            108
+            48.38,
+            139.64
           ],
           "feature": "West watch shelf"
         },
         {
           "center": [
-            9.84,
-            119.72
+            55.217,
+            157.081
           ],
           "radius": 7,
           "count": 2,
@@ -4481,15 +4505,15 @@
             6.5
           ],
           "appears_over": [
-            12,
-            146
+            67.34,
+            191.56
           ],
           "feature": "West watch shelf"
         },
         {
           "center": [
-            -4.92,
-            160.72
+            43.885,
+            205.32
           ],
           "radius": 8,
           "count": 3,
@@ -4499,15 +4523,15 @@
             6.5
           ],
           "appears_over": [
-            -6,
-            196
+            53.52,
+            250.39
           ],
           "feature": "Berth shelf"
         },
         {
           "center": [
-            78.72,
-            173.84
+            141.599,
+            225.292
           ],
           "radius": 7,
           "count": 2,
@@ -4517,15 +4541,15 @@
             6.5
           ],
           "appears_over": [
-            96,
-            212
+            172.68,
+            274.75
           ],
           "feature": "Duel ring shelf"
         },
         {
           "center": [
-            91.84,
-            198.44
+            170.187,
+            248.818
           ],
           "radius": 8,
           "count": 4,
@@ -4535,15 +4559,15 @@
             6.5
           ],
           "appears_over": [
-            112,
-            242
+            207.54,
+            303.44
           ],
           "feature": "Spear fall shoal"
         },
         {
           "center": [
-            114.8,
-            191.88
+            194.106,
+            241.61
           ],
           "radius": 7,
           "count": 3,
@@ -4553,15 +4577,15 @@
             6.5
           ],
           "appears_over": [
-            140,
-            234
+            236.71,
+            294.65
           ],
           "feature": "Spear fall shoal"
         },
         {
           "center": [
-            155.8,
-            195.16
+            234.681,
+            242.078
           ],
           "radius": 8,
           "count": 3,
@@ -4571,15 +4595,15 @@
             6.5
           ],
           "appears_over": [
-            190,
-            238
+            286.2,
+            295.22
           ],
           "feature": "North watch shelf"
         },
         {
           "center": [
-            188.6,
-            206.64
+            281.961,
+            252.378
           ],
           "radius": 7,
           "count": 3,
@@ -4589,15 +4613,15 @@
             6.5
           ],
           "appears_over": [
-            230,
-            252
+            343.86,
+            307.78
           ],
           "feature": "Gate reef"
         },
         {
           "center": [
-            246.0,
-            172.2
+            352.586,
+            217.509
           ],
           "radius": 7,
           "count": 3,
@@ -4607,15 +4631,15 @@
             6.5
           ],
           "appears_over": [
-            300,
-            210
+            429.98,
+            265.25
           ],
           "feature": "Gate reef"
         },
         {
           "center": [
-            250.92,
-            205.0
+            360.248,
+            250.546
           ],
           "radius": 6,
           "count": 2,
@@ -4625,15 +4649,15 @@
             6.5
           ],
           "appears_over": [
-            306,
-            250
+            439.33,
+            305.54
           ],
           "feature": "Gate reef"
         },
         {
           "center": [
-            242.72,
-            131.2
+            330.007,
+            174.271
           ],
           "radius": 7,
           "count": 3,
@@ -4643,15 +4667,15 @@
             6.5
           ],
           "appears_over": [
-            296,
-            160
+            402.45,
+            212.53
           ],
           "feature": "East lookout shelf"
         },
         {
           "center": [
-            247.64,
-            86.92
+            322.422,
+            123.578
           ],
           "radius": 7,
           "count": 3,
@@ -4661,15 +4685,15 @@
             6.5
           ],
           "appears_over": [
-            302,
-            106
+            393.2,
+            150.7
           ],
           "feature": "Foundry shoal"
         },
         {
           "center": [
-            193.52,
-            86.92
+            271.443,
+            132.576
           ],
           "radius": 6,
           "count": 2,
@@ -4679,15 +4703,15 @@
             6.5
           ],
           "appears_over": [
-            236,
-            106
+            331.03,
+            161.68
           ],
           "feature": "Foundry shoal"
         },
         {
           "center": [
-            214.84,
-            16.4
+            280.694,
+            39.818
           ],
           "radius": 8,
           "count": 4,
@@ -4697,15 +4721,15 @@
             6.5
           ],
           "appears_over": [
-            262,
-            20
+            342.31,
+            48.56
           ],
           "feature": "Scar shoal"
         },
         {
           "center": [
-            244.36,
-            1.64
+            311.513,
+            28.693
           ],
           "radius": 8,
           "count": 4,
@@ -4715,15 +4739,15 @@
             6.5
           ],
           "appears_over": [
-            298,
-            2
+            379.89,
+            34.99
           ],
           "feature": "Scar shoal"
         },
         {
           "center": [
-            254.2,
-            34.44
+            321.668,
+            61.099
           ],
           "radius": 6,
           "count": 3,
@@ -4733,15 +4757,15 @@
             6.5
           ],
           "appears_over": [
-            310,
-            42
+            392.28,
+            74.51
           ],
           "feature": "Scar shoal"
         },
         {
           "center": [
-            164.0,
-            -6.56
+            238.517,
+            35.94
           ],
           "radius": 7,
           "count": 3,
@@ -4751,15 +4775,15 @@
             6.5
           ],
           "appears_over": [
-            200,
-            -8
+            290.87,
+            43.83
           ],
           "feature": "South lane shelf"
         },
         {
           "center": [
-            100.04,
-            -13.12
+            159.799,
+            23.412
           ],
           "radius": 7,
           "count": 3,
@@ -4769,15 +4793,15 @@
             6.5
           ],
           "appears_over": [
-            122,
-            -16
+            194.88,
+            28.55
           ],
           "feature": "South lane shelf"
         },
         {
           "center": [
-            29.52,
-            -11.48
+            55.201,
+            4.352
           ],
           "radius": 6,
           "count": 2,
@@ -4787,15 +4811,15 @@
             6.5
           ],
           "appears_over": [
-            36,
-            -14
+            67.32,
+            5.31
           ],
           "feature": "South lane shelf"
         },
         {
           "center": [
-            49.2,
-            86.92
+            90.334,
+            112.01
           ],
           "radius": 6,
           "count": 2,
@@ -4805,15 +4829,15 @@
             6.5
           ],
           "appears_over": [
-            60,
-            106
+            110.16,
+            136.6
           ],
           "feature": "Outer gate shelf"
         },
         {
           "center": [
-            96.76,
-            22.96
+            155.78,
+            58.814
           ],
           "radius": 6,
           "count": 2,
@@ -4823,15 +4847,15 @@
             6.5
           ],
           "appears_over": [
-            118,
-            28
+            189.98,
+            71.72
           ],
           "feature": "Outer gate shelf"
         },
         {
           "center": [
-            62.779,
-            150.257
+            110.498,
+            201.731
           ],
           "radius": 6,
           "count": 2,
@@ -4841,15 +4865,15 @@
             6.5
           ],
           "appears_over": [
-            76.56,
-            183.24
+            134.75,
+            246.01
           ],
           "feature": "North shoulder shelf"
         },
         {
           "center": [
-            192.864,
-            70.709
+            271.091,
+            114.838
           ],
           "radius": 6,
           "count": 2,
@@ -4859,8 +4883,8 @@
             6.5
           ],
           "appears_over": [
-            235.2,
-            86.23
+            330.6,
+            140.05
           ],
           "feature": "Court shelf"
         }
@@ -4872,8 +4896,8 @@
       "clusters": [
         {
           "center": [
-            136.298,
-            144.186
+            203.217,
+            178.286
           ],
           "radius": 9,
           "count": 2,
@@ -4883,15 +4907,15 @@
             10.0
           ],
           "appears_over": [
-            223.44,
-            236.37
+            333.14,
+            292.27
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            112.014,
-            151.201
+            170.235,
+            186.313
           ],
           "radius": 9,
           "count": 2,
@@ -4901,15 +4925,15 @@
             10.0
           ],
           "appears_over": [
-            183.63,
-            247.87
+            279.07,
+            305.43
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            85.369,
-            149.243
+            143.906,
+            186.134
           ],
           "radius": 9,
           "count": 3,
@@ -4919,15 +4943,15 @@
             10.0
           ],
           "appears_over": [
-            139.95,
-            244.66
+            235.91,
+            305.14
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            59.573,
-            138.543
+            111.756,
+            176.501
           ],
           "radius": 9,
           "count": 2,
@@ -4937,15 +4961,15 @@
             10.0
           ],
           "appears_over": [
-            97.66,
-            227.12
+            183.21,
+            289.35
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            37.741,
-            120.402
+            69.151,
+            160.928
           ],
           "radius": 9,
           "count": 2,
@@ -4955,15 +4979,15 @@
             10.0
           ],
           "appears_over": [
-            61.87,
-            197.38
+            113.36,
+            263.82
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            22.503,
-            97.002
+            57.623,
+            129.178
           ],
           "radius": 9,
           "count": 3,
@@ -4973,15 +4997,15 @@
             10.0
           ],
           "appears_over": [
-            36.89,
-            159.02
+            94.46,
+            211.77
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            15.695,
-            71.163
+            46.399,
+            93.211
           ],
           "radius": 9,
           "count": 2,
@@ -4991,15 +5015,15 @@
             10.0
           ],
           "appears_over": [
-            25.73,
-            116.66
+            76.06,
+            152.81
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            18.148,
-            46.006
+            40.082,
+            59.724
           ],
           "radius": 9,
           "count": 2,
@@ -5009,15 +5033,15 @@
             10.0
           ],
           "appears_over": [
-            29.75,
-            75.42
+            65.71,
+            97.91
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            48.55,
-            9.418
+            80.465,
+            28.35
           ],
           "radius": 9,
           "count": 3,
@@ -5027,15 +5051,15 @@
             10.0
           ],
           "appears_over": [
-            79.59,
-            15.44
+            131.91,
+            46.48
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            72.834,
-            2.403
+            117.401,
+            29.737
           ],
           "radius": 9,
           "count": 2,
@@ -5045,15 +5069,15 @@
             10.0
           ],
           "appears_over": [
-            119.4,
-            3.94
+            192.46,
+            48.75
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            99.479,
-            4.362
+            156.382,
+            39.916
           ],
           "radius": 9,
           "count": 2,
@@ -5063,15 +5087,15 @@
             10.0
           ],
           "appears_over": [
-            163.08,
-            7.15
+            256.36,
+            65.44
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            127.685,
-            16.568
+            187.871,
+            51.327
           ],
           "radius": 9,
           "count": 3,
@@ -5081,15 +5105,15 @@
             10.0
           ],
           "appears_over": [
-            209.32,
-            27.16
+            307.99,
+            84.14
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            150.755,
-            37.545
+            203.501,
+            60.996
           ],
           "radius": 9,
           "count": 2,
@@ -5099,15 +5123,15 @@
             10.0
           ],
           "appears_over": [
-            247.14,
-            61.55
+            333.61,
+            99.99
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            165.334,
-            64.239
+            221.015,
+            92.82
           ],
           "radius": 9,
           "count": 2,
@@ -5117,15 +5141,15 @@
             10.0
           ],
           "appears_over": [
-            271.04,
-            105.31
+            362.32,
+            152.16
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            169.287,
-            92.763
+            231.503,
+            124.901
           ],
           "radius": 9,
           "count": 3,
@@ -5135,15 +5159,15 @@
             10.0
           ],
           "appears_over": [
-            277.52,
-            152.07
+            379.51,
+            204.76
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            164.175,
-            114.552
+            235.209,
+            147.979
           ],
           "radius": 9,
           "count": 2,
@@ -5153,15 +5177,15 @@
             10.0
           ],
           "appears_over": [
-            269.14,
-            187.79
+            385.59,
+            242.59
           ],
           "feature": "Outer reef belt"
         },
         {
           "center": [
-            -4.88,
-            24.4
+            -0.514,
+            27.22
           ],
           "radius": 9,
           "count": 3,
@@ -5171,15 +5195,15 @@
             10.0
           ],
           "appears_over": [
-            -8,
-            40
+            -0.84,
+            44.62
           ],
           "feature": "Trade bed"
         },
         {
           "center": [
-            19.52,
-            2.44
+            33.74,
+            11.198
           ],
           "radius": 8,
           "count": 2,
@@ -5189,15 +5213,15 @@
             10.0
           ],
           "appears_over": [
-            32,
-            4
+            55.31,
+            18.36
           ],
           "feature": "Trade bed"
         },
         {
           "center": [
-            43.164,
-            35.868
+            70.996,
+            50.528
           ],
           "radius": 8,
           "count": 2,
@@ -5207,15 +5231,15 @@
             10.0
           ],
           "appears_over": [
-            70.76,
-            58.8
+            116.39,
+            82.83
           ],
           "feature": "Drill apron bed"
         },
         {
           "center": [
-            66.966,
-            77.854
+            106.556,
+            104.647
           ],
           "radius": 8,
           "count": 2,
@@ -5225,15 +5249,15 @@
             10.0
           ],
           "appears_over": [
-            109.78,
-            127.63
+            174.68,
+            171.55
           ],
           "feature": "Home foundation"
         },
         {
           "center": [
-            117.102,
-            76.689
+            171.61,
+            113.878
           ],
           "radius": 8,
           "count": 2,
@@ -5243,15 +5267,15 @@
             10.0
           ],
           "appears_over": [
-            191.97,
-            125.72
+            281.33,
+            186.69
           ],
           "feature": "Home foundation"
         },
         {
           "center": [
-            85.455,
-            118.596
+            138.288,
+            154.383
           ],
           "radius": 8,
           "count": 2,
@@ -5261,15 +5285,15 @@
             10.0
           ],
           "appears_over": [
-            140.09,
-            194.42
+            226.7,
+            253.09
           ],
           "feature": "Home foundation"
         },
         {
           "center": [
-            161.04,
-            139.08
+            241.611,
+            173.05
           ],
           "radius": 9,
           "count": 3,
@@ -5279,15 +5303,15 @@
             10.0
           ],
           "appears_over": [
-            264,
-            228
+            396.08,
+            283.69
           ],
           "feature": "Gate bed"
         },
         {
           "center": [
-            187.88,
-            142.74
+            269.37,
+            176.608
           ],
           "radius": 8,
           "count": 2,
@@ -5297,15 +5321,15 @@
             10.0
           ],
           "appears_over": [
-            308,
-            234
+            441.59,
+            289.52
           ],
           "feature": "Gate bed"
         },
         {
           "center": [
-            172.02,
-            17.08
+            220.535,
+            33.616
           ],
           "radius": 10,
           "count": 3,
@@ -5315,15 +5339,15 @@
             10.0
           ],
           "appears_over": [
-            282,
-            28
+            361.53,
+            55.11
           ],
           "feature": "Scar bed"
         },
         {
           "center": [
-            161.04,
-            46.36
+            213.473,
+            69.659
           ],
           "radius": 9,
           "count": 3,
@@ -5333,15 +5357,15 @@
             10.0
           ],
           "appears_over": [
-            264,
-            76
+            349.96,
+            114.2
           ],
           "feature": "Foundry bed"
         },
         {
           "center": [
-            92.72,
-            156.16
+            149.917,
+            192.416
           ],
           "radius": 9,
           "count": 2,
@@ -5351,15 +5375,15 @@
             10.0
           ],
           "appears_over": [
-            152,
-            256
+            245.77,
+            315.44
           ],
           "feature": "North bed"
         },
         {
           "center": [
-            35.38,
-            152.5
+            76.418,
+            190.509
           ],
           "radius": 9,
           "count": 2,
@@ -5369,15 +5393,15 @@
             10.0
           ],
           "appears_over": [
-            58,
-            250
+            125.27,
+            312.31
           ],
           "feature": "Berth bed"
         },
         {
           "center": [
-            -9.76,
-            91.5
+            23.485,
+            118.236
           ],
           "radius": 8,
           "count": 2,
@@ -5387,15 +5411,15 @@
             10.0
           ],
           "appears_over": [
-            -16,
-            150
+            38.5,
+            193.83
           ],
           "feature": "West bed"
         },
         {
           "center": [
-            97.6,
-            -8.54
+            150.016,
+            23.371
           ],
           "radius": 8,
           "count": 2,
@@ -5405,15 +5429,15 @@
             10.0
           ],
           "appears_over": [
-            160,
-            -14
+            245.93,
+            38.31
           ],
           "feature": "South bed"
         },
         {
           "center": [
-            189.1,
-            79.3
+            248.266,
+            109.023
           ],
           "radius": 8,
           "count": 2,
@@ -5423,15 +5447,15 @@
             10.0
           ],
           "appears_over": [
-            310,
-            130
+            406.99,
+            178.73
           ],
           "feature": "East bed"
         },
         {
           "center": [
-            139.08,
-            18.3
+            194.063,
+            45.379
           ],
           "radius": 8,
           "count": 2,
@@ -5441,8 +5465,8 @@
             10.0
           ],
           "appears_over": [
-            228,
-            30
+            318.14,
+            74.39
           ],
           "feature": "South-east bed"
         }
@@ -5454,8 +5478,8 @@
       "clusters": [
         {
           "center": [
-            57.574,
-            47.846
+            86.722,
+            69.809
           ],
           "radius": 9,
           "count": 2,
@@ -5465,15 +5489,15 @@
             19.0
           ],
           "appears_over": [
-            151.51,
-            125.91
+            228.22,
+            183.71
           ],
           "feature": "Fortress bedrock"
         },
         {
           "center": [
-            32.957,
-            47.15
+            54.591,
+            61.12
           ],
           "radius": 5,
           "count": 1,
@@ -5483,15 +5507,15 @@
             19.0
           ],
           "appears_over": [
-            86.73,
-            124.08
+            143.66,
+            160.84
           ],
           "feature": "Fortress bedrock"
         },
         {
           "center": [
-            84.238,
-            47.272
+            119.947,
+            69.522
           ],
           "radius": 5,
           "count": 1,
@@ -5501,15 +5525,15 @@
             19.0
           ],
           "appears_over": [
-            221.68,
-            124.4
+            315.65,
+            182.95
           ],
           "feature": "Fortress bedrock"
         },
         {
           "center": [
-            73.933,
-            88.665
+            110.79,
+            110.313
           ],
           "radius": 6,
           "count": 1,
@@ -5519,15 +5543,15 @@
             16.0
           ],
           "appears_over": [
-            194.56,
-            233.33
+            291.55,
+            290.3
           ],
           "feature": "Deep ring"
         },
         {
           "center": [
-            40.854,
-            84.018
+            75.889,
+            107.474
           ],
           "radius": 6,
           "count": 1,
@@ -5537,15 +5561,15 @@
             16.0
           ],
           "appears_over": [
-            107.51,
-            221.1
+            199.71,
+            282.83
           ],
           "feature": "Deep ring"
         },
         {
           "center": [
-            17.571,
-            58.178
+            39.633,
+            77.622
           ],
           "radius": 6,
           "count": 1,
@@ -5555,15 +5579,15 @@
             16.0
           ],
           "appears_over": [
-            46.24,
-            153.1
+            104.3,
+            204.27
           ],
           "feature": "Deep ring"
         },
         {
           "center": [
-            17.719,
-            26.285
+            33.115,
+            35.274
           ],
           "radius": 6,
           "count": 1,
@@ -5573,15 +5597,15 @@
             16.0
           ],
           "appears_over": [
-            46.63,
-            69.17
+            87.15,
+            92.83
           ],
           "feature": "Deep ring"
         },
         {
           "center": [
-            41.219,
-            7.022
+            66.67,
+            22.363
           ],
           "radius": 6,
           "count": 1,
@@ -5591,15 +5615,15 @@
             16.0
           ],
           "appears_over": [
-            108.47,
-            18.48
+            175.45,
+            58.85
           ],
           "feature": "Deep ring"
         },
         {
           "center": [
-            74.298,
-            11.674
+            114.514,
+            36.712
           ],
           "radius": 6,
           "count": 1,
@@ -5609,15 +5633,15 @@
             16.0
           ],
           "appears_over": [
-            195.52,
-            30.72
+            301.35,
+            96.61
           ],
           "feature": "Deep ring"
         },
         {
           "center": [
-            97.58,
-            37.51
+            132.348,
+            55.809
           ],
           "radius": 6,
           "count": 1,
@@ -5627,15 +5651,15 @@
             16.0
           ],
           "appears_over": [
-            256.79,
-            98.71
+            348.28,
+            146.87
           ],
           "feature": "Deep ring"
         },
         {
           "center": [
-            97.428,
-            69.403
+            139.241,
+            90.256
           ],
           "radius": 6,
           "count": 1,
@@ -5645,15 +5669,15 @@
             16.0
           ],
           "appears_over": [
-            256.39,
-            182.64
+            366.42,
+            237.52
           ],
           "feature": "Deep ring"
         },
         {
           "center": [
-            -5.32,
-            8.36
+            -2.538,
+            10.148
           ],
           "radius": 6,
           "count": 1,
@@ -5663,15 +5687,15 @@
             16.0
           ],
           "appears_over": [
-            -14,
-            22
+            -6.68,
+            26.71
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            -6.84,
-            35.72
+            6.836,
+            45.289
           ],
           "radius": 6,
           "count": 1,
@@ -5681,15 +5705,15 @@
             16.0
           ],
           "appears_over": [
-            -18,
-            94
+            17.99,
+            119.18
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            3.04,
-            67.64
+            25.072,
+            88.102
           ],
           "radius": 6,
           "count": 1,
@@ -5699,15 +5723,15 @@
             16.0
           ],
           "appears_over": [
-            8,
-            178
+            65.98,
+            231.85
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            13.68,
-            95.0
+            38.221,
+            118.231
           ],
           "radius": 6,
           "count": 1,
@@ -5717,15 +5741,15 @@
             16.0
           ],
           "appears_over": [
-            36,
-            250
+            100.58,
+            311.14
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            42.56,
-            97.28
+            77.61,
+            120.443
           ],
           "radius": 6,
           "count": 1,
@@ -5735,15 +5759,15 @@
             16.0
           ],
           "appears_over": [
-            112,
-            256
+            204.24,
+            316.95
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            79.04,
-            95.76
+            118.128,
+            117.18
           ],
           "radius": 6,
           "count": 1,
@@ -5753,15 +5777,15 @@
             16.0
           ],
           "appears_over": [
-            208,
-            252
+            310.86,
+            308.37
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            110.96,
-            93.48
+            162.748,
+            114.668
           ],
           "radius": 6,
           "count": 1,
@@ -5771,15 +5795,15 @@
             16.0
           ],
           "appears_over": [
-            292,
-            246
+            428.29,
+            301.76
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            117.8,
-            64.6
+            159.887,
+            84.693
           ],
           "radius": 6,
           "count": 1,
@@ -5789,15 +5813,15 @@
             16.0
           ],
           "appears_over": [
-            310,
-            170
+            420.76,
+            222.88
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            117.04,
-            35.72
+            150.85,
+            51.702
           ],
           "radius": 6,
           "count": 1,
@@ -5807,15 +5831,15 @@
             16.0
           ],
           "appears_over": [
-            308,
-            94
+            396.97,
+            136.06
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            110.96,
-            6.08
+            141.659,
+            17.494
           ],
           "radius": 6,
           "count": 1,
@@ -5825,15 +5849,15 @@
             16.0
           ],
           "appears_over": [
-            292,
-            16
+            372.79,
+            46.04
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            81.32,
-            -6.08
+            114.838,
+            12.009
           ],
           "radius": 6,
           "count": 1,
@@ -5843,15 +5867,15 @@
             16.0
           ],
           "appears_over": [
-            214,
-            -16
+            302.2,
+            31.6
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            50.16,
-            -5.32
+            79.419,
+            12.609
           ],
           "radius": 6,
           "count": 1,
@@ -5861,15 +5885,15 @@
             16.0
           ],
           "appears_over": [
-            132,
-            -14
+            209.0,
+            33.18
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            23.56,
-            -6.84
+            40.971,
+            3.785
           ],
           "radius": 6,
           "count": 1,
@@ -5879,15 +5903,15 @@
             16.0
           ],
           "appears_over": [
-            62,
-            -18
+            107.82,
+            9.96
           ],
           "feature": "Deep fringe"
         },
         {
           "center": [
-            28.641,
-            23.799
+            45.974,
+            32.559
           ],
           "radius": 5,
           "count": 1,
@@ -5897,15 +5921,15 @@
             16.0
           ],
           "appears_over": [
-            75.37,
-            62.63
+            120.98,
+            85.68
           ],
           "feature": "Deep drill apron"
         },
         {
           "center": [
-            87.092,
-            72.375
+            126.016,
+            93.53
           ],
           "radius": 5,
           "count": 1,
@@ -5915,8 +5939,8 @@
             16.0
           ],
           "appears_over": [
-            229.19,
-            190.46
+            331.62,
+            246.13
           ],
           "feature": "Deep gate road"
         }
