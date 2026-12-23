@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace AI.Navigation.MPC
 {
-    /// <summary>Composes the fixed cost-term menu. Two axes meet here and nowhere else: the objective terms (<c>Terms/VelocityTrack</c>, <c>Terms/Facing</c>, <c>Terms/Position</c>) are parameterized per decision by the nav objective and cross the pilot-decision seam, while the solver-owned terms (<c>Terms/Obstacles</c>, <c>Terms/Regularization</c>) are ship character read from <see cref="MpcSettings"/> and never do. Burst rules out a runtime-pluggable term list, so the menu is fixed and the sentence selects within it.</summary>
+    /// <summary>Composes the fixed cost-term menu. Two axes meet here and nowhere else: the objective terms (<c>Terms/VelocityTrack</c>, <c>Terms/Facing</c>, <c>Terms/Position</c>) are parameterized per decision by the nav objective and cross the pilot-decision seam, while the solver-owned terms (<c>Terms/Obstacles</c>, <c>Terms/Regularization</c>, <c>Terms/Border</c>) are ship character read from <see cref="MpcSettings"/>. A decision that carries a border arms <c>Terms/Border</c>. Burst rules out a runtime-pluggable term list, so the menu is fixed and the sentence selects within it.</summary>
     public static partial class Cost
     {
         private const float TwoPi = 2f * math.PI;
@@ -168,11 +168,12 @@ namespace AI.Navigation.MPC
                 momentum = cfg.wMomentum > 0f ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum : 0f,
                 effort = EffortCost(u) * cfg.wEffort,
                 smoothness = SmoothnessCost(u, prevU, cfg),
+                border = BorderCost(s, in input, in cfg),
             };
 
             // State terms ride the terminal ramp; control effort and the velocity tracker (regulation, not reaching) stay per-step.
             var stateCost = terms.facing + terms.facingPrior + (terms.obstacle + terms.yawRate + terms.momentum)
-                + terms.wingman + terms.squad + terms.pos;
+                + terms.wingman + terms.squad + terms.pos + terms.border;
             var total = stateCost + (terms.effort + terms.smoothness + terms.velocityTrack);
             if (cfg.terminalMultiplier > 0f && cfg.horizon > 1)
             {

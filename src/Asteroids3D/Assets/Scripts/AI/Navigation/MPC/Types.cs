@@ -96,6 +96,9 @@ namespace AI.Navigation.MPC
 
         public float wVelTrack;
 
+        public float wBorder;
+        public float borderMargin;
+
         public void ApplyDynamics(in Movement.Dynamics dyn)
         {
             maxBankAngleRad = dyn.maxBankAngleRad;
@@ -202,6 +205,17 @@ namespace AI.Navigation.MPC
 
         /// <summary>A tether this ship is an end of; inactive by default.</summary>
         public TetherPull tether;
+
+        /// <summary>The decision's arena border; inactive by default.</summary>
+        public Border border;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Border
+    {
+        public byte active;
+        public float2 center;
+        public float radius;
     }
 
     /// <summary>A live tether's pull on this ship, read off the runtime <see cref="Tether"/>. The far end keeps its sampled velocity; the rest length reels, the line snaps and times out, and the pull follows <see cref="TetherLaw"/> as it does live, at this ship's center of mass.</summary>
@@ -280,6 +294,7 @@ namespace AI.Navigation.MPC
         public float effort;
         public float smoothness;
         public float actuatorPayoff;
+        public float border;
         public float total;
 
         public void Add(CostBreakdown other)
@@ -297,6 +312,7 @@ namespace AI.Navigation.MPC
             effort += other.effort;
             smoothness += other.smoothness;
             actuatorPayoff += other.actuatorPayoff;
+            border += other.border;
             total += other.total;
         }
     }

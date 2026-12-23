@@ -1072,10 +1072,10 @@ Format: **term** — definition. *(authority)*
   deliberately sit outside it (regulation semantics). *(Cost.Evaluate)*
 - **nav objective** — the decision-varying slice of the MPC cost function, and
   the only thing that crosses the seam's navigation lane: an intent sentence
-  plus the world-plane move channel. Sentence slots are reachable only through
-  `Anchored(...)`, so an anchorless one cannot be authored. Idempotent per
-  decision — re-applying one is safe, which is what lets a 5 Hz decision be
-  re-pushed every tick. *(NavObjective, AnchoredBuilder)*
+  plus the world-plane move channel and an optional arena border. Sentence slots
+  are reachable only through `Anchored(...)`, so an anchorless one cannot be
+  authored. Idempotent per decision — re-applying one is safe, which is what lets
+  a 5 Hz decision be re-pushed every tick. *(NavObjective, AnchoredBuilder)*
 - **brain / decision lane** — the swappable-decision seam. A **brain** is the
   component that decides: one `Brain` subclass per policy, installed through
   `AIFlight.InstallBrain` or authored on the pilot prefab. Every shipped ship's
@@ -1093,9 +1093,12 @@ Format: **term** — definition. *(authority)*
 - **pilot** — the brain every shipped AI ship flies (`Pilot`, ex-`ArchetypeBrain`).
   With a *temper*, it scores its *fight outlook*, steps to a *tactical stance*, and
   the planner flies that stance on the *squad* ring. Without one, it holds the
-  weapon's *hold range* on the line of sight. Both apply
-  missile evasion and the border steer. It also takes an owner's route over every
-  decision (`SteerTo`), and a limping ship never uses its keystone. Its senses
+  weapon's *hold range* on the line of sight. Both apply missile evasion. While it
+  fights, withdraws or roams, its nav objective carries the arena border, and the
+  planner charges it for nearing or crossing that edge. There is no border while it
+  jumps out, searches for a hidden target, flies an owner's route or sits as a
+  dummy. An owner's route overrides every decision (`SteerTo`), and a limping ship
+  never uses its keystone. Its senses
   (`AIContext.Senses`, ex-`Combat`) hold its target (`Senses.Target`). Like every
   brain, it hands a concealed anchor to the *last-seen search* (`Brain.Tick`).
   ⚠ `IThrusters` was `IPilot`; the actuator is no pilot. *(Pilot, Senses, Cost.Squad)*
