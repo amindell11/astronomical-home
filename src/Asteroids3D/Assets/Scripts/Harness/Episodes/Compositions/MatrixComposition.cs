@@ -1,6 +1,5 @@
 using System;
 using AI;
-using AI.Tactics;
 using Ships;
 using Ships.Loadout;
 using UnityEngine;
@@ -13,7 +12,7 @@ using AI.Pilots;
 
 namespace Harness.Episodes.Compositions
 {
-    /// <summary>The matrix lane's harness composition. The weapon-pair path installs a fixed Aggressor on both ships; a roster side flies its pilot prefab's authored brain, and a break-off override hands the reference a runtime copy of its tactics. The loadout binds at spawn, so one seed's episodes share the ships and an odd episode only swaps poses.</summary>
+    /// <summary>The matrix lane's harness composition. The weapon-pair path installs a fixed Aggressor on both ships; a roster side flies its pilot prefab's authored brain. The loadout binds at spawn, so one seed's episodes share the ships and an odd episode only swaps poses.</summary>
     internal sealed class MatrixComposition : IDisposable
     {
         private static readonly OpponentDraw ShooterShape = new() { desiredRange = 10f, speedFraction = 0.85f };
@@ -29,7 +28,6 @@ namespace Harness.Episodes.Compositions
         private readonly ShieldModule runtimeShieldA;
         private readonly ShieldModule runtimeShieldB;
         private readonly Ship[] extras;
-        private readonly Temper breakOffClone;
         private SpawnPoses poses;
         private bool swapPending;
         private bool applyingSwap;
@@ -37,7 +35,7 @@ namespace Harness.Episodes.Compositions
 
         public MatrixComposition(UnitService units, IProjectileService projectiles, in EpisodeSpec spec,
             MatrixSide sideA, MatrixSide sideB, bool installAggressor, bool kitsOff = false,
-            int enemies = 1, bool breakOffSet = false, float breakOff = 0f)
+            int enemies = 1)
         {
             this.units = units;
             this.installAggressor = installAggressor;
@@ -53,7 +51,6 @@ namespace Harness.Episodes.Compositions
                 for (var i = 0; i < extras.Length; i++)
                     extras[i].GetComponentInChildren<AIFlight>().suppressKeystone = true;
             }
-            if (breakOffSet) breakOffClone = ApplyBreakOff(agentFlight, breakOff);
             Driver = new EpisodeLoopDriver(Pair, extras);
             units.OnShipRespawned += OnRespawned;
         }
@@ -87,28 +84,6 @@ namespace Harness.Episodes.Compositions
             Pair.Dispose();
             if (runtimeShieldA) UnityEngine.Object.DestroyImmediate(runtimeShieldA);
             if (runtimeShieldB) UnityEngine.Object.DestroyImmediate(runtimeShieldB);
-            if (breakOffClone) UnityEngine.Object.DestroyImmediate(breakOffClone);
-        }
-
-        private static Temper ApplyBreakOff(AIFlight flight, float breakOff)
-        {
-            var brain = flight.Brain as Pilot;
-            if (!brain)
-                throw new InvalidOperationException(
-                    $"{flight.name}: a break-off override needs an archetype brain");
-            if (!brain.AuthoredTemper)
-                throw new InvalidOperationException(
-                    $"{flight.name}: a break-off override needs authored tactics settings");
-            var clone = UnityEngine.Object.Instantiate(brain.AuthoredTemper);
-            clone.name = brain.AuthoredTemper.name;
-            clone.hideFlags = HideFlags.HideAndDontSave;
-            clone.wounded = WoundedResponse.BreakOff;
-            clone.woundedBy = WoundGauge.Shield;
-            clone.woundedBelow = breakOff;
-            clone.woundedEnds = WoundedEnds.WhenShieldIsBack;
-            clone.commits = false;
-            brain.ReplaceTemper(clone);
-            return clone;
         }
 
         // Odd episodes swap sides; extras then follow the baseline around the reference.

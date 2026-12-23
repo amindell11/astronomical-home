@@ -59,7 +59,7 @@ whole-file sweeps belong in dedicated hygiene PRs.
 | Word | Live senses | Rule |
 |---|---|---|
 | **gate** | merge gate · cost gate (fix-ladder rung 3) · go/no-go gate · anti-churn gate · scoping gate · owner's gate (a ship art stage approval) · "gated off" code conditionals | Always qualified. Bare "the gate" is legal only in pool-merge context (= merge gate), and never in a title. |
-| **lane** | boot lane · remote lane (the second Unity box, `remote_lane.sh`) · harness lane · watch/capture lane · audit lane · access-queue lane · firing lane (lane clearing; a situation's allies in lane) · decision lane (nav, fire, keystone, jump and recall, the lanes a `BrainDecision` carries) | Always qualified. |
+| **lane** | boot lane · remote lane (the second Unity box, `remote_lane.sh`) · harness lane · watch/capture lane · audit lane · access-queue lane · firing lane (lane clearing) · decision lane (nav, fire, keystone, jump and recall, the lanes a `BrainDecision` carries) | Always qualified. |
 | **pool** | worktree pool · ship resource pool (`PoolDifferential`) · object pool (`SimplePool`) · Dev Pool issue labels (`mid-dev-pool`/`high-dev-pool`, ex-board columns) | Always qualified. |
 | **token** | bus/signal token · obs obstacle token (`ObstacleTokenCap`) · threat token · LLM context token | Always qualified. |
 | **term** | intent/cost term (a weighted sentence-slot cost the MPC solves — #485) · activation term (`ActivationTerm`, the AND-ed predicate atoms of sector activation rules) | Always qualified. An intent-grammar doc may read bare "term" = intent/cost term only after declaring the carve-out (Stage A brief precedent). |
@@ -436,8 +436,8 @@ Format: **term** — definition. *(authority)*
 
 ### Harness & balance
 
-- **opponent archetype** — the law a `Pilot` flies when no temper
-  picks its tactics: the matrix lane's weapon-pair shooters and test pilots.
+- **opponent archetype** — the law a `Pilot` flies when it has no temper:
+  the matrix lane's weapon-pair shooters and test pilots.
   *(OpponentArchetype)*
 - **replicate** — one complete re-execution of an identical harness run
   (same seed set, episodes/seed, tree) in a fresh boot, differing only by
@@ -450,8 +450,7 @@ Format: **term** — definition. *(authority)*
   *(MarksmanshipSampler)*
 - **matrix lane** — the harness lane that fights two scripted ships, either as a
   weapon pair or as one reference ship against each ship in a roster. A roster
-  block fields 1, 2, or 3 copies of that ship, and can replace the reference
-  pilot's break-off shield for the run. Its rows are a snapshot, not a constant:
+  block fields 1, 2, or 3 copies of that ship. Its rows are a snapshot, not a constant:
   judge a change by running the lane on the base and the head with the same
   seeds, and quote the replicate gap between two identical runs as the noise.
   *(#1120 · MatrixLane.cs)*
@@ -929,7 +928,8 @@ Format: **term** — definition. *(authority)*
   *(`WeaponComponent.HoldTrigger`; #1133)*
 - **hold range** (AI) — the distance from its target that a weapon asks an AI
   pilot to fly at, in place of the pilot's own range, as a mine carrier holds
-  outside its own blast. Only the primary weapon's counts, and
+  outside its own blast. Only a pilot with no temper flies it; a tempered one
+  flies its squad ring. Only the primary weapon's counts, and
   it reaches the brain on `AIContext`, never on `IShipStatus`, because it is
   how the AI uses a weapon, not a fact about the ship. Not a firing range.
   *(`WeaponComponent.HoldRange`; #1139)*
@@ -1091,14 +1091,14 @@ Format: **term** — definition. *(authority)*
   ⚠ Not to be confused with `FlightInput`/`IThrusters`, which are the actuator end.
   *(Brain, BrainDecision, KeystoneUse)*
 - **pilot** — the brain every shipped AI ship flies (`Pilot`, ex-`ArchetypeBrain`).
-  It picks a *tactic* from its temper, then applies its reflexes: missile evasion
-  and the border steer. A temper whose MPC settings weight the squad ring flies
-  attack, flank, stand off, fall back, ambush and mine runs as aim-only MPC, and the *squad* cost
-  coordinates the wave. It also takes an owner's route over every job (`SteerTo`),
-  and a limping ship never uses its keystone. Its senses (`AIContext.Senses`,
-  ex-`Combat`) hold its target (`Senses.Target`). Like every brain, it hands a
-  concealed anchor to the *last-seen search* (`Brain.Tick`). ⚠ `IThrusters` was `IPilot`;
-  the actuator is no pilot. *(Pilot, Senses, Cost.Squad)*
+  With a *temper*, it scores its *fight outlook*, steps to a *tactical stance*, and
+  the planner flies that stance on the *squad* ring. Without one, it holds the
+  weapon's *hold range* on the line of sight. Both apply
+  missile evasion and the border steer. It also takes an owner's route over every
+  decision (`SteerTo`), and a limping ship never uses its keystone. Its senses
+  (`AIContext.Senses`, ex-`Combat`) hold its target (`Senses.Target`). Like every
+  brain, it hands a concealed anchor to the *last-seen search* (`Brain.Tick`).
+  ⚠ `IThrusters` was `IPilot`; the actuator is no pilot. *(Pilot, Senses, Cost.Squad)*
 - **flight** (AI flight / player flight) — the component that drives one ship:
   `Flight`, ex-`Commander`. The AI flight (`AIFlight`) routes each lane of its
   pilot's decision to the solver, the Gunner, the keystone and the jump drive,
@@ -1109,54 +1109,16 @@ Format: **term** — definition. *(authority)*
   `Ship.Flight` holds either. Always qualified (collision table).
   *(Flight, AIFlight, PlayerFlight, FlightInput)*
 - **job** — one ship's instruction against a referent: the target, the rival, a
-  teammate or a rock. A job is a plain function in `AI/Jobs` that returns the
-  `BrainDecision` the solver flies, so there is no separate command layer. A
-  tactic flies one. *(AI.Jobs)*
-- **tactic**. What a ship picks to fight with: attack run, flank, stand off,
-  fall back, break off, charge, ambush or mine run. A ship picks for its own sake, the best shot for the least risk,
-  and never knows it paces the player. "Beat" is the retired name. Owner rulings
-  on #1349. Each tactic flies a law the archetype pilots already have:
-  - *attack run*: hold at the gun hold range plus the temper's attack-run margin
-    and fire (the Aggressor's law);
-  - *flank*: circle toward the target's open side, firing once my firing lane
-    clears;
-  - *stand off*: hold just outside the target's real primary gun range, firing
-    once it turns away and my firing lane is clear;
-  - *fall back*: hold near the far edge of my own primary gun range, never
-    closer than my attack run, firing while my firing lane is clear;
-  - *break off*: flee with guns cold;
-  - *charge*: hold at the temper's charge range, point-blank, and fire
-    whatever the ship's shield. Only a last stand flies it.
-  - *ambush*: fire the keystone when it is ready, fly hidden with guns cold to a
-    point ahead of the target's nose, and fire once the ship shows. It comes
-    after the mine layer's rules.
-  - *mine run*: for any ship with an ion mine mounted, with the mine ready. A
-    ship whose temper doesn't ambush flies the pass below in the open; one that
-    does waits for its keystone to be ready or already hiding it. Fire the keystone, then, alternating
-    per hiding, either pass over the target and drop the mine once the target
-    is behind, or drop where the ship vanished and come back around to the
-    target's tail. With the mine out and the ship shown, fly straight away
-    from the target so a chaser crosses the mine, for the temper's mine hold
-    after the drop. Before it, the same ship flies an attack run on a
-    stalled target. Owner rulings on #1775; any mine carrier since #1833.
-
-  A ship picks by *ordered rules*, the first rule that fires winning: the
-  tactic its *wounded response* names while it is wounded (break off, fall
-  back or charge), then a mine layer's attack run on a stalled target and its
-  mine run, then ambush, then flank or stand off, then its *home tactic*, the tactic it flies when no
-  rule overrides it. It keeps a tactic until the reason it was picked ends, and
-  never for less than the *minimum hold*, break off included. A home tactic also
-  holds while the rules still pick it.
-  Only a pilot authored with tactics settings (the *tactics switch*) picks one.
-  Every shipped pilot does, each on its own *temper*; the matrix lane's
-  weapon-pair shooters never do. *(TacticRules.Next, Temper)*
+  teammate or a rock. The *last-seen search* (`AI/Jobs/Search`) is the only job
+  with code of its own, and it returns the `BrainDecision` the solver flies.
+  *(AI.Jobs.Search)*
 - **enemy phrase**. A timed enemy behavior pattern the player can read and
-  answer, spanning seconds and sometimes several ships, where a *tactic* is
-  one ship's pick. A phrase has a tell the player can spot at its start, teeth
-  that make it dangerous in a new way while it runs, and a window where the
-  enemy has committed and the player can use that commitment. Coined
-  2026-11-25 as a research direction. Nothing in the game flies a scripted phrase.
-  A faction wave coordinates through the *squad* weights on its MPC settings.
+  answer, spanning seconds and sometimes several ships. A phrase has a tell the
+  player can spot at its start, teeth that make it dangerous in a new way while
+  it runs, and a window where the enemy has committed and the player can use
+  that commitment. Coined 2026-11-25 as a research direction. Nothing in the
+  game flies a scripted phrase. A faction wave coordinates through the *squad*
+  weights on its MPC settings.
   *(doc/design/Design/Gameplay/Combat.md; Cost.Squad)*
 - **geometry verb**. A player action that changes positions or angles in a
   fight, such as a blast that moves ships, a ram, a blink, or a rock knocked
@@ -1168,31 +1130,23 @@ Format: **term** — definition. *(authority)*
   the pilots its `Faction` asset names (`Faction.Rival`, `Faction.Minion`), so a
   temper belongs to a faction and a rank: Shoal's Valis and minion, Veil's
   Nightshade and minion, Bastion's Bulwark and minion. Hunt patrols fly the
-  minion's pilot. Both of a faction's
-  tempers carry the faction's wounded response, ruled on #1589, 2026-11-16:
-  Veil never breaks, Shoal jumps out, and Bastion makes a last stand. On the
-  same ruling the Veil rival ambushes, and a
-  minion whose leader is lost flies its wounded response. Veil minions *regroup*
-  instead (arye, 2026-11-23). The
-  elite flies the pilot its faction names (`Faction.ElitePilot`); escorts keep
-  their own. The Veil elite lays mines (#1775). The owner ruled on #1349,
-  2026-11-09, that the elite never breaks off and always presses (never
-  wounded, nerve 0%) and escorts never fly into the target's guns (nerve
-  100%). On #1556, 2026-11-13, the owner left the elite and escort numbers as
-  they were. At 100% nerve a ship shies at a full shield too, so 0% and 100%
-  hold at every shield level. The temper also records whether the ship circles
-  the wreck before it wanders. A pilot with a temper never reads `archetype`.
-  *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions; EliteTemper, EscortTemper)*
+  minion's pilot. The temper holds the outlook weights and stance thresholds
+  the pilot flies, whether the ship circles a wreck before it wanders, and the
+  wave flags `ambushes` and `regroupsWithoutLeader`. The elite flies the pilot
+  its faction names (`Faction.ElitePilot`). A pilot with a temper never reads
+  `archetype`.
+  *(Faction.Rival, Faction.Minion, Faction.ElitePilot; Settings/AI/Tactics/Factions)*
 - **leader**. The ship a minion flies with: its wave's rival, or the rival or elite its reinforcement joined. The
-  minion observes that ship's position and velocity and nothing of its brain. When the temper's MPC settings carry
-  *squad* weights, each ship coordinates from its mates' predicted trajectories and weighs leader loss as one decaying
-  term in its *fight outlook* rather than an unconditional break.
+  minion observes that ship's position and velocity and nothing of its brain. Its *squad*
+  weights coordinate it with its mates' predicted trajectories, and its *fight outlook* weighs leader loss as one
+  decaying term.
   *(AIContext.Leader, AIContext.LeaderState, AIFlight.FollowLeader, Cost.Squad)*
-- **fight outlook**. One squad ship's sensor-only read of how its fight is going, scored from -1 to +1 across its own
+- **fight outlook**. One tempered ship's sensor-only read of how its fight is going, scored from -1 to +1 across its own
   vitals, target vitals, nearby friendly count, and leader status with decaying shock, weighted by its temper. Only
   local sensors feed it, never wave-director totals. *(FightOutlook, Situation)*
-- **tactical stance**. One of five readable states a squad pilot steps through from *fight outlook*: `Engage`,
-  `Press`, `LastStand`, `Withdraw`, and `JumpOut`. Each stance modulates the MPC sentence through `SquadMod` instead of
+- **tactical stance**. One of five readable states a tempered pilot steps through from *fight outlook*: `Engage`,
+  `Press`, `LastStand`, `Withdraw`, and `JumpOut`. `Press` starts only while the target's shield is down, and
+  ends once that shield is coming back. Each stance modulates the MPC sentence through `SquadMod` instead of
   a scripted velocity law. `Withdraw` is reversible through hysteresis and flips the nose away via zero aim authority
   and negative `Position` repulsion while keeping exposure aversion and asteroid cover active. A rout floor, dwell cap,
   and cumulative withdraw budget guarantee `JumpOut` is always reachable without oscillating, and `JumpOut` drops cover
@@ -1209,38 +1163,16 @@ Format: **term** — definition. *(authority)*
   *(Temper.regroupsWithoutLeader, WaveDirector.Rejoined)*
 - **place**. A minion's signed index beside its leader on the spawn arc
   (..., -2, -1, +1, +2, ...). *(AIContext.Place, AIFlight.FollowLeader)*
-- **wounded response**. What a temper says its ships do when hurt: never
-  retreat, break off, fall back, *turn cautious*, make a *last stand*, or *jump
-  out*. Turn cautious adds no tactic and reads the ship's nerve as 100%, so the
-  flank-or-stand-off rule keeps it out of the target's guns. A last stand
-  charges until the ship dies. A jump out breaks off for good, and once the ship
-  is farther from its target than the temper's jump distance it asks its ship
-  to jump; the spawner that made the ship removes it, so no kill counts. A ship
-  is *wounded* from the hit that finds its trigger gauge, shield or hull, under
-  its temper's point, until its temper's end condition: the shield back to a
-  level, or a number of seconds. A last stand and a jump out never end. A
-  retreat is spent, and its seconds start, when the ship flies it: a held flank
-  or stand off delays it, because a tactic holds until its reason ends (#1349).
-  Every ship of one temper breaks at the same numbers. The owner ruled on
-  #1589, 2026-11-16, that no per-ship draw decides them, which replaced #1579's
-  draws. A temper that *commits* is never wounded again once a ship has spent
-  its retreats. #1579's rulings, 2026-11-15, still set the role tempers: the
-  Aggressor and the elite never retreat, the Orbiter turns cautious, the Kiter
-  falls back, the Lurker breaks off once on hull, and the escort breaks off.
-  Fall back leaves the 2026-11-09 hold-fire ruling on stand off as it was.
-  *(WoundedRules, Temper)*
 - **limp**. An enemy ship low on hull flies slower and never fires its keystone. Its pilot
   plans and commands as if its ship were slower; nothing clamps the ship's
   velocity, and the player's ship never limps. The owner ruled on #1589,
   2026-11-16, that the limp comes from damage, not from the decision to run, and
   that it adds no smoke or sputter of its own. *(AIFlight.limpBelowHull,
   LimpingShip, AIContext.Limping)*
-- **situation**. What one ship reads about its fight before it picks a tactic,
-  from its own sensors only. The owner's picks on #1349: allies count by where
-  they are, never by asking another ship's brain, so the elite counts whatever it
-  flies; *exposed* means inside the target's real primary gun range and its
-  exposure cone, never a fixed distance; the hit clock on `AIContext` is the only
-  state kept between reads. Not the retired *exposure arc*. *(Situation.Read)*
+- **situation**. What one ship reads about its fight before the outlook scores it,
+  from its own sensors only: own shield and hull, the target's vitals, nearby
+  allies, and leader state. Allies count by where they are, never by asking
+  another ship's brain. *(Situation.Read)*
 - **presentation** — the per-session axis deciding whether visuals and audio
   exist. Two things a reader needs: it is applied by the owning spawn seams,
   never by per-component globals; and it is **not** the same axis as the deleted

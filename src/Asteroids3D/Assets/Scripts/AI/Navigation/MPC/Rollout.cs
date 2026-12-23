@@ -78,13 +78,14 @@ namespace AI.Navigation.MPC
                 return Actuators.StepTransition(ref actuators, in action, in input.actuators, in state, in u, in dynamics,
                     in input, in cfg, step, Time, stepDt, hasEnemy, out next, out stepApplied, out effects, !replay, pull);
 
+            effects = Cost.StageEffects.None;
             if (!replay && input.aimReference.live)
             {
-                var aimHeading = input.aimReference.heading + input.aimReference.rate * Time;
-                u.yawTorque = YawServo.YawTorque(state.yaw, state.yawRate, aimHeading, input.aimReference.rate,
-                    in dynamics, cfg.aimServoAccelFraction, cfg.aimServoTau, cfg.aimServoKp);
+                Cost.EnemyAt(in input, step, Time, hasEnemy, out var enemyPos, out var enemyVel, out _);
+                var servoAim = Cost.AimReferenceAt(in state, in input, Time, hasEnemy, enemyPos, enemyVel);
+                u.yawTorque = Cost.RolloutYawTorque(in state, in servoAim, in dynamics, in cfg, stepDt);
+                effects.servoAim = servoAim;
             }
-            effects = Cost.StageEffects.None;
             stepApplied = u;
             next = Model.Step(state, u, dynamics, stepDt, pull);
             return 0f;

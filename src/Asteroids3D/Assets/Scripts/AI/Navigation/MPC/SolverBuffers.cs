@@ -83,6 +83,10 @@ namespace AI.Navigation.MPC
             initialVel = initialState.vel,
             sentence = inputs.sentence,
             aimReference = inputs.aimReference,
+            anchorAimOffset = inputs.aimReference.followsAnchor && !math.isnan(inputs.enemyYaw)
+                ? Cost.WrapRadians(inputs.aimReference.heading
+                    - Cost.AnchorYaw(initialState.pos, inputs.enemyPos, inputs.enemyVel, inputs.projectileSpeed))
+                : 0f,
             squadPlans = squadPlans,
             squadMateCount = lastSquadMateCount,
             squadPlanHorizon = lastSquadPlanHorizon,
@@ -113,18 +117,13 @@ namespace AI.Navigation.MPC
                 yaw = inputs.enemyYaw,
                 yawRate = inputs.enemyYawRate,
             };
-            var sin = math.sin(inputs.enemyYaw);
-            var cos = math.cos(inputs.enemyYaw);
-            var fwd = new float2(-sin, cos);
-            var right = new float2(cos, sin);
-            var estimatedThrust = math.clamp(math.dot(inputs.enemyVel, fwd) / enemyDynamics.maxSpeed, -1f, 1f);
-            var estimatedStrafe = math.clamp(math.dot(inputs.enemyVel, right) / enemyDynamics.maxSpeed, -1f, 1f);
-            var enemyControl = new Control { thrust = estimatedThrust, strafe = estimatedStrafe };
             for (var i = 0; i < cfg.horizon; i++)
             {
                 // Store step-start pose at t_i so enemyStates[0] aligns with initialState at t = 0.
                 enemyStates[i] = enemyState;
-                enemyState = Model.Step(enemyState, enemyControl, enemyDynamics, cfg.StepDt(i));
+                var dt = cfg.StepDt(i);
+                var control = inputs.enemyControl ?? Model.HoldMotion(enemyState, enemyDynamics, dt);
+                enemyState = Model.Step(enemyState, control, enemyDynamics, dt);
             }
             LastEnemyStateCount = cfg.horizon;
         }

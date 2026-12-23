@@ -69,7 +69,7 @@ namespace Tests.PlayMode.Tactics
             var enemy = Spawn(LoadFaction("Shoal").Minion, new Vector2(0f, 28f));
             var pilot = Brain(enemy);
             pilot.ReplaceTemper(temper);
-            Assert.IsTrue(pilot.UsesOutlookTactics, "the Shoal minion flies the squad ring");
+            Assert.IsTrue(pilot.AuthoredTemper, "the Shoal minion flies with a temper");
             var jumpedAt = 0f;
             enemy.JumpRequested += () => jumpedAt = Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos);
             var fired = 0;
@@ -113,7 +113,7 @@ namespace Tests.PlayMode.Tactics
             flight.FollowLeader(leader, 1);
             leader.gameObject.SetActive(false);
             var pilot = Brain(enemy);
-            Assert.IsTrue(pilot.UsesOutlookTactics, "the Veil minion flies the squad ring");
+            Assert.IsTrue(pilot.AuthoredTemper, "the Veil minion flies with a temper");
 
             for (var step = 0; flight.context?.Senses.Target != hero; step++)
             {
@@ -122,7 +122,7 @@ namespace Tests.PlayMode.Tactics
                 yield return new WaitForFixedUpdate();
             }
 
-            var hot = 0;
+            var fought = false;
             for (var t = 0f; t < 4f; t += Time.fixedDeltaTime)
             {
                 if (!hero || !hero.gameObject.activeInHierarchy) break;
@@ -130,10 +130,9 @@ namespace Tests.PlayMode.Tactics
                 yield return new WaitForFixedUpdate();
                 if (!hero || !hero.gameObject.activeInHierarchy) break;
                 Assert.That(pilot.CurrentStance, Is.EqualTo(TacticalStance.Engage).Or.EqualTo(TacticalStance.Press));
-                Assert.AreEqual(Tactic.AttackRun, pilot.CurrentTactic);
-                if (pilot.CurrentTactic == Tactic.AttackRun) hot++;
+                fought = true;
             }
-            Assert.That(hot, Is.GreaterThan(0));
+            Assert.IsTrue(fought, "the minion stayed in the fight against the weak hero");
 
             enemy.gameObject.SetActive(false);
             hero.gameObject.SetActive(false);
@@ -169,7 +168,7 @@ namespace Tests.PlayMode.Tactics
             DrainToHull(enemy, 0.12f);
             var pilot = Brain(enemy);
             var flight = (AIFlight)enemy.Flight;
-            Assert.IsTrue(pilot.UsesOutlookTactics, "the Bastion minion flies the squad ring");
+            Assert.IsTrue(pilot.AuthoredTemper, "the Bastion minion flies with a temper");
             var usualRing = flight.Navigator.mpcSettings.squadRingRadius;
             var fired = 0;
             enemy.Weapons.Fired += _ => fired++;

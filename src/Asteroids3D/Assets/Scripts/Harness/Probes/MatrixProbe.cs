@@ -446,7 +446,8 @@ namespace Harness.Probes
         private static string Counted(float rate, int episodes) =>
             Number(rate, "0.00") + " (" + Count(episodes) + ")";
 
-        private static bool BreakingOff(Brain brain) => brain && brain.CurrentTactic == Tactic.BreakOff;
+        private static bool BreakingOff(Brain brain) =>
+            brain && brain.CurrentStance is TacticalStance.Withdraw or TacticalStance.JumpOut;
 
         private static Brain BrainOf(Ship ship)
         {
