@@ -651,7 +651,7 @@ namespace Tests.PlayMode.Bootstrap
             yield return WaitFor(() => spine.Director.Alive == 0, "the opening wave clears");
             for (var relay = 0; relay < RepairRelayRun.Count; relay++)
             {
-                var site = RepairRelayRun.Clearing(host.ActiveSector.StartPoint, relay, 0f).Center;
+                var site = spine.RelayPosition(host.ActiveSector, relay);
                 MovePlayer(rig, GamePlane.PlanePointToWorld(site));
                 objectives.Tick(RepairRelayRun.Seconds);
             }

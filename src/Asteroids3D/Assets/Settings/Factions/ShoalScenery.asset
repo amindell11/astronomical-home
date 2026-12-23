@@ -123,6 +123,401 @@ MonoBehaviour:
     count: 6
     depth: 0.48
     size: {x: 1, y: 4.5}
+  - center: {x: -38.85817, y: -106.00042}
+    radius: 6.209047
+    count: 5
+    depth: 0.59454733
+    size: {x: 1.2057017, y: 3.6060598}
+  - center: {x: -22.45611, y: -62.66933}
+    radius: 7.7960796
+    count: 7
+    depth: 0.666336
+    size: {x: 1.0668899, y: 3.7782469}
+  - center: {x: -24.971287, y: -47.5106}
+    radius: 7.3413696
+    count: 7
+    depth: 0.647807
+    size: {x: 0.8150156, y: 5.367504}
+  - center: {x: -72.776306, y: 75.36956}
+    radius: 7.9212255
+    count: 6
+    depth: 0.3592041
+    size: {x: 1.2628212, y: 4.242937}
+  - center: {x: -67.5893, y: 94.652626}
+    radius: 6.265319
+    count: 7
+    depth: 0.3821707
+    size: {x: 0.89089775, y: 4.854763}
+  - center: {x: -27.73645, y: 107.03871}
+    radius: 6.4959383
+    count: 4
+    depth: 0.5944736
+    size: {x: 1.1586498, y: 5.898113}
+  - center: {x: -27.091295, y: 110.793}
+    radius: 6.5860014
+    count: 4
+    depth: 0.65735203
+    size: {x: 1.324178, y: 5.2678323}
+  - center: {x: 1.981215, y: -95.598076}
+    radius: 8.785274
+    count: 4
+    depth: 0.6525904
+    size: {x: 1.1997678, y: 4.3446703}
+  - center: {x: -1.8088729, y: -108.77479}
+    radius: 6.4997582
+    count: 4
+    depth: 0.5252551
+    size: {x: 0.891107, y: 5.5506907}
+  - center: {x: -9.040138, y: -53.54995}
+    radius: 8.292695
+    count: 6
+    depth: 0.65178114
+    size: {x: 1.2760623, y: 5.836493}
+  - center: {x: 2.1493528, y: 48.897488}
+    radius: 7.542013
+    count: 4
+    depth: 0.46464655
+    size: {x: 1.0002836, y: 4.7382455}
+  - center: {x: 2.8185232, y: 100.643425}
+    radius: 8.270068
+    count: 5
+    depth: 0.42325377
+    size: {x: 1.0220068, y: 5.1148677}
+  - center: {x: -9.017543, y: 131.89098}
+    radius: 9.445811
+    count: 4
+    depth: 0.42706385
+    size: {x: 1.399427, y: 5.955015}
+  - center: {x: -8.639311, y: 147.3404}
+    radius: 8.170076
+    count: 4
+    depth: 0.5120346
+    size: {x: 1.1439959, y: 4.924854}
+  - center: {x: 14.270835, y: -97.44688}
+    radius: 8.041035
+    count: 5
+    depth: 0.6341716
+    size: {x: 1.1521884, y: 4.2564893}
+  - center: {x: 24.655096, y: -119.9762}
+    radius: 9.293411
+    count: 4
+    depth: 0.4751683
+    size: {x: 1.1777848, y: 3.9646366}
+  - center: {x: 24.358688, y: -47.831306}
+    radius: 9.02086
+    count: 5
+    depth: 0.6139067
+    size: {x: 1.356336, y: 3.9204273}
+  - center: {x: 18.569313, y: 52.181847}
+    radius: 9.371937
+    count: 4
+    depth: 0.672612
+    size: {x: 1.2562877, y: 5.813392}
+  - center: {x: 37.249516, y: 128.06833}
+    radius: 6.229033
+    count: 7
+    depth: 0.5090822
+    size: {x: 1.2698183, y: 4.3583784}
+  - center: {x: 15.513986, y: 99.678535}
+    radius: 6.1523995
+    count: 4
+    depth: 0.67189556
+    size: {x: 1.0216422, y: 5.490379}
+  - center: {x: 58.886612, y: -106.605774}
+    radius: 9.149217
+    count: 6
+    depth: 0.61812794
+    size: {x: 1.1876599, y: 4.5044265}
+  - center: {x: 63.38433, y: -107.26888}
+    radius: 8.444294
+    count: 7
+    depth: 0.5288799
+    size: {x: 1.0757895, y: 5.67051}
+  - center: {x: 73.552315, y: -68.701454}
+    radius: 8.576858
+    count: 5
+    depth: 0.53326416
+    size: {x: 1.2225707, y: 4.4207716}
+  - center: {x: 44.18053, y: 30.618732}
+    radius: 7.6535025
+    count: 7
+    depth: 0.691324
+    size: {x: 0.9478834, y: 5.629911}
+  - center: {x: 50.731968, y: 72.118744}
+    radius: 9.084368
+    count: 4
+    depth: 0.5536074
+    size: {x: 0.833408, y: 5.024239}
+  - center: {x: 61.227074, y: 130.25381}
+    radius: 9.085147
+    count: 7
+    depth: 0.47089866
+    size: {x: 1.0677109, y: 5.8968487}
+  - center: {x: 68.28996, y: 172.52983}
+    radius: 6.0797443
+    count: 5
+    depth: 0.45874247
+    size: {x: 1.0363313, y: 5.1696105}
+  - center: {x: 130.57648, y: -169.67471}
+    radius: 7.2973394
+    count: 4
+    depth: 0.40172774
+    size: {x: 1.3549026, y: 5.767151}
+  - center: {x: 116.88398, y: -128.02184}
+    radius: 6.7595634
+    count: 4
+    depth: 0.37864438
+    size: {x: 1.2554655, y: 5.6525836}
+  - center: {x: 111.62805, y: -81.11829}
+    radius: 6.035337
+    count: 5
+    depth: 0.41685277
+    size: {x: 0.8207113, y: 4.1624923}
+  - center: {x: 102.53411, y: 60.41473}
+    radius: 6.434911
+    count: 6
+    depth: 0.47550446
+    size: {x: 1.0360637, y: 4.7041225}
+  - center: {x: 113.60826, y: 76.96317}
+    radius: 9.61335
+    count: 5
+    depth: 0.50090677
+    size: {x: 1.0680542, y: 3.6964676}
+  - center: {x: 120.806114, y: 160.91858}
+    radius: 6.1772523
+    count: 4
+    depth: 0.3692974
+    size: {x: 1.1488374, y: 5.2737656}
+  - center: {x: 126.76066, y: 173.29842}
+    radius: 6.6289353
+    count: 4
+    depth: 0.42211768
+    size: {x: 0.8066611, y: 5.837628}
+  - center: {x: 130.85756, y: -134.10078}
+    radius: 7.545149
+    count: 4
+    depth: 0.5292358
+    size: {x: 0.847092, y: 5.647122}
+  - center: {x: 77.5873, y: -59.921818}
+    radius: 9.4026985
+    count: 6
+    depth: 0.7027939
+    size: {x: 1.2249452, y: 4.461}
+  - center: {x: 163.6347, y: -74.997894}
+    radius: 9.629713
+    count: 6
+    depth: 0.43329865
+    size: {x: 1.3581483, y: 4.271965}
+  - center: {x: 165.82257, y: -41.58267}
+    radius: 9.168879
+    count: 5
+    depth: 0.40046254
+    size: {x: 1.1218052, y: 4.806857}
+  - center: {x: 89.47387, y: 0.6597815}
+    radius: 8.061533
+    count: 5
+    depth: 0.7020528
+    size: {x: 1.1279587, y: 4.73305}
+  - center: {x: 137.17792, y: 53.286987}
+    radius: 6.974764
+    count: 5
+    depth: 0.5413086
+    size: {x: 0.9318429, y: 3.7743297}
+  - center: {x: 154.28094, y: 86.714264}
+    radius: 8.261433
+    count: 7
+    depth: 0.42164627
+    size: {x: 0.9950637, y: 3.780216}
+  - center: {x: 162.93729, y: 149.702}
+    radius: 7.5171576
+    count: 4
+    depth: 0.44242802
+    size: {x: 1.175759, y: 3.569208}
+  - center: {x: 115.93768, y: 134.3937}
+    radius: 9.100719
+    count: 6
+    depth: 0.56980497
+    size: {x: 1.0016636, y: 4.0377235}
+  - center: {x: 187.32405, y: -160.3597}
+    radius: 7.206561
+    count: 4
+    depth: 0.47405776
+    size: {x: 1.334708, y: 5.4842906}
+  - center: {x: 146.19159, y: -78.69794}
+    radius: 7.4626226
+    count: 6
+    depth: 0.59558284
+    size: {x: 0.9194326, y: 3.9912686}
+  - center: {x: 192.86227, y: -61.05688}
+    radius: 8.073843
+    count: 4
+    depth: 0.43393877
+    size: {x: 1.0463939, y: 3.9037309}
+  - center: {x: 206.1133, y: -26.933414}
+    radius: 7.2059317
+    count: 7
+    depth: 0.40035474
+    size: {x: 1.0793221, y: 4.9781685}
+  - center: {x: 173.39128, y: 19.613771}
+    radius: 9.304503
+    count: 7
+    depth: 0.5233491
+    size: {x: 1.3367854, y: 5.279514}
+  - center: {x: 187.73189, y: 62.378304}
+    radius: 8.846039
+    count: 5
+    depth: 0.44757563
+    size: {x: 0.9910221, y: 3.786966}
+  - center: {x: 224.49936, y: 112.41795}
+    radius: 7.481383
+    count: 5
+    depth: 0.35504442
+    size: {x: 1.2987053, y: 3.689554}
+  - center: {x: 197.1767, y: 132.29327}
+    radius: 7.323634
+    count: 7
+    depth: 0.44498616
+    size: {x: 0.83215827, y: 4.1221585}
+  - center: {x: 227.48987, y: 198.20616}
+    radius: 6.9652452
+    count: 5
+    depth: 0.3500582
+    size: {x: 0.9214693, y: 5.885857}
+  - center: {x: 202.33272, y: -132.9678}
+    radius: 9.307507
+    count: 5
+    depth: 0.54962605
+    size: {x: 1.0908213, y: 3.5438223}
+  - center: {x: 145.56853, y: -63.904675}
+    radius: 9.10924
+    count: 4
+    depth: 0.6485719
+    size: {x: 0.8280236, y: 5.7820187}
+  - center: {x: 127.01246, y: -45.478825}
+    radius: 7.9724884
+    count: 6
+    depth: 0.6945208
+    size: {x: 1.1092675, y: 3.9252758}
+  - center: {x: 204.34651, y: -32.39867}
+    radius: 9.83273
+    count: 7
+    depth: 0.5332304
+    size: {x: 1.0777652, y: 5.4908504}
+  - center: {x: 210.85954, y: 3.8929598}
+    radius: 6.033132
+    count: 4
+    depth: 0.5239734
+    size: {x: 0.89626616, y: 4.691503}
+  - center: {x: 192.82852, y: 42.065807}
+    radius: 6.491195
+    count: 5
+    depth: 0.5510835
+    size: {x: 0.83497566, y: 4.302224}
+  - center: {x: 191.51285, y: 74.560555}
+    radius: 9.332654
+    count: 4
+    depth: 0.55483156
+    size: {x: 1.0016335, y: 3.9617364}
+  - center: {x: 154.43149, y: 83.3852}
+    radius: 9.165129
+    count: 6
+    depth: 0.62683004
+    size: {x: 1.2705395, y: 4.0733047}
+  - center: {x: 150.87608, y: 97.66004}
+    radius: 7.8534665
+    count: 4
+    depth: 0.6714169
+    size: {x: 0.9327132, y: 4.563123}
+  - center: {x: 190.03162, y: -105.311844}
+    radius: 9.905459
+    count: 7
+    depth: 0.6345399
+    size: {x: 1.0617237, y: 5.311946}
+  - center: {x: 265.42517, y: -108.042175}
+    radius: 7.15155
+    count: 5
+    depth: 0.48701963
+    size: {x: 1.3095324, y: 3.8792858}
+  - center: {x: 315.81866, y: -65.15538}
+    radius: 9.3366165
+    count: 4
+    depth: 0.39625704
+    size: {x: 1.1669873, y: 4.9560323}
+  - center: {x: 281.85077, y: -25.009996}
+    radius: 7.7156734
+    count: 5
+    depth: 0.43029037
+    size: {x: 0.9483676, y: 4.518518}
+  - center: {x: 205.63985, y: 11.668217}
+    radius: 7.298855
+    count: 7
+    depth: 0.59398997
+    size: {x: 1.3373842, y: 5.2611985}
+  - center: {x: 163.3791, y: 36.371433}
+    radius: 6.4825153
+    count: 7
+    depth: 0.6670155
+    size: {x: 1.0759497, y: 4.5709515}
+  - center: {x: 240.7145, y: 76.00453}
+    radius: 6.9193993
+    count: 7
+    depth: 0.536256
+    size: {x: 0.84656453, y: 4.053528}
+  - center: {x: 204.47998, y: 107.294846}
+    radius: 9.579495
+    count: 6
+    depth: 0.5828086
+    size: {x: 1.3057019, y: 4.7626066}
+  - center: {x: 230.76392, y: 144.34627}
+    radius: 8.040205
+    count: 4
+    depth: 0.5525552
+    size: {x: 0.99042267, y: 4.046413}
+  - center: {x: 174.89659, y: -79.11905}
+    radius: 8.480196
+    count: 7
+    depth: 0.7063743
+    size: {x: 1.068341, y: 5.12252}
+  - center: {x: 219.18846, y: -83.60239}
+    radius: 6.9081454
+    count: 4
+    depth: 0.61400443
+    size: {x: 0.89241946, y: 4.782971}
+  - center: {x: 332.67023, y: -68.76926}
+    radius: 7.764797
+    count: 4
+    depth: 0.42365536
+    size: {x: 0.91159767, y: 4.317743}
+  - center: {x: 297.79376, y: -38.534904}
+    radius: 6.9102435
+    count: 4
+    depth: 0.5090408
+    size: {x: 0.919662, y: 4.7456794}
+  - center: {x: 242.4193, y: 4.4391685}
+    radius: 8.843693
+    count: 4
+    depth: 0.5759137
+    size: {x: 0.92588913, y: 5.9211464}
+  - center: {x: 251.8016, y: 41.168934}
+    radius: 9.925726
+    count: 6
+    depth: 0.5756263
+    size: {x: 1.1434419, y: 5.864119}
+  - center: {x: 235.20213, y: 76.86704}
+    radius: 7.831255
+    count: 6
+    depth: 0.59709984
+    size: {x: 1.3951125, y: 4.1765013}
+  - center: {x: 375.91458, y: 148.274}
+    radius: 6.07702
+    count: 4
+    depth: 0.3754752
+    size: {x: 1.3348808, y: 5.4544845}
+  - center: {x: 299.85587, y: 162.3707}
+    radius: 9.603106
+    count: 4
+    depth: 0.49522063
+    size: {x: 0.8904417, y: 5.81125}
   wrecks:
   - sprite: {fileID: 21300000, guid: 9095c8c5f81983b41b506822621a2218, type: 3}
     position: {x: 22.5, y: 6}
@@ -137,55 +532,55 @@ MonoBehaviour:
     roll: 31
     useSpriteColours: 0
   - sprite: {fileID: 21300000, guid: 2ff6521f66f10804b9efaa51fd499c1f, type: 3}
-    position: {x: 87.88775, y: -30.01875}
+    position: {x: 172.88776, y: -55.51875}
     depth: 0.15001
     size: 28.31925
     roll: 0
     useSpriteColours: 0
   - sprite: {fileID: 21300000, guid: eba60ee5198040e486df896f5aab70d8, type: 3}
-    position: {x: 83.4, y: -27.3}
+    position: {x: 168.4, y: -52.8}
     depth: 0.15
     size: 154.75
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: a57fdd3abcac4973b4e1b3c6ecf5b4f8, type: 3}
-    position: {x: 103.3375, y: -49.89375}
+    position: {x: 188.3375, y: -75.39375}
     depth: 0.15
     size: 15.125
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 9439f7c0169745f88fc16182e5b44767, type: 3}
-    position: {x: 39.821877, y: -20.45625}
+    position: {x: 124.82188, y: -45.95625}
     depth: 0.15
     size: 8
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 5002c1c4d2874d89b5e4c093f9202aa6, type: 3}
-    position: {x: 88.19688, y: -44.534374}
+    position: {x: 173.19687, y: -70.03438}
     depth: 0.15
     size: 6.875
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 1bb8588420ce44f691a1e661bd9b8c67, type: 3}
-    position: {x: 112.32188, y: -6.39375}
+    position: {x: 197.32187, y: -31.89375}
     depth: 0.15
     size: 6.75
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 778354988b80404bbcfe35bce3e1f01b, type: 3}
-    position: {x: 50.15, y: -56.08125}
+    position: {x: 135.15, y: -81.58125}
     depth: 0.15
     size: 14.875
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: 242a29413576437bbc7df53c7a0991ba, type: 3}
-    position: {x: 90.82188, y: -15.596875}
+    position: {x: 175.82187, y: -41.096874}
     depth: 0.15
     size: 13.25
     roll: 0
     useSpriteColours: 1
   - sprite: {fileID: 21300000, guid: de406b13509449bb913368bd19dd25d2, type: 3}
-    position: {x: 75.57188, y: -16.3625}
+    position: {x: 160.57187, y: -41.8625}
     depth: 0.15
     size: 4.625
     roll: 0

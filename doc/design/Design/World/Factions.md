@@ -25,6 +25,8 @@ Shoal salvagers stripped parts from the jump gate's two power relays. Ellis repa
 
 Owner ruling, 2026-12-12.
 
+**The Homestead.** Shoal families live here, in homes close to the pilot's arrival point. There are no fights at the Homestead (owner, 2026-12-21).
+
 ## Veil
 
 A secretive order of outlaws who prey on unsuspecting ships that pass through unknown space. Kind of like technology accelerator people. The Bastion is conservative and wary of technological advancement, so the Veil began as an underground tech black market (Blade Runner style) for robots and advanced stealth tech. They have paid the price for this by sacrificing some of their humanity.

@@ -311,14 +311,18 @@ namespace Tests.PlayMode.Bootstrap
             var spine = sector.Module<PhaseSpineModule>();
             var objectives = hostGo.GetComponent<ObjectiveService>();
             var elite = (EliteEncounter)spine.Elite;
-            var first = GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(59f, -63f));
-            var second = GamePlane.PlanePointToWorld(sector.StartPoint + new Vector2(222f, -55f));
+            var first = GamePlane.PlanePointToWorld(spine.RelayPosition(sector, 0));
+            var second = GamePlane.PlanePointToWorld(spine.RelayPosition(sector, 1));
 
             yield return FlyInto(stations.Stations[0]);
             yield return WaitFor(() => director.Spawned.Count > 0, "the headless claim introduces the opening wave");
             Assert.IsTrue(spine.Hunt.Alarmed && spine.Hunt.Released);
             var opening = director.Spawned.ToArray();
             Assert.That(opening.Length, Is.GreaterThan(1), "The opening wave has a leader and escorts.");
+            var hero = rig.Player.transform.position;
+            foreach (var ship in opening)
+                Assert.That(Vector3.Angle(ship.transform.position - hero, first - hero), Is.LessThan(60f),
+                    "The opening wave arrives from the first relay's side.");
 
             MovePlayer(first);
             objectives.Tick(30f);
