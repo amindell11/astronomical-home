@@ -122,12 +122,12 @@ namespace AI.Strategy
             return With(next);
         }
 
-        /// <summary>How much the anchor's homing missiles matter; authority scales the settings asset's wMissileExposure ceiling. <paramref name="inbound"/> says the pilot has seen one coming.</summary>
-        public AnchoredBuilder MissileThreat(float authority, bool inbound)
+        /// <summary>How much the anchor's homing missiles matter; authority scales the settings asset's wMissileExposure ceiling. <paramref name="alarm"/> says the pilot has noticed a lock or a tracking missile.</summary>
+        public AnchoredBuilder MissileThreat(float authority, bool alarm)
         {
             var next = sentence;
             next.missileThreat = authority;
-            next.missileInbound = inbound;
+            next.missileAlarm = alarm;
             return With(next);
         }
 

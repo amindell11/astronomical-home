@@ -134,4 +134,4 @@ MonoBehaviour:
   searchSettings: {fileID: 11400000, guid: be7a0fa52a52d1443b4f07dfb4007a05, type: 2}
   liveTargeting: 1
   tactics: {fileID: 0}
-  evadeMissiles: 1
+  evadeMissiles: 0

@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Reflection;
 using AI;
@@ -43,7 +42,7 @@ namespace Tests.PlayMode.Tactics
         private const float LaunchHold = 0.8f;
         private const float TurretDegreesPerSecond = 180f;
 
-        private static readonly string[] Variants = { "off", "lean", "break:4:0.75:1" };
+        private static readonly string[] Variants = { "off", "lean", "circle" };
 
         private GameObject unitsHost;
         private UnitService units;
@@ -158,19 +157,11 @@ namespace Tests.PlayMode.Tactics
             }
         }
 
-        // "cross:5:0.75" replaces the lean with a missile exposure weight of 5 at 0.75 rad/s; "hide:..." also counts cover.
+        // "circle" is the authored settings; the others drop the missile exposure cost, and "lean" flies the old scripted dodge.
         private void Apply(string variant)
         {
             var settings = UnityEngine.Object.Instantiate(flight.Navigator.mpcSettings);
-            var parts = variant.Split(':');
-            settings.wMissileExposure = 0f;
-            if (parts.Length >= 3)
-            {
-                settings.wMissileExposure = float.Parse(parts[1], CultureInfo.InvariantCulture);
-                settings.missileCrossRate = float.Parse(parts[2], CultureInfo.InvariantCulture);
-                settings.missileCoverCounts = parts[0] == "hide" ? 1 : parts[0] == "duck" ? 2 : parts[0] == "break" ? 3 : 0;
-                if (parts.Length > 3) settings.missileInboundScale = float.Parse(parts[3], CultureInfo.InvariantCulture);
-            }
+            if (variant != "circle") settings.wMissileExposure = 0f;
             flight.Navigator.mpcSettings = settings;
             flight.Navigator.ResetState();
             typeof(Pilot).GetField("evadeMissiles", BindingFlags.NonPublic | BindingFlags.Instance)

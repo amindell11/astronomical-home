@@ -193,14 +193,12 @@ namespace AI.Navigation.MPC
         public float wSquadCoverWounded = 0f;
 
         [Header("Missile Threat")]
-        [Tooltip("Penalty for being an easy missile shot while the target carries homing missiles: in its clear sight and not crossing it (0 disables; typical 3-8). A rock between them or a cloak costs nothing. Raising makes the ship keep swinging around a missile carrier even at the price of its preferred range; lowering lets it hover and shoot.")]
+        [Tooltip("Penalty for being an easy missile shot while the target carries homing missiles: not crossing it fast enough (0 disables; typical 3-8). A cloak costs nothing, nor does a rock in the way while the ship is locked or tracked. Raising makes the ship close in and circle harder, to near-immunity in open space at 8; lowering lets it hover and shoot.")]
         [Min(0f)]
         public float wMissileExposure = 0f;
         [Tooltip("How fast, in radians per second around the target, a ship must cross before a missile fired at it is no longer an easy shot (typical 0.6-0.9; the player's missile turns 1.05). Raising asks for faster or closer circling; lowering lets a slow drift count as safe.")]
         [Min(0.1f)]
         public float missileCrossRate = 0.75f;
-        [Tooltip("STUDY ONLY 0 never, 1 always, 2 inbound")] public int missileCoverCounts = 2;
-        [Tooltip("STUDY ONLY")] public float missileInboundScale = 1f;
 
         [Header("Coupled Actuators (Hybrid Control-Tape MPC)")]
         [Tooltip("Weight on coupled weapon, ordnance, and keystone tactical payoff inside MPC rollouts (0 disables and keeps the legacy flight-only solver; typical 2.0-3.0). Raising makes the ship prioritize clear firing windows, cover peek-tuck timing, drift-charging, cloak ambushes, and mine luring over pure formation holding.")]
@@ -264,8 +262,6 @@ namespace AI.Navigation.MPC
                 wSquadCoverWounded = wSquadCoverWounded,
                 wMissileExposure = wMissileExposure,
                 missileCrossRate = missileCrossRate,
-                missileCoverCounts = (byte)missileCoverCounts,
-                missileInboundScale = missileInboundScale,
                 wActuatorPayoff = wActuatorPayoff,
                 actuatorShadowBase = actuatorShadowBase,
                 actuatorShadowScale = actuatorShadowScale,

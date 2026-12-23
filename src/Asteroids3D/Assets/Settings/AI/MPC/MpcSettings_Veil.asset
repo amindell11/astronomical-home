@@ -70,6 +70,8 @@ MonoBehaviour:
   wSquadCover: 2.6
   squadCoverRim: 5.5
   wSquadCoverWounded: 1.8
+  wMissileExposure: 4
+  missileCrossRate: 0.75
   wActuatorPayoff: 2.8
   actuatorShadowBase: 0.11
   actuatorShadowScale: 0.72

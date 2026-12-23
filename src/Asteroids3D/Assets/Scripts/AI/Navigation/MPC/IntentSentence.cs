@@ -98,8 +98,8 @@ namespace AI.Navigation.MPC
         public SquadMod squadMod;
         /// <summary>How much the anchor's homing missiles worry this ship: 0 for none carried, scaling the config's wMissileExposure.</summary>
         public float missileThreat;
-        /// <summary>The pilot has seen a missile tracking this ship, so a rock between them is worth as much as crossing.</summary>
-        public bool missileInbound;
+        /// <summary>The pilot has noticed a lock on this ship or a missile tracking it, so a rock in between is worth as much as crossing.</summary>
+        public bool missileAlarm;
 
         /// <summary>An armed slot at weight 0 still counts: "nothing matters" is a sentence, absence of one is not.</summary>
         public bool AnyArmed => aim.armed || pos.armed;

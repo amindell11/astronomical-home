@@ -86,8 +86,6 @@ namespace AI.Navigation.MPC
 
         public float wMissileExposure;
         public float missileCrossRate;
-        public byte missileCoverCounts;
-        public float missileInboundScale;
 
         public float wActuatorPayoff;
         public float actuatorShadowBase;
