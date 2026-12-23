@@ -22,7 +22,7 @@ Yes in open space, no better among rocks. With the lean switched off and one new
 
 - **Blind:** the original study. 24 missiles per ship, 144 per seed, launched with no lock.
 - **Locked:** the player turns to face the ship and needs 0.85 s of unbroken sight to launch. 90 s per ship.
-- **Weaving:** blind shots from a player flying a figure eight at 8 u/s or more. Added late, as a check outside the win rule.
+- **Weaving:** blind shots from a player flying a figure eight at 6 to 11 u/s. Added late, as a check outside the win rule.
 
 The original study reproduced first: open 134 off and 130 on, rocks 77 off and 42 on, out of 144.
 
@@ -79,7 +79,7 @@ Hits per seed on the tuning seeds, against the lean flown in the same run.
 
 | Version | Open, blind | Rocks, blind | Open, locked | Rocks, locked | Why it was dropped |
 |---|---|---|---|---|---|
-| Idea 1a: cross, and cover always counts (weight 8) | 109 vs 129 | 12 vs 39 | – | 6 vs 25 | It hides. Sight among rocks fell to about .2 and it stopped fighting. |
+| Idea 1a: cross, and cover always counts (weight 8) | 109 vs 129 | 12 vs 39 | 64 vs 86 | 6 vs 25 | It hides. Sight among rocks fell to about .2 and it stopped fighting. |
 | Idea 1b: cross, cover never counts (weight 8) | 110 vs 127 | 45 vs 47 | 63 vs 83 | 43 vs 23 | Much worse in locked rocks. |
 | Idea 1c: cross, cover counts once a missile is in flight (weight 4) | 117 vs 128 | 39 vs 49 | 70 vs 92 | 31 vs 21 | Still worse in locked rocks. |
 | Idea 2 at weight 8 | 51 vs 123 | 28 vs 46 | 38 vs 87 | 23 vs 24 | Best numbers, but three of six ships were almost never hit by a still player in the open. |
@@ -116,4 +116,4 @@ Shooting the missile down was ruled out without a prototype. Ordinary bolts pass
 ## Before this could ship
 
 - Delete the lean's code and replace the three tests above.
-- Take `DodgeStudy` out of the default test run. It takes most of an hour.
+- Take `DodgeStudy` out of the default test run. It takes over half an hour.
