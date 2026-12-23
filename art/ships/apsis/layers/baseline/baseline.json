@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "recipe": "ship-fp-1",
+  "texture_size": 4096,
+  "masks": [
+    "Shadow",
+    "Light",
+    "Ink",
+    "Emission"
+  ],
+  "geometry": "563d87370ee38463b9ae12021f9a64cdb16625beb29758613b0471b9d2d3ab0d",
+  "uv": "15a77817c1a6ca34ef012899a43a25dd4556ea79386491c167f24e667db9d99c",
+  "blender_version": "5.1.2"
+}

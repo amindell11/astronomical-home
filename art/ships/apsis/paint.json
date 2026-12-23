@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "paint_space": "signed",
+  "shadow_coverage": 0.33,
+  "shadow_depth": 0.355,
+  "side_wall_depth": 0.72,
+  "brush": {
+    "image": "textures/painted-brush-source.png",
+    "scale": 0.75,
+    "contrast": 1.9,
+    "blend": 0.25
+  },
+  "ramp": [
+    [
+      0.1,
+      0.38
+    ],
+    [
+      0.55,
+      0.64
+    ],
+    [
+      0.92,
+      1
+    ]
+  ],
+  "sweep": {
+    "angle_deg": 30,
+    "light_above": 0.69,
+    "jitter": 0.43,
+    "light": 0.385
+  },
+  "ink": {
+    "inset": 0.0075,
+    "rim": 0.0135,
+    "rim_light": 0.6,
+    "wall_facing": 0.65
+  },
+  "plates": {
+    "cap_facing": 0.88,
+    "thin_wall": 0.12
+  },
+  "regions": {
+    "Apsis Gold": {
+      "plate": true,
+      "sweep": true,
+      "ink_walls": false
+    },
+    "Apsis Gold Deep": {
+      "plate": true,
+      "sweep": true,
+      "ink_walls": false
+    },
+    "Apsis Cream": {
+      "plate": true,
+      "sweep": true,
+      "ink_walls": false
+    },
+    "Apsis Charcoal": {
+      "plate": true,
+      "sweep": true,
+      "ink_walls": false
+    },
+    "Apsis Structure": {
+      "plate": false,
+      "sweep": false,
+      "ink_walls": false
+    },
+    "Apsis Glass": {
+      "plate": false,
+      "sweep": false,
+      "ink_walls": false
+    },
+    "Apsis Frame": {
+      "plate": false,
+      "sweep": false,
+      "ink_walls": false
+    },
+    "Apsis Light": {
+      "plate": false,
+      "sweep": false,
+      "ink_walls": false
+    }
+  },
+  "canopy_glass": [
+    "Canopy glass"
+  ],
+  "canopy_frames": [
+    "Canopy gasket"
+  ],
+  "accents": [
+    {
+      "part": "Crescent beacon lens",
+      "target": "emission",
+      "where": {
+        "z": [
+          -10,
+          null
+        ]
+      },
+      "value": 1,
+      "color": [
+        0.23,
+        0.94,
+        0.86
+      ]
+    },
+    {
+      "part": "Spine beacon lens",
+      "target": "emission",
+      "where": {
+        "z": [
+          -10,
+          null
+        ]
+      },
+      "value": 1,
+      "color": [
+        0.23,
+        0.94,
+        0.86
+      ]
+    },
+    {
+      "part": "Engine marker lens",
+      "target": "emission",
+      "where": {
+        "z": [
+          -10,
+          null
+        ]
+      },
+      "value": 1,
+      "color": [
+        0.23,
+        0.94,
+        0.86
+      ]
+    },
+    {
+      "part": "Recessed engine core",
+      "target": "emission",
+      "where": {
+        "z": [
+          -10,
+          null
+        ]
+      },
+      "value": 1,
+      "color": [
+        0.23,
+        0.94,
+        0.86
+      ]
+    }
+  ],
+  "material": {
+    "shadow_strength": 0.88,
+    "light_strength": 0.94,
+    "ink_strength": 0.98,
+    "light_lift": 0.34,
+    "ink_color": [
+      0.003,
+      0.0035,
+      0.007
+    ],
+    "emission_blend": 0,
+    "lighting": {
+      "_ShadowThreshold": 0.4,
+      "_ShadowSoftness": 0.18,
+      "_AmbientStrength": 0.37,
+      "_SpecularStrength": 0,
+      "_ShadowColor": [
+        0.72,
+        0.68,
+        0.65
+      ],
+      "_EmissionStrength": 1.15
+    }
+  }
+}
