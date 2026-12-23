@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Combat.Targeting;
 using Damage;
-using Ships;
 using Ships.Damage;
 using Ships.Presentation;
 using UnityEngine;
@@ -138,7 +137,8 @@ namespace Ships.Visuals.Shields
             for (var i = 0; i < hull.Length; i++)
             {
                 var part = rig.Silhouette[i];
-                hull[i] = (part, part is SkinnedMeshRenderer skinned ? skinned.sharedMesh : part.GetComponent<MeshFilter>().sharedMesh);
+                var skinned = part as SkinnedMeshRenderer;
+                hull[i] = (part, skinned ? skinned.sharedMesh : part.GetComponent<MeshFilter>().sharedMesh);
             }
             material = new Material(paint);
             surface.sharedMaterial = material;

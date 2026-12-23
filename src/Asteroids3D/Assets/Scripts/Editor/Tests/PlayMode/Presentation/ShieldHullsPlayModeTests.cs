@@ -23,17 +23,21 @@ namespace Tests.PlayMode.Presentation
             var hulls = ShieldedHulls().ToArray();
             Assert.That(hulls, Is.Not.Empty, "test premise: some ships carry a shield");
             var failed = new List<string>();
-            foreach (var chassis in hulls)
+            string error = null;
+            void OnLog(string message, string stack, LogType type)
             {
-                var threw = false;
-                void OnLog(string message, string stack, LogType type) => threw |= type is LogType.Exception or LogType.Error;
+                if (type is not (LogType.Log or LogType.Warning)) error ??= message;
+            }
 
-                // One bad hull must not hide the next, so its errors are collected instead of ending the test.
-                Application.logMessageReceived += OnLog;
-                LogAssert.ignoreFailingMessages = true;
-                Ship ship = null;
-                try
+            Ship ship = null;
+            // Unity logs what a shield throws, so a bad hull is noted and the next still runs.
+            LogAssert.ignoreFailingMessages = true;
+            Application.logMessageReceived += OnLog;
+            try
+            {
+                foreach (var chassis in hulls)
                 {
+                    error = null;
                     ship = Factory.CreateShip(chassis, null, 0, 0, Projectiles, Vector3.zero, Quaternion.identity);
                     ship.Damage.enabled = false;
                     ship.Damage.Shield.Configure(100f, 20f, 1f);
@@ -43,19 +47,19 @@ namespace Tests.PlayMode.Presentation
                     yield return null;
                     yield return null;
                     var shown = ship.GetComponentInChildren<ShieldVisual>().GetComponent<MeshRenderer>().enabled;
-                    if (threw || !shown) failed.Add(chassis.name);
-                }
-                finally
-                {
-                    Application.logMessageReceived -= OnLog;
-                    LogAssert.ignoreFailingMessages = false;
-                    if (ship) ShipTestFactory.DestroyShip(ship);
-                }
+                    if (error != null || !shown) failed.Add($"{chassis.name}: {error ?? "its shield stayed hidden"}");
 
-                yield return null;
+                    ShipTestFactory.DestroyShip(ship);
+                    yield return null;
+                }
+            }
+            finally
+            {
+                Application.logMessageReceived -= OnLog;
+                ShipTestFactory.DestroyShip(ship);
             }
 
-            Assert.That(failed, Is.Empty, "A hull whose model is not readable, or whose outline is too intricate, has no shield.");
+            Assert.That(failed, Is.Empty);
         }
 
         private static IEnumerable<Ship> ShieldedHulls()

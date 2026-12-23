@@ -252,7 +252,7 @@ namespace Ships.Visuals.Shields
 
             // The table is strips across the spine, nose to stern, split on the centre line.
             var chain = Enumerable.Range(0, Rim.Length)
-                .Where(i => Rim[i].x > 1e-3f || Mathf.Abs(Rim[i].x) <= 1e-3f)
+                .Where(i => Rim[i].x >= -1e-3f)
                 .OrderByDescending(i => Rim[i].y).ThenByDescending(i => Rim[i].x).ToArray();
             for (var at = 0; at < chain.Length - 1; at += 2)
             {

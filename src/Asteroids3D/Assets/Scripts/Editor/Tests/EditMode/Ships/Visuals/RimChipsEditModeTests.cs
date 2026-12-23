@@ -39,6 +39,7 @@ namespace Tests.EditMode.Ships.Visuals
                 chips.Track(level, RimChips.ClockStart, fromTheRight);
                 Assert.That(LongestHole(), Is.LessThanOrEqualTo(3), $"at {level:P0}");
             }
+            Assert.That(Enumerable.Range(0, cut.Rim.Length).Count(Missing), Is.GreaterThan(3), "test premise: enough was lost to open a longer hole");
         }
 
         private static Vector3[] SymmetricHull()

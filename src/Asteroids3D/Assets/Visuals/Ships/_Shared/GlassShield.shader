@@ -99,7 +99,7 @@ Shader "Ships/Glass Shield"
                 v.group = i.t4;
                 v.mask = i.t5;
 
-                // The drawing is laid out with z to the camera; the game's z runs away from it.
+                // The mesh is laid out with z to the camera; the game's z runs away.
                 float3 key = normalize(TransformWorldToObjectDir(_KeyLight.xyz));
                 GlassSurf s = ShieldVertex(v, float3(key.xy, -key.z));
                 Varying o;
@@ -129,7 +129,7 @@ Shader "Ships/Glass Shield"
                 s.misc = i.misc;
                 s.mask = i.mask;
                 s.view = i.view;
-                // A hit mark's coordinates run 0 to 1, so its texel is scaled back to shield units.
+                // A hit mark's coordinates run 0 to 1; scale its texel back to shield units.
                 float scale = i.misc.x > 3.5 && i.misc.x < 4.5 ? i.place.x : 1.0;
                 float texel = max(length(ddx(i.place.zw)), length(ddy(i.place.zw))) * scale;
                 return ShieldFragment(s, texel);

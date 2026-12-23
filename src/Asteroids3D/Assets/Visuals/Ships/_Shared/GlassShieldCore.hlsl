@@ -1,10 +1,9 @@
 #ifndef GLASS_SHIELD_CORE
 #define GLASS_SHIELD_CORE
 
-// Lengths are in shield units: one unit is one pixel at 1080p with the flight camera at its base zoom.
+// Lengths are in shield units: one pixel at 1080p, flight camera at base zoom.
 
 #define GLASS_HITS 6
-#define GLASS_SEGS 28
 #define GLASS_PI 3.14159265
 
 #define ARRIVE 0.30
@@ -31,7 +30,7 @@ struct GlassVertex
 
 struct GlassSurf
 {
-    float3 pos, nrm;
+    float3 pos;
     float alpha;
     float2 ab, local;
     float s;
@@ -42,7 +41,7 @@ struct GlassSurf
 // The frame of a piece that is still part of the shield.
 static const float4x4 GLASS_HELD = float4x4(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0);
 
-// A break lets its pieces go in waves from the last hit, so each wave can be handed to the world on its own.
+// Pieces leave in waves so each wave can be handed to the world on its own.
 float4x4 GlassWave(float2 at)
 {
     float far = saturate(distance(at, _Break.xy) / (_Size * 1.2));
@@ -101,7 +100,7 @@ GlassSurf ShieldVertex(GlassVertex v, float3 lightDir)
     float2 local = v.pos.xy;
     float tb = _Break.z;
     float breaking = step(0.0, tb);
-    // Loose pieces are drawn where they were let go, not where the ship has since moved or turned.
+    // Loose pieces are drawn where they were let go, not where the ship is now.
     float4x4 loose = GLASS_HELD;
     if (v.kind < 0.5 && breaking > 0.5) loose = GlassWave(v.cen.xy);
 
@@ -134,7 +133,7 @@ GlassSurf ShieldVertex(GlassVertex v, float3 lightDir)
             float tf = max(tb - 0.05 - far * BREAK_SWEEP, 0.0);
             float life = (v.kind < 1.5 ? 0.50 : 0.26) + 0.22 * s2;
             float k = saturate(tf / life);
-            // Everything flies from a point just inside the rim where the last shot landed, the near side furthest.
+            // Flying from just inside the rim sends the near side furthest.
             float2 blast = _Break.xy + _BreakShot.xy * _Size * 0.22;
             float2 away = normalize(normalize(v.group.xy - blast + 0.0001) + 0.3 * normalize(v.group.xy + 0.0001) + 0.0001);
             float dist = _Size * (0.34 + 0.55 * s3) * lerp(1.7, 0.45, far) * GlassOut(k);
@@ -151,7 +150,7 @@ GlassSurf ShieldVertex(GlassVertex v, float3 lightDir)
 
     if (v.kind > 5.5)
     {
-        // Splinters leave every hit back along the shot, so a hit too light to cost a chip still shows its side.
+        // Every hit throws splinters, so one too light to cost a chip still shows its side.
         float4 ha = _HitA[int(v.col)];
         float4 hb = _HitB[int(v.col)];
         float4 hc = _HitC[int(v.col)];
@@ -251,7 +250,6 @@ GlassSurf ShieldVertex(GlassVertex v, float3 lightDir)
     o.seg = float4(GlassSegOn(own), GlassSegOn(_Seg[int(v.prevCol)]), GlassSegOn(_Seg[int(v.nextCol)]),
         GlassSegOn(own) * exp(-max(GlassSegAge(own) - ARRIVE, 0.0) * 9.0));
     o.pos = p;
-    o.nrm = n;
     o.alpha = alpha;
     o.ab = ab;
     o.local = local;
@@ -337,7 +335,6 @@ float4 GlassChip(GlassSurf i, float aa, float z)
     return acc * i.state.z;
 }
 
-// The plates, the rim glass, and the light that runs along the rim while something is happening to it.
 float4 GlassShell(GlassSurf i, float aa, float z, float texel, float covered)
 {
     float kind = i.misc.x;
@@ -393,7 +390,6 @@ float4 GlassShell(GlassSurf i, float aa, float z, float texel, float covered)
             float body = i.view.x * 0.11 * (kind < 1.5 ? 1.0 : kind < 2.5 ? 0.7 : 0.25) * i.misc.z * _Level;
             if (kind < 1.5)
             {
-                // The rim's own glass holds the edge: a flat wedge per facet, light on the lit side and shade on the other.
                 float held = i.seg.x * frontEnd * flick * i.view.x * pa;
                 float lean = i.misc.y > 0.5 ? i.ab.x : 1.0 - i.ab.x;
                 float deep = (2.2 + 0.030 * _Size) * _Edge * z * lerp(0.45, 1.35, lean);
