@@ -119,25 +119,6 @@ namespace Tests.PlayMode.Tactics
             Assert.AreNotEqual(KeystoneUse.Press, decision.keystone);
         }
 
-        [UnityTest]
-        public IEnumerator AShipDriftingOutAtTheBorder_TurnsBackIn_AndKeepsFighting()
-        {
-            yield return SpawnFacingAcross(withdrawing: false);
-            const float borderRadius = 80f;
-            var shape = new OpponentDraw { speedFraction = 0.85f, desiredRange = 10f };
-            pilot.Configure(target, OpponentArchetype.Aggressor, in shape, jukeSeed: 0,
-                arenaCenter: self.Kinematics.pos - (borderRadius - 5f) * nose, borderRadius);
-            self.Body.linearVelocity = GamePlane.PlaneDirToWorld(nose) * 8f;
-            yield return new WaitForFixedUpdate();
-
-            var decision = Decide();
-
-            Assert.IsTrue(decision.nav.hasPlanarVelocity, "the border takes over its travel");
-            Assert.That(Vector2.Dot(decision.nav.planarVelocity, nose), Is.LessThan(0f), "back in, not out of the arena");
-            Assert.IsTrue(decision.nav.TryGetAnchorId(out _));
-            Assert.IsTrue(decision.engagePrimary, "it fights on as it turns");
-        }
-
         private IEnumerator SpawnFacingAcross(bool withdrawing)
         {
             temper.breakBehavior = withdrawing ? BreakBehavior.WithdrawThenJumpOut : BreakBehavior.None;

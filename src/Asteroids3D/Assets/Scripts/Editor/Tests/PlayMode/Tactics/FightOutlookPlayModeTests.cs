@@ -208,12 +208,19 @@ namespace Tests.PlayMode.Tactics
             enemy.JumpRequested += () => jumpedAt = Vector2.Distance(enemy.Kinematics.pos, hero.Kinematics.pos);
 
             hero.Lock.Conceal();
+            var navigator = ((AIFlight)enemy.Flight).Navigator;
+            var leaveDir = Vector2.zero;
             for (var t = 0f; jumpedAt == 0f; t += Time.fixedDeltaTime)
             {
                 Assert.That(t, Is.LessThan(20f), "a minion that cannot see its target still gets away");
                 Hold(hero);
                 yield return new WaitForFixedUpdate();
                 Assert.AreEqual(TacticalStance.JumpOut, pilot.CurrentStance, "out of sight, it still means to leave");
+                var command = new Vector2(navigator.velocityReference.x, navigator.velocityReference.y);
+                if (command.sqrMagnitude <= 1f) continue;
+                if (leaveDir == Vector2.zero) leaveDir = command.normalized;
+                Assert.That(Vector2.Dot(leaveDir, command.normalized), Is.GreaterThan(0.5f),
+                    "its commanded direction does not change sides while it runs");
             }
 
             Assert.That(jumpedAt, Is.GreaterThan(pilot.AuthoredTemper.jumpsBeyond - 1f),

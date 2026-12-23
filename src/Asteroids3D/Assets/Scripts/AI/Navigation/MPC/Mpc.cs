@@ -28,6 +28,7 @@ namespace AI.Navigation.MPC
         public bool enableObstacleAvoidance;
         public ActuatorPack actuators;
         public TetherPull tether;
+        public Border border;
         public ShipId enemyAnchorId;
     }
 

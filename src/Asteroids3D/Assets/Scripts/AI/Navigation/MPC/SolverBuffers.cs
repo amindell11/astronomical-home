@@ -98,6 +98,7 @@ namespace AI.Navigation.MPC
             coverAsteroidCount = CoverAsteroidCount,
             actuators = inputs.actuators,
             tether = inputs.tether,
+            border = inputs.border,
         };
 
         private void RollEnemyTrack(in MpcInputs inputs, in Config cfg)

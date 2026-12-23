@@ -9,6 +9,7 @@ using Ships.Command;
 using UnityEngine;
 using AI.Navigation.MPC;
 using AI.Strategy;
+using Unity.Mathematics;
 
 namespace AI.Pilots
 {
@@ -17,8 +18,9 @@ namespace AI.Pilots
     /// On losing a target, it searches or roams around the last live position until recall.
     /// With a temper, <see cref="FightOutlook"/> and <see cref="StanceRules"/> pick a stance and
     /// <see cref="SquadMod"/> scales the squad ring to it; withdrawal and jump-out use repulsion.
-    /// Without one, it holds the weapon's range on the line of sight. Missile evasion and border
-    /// steering wrap both, except that jump-out may cross the border.
+    /// Without one, it holds the weapon's range on the line of sight. Missile evasion wraps both.
+    /// Fighting, withdrawing and roaming carry the arena border on the nav objective; jumping out,
+    /// the last-seen search, a dummy and an owner's route carry none.
     /// An owner's route (<see cref="SteerTo"/>) overrides every decision.</summary>
     public sealed class Pilot : Brain
     {
@@ -46,10 +48,9 @@ namespace AI.Pilots
         private OpponentDraw shape = new()
         {
             speedFraction = 0.85f,
-            jukePeriod = 1.2f,
             desiredRange = 10f,
         };
-        private int jukeSeed = 1;
+        private int roamSeed = 1;
         private float borderRadius = 500f;
 
         private Ship target;
@@ -62,11 +63,6 @@ namespace AI.Pilots
 
         private int tickCounter;
         private BrainDecision? cachedDecision;
-
-        private System.Random rng;
-        private int jukeSign = 1;
-        private int recomputes;
-        private int jukeEveryRecomputes = 1;
 
         private int threatSeenTick = -1;
         private ITrackingMissile evadedMissile;
@@ -111,13 +107,13 @@ namespace AI.Pilots
 
         public void ClearSteer() => steerPoint = null;
 
-        public void Configure(Ship target, OpponentArchetype archetype, in OpponentDraw shape, int jukeSeed,
+        public void Configure(Ship target, OpponentArchetype archetype, in OpponentDraw shape, int roamSeed,
             Vector2 arenaCenter, float borderRadius)
         {
             this.target = target;
             this.archetype = archetype;
             this.shape = shape;
-            this.jukeSeed = jukeSeed;
+            this.roamSeed = roamSeed;
             this.arenaCenter = arenaCenter;
             this.borderRadius = borderRadius;
             borderAnchored = true;
@@ -144,11 +140,6 @@ namespace AI.Pilots
         {
             tickCounter = 0;
             cachedDecision = null;
-            rng = new System.Random(jukeSeed);
-            jukeSign = 1;
-            recomputes = 0;
-            jukeEveryRecomputes = Mathf.Max(1, Mathf.RoundToInt(
-                shape.jukePeriod / (RecomputeIntervalTicks * Time.fixedDeltaTime)));
             threatSeenTick = -1;
             evadedMissile = null;
             roaming = false;
@@ -204,8 +195,9 @@ namespace AI.Pilots
         private BrainDecision Leave(IShipStatus status, Vector2 from)
         {
             var self = status.Kinematics;
-            var flee = ArchetypeLaws.FleeVelocity(self.pos, from, NextJuke(), shape.speedFraction * status.Dynamics.maxSpeed);
-            return new BrainDecision(NavObjective.Planar(flee),
+            var away = self.pos - from;
+            var dir = away.sqrMagnitude > 1e-8f ? away.normalized : self.Forward;
+            return new BrainDecision(NavObjective.Planar(dir * status.Dynamics.maxSpeed),
                 jump: Vector2.Distance(self.pos, from) > tactics.jumpsBeyond);
         }
 
@@ -227,8 +219,7 @@ namespace AI.Pilots
 
             var seek = ArchetypeRoam.SeekVelocity(self.pos, RoamWaypoint,
                 shape.speedFraction * status.Dynamics.maxSpeed);
-            return new BrainDecision(NavObjective.Planar(ArchetypeSteering.BorderTangentSteer(self.pos, seek,
-                arenaCenter, borderRadius)), recall: recall);
+            return new BrainDecision(NavObjective.Planar(seek).WithBorder(ArenaBorder()), recall: recall);
         }
 
         private bool BeginRoam(Ship lost, Vector2 pos, Vector2 vel)
@@ -240,8 +231,8 @@ namespace AI.Pilots
             roamLane = radial.x * vel.y - radial.y * vel.x >= 0f ? 1 : -1;
             roamAngle = Mathf.Atan2(radial.y, radial.x) * Mathf.Rad2Deg;
             roamDegrees = 0f;
-            // Pilots authored with the same jukeSeed must still pick their own waypoints.
-            roamRng = new System.Random(unchecked(jukeSeed * 397) ^ GetInstanceID());
+            // Pilots authored with the same roamSeed must still pick their own waypoints.
+            roamRng = new System.Random(unchecked(roamSeed * 397) ^ GetInstanceID());
             return PickRoamWaypoint(lost);
         }
 
@@ -273,12 +264,12 @@ namespace AI.Pilots
             if (tactics) return FlySquadStance(ctx, in self);
 
             var gunRange = ctx.HoldRange ?? shape.desiredRange;
-            var nav = NavObjective.Anchored(target.Id)
+            NavObjective nav = NavObjective.Anchored(target.Id)
                 .Planar(ArchetypeLaws.HoldRangeVelocity(in self, target.Kinematics, gunRange,
                     shape.speedFraction * ctx.Self.Dynamics.maxSpeed))
                 .Facing(0f, 1f);
-            return Reflexes(ctx.Self, new BrainDecision(nav, engagePrimary: true, engageSecondary: true),
-                keepBorder: true);
+            return Reflexes(ctx.Self, new BrainDecision(nav.WithBorder(ArenaBorder()),
+                engagePrimary: true, engageSecondary: true));
         }
 
         private BrainDecision FlySquadStance(AIContext ctx, in Kinematics self)
@@ -308,37 +299,34 @@ namespace AI.Pilots
                 TacticalStance.JumpOut => SquadMod.JumpOut,
                 _ => default,
             });
-            var flown = breaksOff
-                ? new BrainDecision(nav.Position(0f, 0f, 0f, -tactics.escapeAuthority).Facing(0f, 0f), keystone: KeystoneUse.Hold,
+            NavObjective travel = breaksOff
+                ? nav.Position(0f, 0f, 0f, -tactics.escapeAuthority).Facing(0f, 0f)
+                : nav.Facing(0f, FreeNose(ctx) ? 0f : 1f);
+            if (stance != TacticalStance.JumpOut) travel = travel.WithBorder(ArenaBorder());
+            return Reflexes(ctx.Self, breaksOff
+                ? new BrainDecision(travel, keystone: KeystoneUse.Hold,
                     jump: stance == TacticalStance.JumpOut
                         && Vector2.Distance(self.pos, target.Kinematics.pos) > tactics.jumpsBeyond)
-                : new BrainDecision(nav.Facing(0f, FreeNose(ctx) ? 0f : 1f), engagePrimary: true, engageSecondary: true);
-            return Reflexes(ctx.Self, flown, keepBorder: stance != TacticalStance.JumpOut);
+                : new BrainDecision(travel, engagePrimary: true, engageSecondary: true));
         }
 
-        private int NextJuke()
+        private Border ArenaBorder() => new()
         {
-            if (recomputes++ % jukeEveryRecomputes == 0)
-                jukeSign = rng.Next(2) == 0 ? -1 : 1;
-            return jukeSign;
-        }
+            active = 1,
+            center = new float2(arenaCenter.x, arenaCenter.y),
+            radius = borderRadius,
+        };
 
         // Reflex overrides preserve the intended position and squad costs.
-        private BrainDecision Reflexes(IShipStatus status, in BrainDecision job, bool keepBorder)
+        private BrainDecision Reflexes(IShipStatus status, in BrainDecision job)
         {
             var self = status.Kinematics;
             var urgency = Evade(status, out var escapeHeading);
             var nav = job.nav.WithAimScale(1f - urgency);
-            var leans = nav.hasPlanarVelocity || urgency > 0.05f;
-            if (leans || keepBorder
-                && Vector2.Distance(self.pos, arenaCenter) > borderRadius - ArchetypeSteering.BorderMargin)
+            if (nav.hasPlanarVelocity || urgency > 0.05f)
             {
                 var velocity = nav.hasPlanarVelocity ? nav.planarVelocity : self.vel;
-                if (leans)
-                    velocity = ArchetypeLaws.EvasionVelocity(velocity, escapeHeading, status.Dynamics.maxSpeed, urgency);
-                if (keepBorder)
-                    velocity = ArchetypeSteering.BorderTangentSteer(self.pos, velocity, arenaCenter, borderRadius);
-                nav = nav.WithPlanar(velocity);
+                nav = nav.WithPlanar(ArchetypeLaws.EvasionVelocity(velocity, escapeHeading, status.Dynamics.maxSpeed, urgency));
             }
 
             var evade = urgency > 0f && urgency >= EvadeKeystoneUrgency

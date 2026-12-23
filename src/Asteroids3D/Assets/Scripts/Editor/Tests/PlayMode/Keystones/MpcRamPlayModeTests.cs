@@ -156,7 +156,7 @@ namespace Tests.PlayMode.Keystones
             registry.ActiveShips.Add(bulwark);
             var flight = bulwark.GetComponentInChildren<AIFlight>();
             flight.InstallBrain<Pilot>().Configure(target, OpponentArchetype.Aggressor,
-                new OpponentDraw { desiredRange = 3f, speedFraction = 0.85f }, jukeSeed: 0, Vector2.zero, borderRadius: 200f);
+                new OpponentDraw { desiredRange = 3f, speedFraction = 0.85f }, roamSeed: 0, Vector2.zero, borderRadius: 200f);
             flight.SetSensing(registry, null);
             return (target, bulwark);
         }

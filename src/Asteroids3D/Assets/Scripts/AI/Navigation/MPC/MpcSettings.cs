@@ -203,6 +203,14 @@ namespace AI.Navigation.MPC
         [Min(0f)]
         public float actuatorShadowScale = 0.68f;
 
+        [Header("Arena Border")]
+        [Tooltip("Weight on the arena-edge cost. Zero while the ship is inside radius minus borderMargin; past that the cost is this weight times the squared depth through the margin, and it keeps growing past the edge with no cap. 0 disables. Default 8; 3 to 30 is useful. Raising holds a chasing ship inside against its target and the rocks; lowering lets it drift nearer the edge.")]
+        [Min(0f)]
+        public float wBorder = 8f;
+        [Tooltip("Width in units of the band inside the arena radius where the border cost rises from zero. Default 30; 20 to 60 is useful. Raising starts the cost farther in from the edge; lowering keeps the cost quiet until the ship is closer to the edge.")]
+        [Min(1f)]
+        public float borderMargin = 30f;
+
         public int Horizon => Mathf.CeilToInt(horizonSeconds / rolloutDt);
 
         public Config ToConfig()
@@ -256,6 +264,8 @@ namespace AI.Navigation.MPC
                 actuatorShadowBase = actuatorShadowBase,
                 actuatorShadowScale = actuatorShadowScale,
                 wVelTrack = wVelTrack,
+                wBorder = wBorder,
+                borderMargin = borderMargin,
             };
         }
     }

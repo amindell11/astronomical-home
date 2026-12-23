@@ -45,6 +45,7 @@ namespace AI
         private Control? enemyControl;
         protected internal IntentSentence sentence;
         internal AimReference costAimReference;
+        private Border border;
         private YawHandover handover;
 
         protected FlightInput currentCommand;
@@ -190,6 +191,7 @@ namespace AI
                 enableObstacleAvoidance = enableObstacleAvoidance,
                 actuators = actuators,
                 tether = TetherOn(context.Id, context.LiveTethers),
+                border = border,
                 enemyAnchorId = enemyAnchorId,
             };
 
@@ -295,6 +297,7 @@ namespace AI
 
             if (objective.hasPlanarVelocity) SetVelocityReference(objective.planarVelocity);
             sentence = objective.sentence;
+            border = objective.border;
             if (!sentence.AnyArmed) return;
 
             enemyPos = anchor.pos;
@@ -310,6 +313,7 @@ namespace AI
             hasVelocityReference = false;
             velocityReference = default;
             sentence = default;
+            border = default;
             enemyPos = default;
             enemyVel = default;
             enemyYaw = float.NaN;
