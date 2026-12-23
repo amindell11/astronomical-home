@@ -419,14 +419,9 @@ namespace Tests.PlayMode.Bootstrap
             var minion = shipsAtSummon.First(ship => !director.IsRival(ship.Id));
             TestDamage.Kill(minion, rig.Player);
             director.Tick(Time.time + 1f);
-            var shipsDuringGrace = director.Spawned.ToArray();
-            CollectionAssert.AreEquivalent(shipsAtSummon.Where(ship => ship != minion), shipsDuringGrace,
-                "the elite's grace leaves a free minion slot unfilled");
-            yield return WaitFor(() =>
-            {
-                director.Tick(Time.time + 120f);
-                return director.Spawned.Except(shipsDuringGrace).Any();
-            }, "the elite calls reinforcements after its grace");
+            director.Tick(Time.time + 120f);
+            CollectionAssert.AreEquivalent(shipsAtSummon.Where(ship => ship != minion), director.Spawned,
+                "the elite fight sends no director ships");
 
             TestDamage.Kill(elite.Ship, rig.Player);
             yield return WaitFor(() => objectives.SpineStep == PhaseSpineModule.StepExtract, "the elite's defeat arms the fixed exit");

@@ -53,7 +53,6 @@ MonoBehaviour:
   openingLullSeconds: 5
   hunt: {fileID: 7436810692243587915}
   elite: {fileID: 4201520510818603066}
-  eliteGraceSeconds: 90
   phases:
   - seconds: 40
     sendsWaves: 1
@@ -73,6 +72,7 @@ MonoBehaviour:
   rivalCap: 1
   minionCap: 3
   eliteProfile: {fileID: 11400000, guid: 6eb906335616460983af1abe9f7c5ea2, type: 2}
+  guardedRivalMod: {fileID: 0}
   spawnRadius: 55
   groupSpread: 8
   backlineDepth: 10
@@ -487,6 +487,8 @@ MonoBehaviour:
   hunt: {fileID: 7436810692243587915}
   extractionZone: {fileID: 1390678639999065524}
   jumpGate: {fileID: 0}
+  repairRelays: 0
+  guardedSites: 0
   zoneDistance: 150
   zoneClearance: 35
   placementAttempts: 8

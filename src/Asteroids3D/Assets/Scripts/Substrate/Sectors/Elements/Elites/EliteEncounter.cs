@@ -20,11 +20,11 @@ namespace Substrate.Sectors.Elements.Elites
     /// A sector's elite: one upgraded ship summoned once the sector's phases run out, whose
     /// death opens extraction. The sector's wave director (<see cref="WaveDirector"/>) owns it and drives
     /// it (Begin, Summon, End), so it is neither a spawner nor a module in the sector's manifest. As the
-    /// elite's hull falls through its profile's escalation steps, it calls escorts, stacks heavier
-    /// fire, and a mirage-split stealth kit splits at once. Its ships come from the sector's faction:
-    /// the elite flies that faction's elite chassis and pilot in its hull paint; escorts fly the minion
-    /// rank and its pilot, hold places on the elite's ring (shared with the director's reinforcements),
-    /// and dead or jumped escorts despawn the next tick.
+    /// elite's hull falls through its profile's escalation steps, fire mods stack and a mirage-split
+    /// stealth kit splits at once. Adds arrive at those hull steps or on the profile's timer, never both.
+    /// Its ships come from the sector's faction: the elite flies that faction's elite chassis and pilot
+    /// in its hull paint; adds fly the minion rank and its pilot with the slot's kit, hold places on the
+    /// elite's ring, and dead or jumped adds despawn the next tick.
     /// Its profile is its wave director's, handed to <see cref="Begin"/>.
     /// <see cref="Announced"/> and <see cref="Beaten"/> carry data only, with no display strings.
     /// The arc and its rulings: https://github.com/amindell11/astronomical-home/issues/1318
@@ -52,7 +52,6 @@ namespace Substrate.Sectors.Elements.Elites
         private readonly List<int> places = new();
         private readonly List<Action> jumpHandlers = new();
         private readonly HashSet<Ship> jumped = new();
-        private Action<List<int>> addExternalPlaces;
         private EliteProfile profile;
         private IUnitService units;
         private IObstacleField field;
@@ -62,6 +61,8 @@ namespace Substrate.Sectors.Elements.Elites
         private EliteMoment moment;
         private int sectorIndex;
         private int nextStep;
+        private Ship[] timerShips;
+        private float nextTimerAt;
 
         public event Action<EliteMoment> Announced;
         public event Action<EliteMoment> Beaten;
@@ -91,17 +92,14 @@ namespace Substrate.Sectors.Elements.Elites
             }
         }
 
-        public void Begin(SectorBuildContext ctx, EliteProfile profile, Action<List<int>> addExternalPlaces)
+        public void Begin(SectorBuildContext ctx, EliteProfile profile)
         {
             this.profile = profile;
             if (!faction)
                 throw new InvalidOperationException(
                     $"EliteEncounter on '{name}' needs a sector faction wired.");
-            if (addExternalPlaces == null)
-                throw new ArgumentNullException(nameof(addExternalPlaces));
 
             ResetState();
-            this.addExternalPlaces = addExternalPlaces;
             units = ctx.Units;
             field = ctx.Field;
             hero = ctx.Hero;
@@ -128,6 +126,8 @@ namespace Substrate.Sectors.Elements.Elites
             faction.Faction.DressElite(elite, faction.Locale);
             elite.Damage.OnDeath += OnEliteDeath;
             moment = new EliteMoment(sectorIndex, faction.Faction.id, elite.Id);
+            timerShips = new Ship[profile.AddTimer.adds?.Length ?? 0];
+            nextTimerAt = Time.time + profile.AddTimer.startSeconds;
             Announced?.Invoke(moment);
         }
 
@@ -149,7 +149,6 @@ namespace Substrate.Sectors.Elements.Elites
             units = null;
             field = null;
             hero = null;
-            addExternalPlaces = null;
         }
 
         private void ResetState()
@@ -161,45 +160,63 @@ namespace Substrate.Sectors.Elements.Elites
             elite = null;
             stack = null;
             nextStep = 0;
+            timerShips = null;
             Summoned = false;
             IsBeaten = false;
         }
 
-        private void Update()
+        private void Update() => Tick(Time.time);
+
+        internal void Tick(float now)
         {
             PruneEscorts();
             if (!Present) return;
             var steps = profile.Escalation;
             while (nextStep < steps.Length && elite.HealthPct <= steps[nextStep].hull)
                 Escalate(steps[nextStep++]);
+            if (profile.AddsArrive != EliteAddTiming.Timer) return;
+            if (!hero || !hero.gameObject.activeInHierarchy) return;
+            if (now < nextTimerAt) return;
+            var adds = profile.AddTimer.adds;
+            for (var i = 0; i < timerShips.Length; i++)
+            {
+                if (escorts.Contains(timerShips[i])) continue;
+                timerShips[i] = SpawnAdd(adds[i]);
+            }
+            nextTimerAt = now + profile.AddTimer.everySeconds;
         }
 
         private void Escalate(EscalationStep step)
         {
-            var center = GamePlane.WorldPointToPlane(elite.transform.position);
-            var distance = EscortDistanceInEliteRadii * elite.ShipRadius;
-            var minion = faction.Faction.Minion;
-            for (var i = 0; i < step.escorts; i++)
-            {
-                var position = ClearPoint(center, distance, clearanceRadius);
-                var escort = units.SpawnShip(minion.ship, minion.pilot, team, position, FacingHero(position), field,
-                    minion.Loadout);
-                faction.Faction.Dress(escort, minion, faction.Locale);
-                var place = FreePlace();
-                var flight = (AIFlight)escort.Flight;
-                flight.FollowLeader(elite, place);
-                flight.HuntBySight(hero);
-                Action handler = () => jumped.Add(escort);
-                escort.JumpRequested += handler;
-                escorts.Add(escort);
-                places.Add(place);
-                jumpHandlers.Add(handler);
-            }
+            if (profile.AddsArrive == EliteAddTiming.HullSteps && step.adds != null)
+                foreach (var add in step.adds)
+                    SpawnAdd(add);
             if (step.fireMods != null)
                 foreach (var mod in step.fireMods) stack.Add(mod);
             var stealth = elite.Keystone as Stealth;
             if (stealth && stealth.HasMirage)
                 stealth.TriggerMirage(elite.Kinematics);
+        }
+
+        private Ship SpawnAdd(EliteAdd add)
+        {
+            var center = GamePlane.WorldPointToPlane(elite.transform.position);
+            var distance = EscortDistanceInEliteRadii * elite.ShipRadius;
+            var rank = faction.Faction.Minion.Wielding(add.kit);
+            var position = ClearPoint(center, distance, clearanceRadius);
+            var escort = units.SpawnShip(rank.ship, rank.pilot, team, position, FacingHero(position), field,
+                rank.Loadout);
+            faction.Faction.Dress(escort, rank, faction.Locale);
+            var place = WaveDirector.FreePlace(places);
+            var flight = (AIFlight)escort.Flight;
+            flight.FollowLeader(elite, place);
+            flight.HuntBySight(hero);
+            Action handler = () => jumped.Add(escort);
+            escort.JumpRequested += handler;
+            escorts.Add(escort);
+            places.Add(place);
+            jumpHandlers.Add(handler);
+            return escort;
         }
 
         private void PruneEscorts()
@@ -218,21 +235,6 @@ namespace Substrate.Sectors.Elements.Elites
         }
 
         private static bool Flying(Ship ship) => ship && ship.gameObject.activeInHierarchy;
-
-        private int FreePlace()
-        {
-            var taken = new List<int>();
-            AddTakenPlaces(taken);
-            addExternalPlaces(taken);
-            return WaveDirector.FreePlace(taken);
-        }
-
-        internal void AddTakenPlaces(List<int> taken)
-        {
-            for (var i = 0; i < escorts.Count; i++)
-                if (Flying(escorts[i]) && !jumped.Contains(escorts[i]))
-                    taken.Add(places[i]);
-        }
 
         private void OnEliteDeath(ShipId victim, DamageInfo killingBlow)
         {

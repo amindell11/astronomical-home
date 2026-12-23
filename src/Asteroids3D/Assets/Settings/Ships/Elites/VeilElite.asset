@@ -19,12 +19,24 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6bf807ec046b4a198fcb265b90c43394, type: 2}
   - {fileID: 11400000, guid: 2d360e42c62b4723bf7a8f97679f4058, type: 2}
   - {fileID: 11400000, guid: 39fe3d3250880244292586184e036c0e, type: 2}
+  addsArrive: 0
+  addTimer:
+    startSeconds: 90
+    everySeconds: 14
+    adds:
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
   escalation:
   - hull: 0.65
-    escorts: 2
+    adds:
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
     fireMods:
     - {fileID: 11400000, guid: eed7ef4396904680ad7505f2a0f6e064, type: 2}
   - hull: 0.3
-    escorts: 2
+    adds:
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
+    - kit: {fileID: 2428230153681985548, guid: 9925f56352cd53a43bb3767497e457c2, type: 3}
     fireMods:
     - {fileID: 11400000, guid: eed7ef4396904680ad7505f2a0f6e064, type: 2}

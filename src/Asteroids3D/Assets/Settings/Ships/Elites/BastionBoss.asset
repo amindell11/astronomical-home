@@ -17,12 +17,22 @@ MonoBehaviour:
     type: 3}
   mods:
   - {fileID: 11400000, guid: 6bf807ec046b4a198fcb265b90c43394, type: 2}
+  addsArrive: 0
+  addTimer:
+    startSeconds: 90
+    everySeconds: 14
+    adds:
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
   escalation:
   - hull: 0.667
-    escorts: 1
+    adds:
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
     fireMods:
     - {fileID: 11400000, guid: 092d5915ea9142f4bfadb597b543956f, type: 2}
   - hull: 0.333
-    escorts: 1
+    adds:
+    - kit: {fileID: 4469456032073424833, guid: f8eeadada63e43c4d9ba43a42fe9e2f6, type: 3}
     fireMods:
     - {fileID: 11400000, guid: 092d5915ea9142f4bfadb597b543956f, type: 2}

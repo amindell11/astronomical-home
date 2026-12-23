@@ -31,8 +31,8 @@ namespace Substrate.Sectors.Elements
     /// or reinforce the least-escorted rival when the rival cap is full. Hunts and enemy clears pace
     /// the schedule, and regrouping minions rejoin the next new rival.
     /// Repair relays call waves while active. Guarded-site patrols run on independent alert states.
-    /// Each elite receives minions on the final phase's beat after its own grace period. Wave and elite
-    /// escorts share formation places. The first live tick can spawn ships after the asteroid field lays out.
+    /// Once the elite is summoned the director sends no more waves. A sector with no elite keeps
+    /// sending after its phase table is done. The first live tick can spawn ships after the asteroid field lays out.
     /// </summary>
     public class WaveDirector : SectorSpawner, IDealtSectorReader, IWaveSignal
     {
@@ -56,8 +56,6 @@ namespace Substrate.Sectors.Elements
         [SerializeField] private SectorHunt hunt;
         [Tooltip("The sector's elite; set, a lull follows the last phase, and when the table is done the director summons it and sends no more waves.")]
         [SerializeField] private EliteEncounter elite;
-        [Tooltip("Seconds into the elite's fight before the last phase's beat starts sending it minions, up to the minion cap.")]
-        [Stat, SerializeField, Min(0f)] private float eliteGraceSeconds = 30f;
 
         [Header("Encounter")]
         [Tooltip("This sector's phases, in the order it flies them: how long each lasts, whether it sends waves, " +
@@ -117,7 +115,6 @@ namespace Substrate.Sectors.Elements
         private int? pending;
         private float nextWaveAt;
         private int observedAlive;
-        private float eliteSince;
         private SectorEventBus sectorBus;
         private PhaseSpineModule fixedSpine;
         private Sector fixedSector;
@@ -146,8 +143,7 @@ namespace Substrate.Sectors.Elements
         internal bool SupportsRelays => elite && minionCap > 0 && phases.Length >= RepairRelayRun.Count
             && phases.Take(RepairRelayRun.Count).All(phase => phase.sendsWaves && phase.fewestMinions > 0);
 
-        internal bool SupportsGuardedSites => hunt && elite && minionCap > 0 && phases.Length > 0
-            && phases[^1].sendsWaves && phases[^1].fewestMinions > 0;
+        internal bool SupportsGuardedSites => hunt && elite && phases.Length > 0;
         internal int GuardedSitesCleared { get; private set; }
         internal bool IsGuardedSiteCleared(int index) => guardedSquads != null && guardedSquads[index].Pylon.IsDestroyed;
         internal Ship GuardedElite => elite.Ship;
@@ -215,7 +211,7 @@ namespace Substrate.Sectors.Elements
             var minionTemper = TemperOf(ctx.Dealt.Faction.Minion.pilot);
             minionsRegroup = minionTemper && minionTemper.regroupsWithoutLeader;
             regrouping = 0;
-            if (elite) elite.Begin(ctx, eliteProfile, AddWavePlacesAroundElite);
+            if (elite) elite.Begin(ctx, eliteProfile);
             products.Clear();
             jumped.Clear();
             jumpHandlers.Clear();
@@ -329,7 +325,7 @@ namespace Substrate.Sectors.Elements
             DespawnDead();
             HoldForHunt(now);
             Advance(now, Alive);
-            SummonElite(now);
+            SummonElite();
             SendDueWave(now);
             Observe(now, Alive);
         }
@@ -348,11 +344,8 @@ namespace Substrate.Sectors.Elements
                 if (!elite.Summoned)
                 {
                     Phase = new SectorPhaseMark(phases.Length - 1, false, false, true, 0f, 0f, 0f);
-                    pending = null;
-                    nextWaveAt = now;
-                    SummonElite(now, fixedSpine.RelayEliteArrival(fixedSector));
+                    SummonElite(fixedSpine.RelayEliteArrival(fixedSector));
                 }
-                SendDueWave(now);
                 return;
             }
 
@@ -380,7 +373,6 @@ namespace Substrate.Sectors.Elements
             DespawnDead();
 
             foreach (var squad in guardedSquads) squad.Tick(now);
-            if (elite.Summoned) SendDueWave(now);
         }
 
         private void StageGuardedSquads()
@@ -426,10 +418,8 @@ namespace Substrate.Sectors.Elements
             GuardedSitesCleared++;
             if (GuardedSitesCleared != guardedSquads.Length) return;
 
-            var now = Time.time;
             Phase = new SectorPhaseMark(phases.Length - 1, false, false, true, 0f, 0f, 0f);
-            nextWaveAt = now;
-            SummonElite(now, GamePlane.PlanePointToWorld(fixedSpine.StrongholdPosition(fixedSector)));
+            SummonElite(GamePlane.PlanePointToWorld(fixedSpine.StrongholdPosition(fixedSector)));
         }
 
         private void TickRelayOpening(float now)
@@ -456,9 +446,8 @@ namespace Substrate.Sectors.Elements
 
         private bool Send(int drawn, int reservedMinionSlots = 0, Vector2? arriveFrom = null)
         {
-            if (WavesOver) return TryReinforce(MinionRoom(drawn, AliveMinions), _ => elite.Ship);
             if (!RivalRoom(rivals.Count))
-                return TryReinforce(MinionRoom(drawn, AliveMinions + reservedMinionSlots), LeastEscorted);
+                return TryReinforce(MinionRoom(drawn, AliveMinions + reservedMinionSlots));
             var sent = MinionRoom(drawn + regrouping, AliveMinions + reservedMinionSlots);
             var rival = TrySend(sent, arriveFrom);
             if (!rival) return false;
@@ -559,11 +548,10 @@ namespace Substrate.Sectors.Elements
             nextWaveAt = adjusted;
         }
 
-        private void SummonElite(float now, Vector3? arrival = null)
+        private void SummonElite(Vector3? arrival = null)
         {
             if (!WavesOver || elite.Summoned) return;
             elite.Summon(arrival);
-            eliteSince = now;
         }
 
         /// <summary>True once, on the first tick of each phase; a lull or the done table opens nothing.</summary>
@@ -576,8 +564,6 @@ namespace Substrate.Sectors.Elements
 
         private bool WavesOver => elite && Phase.Done;
 
-        private bool EliteCallsMinions(float now) => elite.Present && now >= eliteSince + eliteGraceSeconds;
-
         private void SendDueWave(float now)
         {
             var minions = WaveDue(now);
@@ -587,7 +573,7 @@ namespace Substrate.Sectors.Elements
 
         internal int? WaveDue(float now)
         {
-            if (Phase.InLull || HoldsForClear || (WavesOver && !EliteCallsMinions(now)))
+            if (Phase.InLull || HoldsForClear || WavesOver)
                 return null;
 
             var phase = phases[Phase.Index];
@@ -772,14 +758,14 @@ namespace Substrate.Sectors.Elements
             return Mathf.Atan2(toward.y, toward.x) + UnityEngine.Random.Range(-ArrivalSpread, ArrivalSpread);
         }
 
-        private bool TryReinforce(int minions, Func<Vector2, Ship> leaderFor)
+        private bool TryReinforce(int minions)
         {
             if (minions == 0) return true;
             var center = GamePlane.WorldPointToPlane(hero.transform.position);
             var slots = ClearSlots(center, minions);
             if (slots == null) return false;
 
-            var leader = leaderFor(slots[(minions - 1) / 2]);
+            var leader = LeastEscorted(slots[(minions - 1) / 2]);
             foreach (var slot in slots)
             {
                 var minion = Spawn(faction.Faction.Minion, slot, center);
@@ -822,19 +808,7 @@ namespace Substrate.Sectors.Elements
             var taken = new List<int>();
             for (var i = 0; i < products.Count; i++)
                 if (ReferenceEquals(leaders[i], rival)) taken.Add(places[i]);
-            var eliteShip = elite ? elite.Ship : null;
-            if (eliteShip && ReferenceEquals(rival, eliteShip))
-                elite.AddTakenPlaces(taken);
             return taken;
-        }
-
-        private void AddWavePlacesAroundElite(List<int> taken)
-        {
-            var ship = elite ? elite.Ship : null;
-            if (!ship) return;
-            for (var i = 0; i < products.Count; i++)
-                if (ReferenceEquals(leaders[i], ship) && Flying(products[i]) && !jumped.Contains(products[i]))
-                    taken.Add(places[i]);
         }
 
         private void Follow(Ship minion, Ship rival, int place)
@@ -872,12 +846,11 @@ namespace Substrate.Sectors.Elements
         internal void Configure(SectorPhase[] phases, float lullSeconds = 5f, float spawnRadius = 55f,
             SectorFaction faction = null, float openingLullSeconds = 0f, SectorHunt hunt = null,
             EliteEncounter elite = null, float groupSpread = 8f, int rivalCap = 1, int minionCap = 4,
-            float eliteGraceSeconds = 30f, EliteProfile eliteProfile = null, float backlineDepth = 10f, float flankSpread = 14f)
+            EliteProfile eliteProfile = null, float backlineDepth = 10f, float flankSpread = 14f)
         {
             this.hunt = hunt;
             this.elite = elite;
             this.eliteProfile = eliteProfile;
-            this.eliteGraceSeconds = eliteGraceSeconds;
             this.faction = faction;
             this.phases = phases;
             this.rivalCap = rivalCap;

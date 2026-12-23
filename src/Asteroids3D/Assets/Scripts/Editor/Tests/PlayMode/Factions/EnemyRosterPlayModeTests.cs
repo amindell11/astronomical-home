@@ -30,7 +30,7 @@ using Object = UnityEngine.Object;
 
 namespace Tests.PlayMode.Factions
 {
-    /// <summary>The shipped roster in flight: each faction's recipe rivals, its recipe minions and the elite its run sector ends at spawn through the unit service with their authored kit mounted, and fire it at a hero. The Shoal elite fires both its rippers and its trawl; the Veil elite drops its mines without breaking stealth.</summary>
+    /// <summary>The shipped roster in flight: each faction's recipe rivals, its recipe minions and the elite its run sector ends at spawn through the unit service with their authored kit mounted, and fire it at a hero. The Shoal elite fires both its rippers and its missiles; the Veil elite drops its mines without breaking stealth.</summary>
     [TestFixture]
     [Category("AI")]
     public class EnemyRosterPlayModeTests : PlayModeWorldFixture
@@ -205,7 +205,7 @@ namespace Tests.PlayMode.Factions
 
         [UnityTest]
         [Timeout(120000)]
-        public IEnumerator ShoalElite_FiresPrimaryAndHarpoonTrawl()
+        public IEnumerator ShoalElite_FiresRippersAndMissiles()
         {
             var dealt = Deal().Single(sector => sector.Faction.id == "shoal");
             using var director = new SerializedObject(dealt.Layout.Spawners.OfType<WaveDirector>().Single());
@@ -213,9 +213,9 @@ namespace Tests.PlayMode.Factions
             Assert.IsTrue(profile, "shoal sector ends at an elite");
             Assert.AreEqual("ShoalElite", profile.name);
             var primary = WeaponAt("Enemies/Shoal/ShoalAceRippers");
-            var trawl = WeaponAt("Enemies/Shoal/ShoalHarpoonTrawl");
+            var missiles = WeaponAt("EliteMissiles");
             Assert.AreSame(primary, profile.Primary, "ShoalElite's weapon");
-            Assert.AreSame(trawl, profile.Secondary, "ShoalElite's ordnance");
+            Assert.AreSame(missiles, profile.Secondary, "ShoalElite's ordnance");
 
             var faction = dealt.Faction;
             var mods = new LullModStack();
@@ -225,7 +225,7 @@ namespace Tests.PlayMode.Factions
             var elite = SpawnEnemy(new FactionRank(faction.EliteShip, profile.Primary, faction.ElitePilot, null),
                 new ShipLoadout(faction.EliteShip, profile.Primary, profile.Secondary), mods);
             Assert.AreSame(primary, elite.Weapons.PrimaryMountPrefab, "the elite mounts ShoalAceRippers");
-            Assert.AreSame(trawl, elite.Weapons.SecondaryMountPrefab, "the elite mounts ShoalHarpoonTrawl");
+            Assert.AreSame(missiles, elite.Weapons.SecondaryMountPrefab, "the elite mounts EliteMissiles");
 
             var primaryFired = false;
             var secondaryFired = false;
@@ -245,7 +245,7 @@ namespace Tests.PlayMode.Factions
 
             Assert.IsTrue(sawHero, "the Shoal elite acquires the hero");
             Assert.IsTrue(primaryFired, $"ShoalAceRippers fires within {FightSeconds} s");
-            Assert.IsTrue(secondaryFired, $"ShoalHarpoonTrawl fires within {FightSeconds} s");
+            Assert.IsTrue(secondaryFired, $"EliteMissiles fires within {FightSeconds} s");
         }
 
         [UnityTest]
