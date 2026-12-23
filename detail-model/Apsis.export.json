@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "recipe": "ship-fp-1",
+  "blender_version": "5.1.2",
+  "source_sha256": "fc523ac53a234e473c28075f218c340cc85ec29f0a827fa26f65f0eb5ef553f9",
+  "name": "Apsis",
+  "set": "intact",
+  "fbx": "Apsis.fbx",
+  "fbx_sha256": "3028b02bb184f514c643936b1c7734062a28b2be245430817f3b5c4fef5a5bb1",
+  "axes": {
+    "forward": "-Z",
+    "up": "Y"
+  },
+  "roles": {
+    "Hull": {
+      "parts": [
+        "Drive saddle",
+        "Keel",
+        "Nozzle surround",
+        "Sweeping arms",
+        "Tail inlay",
+        "Vector vane rim",
+        "Wing | Inner ribbon",
+        "Wing | Outer ribbon",
+        "Wing | Swept root"
+      ],
+      "material_slots": [
+        "Apsis Charcoal",
+        "Apsis Cream",
+        "Apsis Frame",
+        "Apsis Gold",
+        "Apsis Gold Deep",
+        "Apsis Structure",
+        "Contour"
+      ],
+      "uv_layers": [],
+      "surface": {
+        "Drive saddle": [
+          0,
+          605,
+          0,
+          1206
+        ],
+        "Keel": [
+          605,
+          1371,
+          1206,
+          2766
+        ],
+        "Nozzle surround": [
+          1976,
+          184,
+          3972,
+          368
+        ],
+        "Sweeping arms": [
+          2160,
+          1216,
+          4340,
+          2467
+        ],
+        "Tail inlay": [
+          3376,
+          56,
+          6807,
+          92
+        ],
+        "Vector vane rim": [
+          3432,
+          126,
+          6899,
+          244
+        ],
+        "Wing | Inner ribbon": [
+          3558,
+          964,
+          7143,
+          1920
+        ],
+        "Wing | Outer ribbon": [
+          4522,
+          2020,
+          9063,
+          4032
+        ],
+        "Wing | Swept root": [
+          6542,
+          836,
+          13095,
+          1664
+        ]
+      },
+      "contour": {
+        "Drive saddle": [
+          7378,
+          605,
+          14759,
+          1206
+        ],
+        "Keel": [
+          7983,
+          1371,
+          15965,
+          2766
+        ],
+        "Nozzle surround": [
+          9354,
+          184,
+          18731,
+          368
+        ],
+        "Sweeping arms": [
+          9538,
+          1216,
+          19099,
+          2467
+        ],
+        "Tail inlay": [
+          10754,
+          56,
+          21566,
+          92
+        ],
+        "Vector vane rim": [
+          10810,
+          126,
+          21658,
+          244
+        ],
+        "Wing | Inner ribbon": [
+          10936,
+          964,
+          21902,
+          1920
+        ],
+        "Wing | Outer ribbon": [
+          11900,
+          2020,
+          23822,
+          4032
+        ],
+        "Wing | Swept root": [
+          13920,
+          836,
+          27854,
+          1664
+        ]
+      }
+    },
+    "Canopy": {
+      "parts": [
+        "Flight canopy"
+      ],
+      "material_slots": [
+        "Apsis Cream",
+        "Apsis Frame",
+        "Apsis Glass",
+        "Apsis Gold"
+      ],
+      "uv_layers": [],
+      "surface": {
+        "Flight canopy": [
+          0,
+          120,
+          0,
+          246
+        ]
+      },
+      "contour": {}
+    },
+    "Cores": {
+      "parts": [
+        "Equatorial light ring",
+        "Gravity sphere",
+        "Keel halo",
+        "Main throat",
+        "Vector vane light"
+      ],
+      "material_slots": [
+        "Apsis Light",
+        "Apsis Sphere"
+      ],
+      "uv_layers": [],
+      "surface": {
+        "Equatorial light ring": [
+          0,
+          1176,
+          0,
+          2304
+        ],
+        "Gravity sphere": [
+          1176,
+          470,
+          2304,
+          936
+        ],
+        "Keel halo": [
+          1646,
+          324,
+          3240,
+          640
+        ],
+        "Main throat": [
+          1970,
+          156,
+          3880,
+          308
+        ],
+        "Vector vane light": [
+          2126,
+          48,
+          4188,
+          88
+        ]
+      },
+      "contour": {}
+    },
+    "Collider": {
+      "parts": [
+        "Drive saddle",
+        "Keel",
+        "Nozzle surround",
+        "Sweeping arms",
+        "Tail inlay",
+        "Vector vane rim",
+        "Wing | Inner ribbon",
+        "Wing | Outer ribbon",
+        "Wing | Swept root",
+        "Flight canopy",
+        "Equatorial light ring",
+        "Gravity sphere",
+        "Keel halo",
+        "Main throat",
+        "Vector vane light"
+      ],
+      "outline_points": 34,
+      "half_thickness": 0.9807713031768799,
+      "triangles": 132
+    }
+  },
+  "sockets": {
+    "Engine.Main": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.9743428826332092,
+        0.2250688374042511,
+        -1.630918264389038
+      ],
+      [
+        0.0,
+        -0.2250688374042511,
+        0.9743428826332092,
+        0.3073856830596924
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "Weapon.Centre": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        1.7699999809265137
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        -0.4099999964237213
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "Weapon.Left": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        -0.2750000059604645
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        1.5049999952316284
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        -0.4300000071525574
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "Weapon.Right": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        0.2750000059604645
+      ],
+      [
+        0.0,
+        1.0,
+        0.0,
+        1.5049999952316284
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        -0.4300000071525574
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "fingerprint": {
+    "geometry": "9ff36d61803bca3d49967b334ed678501e0cd6a1cfe34d537b328dbc7c0b8e9e",
+    "uv": "0edae8e165cac21251875f8989dc8e837791e3a47b84003c838afebf37cb95ba",
+    "materials": "255109ded99af153ea0713681a9a9f6ba2e4e4e9a2543a6eb4b8f38d9a5b4c60"
+  }
+}

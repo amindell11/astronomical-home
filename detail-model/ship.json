@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "name": "Apsis",
+  "source": "Apsis.blend",
+  "texture_size": 4096,
+  "uv_density_max_ratio": 2.0,
+  "contour_roles": ["hull"],
+  "collider_skip": [],
+  "exemptions": [
+    {"rule": "scale", "parts": ["Flight canopy", "Sweeping arms", "Tail inlay"], "reason": "The owner stretched these parts by hand. Their shape stays as authored."},
+    {"rule": "ngon", "parts": ["Flight canopy"], "reason": "One bent face from the owner's hand edit. It exports cleanly."}
+  ]
+}
