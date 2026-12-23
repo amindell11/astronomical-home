@@ -61,7 +61,7 @@ namespace Ships.Visuals.Shields
             Size = Mathf.Max(high.y - low.y, high.x - low.x);
             Skirt = 10f + 0.30f * Size;
 
-            // The oval touches the hull's box on all four sides, so it only adds room where the hull is hollow.
+            // The oval meets the hull box on all four sides, adding room only in hollows.
             var middle = (low.y + high.y) * 0.5f;
             var half = new Vector2(Mathf.Max(-low.x, high.x), (high.y - low.y) * 0.5f);
             for (var d = 0; d < reach.Length; d++)
@@ -76,11 +76,11 @@ namespace Ships.Visuals.Shields
             Emit();
         }
 
-        // Hulls run to 100,000 vertices and are cut as the ship appears, so this stays one plain loop.
+        // Hulls can be huge and are cut as the ship appears, so this stays one loop.
         private static float[] Reach(Vector3[] hull, Vector2[] directions, out Vector3 low, out Vector3 high)
         {
             float lowX = hull[0].x, lowY = hull[0].y, lowZ = hull[0].z, highX = lowX, highY = lowY, highZ = lowZ;
-            // Both sides take the wider one, so the cut stays mirrored and left-hand planes copy their twins.
+            // Both sides take the wider reach, so the cut stays mirrored.
             var planes = directions.Select(d => new Vector2(Mathf.Abs(d.x), d.y)).ToArray();
             var right = Enumerable.Range(0, planes.Length).Where(d => directions[d].x >= -1e-4f).ToArray();
             var across = right.Select(d => planes[d].x).ToArray();
@@ -169,7 +169,7 @@ namespace Ships.Visuals.Shields
 
         public Vector2 Middle(int segment) => (Rim[segment] + Rim[Next(segment)]) * 0.5f;
 
-        /// <summary>How far round the rim a segment's middle is from an arc position: 0 there, 1 on the far side.</summary>
+        /// <summary>0 at that arc, 1 on the far side of the rim.</summary>
         public float Round(int segment, float arc)
         {
             var apart = Mathf.Abs((ArcAt[segment] + ArcAt[segment + 1]) * 0.5f - arc);
@@ -343,7 +343,7 @@ namespace Ships.Visuals.Shields
         private static Vector3 Centre(Plate plate) =>
             (plate.Corners[0] + plate.Corners[1] + plate.Corners[2] + plate.Corners[3]) * 0.25f;
 
-        /// <summary>The rim point a shot crossed to reach <paramref name="point"/>; with no travel, the nearest one.</summary>
+        /// <summary>Where a shot crossed the rim; with no travel, the nearest point.</summary>
         public RimPoint Entry(Vector2 point, Vector2 travel)
         {
             if (travel.sqrMagnitude > 1e-6f && Contains(point))

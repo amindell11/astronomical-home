@@ -39,7 +39,7 @@ namespace Ships.Visuals.Shields
 
         public bool Covers(int segment) => covered[segment];
 
-        /// <summary>Limits the shield to the arc whose half-angle has this cosine; -1 is all the way round.</summary>
+        /// <summary>Limits the shield to that front-arc cosine; -1 is all the way round.</summary>
         public void Cover(float frontCosine)
         {
             for (var i = 0; i < covered.Length; i++)
@@ -55,7 +55,7 @@ namespace Ships.Visuals.Shields
             Fill(level, LongAgo);
         }
 
-        /// <summary>Moves the count to match the level. With no hit to blame, chips leave in scattered order.</summary>
+        /// <summary>Matches the count to the level; with no hit, chips leave in scattered order.</summary>
         public void Track(float level, float clock, in ShieldHit? hit)
         {
             for (var excess = Held() - Wanted(level); excess > 0; excess--)
@@ -70,7 +70,7 @@ namespace Ships.Visuals.Shields
             Fill(level, clock);
         }
 
-        /// <summary>A break throws every segment, also the ones already lost, starting where the last hit landed.</summary>
+        /// <summary>A break throws every segment, including ones already lost, from the last hit.</summary>
         public void Shatter(float clock, in ShieldHit hit)
         {
             for (var i = 0; i < covered.Length; i++)
@@ -82,7 +82,7 @@ namespace Ships.Visuals.Shields
             }
         }
 
-        // Chips fly from a point just inside the rim behind the hit; `back` leans them toward the shooter.
+        // Chips fly from just inside the rim; `back` leans them toward the shooter.
         private Vector4 Thrown(int segment, in ShieldHit hit, float back, float force)
         {
             var centre = hit.Entry.Position - hit.Back * (BlastDepth * cut.Size);

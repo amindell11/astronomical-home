@@ -7,20 +7,21 @@ using Ships.Presentation;
 using Ships.Registry;
 using Ships.Status;
 using Ships.Visuals;
+using Ships.Visuals.Shields;
 using Tests.PlayMode.Common;
-using UI.PlayerState;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
 
 namespace Tests.PlayMode.Presentation
 {
     [Category("Ships")]
     public sealed class HullShieldFeedbackPlayModeTests : PlayModeWorldFixture
     {
+        private const float HideWait = 2f;
+
         private Ship ship;
         private HullVisuals hull;
-        private Image ring;
+        private MeshRenderer shield;
         private Renderer[] surfaces;
 
         [SetUp]
@@ -33,7 +34,7 @@ namespace Tests.PlayMode.Presentation
             ship.Damage.Health.Configure(100f);
             ship.Damage.Shield.Configure(100f, 20f, 1f);
             hull = ship.GetComponentInChildren<HullVisuals>();
-            ring = ship.GetComponentInChildren<ShieldUI>().GetComponent<Image>();
+            shield = ship.GetComponentInChildren<ShieldVisual>().GetComponent<MeshRenderer>();
             surfaces = ship.GetComponentInChildren<ShipVisualRig>().Silhouette.ToArray();
         }
 
@@ -45,97 +46,88 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
-        public IEnumerator ShieldOnly_Bypass_AndMixedHits_UseTheirAppliedDamageChannels()
+        public IEnumerator Untouched_IsHidden_AnAbsorbedHitShowsItWithoutFlashingTheHull_ThenItHidesWhileDamaged()
         {
             yield return null;
+            Assert.That(shield.enabled, Is.False);
+
             ship.Damage.TakeDamage(Hit(20f));
-            yield return new WaitForSeconds(0.08f);
-            Assert.That(ring.enabled, Is.True);
-            Assert.That(ring.fillAmount, Is.LessThan(0.3f), "An absorbed hit stays localized.");
+            yield return null;
+            yield return null;
+            Assert.That(shield.enabled, Is.True);
             Assert.That(FlashStrength(), Is.Zero);
 
-            ship.ResetShip();
+            yield return new WaitForSeconds(HideWait);
+            Assert.That(shield.enabled, Is.False);
+            Assert.That(ship.Damage.Shield.Pct, Is.LessThan(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator BypassHit_LeavesTheShieldHidden_FlashesTheHull_AndLeavesTheShieldValue()
+        {
             yield return null;
             ship.Damage.TakeDamage(Hit(20f, true));
-            yield return new WaitForSeconds(0.08f);
-            Assert.That(ring.enabled, Is.False, "Bypass damage must leave shields quiet.");
+            yield return null;
+            yield return null;
+            Assert.That(shield.enabled, Is.False);
             Assert.That(FlashStrength(), Is.GreaterThan(0f));
             Assert.That(ship.Damage.Shield.CurrentValue, Is.EqualTo(100f));
-
-            ship.ResetShip();
-            yield return null;
-            ship.Damage.TakeDamage(Hit(120f));
-            yield return new WaitForSeconds(0.08f);
-            Assert.That(ring.enabled, Is.True);
-            var brokenFill = ring.fillAmount;
-            Assert.That(brokenFill, Is.InRange(0f, 1f));
-            yield return new WaitForSeconds(0.12f);
-            Assert.That(ring.fillAmount, Is.LessThan(brokenFill), "The tear opens around the original ring.");
-            Assert.That(FlashStrength(), Is.GreaterThan(0f));
-            yield return new WaitForSeconds(0.8f);
-            Assert.That(ring.enabled, Is.False, "Empty shields have no persistent mark.");
-            Assert.That(FlashStrength(), Is.Zero);
         }
 
         [UnityTest]
-        public IEnumerator RecoveryArc_ClosesOnlyAtFull_ThenDisappears()
+        public IEnumerator BreakingHit_ShowsTheShieldAndFlashesTheHull_ThenTheShieldHides()
         {
             yield return null;
-            ship.Damage.TakeDamage(Hit(80f));
-            yield return new WaitForSeconds(0.7f);
-            Assert.That(ring.enabled, Is.False, "The hit's mark has faded.");
+            ship.Damage.TakeDamage(Hit(120f));
+            yield return null;
+            yield return null;
+            Assert.That(shield.enabled, Is.True);
+            Assert.That(FlashStrength(), Is.GreaterThan(0f));
+
+            yield return new WaitForSeconds(HideWait);
+            Assert.That(shield.enabled, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Refill_ShowsTheShield_ABypassHitDoesNotHideIt_FullKeepsItBriefly_ThenItHides()
+        {
+            yield return null;
+            ship.Damage.TakeDamage(Hit(40f));
+            yield return new WaitForSeconds(HideWait);
+            Assert.That(shield.enabled, Is.False, "test premise: the hit's shield has faded");
 
             ship.Damage.Shield.Update(1f, false);
-            for (var seconds = 0f; seconds < 1f; seconds += Time.deltaTime)
-            {
-                yield return null;
-                Assert.That(ring.fillAmount, Is.LessThan(0.9f), "A recharging shield never shows a full circle.");
-            }
-            Assert.That(ring.enabled, Is.True, "A recharging shield shows an arc.");
+            yield return null;
+            yield return null;
+            Assert.That(shield.enabled, Is.True);
 
             ship.Damage.TakeDamage(Hit(10f, true));
-            yield return new WaitForSeconds(0.08f);
-            Assert.That(ring.enabled, Is.True, "Bypass hits do not interrupt shield recovery.");
-            ship.Damage.TakeDamage(Hit(10f));
-            yield return new WaitForSeconds(0.7f);
-            Assert.That(ring.enabled, Is.False, "Absorbed hits restart the recharge delay.");
-
-            ship.Damage.Shield.Update(1f, false);
             yield return null;
+            yield return null;
+            Assert.That(shield.enabled, Is.True);
+
             ship.Damage.Shield.Update(4f, false);
             Assert.That(ship.Damage.Shield.Pct, Is.EqualTo(1f), "test premise: the shield is full");
-            var closed = false;
-            for (var seconds = 0f; ring.enabled && seconds < 5f; seconds += Time.deltaTime)
-            {
-                yield return null;
-                closed |= ring.enabled && ring.fillAmount > 0.99f;
-            }
-            Assert.That(closed, Is.True, "A full shield closes the circle.");
-            Assert.That(ring.enabled, Is.False, "Then the ring goes away.");
+            yield return null;
+            Assert.That(shield.enabled, Is.True);
+
+            yield return new WaitForSeconds(HideWait);
+            Assert.That(shield.enabled, Is.False);
         }
 
         [UnityTest]
-        public IEnumerator Reset_ClearsFeedbackWithoutAnnouncingFullRecharge()
+        public IEnumerator Respawn_HidesTheShieldAndTheHullFlash()
         {
             yield return null;
             ship.Damage.TakeDamage(Hit(120f));
-            yield return new WaitForSeconds(0.08f);
+            yield return null;
+            yield return null;
+            ship.gameObject.SetActive(false);
             ship.ResetShip();
             yield return null;
             yield return null;
-            Assert.That(ring.enabled, Is.False);
+            Assert.That(shield.enabled, Is.False);
             Assert.That(FlashStrength(), Is.Zero);
-        }
-
-        [UnityTest]
-        public IEnumerator RingSize_RemainsRelativeToHull_WhenBindingScaledShips()
-        {
-            yield return null;
-            var originalSize = ring.rectTransform.sizeDelta;
-            ship.transform.localScale *= 2f;
-            ring.GetComponent<ShieldUI>().Bind(new ShipView(ship.transform, ship.Damage, null, null, true));
-            Assert.That(Vector2.Distance(ring.rectTransform.sizeDelta, originalSize), Is.LessThan(0.001f),
-                "The parent scales both hull and ring; binding must not apply that scale twice.");
         }
 
         [UnityTest]
@@ -190,72 +182,24 @@ namespace Tests.PlayMode.Presentation
         }
 
         [UnityTest]
-        public IEnumerator VisibleRecovery_DoesNotDisableTheRingToRedrawIt()
+        public IEnumerator Concealment_HidesAnActiveRefill_AndRevealingShowsIt()
         {
             yield return null;
-            ship.Damage.TakeDamage(Hit(80f));
-            yield return new WaitForSeconds(0.7f);
-            Assert.That(ring.enabled, Is.False);
+            ship.Damage.TakeDamage(Hit(40f));
             ship.Damage.Shield.Update(1f, false);
             yield return null;
             yield return null;
-            Assert.That(ring.enabled, Is.True, "recovery is showing before the steady frame");
-            Assert.That(ring.color.a, Is.GreaterThan(0f));
-            Assert.That(ring.fillAmount, Is.GreaterThan(0f).And.LessThan(0.3f));
+            Assert.That(shield.enabled, Is.True, "test premise: the refill is showing");
 
-            var layoutDirties = 0;
-            UnityEngine.Events.UnityAction onLayout = () => layoutDirties++;
-            ring.RegisterDirtyLayoutCallback(onLayout);
-            try
-            {
-                yield return null;
-                Assert.That(layoutDirties, Is.Zero, "a visible recovery frame must not disable and re-enable the ring");
-                Assert.That(ring.enabled, Is.True);
-                Assert.That(ring.color.a, Is.GreaterThan(0f));
-                Assert.That(ring.fillAmount, Is.GreaterThan(0f).And.LessThan(0.3f));
-            }
-            finally
-            {
-                ring.UnregisterDirtyLayoutCallback(onLayout);
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator ConcealedAndFaded_KeepTheRingDisabled()
-        {
-            yield return null;
-            ship.Damage.TakeDamage(Hit(20f));
-            yield return null;
-            Assert.That(ring.enabled, Is.True, "the flash is visible");
-            Assert.That(ring.color.a, Is.GreaterThan(0f));
-            yield return new WaitForSeconds(0.6f);
-            Assert.That(ring.enabled, Is.False, "a faded flash leaves the ring off");
-
-            var fadedDirties = 0;
-            UnityEngine.Events.UnityAction onFaded = () => fadedDirties++;
-            ring.RegisterDirtyLayoutCallback(onFaded);
-            try
-            {
-                yield return null;
-                Assert.That(fadedDirties, Is.Zero, "a zero-alpha idle frame does not enable the ring");
-                Assert.That(ring.enabled, Is.False);
-            }
-            finally
-            {
-                ring.UnregisterDirtyLayoutCallback(onFaded);
-            }
-
-            ring.GetComponent<ShieldUI>().Bind(new ShipView(ship.transform, ship.Damage, null, ship.Lock, false));
-            ship.Damage.Shield.Update(1f, false);
+            shield.GetComponent<ShieldVisual>().Bind(new ShipView(ship.transform, ship.Damage, null, ship.Lock, false));
             ship.Lock.Conceal();
             yield return null;
             yield return null;
-            Assert.That(ring.enabled, Is.False, "concealment hides an active recovery");
+            Assert.That(shield.enabled, Is.False);
             ship.Lock.Reveal();
             yield return null;
             yield return null;
-            Assert.That(ring.enabled, Is.True, "revealing shows the recovery arc");
-            Assert.That(ring.color.a, Is.GreaterThan(0f));
+            Assert.That(shield.enabled, Is.True);
         }
 
         private static DamageInfo Hit(float amount, bool bypass = false) =>

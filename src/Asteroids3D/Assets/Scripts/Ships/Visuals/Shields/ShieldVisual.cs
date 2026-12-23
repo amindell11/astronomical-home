@@ -146,7 +146,7 @@ namespace Ships.Visuals.Shields
             if (worn.HasValue) material.SetColor(Tint, worn.Value);
         }
 
-        // The livery and the ship can both arrive before the first Awake, while this object is still inactive.
+        // Livery and ship can arrive before Awake, while this object is inactive.
         public void Wear(in ShipLivery livery)
         {
             worn = livery.ShieldRing;
@@ -235,15 +235,16 @@ namespace Ships.Visuals.Shields
 
         private (ShieldCut, Mesh) CutAround()
         {
-            var points = new Vector3[hull.Sum(part => part.Mesh.isReadable ? part.Mesh.vertexCount : 8)];
+            var points = new Vector3[hull.Sum(part => part.Mesh.vertexCount)];
             var vertices = new List<Vector3>();
             var next = 0;
             foreach (var (part, mesh) in hull)
             {
+                if (!mesh.isReadable)
+                    throw new InvalidOperationException(
+                        $"The hull mesh '{mesh.name}' is not readable; its model needs Read/Write enabled.");
                 vertices.Clear();
-                // A model imported unreadable is cut around its box instead.
-                if (mesh.isReadable) mesh.GetVertices(vertices);
-                else AddCorners(mesh.bounds, vertices);
+                mesh.GetVertices(vertices);
                 var toShield = Matrix4x4.Scale(new Vector3(1f, 1f, -1f) / ShieldCut.UnitsPerPixel)
                     * transform.worldToLocalMatrix * part.transform.localToWorldMatrix;
                 foreach (var vertex in vertices) points[next++] = toShield.MultiplyPoint3x4(vertex);
@@ -255,17 +256,10 @@ namespace Ships.Visuals.Shields
             drawn.SetNormals(shape.Normals);
             for (var i = 0; i < shape.Channels.Length; i++) drawn.SetUVs(i, shape.Channels[i]);
             drawn.SetTriangles(shape.Triangles, 0, false);
-            // The shader throws pieces about a hull length out, then leaves them behind as the ship flies on.
+            // Thrown pieces fly about a hull length out, then stay as the ship leaves.
             drawn.bounds = new Bounds(Vector3.zero, Vector3.one * (3f * shape.Radius * ShieldCut.UnitsPerPixel + 2f * LooseReach));
             drawn.UploadMeshData(true);
             return (shape, drawn);
-        }
-
-        private static void AddCorners(Bounds bounds, List<Vector3> into)
-        {
-            for (var i = 0; i < 8; i++)
-                into.Add(bounds.center + Vector3.Scale(bounds.extents,
-                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
         }
 
         // The hangar preview's rig has no ship.
@@ -284,7 +278,7 @@ namespace Ships.Visuals.Shields
 
         private float Shown => 1f - Mathf.SmoothStep(0f, 1f, (sinceWoken - lingerSeconds) / fadeSeconds);
 
-        // A shield already in view stays as it is; only a hidden one spreads from the new point.
+        // A visible shield stays; only a hidden one spreads from the new point.
         private void Wake(Vector2 from)
         {
             var shown = Shown;
@@ -310,7 +304,7 @@ namespace Ships.Visuals.Shields
 
             var broke = source.Shield.CurrentValue <= 0f;
             var share = broke ? 1f : Mathf.Sqrt(Mathf.Clamp01(damage.Shield / source.Shield.MaxValue));
-            // Pieces spray back toward the shooter; a shot with no travel throws them straight off the rim.
+            // Pieces spray toward the shooter; still shots throw them off the rim.
             var back = travel.sqrMagnitude > 1e-6f ? (entry.Outward * 0.6f - travel.normalized).normalized : entry.Outward;
             var hit = new ShieldHit(entry, back, Mathf.Lerp(0.9f, 1.7f, share));
             impact = hit;
@@ -369,7 +363,7 @@ namespace Ships.Visuals.Shields
             Advance(Time.deltaTime);
         }
 
-        // A piece follows the ship until the moment it comes off; a chip flying home never stops following.
+        // A piece follows until it comes off; a chip flying home keeps following.
         private void LetGo()
         {
             var kept = velocity * pieceCarry;
@@ -377,7 +371,7 @@ namespace Ships.Visuals.Shields
             {
                 var thrown = chips.Segments[i];
                 if (thrown == chipThrown[i]) continue;
-                // A chip waiting its turn in a break is part of the shield again, as is one flying home.
+                // A waiting break chip, or one flying home, belongs to the shield again.
                 var waiting = thrown < 0f && clock < -thrown;
                 if (waiting || thrown > 0f) looseChips.Hold(i);
                 else looseChips.LetGo(i, transform, kept);
@@ -385,7 +379,7 @@ namespace Ships.Visuals.Shields
             }
             for (var i = 0; i < hitState.Length; i++)
                 if (hitState[i].x == 0f) looseSplinters.LetGo(i, transform, kept);
-            // Shards leave in waves outward from the hit; each wave is let go halfway through its turn.
+            // Each break wave is let go halfway through its turn.
             while (wavesGone < BreakWaves && breakAge >= RimChips.BreakWait + RimChips.BreakSweep * (wavesGone + 0.5f) / BreakWaves)
                 looseShards.LetGo(wavesGone++, transform, kept);
         }

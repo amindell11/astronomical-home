@@ -58,7 +58,7 @@ namespace Ships.Visuals.Shields
             for (var i = 0; i < since.Length; i++) Hold(i);
         }
 
-        /// <summary>Places the loose pieces against the shield as it is now; false when no frame has changed.</summary>
+        /// <summary>Places loose pieces against the shield now; false when no frame changed.</summary>
         public bool Place(Transform shield)
         {
             var moved = changed;
