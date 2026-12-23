@@ -1,6 +1,7 @@
 using AI;
 using AI.Context;
 using AI.Strategy;
+using AI.Tactics;
 
 namespace Tests.Common
 {
@@ -8,5 +9,6 @@ namespace Tests.Common
     {
         public BrainDecision? decision;
         public override BrainDecision? Decide(AIContext ctx) => decision;
+        public void ChangeStance(TacticalStance stance) => SetStance(stance);
     }
 }

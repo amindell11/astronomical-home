@@ -12,6 +12,7 @@ using Ships;
 using Ships.Command;
 using Ships.Registry;
 using Substrate.Sectors.Factions;
+using Tests.Common;
 using UnityEditor;
 using UnityEngine;
 using Combat.Targeting;
@@ -84,6 +85,27 @@ namespace Tests.EditMode.Tactics
             Assert.AreEqual(TacticalStance.Engage, Fresh(Fight(hull: 0.2f, targetHull: 0.1f)),
                 "a ship about to win stays to finish");
             Assert.AreEqual(TacticalStance.Engage, Fresh(Fight()));
+        }
+
+        [Test]
+        public void FlightShowsALivePostureForEveryTacticalStance()
+        {
+            var flight = brainHost.AddComponent<TestableFlight>();
+            var brain = flight.InstallBrain<ScriptedBrain>();
+            var expected = new Dictionary<TacticalStance, Posture>
+            {
+                [TacticalStance.Engage] = Posture.Steady,
+                [TacticalStance.Press] = Posture.Pressing,
+                [TacticalStance.LastStand] = Posture.LastStand,
+                [TacticalStance.Withdraw] = Posture.Withdrawing,
+                [TacticalStance.JumpOut] = Posture.Withdrawing,
+            };
+
+            foreach (TacticalStance stance in Enum.GetValues(typeof(TacticalStance)))
+            {
+                brain.ChangeStance(stance);
+                Assert.That(flight.Posture, Is.EqualTo(expected[stance]), stance.ToString());
+            }
         }
 
         [Test]

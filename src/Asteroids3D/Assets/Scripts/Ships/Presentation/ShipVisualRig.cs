@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Substrate;
 using Substrate.Presentation;
+using Ships.Command;
 using Ships.Visuals;
 
 namespace Ships.Presentation
@@ -107,7 +108,8 @@ namespace Ships.Presentation
                 () => ship.Keystone.Active,
                 () => ship.Movement.Applied,
                 ship.Status,
-                ship.Collisions));
+                ship.Collisions,
+                () => ship.Flight && !ship.Lock.IsConcealed ? ship.Flight.Posture : Posture.Steady));
         }
 
         public void Bind(in ShipView view)
