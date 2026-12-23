@@ -187,6 +187,7 @@ namespace AI
                 obstacleScan = scan,
                 squadPlans = scout.SquadPlanScan,
                 hurtFraction = hurtFraction,
+                missilePos = ClosestMissile(in kin),
                 enableObstacleAvoidance = enableObstacleAvoidance,
                 actuators = actuators,
                 tether = TetherOn(context.Id, context.LiveTethers),
@@ -214,6 +215,22 @@ namespace AI
             if (servoOwnsYaw)
                 currentCommand.yawTorque = AimServo.YawTorque(in kin, in servoAim, in dynamics, mpcSettings);
             return currentCommand;
+        }
+
+        private float2 ClosestMissile(in Kinematics self)
+        {
+            var closest = new float2(float.NaN, float.NaN);
+            var bestSq = float.MaxValue;
+            var trackers = context.TrackingMissiles;
+            for (var i = 0; i < trackers.Count; i++)
+            {
+                var pos = trackers[i].Kinematics.pos;
+                var distSq = (pos - self.pos).sqrMagnitude;
+                if (distSq >= bestSq) continue;
+                bestSq = distSq;
+                closest = new float2(pos.x, pos.y);
+            }
+            return closest;
         }
 
         // The first live tether this ship is an end of, seen from this ship's end; the solver models one line.

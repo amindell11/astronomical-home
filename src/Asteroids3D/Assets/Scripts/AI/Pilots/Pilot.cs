@@ -69,6 +69,7 @@ namespace AI.Pilots
         private int jukeEveryRecomputes = 1;
 
         private int threatSeenTick = -1;
+        private int missileSeenTick = -1;
         private ITrackingMissile evadedMissile;
         private int escapeSide;
 
@@ -150,6 +151,7 @@ namespace AI.Pilots
             jukeEveryRecomputes = Mathf.Max(1, Mathf.RoundToInt(
                 shape.jukePeriod / (RecomputeIntervalTicks * Time.fixedDeltaTime)));
             threatSeenTick = -1;
+            missileSeenTick = -1;
             evadedMissile = null;
             roaming = false;
             sawHiding = false;
@@ -307,7 +309,7 @@ namespace AI.Pilots
                 TacticalStance.Withdraw => SquadMod.Withdraw,
                 TacticalStance.JumpOut => SquadMod.JumpOut,
                 _ => default,
-            });
+            }).MissileThreat(target.Targeting ? 1f : 0f, SeesMissile(ctx.Self));
             var flown = breaksOff
                 ? new BrainDecision(nav.Position(0f, 0f, 0f, -tactics.escapeAuthority).Facing(0f, 0f), keystone: KeystoneUse.Hold,
                     jump: stance == TacticalStance.JumpOut
@@ -345,6 +347,17 @@ namespace AI.Pilots
                 && Vector2.Angle(self.Forward, escapeHeading) <= EvadeKeystoneAlignment;
             return new BrainDecision(nav, job.engagePrimary, job.engageSecondary, evade ? KeystoneUse.Press : job.keystone, job.jump,
                 job.recall);
+        }
+
+        private bool SeesMissile(IShipStatus status)
+        {
+            if (status.TrackingMissiles.Count == 0)
+            {
+                missileSeenTick = -1;
+                return false;
+            }
+            if (missileSeenTick < 0) missileSeenTick = tickCounter;
+            return (tickCounter - missileSeenTick) * Time.fixedDeltaTime >= ReactionDelay;
         }
 
         private float Evade(IShipStatus status, out Vector2 escapeHeading)

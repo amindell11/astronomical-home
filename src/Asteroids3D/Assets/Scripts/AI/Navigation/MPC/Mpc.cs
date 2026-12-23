@@ -25,6 +25,7 @@ namespace AI.Navigation.MPC
         public ObstacleScan obstacleScan;
         public SquadPlanScan squadPlans;
         public float hurtFraction;
+        public float2 missilePos;   // the missile closest to hitting this ship, NaN for none
         public bool enableObstacleAvoidance;
         public ActuatorPack actuators;
         public TetherPull tether;

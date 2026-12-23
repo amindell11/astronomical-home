@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using AI;
@@ -42,7 +43,7 @@ namespace Tests.PlayMode.Tactics
         private const float LaunchHold = 0.8f;
         private const float TurretDegreesPerSecond = 180f;
 
-        private static readonly string[] Variants = { "off", "lean" };
+        private static readonly string[] Variants = { "lean", "duck:4:0.75:1", "duck:4:0.75:4", "duck:8:0.75:3" };
 
         private GameObject unitsHost;
         private UnitService units;
@@ -118,6 +119,29 @@ namespace Tests.PlayMode.Tactics
         [UnityTest, Timeout(3600000)]
         public IEnumerator HeldOutLocked([Values(101, 102, 103, 104)] int seed) => Sweep(seed, locked: true, Variants);
 
+        [UnityTest, Timeout(3600000)]
+        public IEnumerator Trace([Values("off", "cross:8:0.75")] string variant)
+        {
+            Random.InitState(7);
+            ObstacleField.Inner = new RockField();
+            aimsHero = true;
+            Spawn("Shoal", true);
+            Apply(variant);
+            for (var t = 0; t < 1500; t++)
+            {
+                yield return Step();
+                if (t % 25 != 0) continue;
+                var k = ship.Kinematics;
+                var rel = k.pos - hero.Kinematics.pos;
+                var h = rel.normalized;
+                var nav = flight.Navigator;
+                var cfg = nav.config;
+                var input = nav.solver.LastCostInput;
+                var b = nav.solver.Breakdown(nav.bestSequence, nav.solver.LastWinningAction, nav.solver.LastHorizon);
+                Debug.Log(FormattableString.Invariant($"TRACE {variant} t={t * 0.02f:F1} r={rel.magnitude:F1} vr={Vector2.Dot(k.vel, h):F1} vt={k.vel.x * h.y - k.vel.y * h.x:F1} ring={Cost.EffectiveSquadRingRadius(in cfg, in input.actuators):F1} aim={TargetingMath.AngleTo(k, hero.Kinematics.pos):F0} thr={nav.LastResult.thrust:F2} str={nav.LastResult.strafe:F2} key={(ship.Keystone.Ready ? 1 : 0)} squad={b.squad:F1} missile={b.missile:F1} fac={b.facing:F1} obs={b.obstacle:F1} pay={b.actuatorPayoff:F1} tot={b.total:F1}"));
+            }
+        }
+
         private IEnumerator Sweep(int seed, bool locked, string[] variants)
         {
             foreach (var faction in new[] { "Shoal", "Bastion", "Veil" })
@@ -144,8 +168,21 @@ namespace Tests.PlayMode.Tactics
             }
         }
 
+        // "cross:5:0.75" replaces the lean with a missile exposure weight of 5 at 0.75 rad/s; "hide:..." also counts cover.
         private void Apply(string variant)
         {
+            var settings = UnityEngine.Object.Instantiate(flight.Navigator.mpcSettings);
+            var parts = variant.Split(':');
+            settings.wMissileExposure = 0f;
+            if (parts.Length >= 3)
+            {
+                settings.wMissileExposure = float.Parse(parts[1], CultureInfo.InvariantCulture);
+                settings.missileCrossRate = float.Parse(parts[2], CultureInfo.InvariantCulture);
+                settings.missileCoverCounts = parts[0] == "hide" ? 1 : parts[0] == "duck" ? 2 : 0;
+                if (parts.Length > 3) settings.missileInboundScale = float.Parse(parts[3], CultureInfo.InvariantCulture);
+            }
+            flight.Navigator.mpcSettings = settings;
+            flight.Navigator.ResetState();
             typeof(Pilot).GetField("evadeMissiles", BindingFlags.NonPublic | BindingFlags.Instance)
                 .SetValue(flight.GetComponent<Pilot>(), variant == "lean");
         }

@@ -84,6 +84,11 @@ namespace AI.Navigation.MPC
         public float squadCoverRim;
         public float wSquadCoverWounded;
 
+        public float wMissileExposure;
+        public float missileCrossRate;
+        public byte missileCoverCounts;
+        public float missileInboundScale;
+
         public float wActuatorPayoff;
         public float actuatorShadowBase;
         public float actuatorShadowScale;
@@ -197,6 +202,9 @@ namespace AI.Navigation.MPC
         /// <summary>Continuous hurt fraction [0..1] driving situational cover affinity when shields or hull drop.</summary>
         public float hurtFraction;
 
+        /// <summary>The tracking missile closest to hitting this ship; NaN.x = none.</summary>
+        public float2 missilePos;
+
         /// <summary>Live weapon/keystone physics and tactical hazard pack for hybrid control-tape evaluation.</summary>
         public ActuatorPack actuators;
 
@@ -275,6 +283,7 @@ namespace AI.Navigation.MPC
         public float obstacle;
         public float wingman;
         public float squad;
+        public float missile;
         public float collision;
         public float momentum;
         public float effort;
@@ -292,6 +301,7 @@ namespace AI.Navigation.MPC
             obstacle += other.obstacle;
             wingman += other.wingman;
             squad += other.squad;
+            missile += other.missile;
             collision += other.collision;
             momentum += other.momentum;
             effort += other.effort;

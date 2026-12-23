@@ -164,6 +164,7 @@ namespace AI.Navigation.MPC
                 obstacle = obstacle,
                 wingman = WingmanCost(s, input, cfg, hullRadius, obstaclePlanStep, resolvedTime, ctx.enemyPos, ctx.hasEnemy),
                 squad = Squad(s, ctx, input, cfg, step, resolvedTime, in effects),
+                missile = MissileExposure(s, in ctx, in input, in cfg, resolvedTime, effects.concealed),
                 collision = collision,
                 momentum = cfg.wMomentum > 0f ? MomentumCost(s.vel, input.initialVel) * cfg.wMomentum : 0f,
                 effort = EffortCost(u) * cfg.wEffort,
@@ -172,7 +173,7 @@ namespace AI.Navigation.MPC
 
             // State terms ride the terminal ramp; control effort and the velocity tracker (regulation, not reaching) stay per-step.
             var stateCost = terms.facing + terms.facingPrior + (terms.obstacle + terms.yawRate + terms.momentum)
-                + terms.wingman + terms.squad + terms.pos;
+                + terms.wingman + terms.squad + terms.missile + terms.pos;
             var total = stateCost + (terms.effort + terms.smoothness + terms.velocityTrack);
             if (cfg.terminalMultiplier > 0f && cfg.horizon > 1)
             {

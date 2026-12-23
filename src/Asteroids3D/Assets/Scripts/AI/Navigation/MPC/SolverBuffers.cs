@@ -94,6 +94,7 @@ namespace AI.Navigation.MPC
                 ? math.atan2(initialState.pos.y - inputs.enemyPos.y, initialState.pos.x - inputs.enemyPos.x)
                 : float.NaN,
             hurtFraction = math.saturate(inputs.hurtFraction),
+            missilePos = inputs.missilePos,
             coverAsteroids = coverAsteroids,
             coverAsteroidCount = CoverAsteroidCount,
             actuators = inputs.actuators,

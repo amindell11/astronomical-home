@@ -284,11 +284,14 @@ namespace AI.Navigation.MPC
                     var ringR = Cost.EffectiveSquadRingRadius(in cfg, in costInput.actuators,
                         ringScale: costInput.sentence.squadMod.EffectiveRingScale);
                     vDes = ctx.enemyVel + dir * BrakeableSpeed(dist - ringR);
-                    if (cfg.wSquadOrbit > 0f && cfg.squadOrbitSpeed > 0f)
+                    var orbitSpeed = cfg.wSquadOrbit > 0f ? cfg.squadOrbitSpeed : 0f;
+                    if (cfg.wMissileExposure > 0f && costInput.sentence.missileThreat > 0f)
+                        orbitSpeed = math.max(orbitSpeed, cfg.missileCrossRate * dist);
+                    if (orbitSpeed > 0f)
                     {
                         var tHat = new float2(dir.y, -dir.x);
                         var sign = math.dot(s.vel - ctx.enemyVel, tHat) >= 0f ? 1f : -1f;
-                        vDes += tHat * (sign * cfg.squadOrbitSpeed);
+                        vDes += tHat * (sign * orbitSpeed);
                     }
                 }
             }
