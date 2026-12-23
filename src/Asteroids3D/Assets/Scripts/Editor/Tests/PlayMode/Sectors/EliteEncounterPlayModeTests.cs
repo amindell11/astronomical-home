@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Combat.Weapons;
 using Game.Player.Recorders;
 using Game.Preview;
 using NUnit.Framework;
@@ -30,8 +31,6 @@ namespace Tests.PlayMode.Sectors
     [Category("Sectors")]
     public class EliteEncounterPlayModeTests : PlayModeWorldFixture
     {
-        private const float Grace = 30f;
-
         private UnitService _unitService;
         private ObjectiveService _objectives;
         private readonly List<Object> _created = new();
@@ -133,7 +132,7 @@ namespace Tests.PlayMode.Sectors
                 },
             };
             director.Configure(phases, lullSeconds: 0f, faction: sectorFaction,
-                elite: withElite ? encounter : null, eliteGraceSeconds: Grace, eliteProfile: profile);
+                elite: withElite ? encounter : null, eliteProfile: profile);
 
             var zone = NewZone(sectorGO.transform, "Zone");
             var spine = sectorGO.AddComponent<PhaseSpineModule>();
@@ -161,7 +160,7 @@ namespace Tests.PlayMode.Sectors
             yield return sectorFaction.Setup(ctx);
             encounter.Configure(sectorFaction);
             encounter.CheckProfile(profile);
-            encounter.Begin(ctx, profile, _ => { });
+            encounter.Begin(ctx, profile);
             encounter.Summon();
 
             var elite = encounter.Ship;
@@ -213,13 +212,23 @@ namespace Tests.PlayMode.Sectors
             var hero = SpawnHero();
             var crimson = TestAssets.LoadCrimsonPrefab();
             var vanguard = TestAssets.Load<Ship>("Assets/Prefabs/Ships/Vanguard.prefab");
+            var lasers = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/TurboLasers.prefab");
+            var missiles = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/Missiles.prefab");
+            Assert.AreNotEqual(vanguard.Weapons.PrimaryMountPrefab, lasers,
+                "test premise: the weapon add is not the minion kit");
+            Assert.AreNotEqual(vanguard.Weapons.PrimaryMountPrefab, missiles,
+                "test premise: the ordnance add is not the minion kit");
 
             var profile = Track(ScriptableObject.CreateInstance<EliteProfile>());
             profile.name = "TestElite";
             profile.Configure(crimson.Weapons.PrimaryMountPrefab, crimson.Weapons.SecondaryMountPrefab, escalation: new[]
                 {
-                    new EscalationStep { hull = 2f / 3f, escorts = 2 },
-                    new EscalationStep { hull = 1f / 3f, escorts = 1 },
+                    new EscalationStep
+                    {
+                        hull = 2f / 3f,
+                        adds = new[] { new EliteAdd { kit = lasers }, new EliteAdd { kit = missiles } },
+                    },
+                    new EscalationStep { hull = 1f / 3f, adds = new[] { new EliteAdd { kit = lasers } } },
                 });
 
             var (sector, spine, encounter, zone) = EliteSector(hero, profile, "bastion", sectorIndex: 2);
@@ -279,6 +288,11 @@ namespace Tests.PlayMode.Sectors
             Assert.IsTrue(escorts.All(ship =>
                 Mathf.Abs(ship.Damage.maxHealth - crimson.maxHealth) < 1e-2f),
                 "Escorts spawn at the minion chassis's authored hull.");
+            var weaponEscort = escorts.Single(ship => ship.Weapons.PrimaryMountPrefab == lasers);
+            var ordnanceEscort = escorts.Single(ship => ship.Weapons.SecondaryMountPrefab == missiles);
+            Assert.AreNotSame(weaponEscort, ordnanceEscort, "The two escorts mount the step's two kits.");
+            Assert.IsFalse(weaponEscort.Weapons.SecondaryMountPrefab, "The weapon add leaves the ordnance slot empty.");
+            Assert.IsFalse(ordnanceEscort.Weapons.PrimaryMountPrefab, "The ordnance add leaves the weapon slot empty.");
 
             StagedMoments.Kill(elite);
             Assert.AreEqual(1, beaten.Count, "The elite's death is announced once.");
@@ -334,7 +348,7 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator EliteArrival_WaitsForTheClear_AndSendsNoShipsThroughItsGrace()
+        public IEnumerator EliteArrival_WaitsForTheClear_AndSendsNoShipsOnceTheEliteIsOut()
         {
             var hero = SpawnHero();
             var (sector, _, _, _) = EliteSector(hero, PlainProfile(), "shoal", sectorIndex: 0, waveShips: 2);
@@ -351,7 +365,9 @@ namespace Tests.PlayMode.Sectors
             for (var i = 0; i < 10; i++)
                 yield return null;
 
-            CollectionAssert.IsEmpty(director.Spawned, "No wave ship arrives inside the elite's grace.");
+            CollectionAssert.IsEmpty(director.Spawned, "No wave ship arrives once the elite is out.");
+            director.Tick(Time.time + 1000f);
+            CollectionAssert.IsEmpty(director.Spawned, "The director still sends nothing after the elite is out.");
             Assert.IsTrue(hero.gameObject.activeInHierarchy, "test premise: the hero lives, so the director ticks");
 
             yield return sector.Teardown();
@@ -359,48 +375,80 @@ namespace Tests.PlayMode.Sectors
 
         [UnityTest]
         [Timeout(600000)]
-        public IEnumerator EliteFight_PastItsGrace_BeatsSendMinionsToTheElite_UpToTheMinionCap_UntilItDies()
+        public IEnumerator EliteFight_OnATimer_RefillsEmptyAddSlotsOnTheBeat_UntilTheEliteDies()
         {
             var hero = SpawnHero();
+            var crimson = TestAssets.LoadCrimsonPrefab();
+            var lasers = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/TurboLasers.prefab");
+            var missiles = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/Missiles.prefab");
+            var railgun = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/Railgun.prefab");
+            const float start = 30f;
             const float beat = 10f;
-            var (sector, _, encounter, _) = EliteSector(hero, PlainProfile(), "shoal", sectorIndex: 0, waveShips: 2,
-                waveEvery: beat);
-            var director = sector.Spawners.OfType<WaveDirector>().Single();
-            var waves = 0;
-            director.WaveSent += (_, _) => waves++;
+            var profile = Track(ScriptableObject.CreateInstance<EliteProfile>());
+            profile.name = "TestElite";
+            profile.Configure(crimson.Weapons.PrimaryMountPrefab, escalation: new[]
+                {
+                    new EscalationStep { hull = 2f / 3f, adds = new[] { new EliteAdd { kit = railgun } } },
+                },
+                addsArrive: EliteAddTiming.Timer,
+                addTimer: new EliteAddTimer
+                {
+                    startSeconds = start,
+                    everySeconds = beat,
+                    adds = new[] { new EliteAdd { kit = lasers }, new EliteAdd { kit = missiles } },
+                });
 
+            var (sector, _, encounter, _) = EliteSector(hero, profile, "shoal", sectorIndex: 0);
             yield return sector.Setup();
-            yield return ClearUntil(director, () => _objectives.SpineStep == PhaseSpineModule.StepElite,
-                "clearing the last phase summons the elite");
+            yield return AsyncAssert.WaitUntil(() => _objectives.SpineStep == PhaseSpineModule.StepElite, 5f,
+                "the phases' end summons the elite");
             var summoned = Time.time;
             var elite = encounter.Ship;
-            for (var i = 0; i < 10 && director.Spawned.Count > 0; i++)
-                yield return null;
-            CollectionAssert.IsEmpty(director.Spawned, "test premise: the opening wave is cleared before the elite");
 
-            director.Tick(summoned + Grace - 1f);
-            CollectionAssert.IsEmpty(director.Spawned, "Nothing arrives inside the grace.");
+            Ship[] Adds() => _unitService.ActiveRegistry.ActiveShips
+                .Where(ship => ship && ship != elite).ToArray();
 
-            var at = summoned + Grace;
-            for (var i = 0; i < 5; i++)
-                director.Tick(at += beat);
-            var reinforcements = director.Spawned.ToArray();
-            Assert.AreEqual(4, reinforcements.Length, "Four beats add a minion each; the fifth finds the minion cap of 4 full.");
-            Assert.AreEqual(1, waves, "Only the opening wave was a wave.");
-            var contexts = reinforcements.Select(ship => ((AI.AIFlight)ship.Flight).context).ToArray();
-            Assert.IsTrue(contexts.All(context => context.Leader == elite), "Every reinforcement follows the elite.");
-            CollectionAssert.AreEquivalent(new[] { -2, -1, 1, 2 }, contexts.Select(context => context.Place),
-                "Reinforcements take the elite's free places, -1, +1, -2, then +2.");
+            encounter.Tick(summoned + start - 1f);
+            CollectionAssert.IsEmpty(Adds(), "Nothing arrives before the timer start.");
+
+            encounter.Tick(summoned + start);
+            var first = Adds();
+            Assert.AreEqual(2, first.Length, "The start beat fills both timer slots.");
+            var weaponAdd = first.Single(ship => ship.Weapons.PrimaryMountPrefab == lasers);
+            var ordnanceAdd = first.Single(ship => ship.Weapons.SecondaryMountPrefab == missiles);
+            Assert.IsFalse(weaponAdd.Weapons.SecondaryMountPrefab, "The weapon slot's add leaves ordnance empty.");
+            Assert.IsFalse(ordnanceAdd.Weapons.PrimaryMountPrefab, "The ordnance slot's add leaves the weapon empty.");
+            Assert.IsTrue(first.All(ship => ((AI.AIFlight)ship.Flight).context.Leader == elite),
+                "Every timer add follows the elite.");
+
+            encounter.Tick(summoned + start + beat);
+            CollectionAssert.AreEquivalent(first, Adds(), "The next beat with both alive adds nothing.");
+
+            StagedMoments.BringHullTo(elite, .66f);
+            encounter.Tick(summoned + start + beat + 1f);
+            CollectionAssert.AreEquivalent(first, Adds(), "A Timer profile keeps the hull step's adds home.");
+
+            StagedMoments.Kill(ordnanceAdd);
+            yield return null;
+            yield return null;
+            Assert.AreEqual(1, Adds().Length, "test premise: the ordnance slot's ship is gone");
+            encounter.Tick(summoned + start + beat + 2f);
+            Assert.AreEqual(1, Adds().Length, "Nothing refills before the next beat.");
+
+            encounter.Tick(summoned + start + 2f * beat);
+            var refilled = Adds();
+            Assert.AreEqual(2, refilled.Length, "The beat refills the empty slot alone.");
+            Assert.IsTrue(refilled.Contains(weaponAdd), "The living weapon slot stays.");
+            var replacement = refilled.Single(ship => ship != weaponAdd);
+            Assert.AreSame(missiles, replacement.Weapons.SecondaryMountPrefab, "The refill flies the slot's own kit.");
+            Assert.IsFalse(replacement.Weapons.PrimaryMountPrefab, "The ordnance refill leaves the weapon slot empty.");
+            Assert.AreEqual(elite, ((AI.AIFlight)replacement.Flight).context.Leader, "The refill follows the elite.");
 
             StagedMoments.Kill(elite);
-            var downed = reinforcements[0];
-            StagedMoments.Kill(downed);
-            for (var i = 0; i < 10 && director.Spawned.Contains(downed); i++)
-                yield return null;
-            Assert.IsFalse(director.Spawned.Contains(downed), "test premise: a reinforcement is gone, so the minion cap has room");
-            var before = director.Spawned.ToArray();
-            director.Tick(at += beat);
-            CollectionAssert.IsSubsetOf(director.Spawned, before, "A dead elite calls no more minions.");
+            yield return null;
+            var afterDeath = Adds();
+            encounter.Tick(summoned + start + 3f * beat);
+            CollectionAssert.AreEquivalent(afterDeath, Adds(), "A later beat adds nothing after the elite dies.");
 
             yield return sector.Teardown();
         }
@@ -411,34 +459,32 @@ namespace Tests.PlayMode.Sectors
         {
             var hero = SpawnHero();
             var crimson = TestAssets.LoadCrimsonPrefab();
+            var lasers = TestAssets.Load<WeaponComponent>("Assets/Prefabs/Weapons/TurboLasers.prefab");
             var profile = Track(ScriptableObject.CreateInstance<EliteProfile>());
             profile.name = "TestElite";
             profile.Configure(crimson.Weapons.PrimaryMountPrefab, escalation: new[]
             {
-                new EscalationStep { hull = 2f / 3f, escorts = 2 },
-                new EscalationStep { hull = 1f / 3f, escorts = 1 },
+                new EscalationStep
+                {
+                    hull = 2f / 3f,
+                    adds = new[] { new EliteAdd { kit = lasers }, new EliteAdd { kit = lasers } },
+                },
+                new EscalationStep { hull = 1f / 3f, adds = new[] { new EliteAdd { kit = lasers } } },
             });
 
-            const float beat = 10f;
-            var (sector, _, encounter, _) = EliteSector(hero, profile, "shoal", sectorIndex: 0, waveShips: 2,
-                waveEvery: beat);
-            var director = sector.Spawners.OfType<WaveDirector>().Single();
+            var (sector, _, encounter, _) = EliteSector(hero, profile, "shoal", sectorIndex: 0);
 
             yield return sector.Setup();
-            yield return ClearUntil(director, () => _objectives.SpineStep == PhaseSpineModule.StepElite,
-                "clearing the last phase summons the elite");
-            var summoned = Time.time;
+            yield return AsyncAssert.WaitUntil(() => _objectives.SpineStep == PhaseSpineModule.StepElite, 5f,
+                "the phases' end summons the elite");
             var elite = encounter.Ship;
-            for (var i = 0; i < 10 && director.Spawned.Count > 0; i++)
-                yield return null;
-            CollectionAssert.IsEmpty(director.Spawned, "test premise: the opening wave is cleared before the elite");
 
             StagedMoments.BringHullTo(elite, .66f);
             yield return null;
             yield return null;
 
             Ship[] LiveEscorts() => _unitService.ActiveRegistry.ActiveShips
-                .Where(ship => ship && ship != elite && !director.Spawned.Contains(ship)).ToArray();
+                .Where(ship => ship && ship != elite).ToArray();
             int PlaceOf(Ship ship) => ((AI.AIFlight)ship.Flight).context.Place;
 
             var first = LiveEscorts();
@@ -461,66 +507,6 @@ namespace Tests.PlayMode.Sectors
                 "The replacement still follows the elite.");
             CollectionAssert.AreEquivalent(new[] { -1, 1 }, after.Select(PlaceOf).ToArray(),
                 "The replacement reuses the freed place -1, beside the escort still holding +1.");
-
-            var at = summoned + Grace;
-            for (var i = 0; i < 5; i++)
-                director.Tick(at += beat);
-            var reinforcements = director.Spawned.ToArray();
-            Assert.AreEqual(4, reinforcements.Length,
-                "Four beats add a minion each; the fifth finds the minion cap of 4 full.");
-            var reinforcementPlaces = reinforcements.Select(PlaceOf).ToArray();
-            CollectionAssert.AreEquivalent(new[] { -2, 2, -3, 3 }, reinforcementPlaces,
-                "Reinforcements take free places and never an escort's.");
-            Assert.IsTrue(reinforcements.All(ship => ((AI.AIFlight)ship.Flight).context.Leader == elite),
-                "Every reinforcement follows the elite.");
-
-            yield return sector.Teardown();
-        }
-
-        [UnityTest]
-        [Timeout(600000)]
-        public IEnumerator EscalationEscorts_SkipPlacesAlreadyHeldByDirectorReinforcements()
-        {
-            var hero = SpawnHero();
-            var crimson = TestAssets.LoadCrimsonPrefab();
-            var profile = Track(ScriptableObject.CreateInstance<EliteProfile>());
-            profile.name = "TestElite";
-            profile.Configure(crimson.Weapons.PrimaryMountPrefab, escalation: new[]
-            {
-                new EscalationStep { hull = 2f / 3f, escorts = 2 },
-            });
-
-            const float beat = 10f;
-            var (sector, _, encounter, _) = EliteSector(hero, profile, "shoal", sectorIndex: 0, waveShips: 2,
-                waveEvery: beat);
-            var director = sector.Spawners.OfType<WaveDirector>().Single();
-
-            yield return sector.Setup();
-            yield return ClearUntil(director, () => _objectives.SpineStep == PhaseSpineModule.StepElite,
-                "clearing the last phase summons the elite");
-            var summoned = Time.time;
-            var elite = encounter.Ship;
-            for (var i = 0; i < 10 && director.Spawned.Count > 0; i++)
-                yield return null;
-            CollectionAssert.IsEmpty(director.Spawned, "test premise: the opening wave is cleared before the elite");
-
-            var at = summoned + Grace;
-            director.Tick(at += beat);
-            director.Tick(at += beat);
-            int PlaceOf(Ship ship) => ((AI.AIFlight)ship.Flight).context.Place;
-            var reinforcements = director.Spawned.ToArray();
-            Assert.AreEqual(2, reinforcements.Length, "Two post-grace beats send two reinforcements.");
-            CollectionAssert.AreEquivalent(new[] { -1, 1 }, reinforcements.Select(PlaceOf).ToArray(),
-                "Reinforcements hold -1 and +1 before escalation.");
-
-            StagedMoments.BringHullTo(elite, .66f);
-            yield return null;
-            yield return null;
-            var escorts = _unitService.ActiveRegistry.ActiveShips
-                .Where(ship => ship && ship != elite && !director.Spawned.Contains(ship)).ToArray();
-            Assert.AreEqual(2, escorts.Length, "Escalation calls two escorts.");
-            CollectionAssert.AreEquivalent(new[] { -2, 2 }, escorts.Select(PlaceOf).ToArray(),
-                "Escalation escorts skip places held by director reinforcements.");
 
             yield return sector.Teardown();
         }

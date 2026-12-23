@@ -47,6 +47,43 @@ namespace Tests.EditMode.Sectors
             StringAssert.Contains(fault, thrown.Message);
         }
 
+        [Test]
+        public void Validate_RefusesAnEliteByName_WhenAnAddSlotOrTimerCannotFly()
+        {
+            var kit = Weapon("TurboLasers");
+            void Refuses(string fault)
+            {
+                var thrown = Assert.Throws<InvalidOperationException>(profile.Validate);
+                StringAssert.Contains("TestElite", thrown.Message);
+                StringAssert.Contains(fault, thrown.Message);
+            }
+
+            profile.Configure(kit, Weapon("Missiles"), escalation: new[]
+            {
+                new EscalationStep { hull = 1f / 3f, adds = new[] { new EliteAdd() } },
+            });
+            Refuses("escalation step 0");
+            Refuses("empty add slot");
+
+            profile.Configure(kit, Weapon("Missiles"), addTimer: new EliteAddTimer
+            {
+                everySeconds = 10f,
+                adds = new[] { new EliteAdd() },
+            });
+            Refuses("timer add");
+            Refuses("empty add slot");
+
+            profile.Configure(kit, Weapon("Missiles"), addsArrive: EliteAddTiming.Timer);
+            Refuses("no timer adds");
+
+            profile.Configure(kit, Weapon("Missiles"), addTimer: new EliteAddTimer
+            {
+                everySeconds = 0f,
+                adds = new[] { new EliteAdd { kit = kit } },
+            });
+            Refuses("repeat");
+        }
+
         private static WeaponComponent Weapon(string name) => name == null ? null
             : AssetDatabase.LoadAssetAtPath<WeaponComponent>($"Assets/Prefabs/Weapons/{name}.prefab");
     }

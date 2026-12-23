@@ -13,16 +13,28 @@ MonoBehaviour:
   m_Name: ShoalElite
   m_EditorClassIdentifier: 
   primary: {fileID: 3179604162352204828, guid: 45e6fe439472d224a98161ea8790872a, type: 3}
-  secondary: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c,
+  secondary: {fileID: 650599841245080358, guid: 3436fd29ae3714a4c9015cdc905126a8,
     type: 3}
   mods:
   - {fileID: 11400000, guid: 6bf807ec046b4a198fcb265b90c43394, type: 2}
+  addsArrive: 0
+  addTimer:
+    startSeconds: 90
+    everySeconds: 14
+    adds:
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
   escalation:
   - hull: 0.65
-    escorts: 2
+    adds:
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
     fireMods:
     - {fileID: 11400000, guid: 092d5915ea9142f4bfadb597b543956f, type: 2}
   - hull: 0.3
-    escorts: 2
+    adds:
+    - kit: {fileID: 182220705784029489, guid: 05caa4fa1a7524a43be85d96fbfcef83, type: 3}
+    - kit: {fileID: 3439793893262220096, guid: b992af2e9e1d4474ca1452daabd9421c, type: 3}
     fireMods:
     - {fileID: 11400000, guid: 092d5915ea9142f4bfadb597b543956f, type: 2}
